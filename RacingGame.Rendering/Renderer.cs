@@ -13,6 +13,7 @@ public sealed class Renderer : IDisposable
     private readonly Swapchain swapchain;
     private readonly GroundRenderer groundRenderer;
     private readonly BoxRenderer boxRenderer;
+    private readonly MeshRenderer meshRenderer;
     private readonly ImGuiRenderer imGuiRenderer;
 
     private TextureHandle depthTarget;
@@ -28,13 +29,22 @@ public sealed class Renderer : IDisposable
         swapchain = device.CreateSwapchain(width, height);
         groundRenderer = new GroundRenderer(device, swapchain.Format);
         boxRenderer = new BoxRenderer(device, swapchain.Format);
+        meshRenderer = new MeshRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
     }
+
+    /// <summary>Uploads a mesh, which lives as long as the renderer. Only call this while loading.</summary>
+    /// <param name="vertices">The corners.</param>
+    /// <param name="indices">Three corners for each triangle, counterclockwise when seen from the front.</param>
+    /// <returns>The number for <see cref="MeshInstance"/>.</returns>
+    public int AddMesh(ReadOnlySpan<MeshVertex> vertices, ReadOnlySpan<ushort> indices) =>
+        meshRenderer.Add(vertices, indices);
 
     /// <param name="width">The current width of the window in pixels.</param>
     /// <param name="height">The current height of the window in pixels.</param>
     /// <param name="camera">The point of view.</param>
     /// <param name="boxes">The boxes to draw.</param>
+    /// <param name="meshes">The meshes to draw.</param>
     /// <param name="userInterface">The output of ImGui, or default to draw none.</param>
     /// <returns>False if nothing could be drawn, because the window is minimized or changed its size.</returns>
     public bool Render(
@@ -42,6 +52,7 @@ public sealed class Renderer : IDisposable
         uint height,
         in CameraView camera,
         ReadOnlySpan<BoxInstance> boxes,
+        ReadOnlySpan<MeshInstance> meshes,
         ImDrawDataPtr userInterface)
     {
         if (width != swapchain.Width || height != swapchain.Height)
@@ -62,7 +73,7 @@ public sealed class Renderer : IDisposable
         commands.Transition(depthTarget, ResourceState.Undefined, ResourceState.DepthTarget);
 
         commands.BeginTiming((int)RenderPass.Scene);
-        DrawScene(commands, frame.BackBuffer, camera, boxes);
+        DrawScene(commands, frame.BackBuffer, camera, boxes, meshes);
         commands.EndTiming((int)RenderPass.Scene);
 
         if (ImGuiRenderer.HasContent(userInterface))
@@ -88,6 +99,7 @@ public sealed class Renderer : IDisposable
     public void Dispose()
     {
         imGuiRenderer.Dispose();
+        meshRenderer.Dispose();
         boxRenderer.Dispose();
         groundRenderer.Dispose();
 
@@ -103,7 +115,8 @@ public sealed class Renderer : IDisposable
         CommandList commands,
         TextureHandle backBuffer,
         in CameraView camera,
-        ReadOnlySpan<BoxInstance> boxes)
+        ReadOnlySpan<BoxInstance> boxes,
+        ReadOnlySpan<MeshInstance> meshes)
     {
         var aspectRatio = (float)swapchain.Width / swapchain.Height;
         var viewRotation = Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(camera.Orientation));
@@ -114,8 +127,9 @@ public sealed class Renderer : IDisposable
 
         commands.BeginRendering(new ColorAttachment(backBuffer, NightSky), depthTarget);
 
-        // The ground comes last, because boxes hide parts of it.
+        // The ground comes last, because the others hide parts of it.
         boxRenderer.Draw(commands, view, boxes);
+        meshRenderer.Draw(commands, view, meshes);
         groundRenderer.Draw(commands, view);
 
         commands.EndRendering();

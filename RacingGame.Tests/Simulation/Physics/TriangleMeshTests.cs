@@ -220,6 +220,31 @@ public sealed class TriangleMeshTests
     }
 
     [Test]
+    public void VehicleStaysAboveTheHills([Values(30f, 100f, 300f)] float speedKmh, [Values(0f, 180f)] float roll)
+    {
+        var hills = new TestHills(Center);
+        var orientation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, roll * MathF.PI / 180f);
+        var start = new VehicleStart(
+            TestData.CarSettings,
+            new Pose(Center + new Vector3(3f, 3.5f, 40f), orientation),
+            new Vector3(0f, 0f, -speedKmh / 3.6f));
+        var world = new GameWorld([], [start], [], [hills.CreateCollision()]);
+        world.Vehicles[0].Input = new VehicleInput(Throttle: 0.3f, Brake: 0f, Steering: 0f);
+
+        for (var i = 0; i < 5 * StepsPerSecond && world.Vehicles[0].Body.Pose.Position.Z > Center.Z - 40; i++)
+        {
+            world.Step();
+
+            var position = world.Vehicles[0].Body.Pose.Position;
+            var place = new Vector2((float)(position.X - Center.X), (float)(position.Z - Center.Z));
+            var surface = hills.Vertices.ToArray().MinBy(
+                vertex => Vector2.DistanceSquared(new Vector2(vertex.Position.X, vertex.Position.Z), place));
+
+            Assert.That(position.Y - Center.Y, Is.GreaterThan(surface.Position.Y));
+        }
+    }
+
+    [Test]
     public void RaysFindTheSurfaceWithoutGaps()
     {
         var random = new Random(1);
