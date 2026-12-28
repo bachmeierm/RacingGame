@@ -189,6 +189,21 @@ dient der Render Graph aus PlanetEngine als Vorlage.
 - Preis: Die Drehung im Drift ist nicht physikalisch. Mit `driftAssist` 0 bleibt die reine Reifenphysik übrig.
 - Quer oder rückwärts rutschend greift die Hilfe nicht ein.
 
+### Fahrer-KI: Ideallinie vorab, Lenken über die Seitenkraft
+- **Linie:** Beim Laden entsteht der Weg mit der geringsten Krümmung zwischen den Fahrbahnrändern, dazu rückwärts vom
+  Ziel aus das Tempo, das Grip, Bremsen, Gefälle, Querneigung und Kuppen zulassen. Das kostet einmal rund 0,1 s.
+  Während der Fahrt braucht der Fahrer dadurch nur 0,2 µs pro Schritt.
+- **Gleiche Regeln:** Er steuert nur über `VehicleInput` und liest dieselben Fahrwerte, die auch das Auto benutzt.
+  Ändert sich das Auto, muss die Linie neu berechnet werden.
+- **Lenken:** Er zielt auf einen Punkt der Linie voraus, bestimmt die nötige Seitenkraft und stellt die Vorderräder
+  passend zur Bewegung statt zur Karosserie. So hält er auch ein rutschendes Auto auf Kurs.
+- **Drift:** Enge Kurven ab einem einstellbaren Winkel markiert die Linie. Dort leitet er mit der Handbremse ein, hält
+  das Tempo mit dem Gas und die Linie mit der Lenkung.
+- **Grenze:** Die Linie kennt keine anderen Autos. Ausweichen, Verteidigen und Drängen kommen mit dem Gegner in
+  Meilenstein 2, Schritt 8.
+- **Gemessen** im Canyon mit zwei Autos (Release): im Schnitt 33 µs pro Schritt, höchstens 0,25 ms. Beim allerersten
+  Zusammenstoß übersetzt .NET den Code, das kostet einmalig bis zu 2 ms.
+
 ### Einstellungen: JSON im Ordner `Data`
 - Jeder Wert trägt an seiner Definition den gültigen Bereich und die Einheit. Daraus entstehen der Schieberegler im
   Tuning-Fenster und die Prüfung beim Laden. Alle erlaubten Kombinationen müssen stabil fahren, das prüft ein Test mit

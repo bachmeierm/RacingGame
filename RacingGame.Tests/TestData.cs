@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
@@ -18,6 +19,9 @@ internal static class TestData
 
     public static BarrierSettings BarrierSettings { get; } =
         new SettingsFile<BarrierSettings>(DataFolder.GetPath("barriers.json")).Load();
+
+    public static DriverSettings DriverSettings { get; } =
+        new SettingsFile<DriverSettings>(DataFolder.GetPath("driver.json")).Load();
 
     public static Road Road { get; } = new(RoadFile.Load(DataFolder.GetPath("test-road.json")));
 
