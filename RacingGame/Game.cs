@@ -28,6 +28,7 @@ internal sealed class Game : IDisposable
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
     private readonly TestScene scene;
+    private readonly int hillsMesh;
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
     private bool usesFreeCamera;
@@ -74,6 +75,7 @@ internal sealed class Game : IDisposable
         var size = window.FramebufferSize;
         device = new VulkanDevice(window.VkSurface!, onValidationMessage);
         renderer = new Renderer(device, (uint)size.X, (uint)size.Y, debugOverlay.Fonts);
+        hillsMesh = renderer.AddMesh(scene.Hills.Vertices, scene.Hills.Indices);
     }
 
     public void Run()
@@ -133,6 +135,7 @@ internal sealed class Game : IDisposable
 
         var view = SceneCamera.CreateView(cameraPose, cameraFieldOfView);
         var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);
+        ReadOnlySpan<MeshInstance> meshes = [new(hillsMesh, scene.Hills.Origin - cameraPose.Position)];
         var size = window.FramebufferSize;
 
         var statistics = new FrameStatistics(
@@ -145,7 +148,7 @@ internal sealed class Game : IDisposable
             new Vector2(size.X, size.Y), deltaTime, scene.Player, statistics);
         var overlayBytes = GC.GetAllocatedBytesForCurrentThread() - overlayBefore;
 
-        var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, view, boxes, userInterface);
+        var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, view, boxes, meshes, userInterface);
         allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore - overlayBytes;
 
         return hasRendered;

@@ -5,6 +5,39 @@ namespace RacingGame.Simulation.Physics;
 /// <summary>Finds where a ray enters a surface. Rays that start inside of an object do not hit it.</summary>
 internal static class RayCollision
 {
+    // Lets neighboring triangles overlap a little, so that no ray slips through between them.
+    private const float TriangleTolerance = 1e-5f;
+
+    /// <param name="triangle">The triangle relative to the origin of the ray.</param>
+    /// <param name="direction">The normalized direction.</param>
+    /// <param name="hit">The hit on the front of the triangle, at any distance.</param>
+    public static bool TryHitTriangle(in Triangle triangle, Vector3 direction, out RayHit hit)
+    {
+        hit = default;
+
+        var approach = -Vector3.Dot(direction, triangle.Normal);
+        var height = -Vector3.Dot(triangle.A, triangle.Normal);
+
+        if (approach <= 0f || height < 0f)
+        {
+            return false;
+        }
+
+        // The volumes between the ray and each edge have the same sign if the ray passes inside of all three.
+        var ab = Vector3.Dot(direction, Vector3.Cross(triangle.B, triangle.A));
+        var bc = Vector3.Dot(direction, Vector3.Cross(triangle.C, triangle.B));
+        var ca = Vector3.Dot(direction, Vector3.Cross(triangle.A, triangle.C));
+        var minimum = -TriangleTolerance * (ab + bc + ca);
+
+        if (ab < minimum || bc < minimum || ca < minimum)
+        {
+            return false;
+        }
+
+        hit = new RayHit(height / approach, triangle.Normal);
+        return true;
+    }
+
     /// <param name="height">The height of the origin above the ground.</param>
     /// <param name="direction">The normalized direction.</param>
     /// <param name="hit">The hit on the ground, at any distance.</param>

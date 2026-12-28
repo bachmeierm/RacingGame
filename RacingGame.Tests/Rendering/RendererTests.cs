@@ -13,6 +13,7 @@ public sealed class RendererTests : GpuFixture
     private readonly FreeCamera camera = new(new WorldPosition(0, 3, 0));
 
     private Renderer renderer = null!;
+    private int hillsMesh;
 
     [SetUp]
     public void SetUp()
@@ -20,6 +21,7 @@ public sealed class RendererTests : GpuFixture
         ImGui.CreateContext();
         renderer = new Renderer(
             Device, (uint)Window.FramebufferSize.X, (uint)Window.FramebufferSize.Y, ImGui.GetIO().Fonts);
+        hillsMesh = renderer.AddMesh(scene.Hills.Vertices, scene.Hills.Indices);
     }
 
     [TearDown]
@@ -107,10 +109,11 @@ public sealed class RendererTests : GpuFixture
 
             var size = Window.FramebufferSize;
             var boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f);
+            ReadOnlySpan<MeshInstance> meshes = [new(hillsMesh, scene.Hills.Origin - camera.Position)];
 
             var view = SceneCamera.CreateView(camera.Pose, FreeCamera.FieldOfView);
 
-            if (renderer.Render((uint)size.X, (uint)size.Y, view, boxes, userInterface))
+            if (renderer.Render((uint)size.X, (uint)size.Y, view, boxes, meshes, userInterface))
             {
                 rendered++;
             }

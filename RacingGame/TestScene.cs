@@ -6,7 +6,7 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
 
-/// <summary>The test area: ramps, bumps, walls, loose pylons, the car of the player and a parked car.</summary>
+/// <summary>The test area: ramps, bumps, walls, hills, loose pylons, the car of the player and a parked car.</summary>
 internal sealed class TestScene
 {
     private static readonly Vector3 RampColor = new(0.85f, 0.35f, 0.05f);
@@ -59,11 +59,13 @@ internal sealed class TestScene
             pylons[i] = CreatePylon(new WorldPosition(-8, 0, -20 - 8 * i));
         }
 
-        World = new GameWorld(staticBoxes, cars, pylons);
+        World = new GameWorld(staticBoxes, cars, pylons, [Hills.CreateCollision()]);
         instances = new BoxInstance[staticBoxes.Length + cars.Length * TestCar.InstanceCount + pylons.Length];
     }
 
     public GameWorld World { get; }
+
+    public TestHills Hills { get; } = new(new WorldPosition(0, 0, -200));
 
     public Vehicle Player => World.Vehicles[0];
 

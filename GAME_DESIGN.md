@@ -105,7 +105,7 @@ Zuerst Kratzer, Funken, Crash-Kamera. Später Verformung und abfallende Teile.
 ## Meilensteine
 1. **Testfahrt:** Kasten auf vier Rädern, Controller, flaches Gelände
 2. **Canyon-Duell:** eine Canyon-Strecke mit Gelände und Editor, ein Gegner, Nachtstimmung
-3. **Vertical Slice (Vorschlag):** City-Viertel mit Kreuzungen, ein Boss, Polizei mit einem Verfolger
+3. **Vertical Slice:** City-Viertel mit Kreuzungen, ein Boss, Polizei mit einem Verfolger
 4. **Ausbau:** Küste, Nord, Ost, alle Bosse, Tuning, Story
 
 ## Vorerst nicht

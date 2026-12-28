@@ -68,7 +68,7 @@ bewusst eng:
 | Enthalten | Nicht enthalten |
 |---|---|
 | starre Körper aus Quadern und konvexen Hüllen | Gelenke, Ragdolls, Stoffe |
-| statische Welt: Quader, später Dreiecksnetze | verformbare Körper |
+| statische Welt: Quader und Dreiecksnetze | verformbare Körper |
 | Raycasts für Räder und Kamera | hohe, stabile Stapel |
 | Kontakte mit Reibung und Impulsen | |
 | Schutz vor Durchtunneln bei hohem Tempo | |
@@ -84,10 +84,16 @@ bewusst eng:
   Drehenergie länglicher Körper in der Luft nicht exakt konstant.
 - **Federung:** Ein Strahl je Rad findet den Boden, das Rad hat keine Masse. Einen Anschlag gibt es nicht, bei starker
   Einfederung setzt die Karosserie auf. Hohe Kanten wie Bordsteine nimmt das Rad noch schlagartig.
-- **Verdeckte Kanten:** Stoßen zwei Körper bündig aneinander, kann eine schleifende Karosserie an der Seitenfläche
-  dazwischen hängen bleiben. Die Testszene vermeidet das. Straßen aus Dreiecken brauchen in Meilenstein 2 eine Lösung.
-- **Stand:** Quader gegen Boden, statische Quader und andere bewegliche Quader. Räder treffen nur die statische Welt,
-  über liegende Pylonen fährt das Auto also ohne Stoß im Fahrwerk.
+- **Dreiecksnetze:** Einseitige Flächen, von hinten wirken sie nicht. Ein Raster aus 4-m-Zellen findet die wenigen
+  Dreiecke in der Nähe. Bei zu vielen Kontakten bleiben die tiefsten.
+- **Verdeckte Kanten im Netz:** Jede Dreieckskante kennt ihren Nachbarn. Wo die Fläche eben weiterläuft oder nach innen
+  knickt, drückt sie nur entlang ihrer Normalen. An Außenkanten darf die Richtung bis zur Normalen des Nachbarn kippen.
+  So bleibt eine schleifende Karosserie nicht hängen. Voraussetzung: Nachbarn teilen exakt dieselben Eckpunkte.
+- **Verdeckte Kanten zwischen Körpern:** Der Schutz wirkt nur innerhalb eines Netzes. An bündigen Stößen zwischen
+  Quadern, Netzen und Boden kann die Karosserie weiter hängen bleiben. Solche Ränder liegen deshalb im Boden, und eine
+  Fläche, über die Autos schleifen, muss ein zusammenhängendes Netz sein.
+- **Stand:** Quader gegen Boden, statische Quader, Dreiecksnetze und andere bewegliche Quader. Räder treffen nur die
+  statische Welt, über liegende Pylonen fährt das Auto also ohne Stoß im Fahrwerk.
 
 ### Fahrmodell: Zielwerte statt Motordaten
 - Eingestellt werden Zeit auf 100 km/h, Höchsttempo und Bremsweg. Daraus folgen eine konstante Antriebskraft, der
@@ -129,7 +135,6 @@ dient der Render Graph aus PlanetEngine als Vorlage.
 ## Später zu klären
 | Frage | Spätestens |
 |---|---|
-| Dateiformat für Straßen und Gelände, Vorschlag in `milestones/M2-canyon-duell.md` | Meilenstein 2 |
 | Woher kommen Automodelle, welches Format (glTF?) | Meilenstein 3 |
 | Licht im Canyon: Mond, Scheinwerfer und Fackeln, Verfahren für den Nebel | Meilenstein 2 |
 | Licht in der Stadt: viele Lichter, Spiegelungen | Meilenstein 3 |

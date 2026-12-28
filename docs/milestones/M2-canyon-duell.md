@@ -1,13 +1,13 @@
 # Meilenstein 2: Canyon-Duell
 
-Status: Entwurf, noch nicht freigegeben. **(Vorschlag)** = noch nicht entschieden.
+Status: freigegeben.
 
 ## Ziel
 Ein glaubwürdiges Canyon-Duell wie in NFS Carbon: nachts, Serpentinen, Abgrund, ein Gegner. Ist das richtig gut, trägt
 das Spiel. Dieses eine Duell soll deshalb schon Atmosphäre haben und nicht nur Technik zeigen.
 
 ## Umfang
-- eine Strecke von A nach B im Süd-Canyon **(Vorschlag)** mit Serpentinen, scharfen Kurven und viel Gefälle
+- eine Strecke von A nach B im Süd-Canyon mit Serpentinen, scharfen Kurven und viel Gefälle
 - echtes Gelände mit Felswand auf der einen und Abgrund auf der anderen Seite
 - schwarz-gelbe Leitplanken, die wirklich brechen
 - ein KI-Gegner und ein Duell mit zwei Runden
@@ -16,19 +16,19 @@ das Spiel. Dieses eine Duell soll deshalb schon Atmosphäre haben und nicht nur 
 - Editor im Spiel für Strecke, Gelände und Leitplanken
 
 ## Nicht enthalten
-Polizei, Stadt, Kreuzungen, Verkehr, Sound, Menüs, Streaming, Tuning, Story. Die Autos bleiben Kästen **(Vorschlag)**,
+Polizei, Stadt, Kreuzungen, Verkehr, Sound, Menüs, Streaming, Tuning, Story. Die Autos bleiben Kästen,
 Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 
 ## Strecke
-- 3 bis 4 km, etwa zwei bis drei Minuten pro Runde **(Vorschlag)**
-- überwiegend bergab wie in Carbon **(Vorschlag)**, mit einzelnen Kuppen
+- 3 bis 4 km, etwa zwei bis drei Minuten pro Runde
+- überwiegend bergab wie in Carbon, mit einzelnen Kuppen
 - **Form:** Kontrollpunkte mit Position, Breite und Querneigung, dazwischen eine glatte Kurve. Fahrbahn, Ränder,
   Leitplanken und Kollision entstehen daraus.
-- **Datei (Vorschlag):** Die Strecke liegt als lesbares JSON in `Data`. Gespeichert werden nur Kontrollpunkte, die Netze
+- **Datei:** Die Strecke liegt als lesbares JSON in `Data`. Gespeichert werden nur Kontrollpunkte, die Netze
   berechnet das Spiel beim Laden.
 
 ## Gelände
-- **Höhenraster (Vorschlag):** einfach zu speichern, zu zeichnen und für Kollisionen schnell zu durchsuchen. Überhänge
+- **Höhenraster:** einfach zu speichern, zu zeichnen und für Kollisionen schnell zu durchsuchen. Überhänge
   und Tunnel sind damit nicht möglich, Felsen lassen sich später als eigene Objekte aufsetzen.
 - Das Gelände passt sich automatisch an die Straße an. Im Editor lässt es sich anheben, senken und glätten.
 - Die Höhen liegen in einer Binärdatei, als JSON wären sie zu groß.
@@ -41,7 +41,7 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - Wie viel eine Planke aushält, ist im Tuning-Fenster einstellbar.
 
 ## Duell
-Alle Regeln orientieren sich an Carbon und sind ein **(Vorschlag)**. Die Zahlen werden einstellbar.
+Die Regeln orientieren sich an Carbon. Die Zahlen werden einstellbar.
 
 - **Runde 1, verfolgen:** Der Gegner fährt voraus. Je näher du dran bist, desto schneller steigen deine Punkte.
 - **Runde 2, führen:** Du fährst voraus. Je näher der Gegner ist, desto schneller fallen die Punkte aus Runde 1.
@@ -67,10 +67,11 @@ Alle Regeln orientieren sich an Carbon und sind ein **(Vorschlag)**. Die Zahlen 
 - Die Grafikstufen Low bis Ultra beginnen hier mit den ersten Effekten, die sich abstufen lassen.
 
 ## Schritte
-Jeder Schritt wird einzeln geprüft und committet. Nach jedem Block entscheidet der Fahrer, ob die Richtung stimmt.
+Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig. Nach jedem Block entscheidet der Fahrer, ob die
+Richtung stimmt.
 
 **Block A: eine Straße, die Spaß macht**
-1. **Dreieckskollision:** Räder und Karosserie auf Dreiecksnetzen, ohne Hängenbleiben an Kanten
+1. ✔ **Dreieckskollision:** Räder und Karosserie auf Dreiecksnetzen, ohne Hängenbleiben an Kanten
 2. **Straße:** Spline, Netz und feste Leitplanken aus einer Datei, befahrbar
 3. **Gelände:** Höhenraster mit Kollision, passt sich an die Straße an
 4. **Editor:** Strecke und Gelände bearbeiten, rückgängig, speichern, sofort testen
