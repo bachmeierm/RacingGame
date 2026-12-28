@@ -3,7 +3,8 @@
 Arcade open world racing game set in a coastal city at night. C# on Vulkan.
 
 ## Building
-Requires Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+Requires Windows, a GPU with Vulkan 1.3 and the [.NET 10 SDK](https://dotnet.microsoft.com/download). Debug builds and
+the tests also need the validation layer from the [Vulkan SDK](https://vulkan.lunarg.com/).
 
 ```
 dotnet build
