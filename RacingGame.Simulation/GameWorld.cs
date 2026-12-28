@@ -1,3 +1,4 @@
+using System.Numerics;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
@@ -81,6 +82,10 @@ public sealed class GameWorld
     /// <param name="amount">0 for the state before the last step, 1 for the current one.</param>
     public Pose GetInterpolatedPropPose(int index, float amount) =>
         physics.GetInterpolatedPose(vehicles.Length + index, amount);
+
+    /// <inheritdoc cref="PhysicsWorld.TryCastRay"/>
+    public bool TryCastRay(WorldPosition origin, Vector3 direction, float maxDistance, out RayHit closest) =>
+        physics.TryCastRay(origin, direction, maxDistance, out closest);
 
     /// <returns>True if the piece of the part is broken.</returns>
     public bool IsBroken(in RailPart part) => physics.IsBroken(part.Piece);

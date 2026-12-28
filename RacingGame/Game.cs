@@ -371,7 +371,12 @@ internal sealed class Game : IDisposable
             var player = scene.Player;
             var playerPose = player.GetInterpolatedPose(simulationTime.InterpolationAmount);
             chaseCamera.Update(
-                playerPose, player.Body.LinearVelocity, player.IsBoosting, vehicleControls.Look, gameTime);
+                scene.World,
+                playerPose,
+                player.Body.LinearVelocity,
+                player.IsBoosting,
+                vehicleControls.Look,
+                gameTime);
 
             cameraPose = chaseCamera.Pose;
             cameraFieldOfView = chaseCamera.FieldOfView;

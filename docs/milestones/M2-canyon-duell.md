@@ -88,6 +88,8 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
   brechen können, legt der Editor fest.
 - Wie viel eine Planke aushält und wie viel Tempo der Bruch kostet, ist im Tuning-Fenster einstellbar.
 
+- **Kamera:** Sie bleibt vor Felsen und über dem Gelände. Ist der Platz hinter dem Auto zu klein, rückt sie sofort heran
+  und danach weich zurück.
 - **Funken und Staub:** Wo die Karosserie an Planken, Fels oder Asphalt schrammt, sprühen Funken, beim Bruch ein
   ganzer Schwall. Aufschläge und Rutschen im Gelände wirbeln Staub auf. Das war für Schritt 12 geplant, gehört aber
   zum Aufprall.
