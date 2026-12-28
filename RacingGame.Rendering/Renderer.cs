@@ -6,6 +6,9 @@ namespace RacingGame.Rendering;
 
 public sealed class Renderer : IDisposable
 {
+    // Lights are brighter than the monitor can show, so that they can glow.
+    private const PixelFormat SceneFormat = PixelFormat.Rgba16Float;
+
     // Must match NightSkyColor in Lighting.hlsli.
     private static readonly Vector4 NightSky = new(0.005f, 0.008f, 0.02f, 1f);
 
@@ -15,6 +18,7 @@ public sealed class Renderer : IDisposable
     private readonly BoxRenderer boxRenderer;
     private readonly MeshRenderer meshRenderer;
     private readonly ParticleRenderer particleRenderer;
+    private readonly PostProcessRenderer postProcessRenderer;
     private readonly ImGuiRenderer imGuiRenderer;
 
     private readonly RenderGraph graph;
@@ -22,18 +26,29 @@ public sealed class Renderer : IDisposable
     /// <param name="device">Draws everything. Must outlive the renderer.</param>
     /// <param name="width">The width of the window in pixels.</param>
     /// <param name="height">The height of the window in pixels.</param>
+    /// <param name="postProcessing">The look of the picture.</param>
     /// <param name="fonts">The fonts of the ImGui context whose output is drawn.</param>
-    public Renderer(GraphicsDevice device, uint width, uint height, ImFontAtlasPtr fonts)
+    public Renderer(
+        GraphicsDevice device,
+        uint width,
+        uint height,
+        PostProcessing postProcessing,
+        ImFontAtlasPtr fonts)
     {
         this.device = device;
+        PostProcessing = postProcessing;
         swapchain = device.CreateSwapchain(width, height);
-        groundRenderer = new GroundRenderer(device, swapchain.Format);
-        boxRenderer = new BoxRenderer(device, swapchain.Format);
-        meshRenderer = new MeshRenderer(device, swapchain.Format);
-        particleRenderer = new ParticleRenderer(device, swapchain.Format);
+        groundRenderer = new GroundRenderer(device, SceneFormat);
+        boxRenderer = new BoxRenderer(device, SceneFormat);
+        meshRenderer = new MeshRenderer(device, SceneFormat);
+        particleRenderer = new ParticleRenderer(device, SceneFormat);
+        postProcessRenderer = new PostProcessRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
         graph = CreateGraph();
     }
+
+    /// <summary>Can be changed at any time.</summary>
+    public PostProcessing PostProcessing { get; set; }
 
     /// <summary>Uploads a mesh. Only call this while loading or editing.</summary>
     /// <param name="vertices">The corners.</param>
@@ -81,6 +96,7 @@ public sealed class Renderer : IDisposable
             Boxes = boxes,
             Meshes = meshes,
             Particles = particles,
+            PostProcessing = PostProcessing,
             UserInterface = userInterface
         };
 
@@ -97,6 +113,7 @@ public sealed class Renderer : IDisposable
     {
         graph.Dispose();
         imGuiRenderer.Dispose();
+        postProcessRenderer.Dispose();
         particleRenderer.Dispose();
         meshRenderer.Dispose();
         boxRenderer.Dispose();
@@ -107,13 +124,15 @@ public sealed class Renderer : IDisposable
     private RenderGraph CreateGraph()
     {
         var result = new RenderGraph(device);
+        var scene = result.AddTexture("Scene", SceneFormat);
         var depth = result.AddTexture("Depth", PixelFormat.Depth32Float);
 
-        result.AddPass(new GraphPass(RenderPass.Scene, RenderGraph.BackBuffer, DrawScene)
+        result.AddPass(new GraphPass(RenderPass.Scene, scene, DrawScene)
         {
             ClearColor = NightSky,
             DepthTarget = depth
         });
+        postProcessRenderer.AddPasses(result, scene);
         result.AddPass(new GraphPass(RenderPass.UserInterface, RenderGraph.BackBuffer, DrawUserInterface));
         result.Compile();
 

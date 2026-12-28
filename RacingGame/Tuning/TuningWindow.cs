@@ -14,6 +14,7 @@ internal sealed class TuningWindow(
     TuningPanel<BarrierSettings> barriers,
     TuningPanel<DriverSettings> opponent,
     TuningPanel<DuelSettings> duel,
+    TuningPanel<GraphicsSettings> graphics,
     TuningPanel<SlowMotionSettings> slowMotion)
 {
     private static readonly Vector2 Position = new(16f, 250f);
@@ -32,6 +33,7 @@ internal sealed class TuningWindow(
             barriers.Draw();
             opponent.Draw();
             duel.Draw();
+            graphics.Draw();
             slowMotion.Draw();
             ImGui.EndTabBar();
         }

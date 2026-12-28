@@ -186,6 +186,18 @@ bewusst eng:
   wie es PlanetEngine kann. Die Reihenfolge im Code ist die Reihenfolge auf der GPU.
 - Die Texturen gehören dem Graph und folgen der Fenstergröße. Ihr Inhalt gilt nur für einen Frame.
 
+### HDR, Bloom und Tonemapping
+- **Szene:** gezeichnet mit 16 Bit Gleitkomma pro Kanal. Lichter sind darin heller als Weiß, nur deshalb können sie
+  glühen, ohne dass helle Flächen mitleuchten.
+- **Bloom:** Der helle Anteil wird in sechs Stufen halbiert und auf dem Rückweg stufenweise gemischt. Das ergibt einen
+  weiten, weichen Schein für wenig GPU-Zeit. Es läuft als normale Zeichendurchgänge, Compute war nicht nötig.
+- **Tonemapping:** die filmische ACES-Kurve. Sie gibt tiefe Schatten und viel Kontrast, sehr helle Farben laufen ins
+  Weiße. Preis: Farben weichen sichtbar von ihren Ausgangswerten ab, Flächen müssen im Spiel beurteilt werden.
+- **Belichtung** ist fest eingestellt statt automatisch. Nachts würde eine Automatik dunkle Stellen aufhellen und die
+  Stimmung zerstören.
+- **Rauschen** von einer Farbstufe verdeckt die Streifen, die dunkle Verläufe mit 8 Bit sonst zeigen.
+- Die Bedienoberfläche kommt danach, sie behält ihre Farben. Die Werte stehen in `Data/graphics.json`.
+
 ### Drift: Zielwinkel statt reiner Reifenphysik
 - Im Drift bestimmen Gas und Lenkung einen Zielwinkel zwischen Fahrtrichtung und Karosserie. Die Hilfe dreht das Auto
   dorthin und stellt die Vorderräder in Fahrtrichtung. Die Bahn folgt weiterhin aus den Reifenkräften.

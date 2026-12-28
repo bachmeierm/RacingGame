@@ -14,5 +14,7 @@ internal readonly ref struct FrameContent
 
     public required ReadOnlySpan<ParticleInstance> Particles { get; init; }
 
+    public required PostProcessing PostProcessing { get; init; }
+
     public required ImDrawDataPtr UserInterface { get; init; }
 }

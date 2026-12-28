@@ -24,6 +24,9 @@ internal static class TestData
     public static DriverSettings DriverSettings { get; } =
         new SettingsFile<DriverSettings>(DataFolder.GetPath("driver.json")).Load();
 
+    public static GraphicsSettings GraphicsSettings { get; } =
+        new SettingsFile<GraphicsSettings>(DataFolder.GetPath("graphics.json")).Load();
+
     public static DuelSettings DuelSettings { get; } =
         new SettingsFile<DuelSettings>(DataFolder.GetPath("duel.json")).Load();
 

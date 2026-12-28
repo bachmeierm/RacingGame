@@ -25,8 +25,9 @@ internal sealed class ParticleSystem
     private const float DustGrowth = 1.6f;
     private const float DustOpacity = 0.5f;
 
-    private static readonly Vector3 HotColor = new(1f, 0.85f, 0.45f);
-    private static readonly Vector3 CoolColor = new(0.9f, 0.18f, 0.02f);
+    // Much brighter than anything the moon lights, so that sparks glow.
+    private static readonly Vector3 HotColor = new Vector3(1f, 0.6f, 0.2f) * 12f;
+    private static readonly Vector3 CoolColor = new Vector3(0.9f, 0.18f, 0.02f) * 3f;
 
     // Already includes the weak light of the night.
     private static readonly Vector3 DustColor = new(0.13f, 0.112f, 0.092f);

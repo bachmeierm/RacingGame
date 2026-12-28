@@ -68,12 +68,14 @@ internal sealed class Game : IDisposable
         var barrierFile = new SettingsFile<BarrierSettings>(DataFolder.GetPath("barriers.json"));
         var opponentFile = new SettingsFile<DriverSettings>(DataFolder.GetPath("driver.json"));
         var duelFile = new SettingsFile<DuelSettings>(DataFolder.GetPath("duel.json"));
+        var graphicsFile = new SettingsFile<GraphicsSettings>(DataFolder.GetPath("graphics.json"));
         var slowMotionFile = new SettingsFile<SlowMotionSettings>(DataFolder.GetPath("slow-motion.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
         barrierSettings = barrierFile.Load();
         opponentSettings = opponentFile.Load();
         duelSettings = duelFile.Load();
+        var graphicsSettings = graphicsFile.Load();
 
         var trackData = track.Files.Load();
         objects = track.Objects;
@@ -127,6 +129,13 @@ internal sealed class Game : IDisposable
                 duelSettings,
                 copy: values => values with { },
                 ApplyDuelSettings),
+            new TuningPanel<GraphicsSettings>(
+                "Graphics",
+                graphicsFile,
+                graphicsSettings,
+                copy: values => values with { },
+                // The renderer is created below, long before the window can be used.
+                values => renderer!.PostProcessing = values.PostProcessing),
             new TuningPanel<SlowMotionSettings>(
                 "Slow motion",
                 slowMotionFile,
@@ -138,7 +147,8 @@ internal sealed class Game : IDisposable
 
         var size = window.FramebufferSize;
         device = new VulkanDevice(window.VkSurface!, onValidationMessage);
-        renderer = new Renderer(device, (uint)size.X, (uint)size.Y, userInterface.Fonts);
+        renderer = new Renderer(
+            device, (uint)size.X, (uint)size.Y, graphicsSettings.PostProcessing, userInterface.Fonts);
 
         meshes = new SceneMeshes(renderer);
         editor = new TrackEditor(track.Files, trackData, meshes);
@@ -341,6 +351,8 @@ internal sealed class Game : IDisposable
         var statistics = new FrameStatistics(
             allocatedBytes,
             renderer.GetGpuTime(RenderPass.Scene),
+            renderer.GetGpuTime(RenderPass.Bloom),
+            renderer.GetGpuTime(RenderPass.ToneMapping),
             renderer.GetGpuTime(RenderPass.UserInterface));
 
         var overlayBefore = GC.GetAllocatedBytesForCurrentThread();

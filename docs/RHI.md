@@ -131,7 +131,7 @@ Ergebnis ist deshalb einige Frames alt und kostet keine Wartezeit. Die Auflösun
 Bewusst später, jeweils mit dem ersten echten Nutzer:
 | Funktion | Voraussichtlicher Anlass |
 |---|---|
-| Compute | Bloom, Nachtgrafik |
+| Compute | Effekte, die als Zeichendurchgang zu teuer sind |
 | Indirect Draw | viele Objekte in der City |
 | Transfer-Queue | Streaming der Kacheln |
 | paralleles Aufzeichnen | gemessener CPU-Engpass |

@@ -24,7 +24,11 @@ public sealed class RendererTests : GpuFixture
     {
         ImGui.CreateContext();
         renderer = new Renderer(
-            Device, (uint)Window.FramebufferSize.X, (uint)Window.FramebufferSize.Y, ImGui.GetIO().Fonts);
+            Device,
+            (uint)Window.FramebufferSize.X,
+            (uint)Window.FramebufferSize.Y,
+            TestData.GraphicsSettings.PostProcessing,
+            ImGui.GetIO().Fonts);
 
         meshes = new SceneMeshes(renderer);
         meshes.Add(TestArea.Create().Meshes[0]);
