@@ -1,0 +1,97 @@
+# Nightshift (Arbeitstitel) – Game Design Dokument v0.1
+
+Status: erste Fassung, alles darf sich ändern. **(Vorschlag)** = noch nicht entschieden.
+
+## Vision
+Arcade-Rennspiel in einer offenen Küstenstadt bei Nacht. Du kommst mit einem alten Wagen an und holst dir Revier für Revier die Stadt.
+
+Leitsätze:
+1. Tempo vor Realismus
+2. Jede Fahrt lohnt sich, auch ohne Event
+3. Risiko ist deine Wahl
+
+## Vorbilder
+| Bereich | Vorbild |
+|---|---|
+| Open World, Reviere, Bosse, Canyon-Duelle | NFS Carbon |
+| Polizei | NFS Carbon, NFS Most Wanted |
+| Fahrgefühl | Forza Horizon (griffig, verzeihend) |
+| Tuning | NFS Underground |
+| Schaden, Sandbox | Burnout Paradise |
+
+Alle Namen, Autos, Figuren und Assets sind eigene oder lizenziert. Keine echten Marken.
+
+## Core Loop (Vorschlag)
+Garage → freie Fahrt → Events (Geld, Respekt) → Heat steigt → weiterfahren (höherer Multiplikator) oder heimfahren und sichern. Bei Festnahme ist die Beute der Nacht weg.
+
+## Welt
+```
+              NORD-CANYON
+                   |
+ KÜSTE ────────  CITY  ──────── OST-CANYON
+                   |
+              SÜD-CANYON
+```
+- **Stil (Vorschlag):** Mittelmeer-Küstenstadt bei Nacht, Neon
+- **City:** Neon-Zentrum, Altstadtgassen, Abkürzungen, Sprünge
+- **Küste (West):** Hafen, Promenade
+- **Nord:** Wald, enge Haarnadeln, technisch
+- **Ost:** Steinbruch, breit, schnell, Sprünge
+- **Süd:** Serpentinen über dem Meer, Finale
+- Keine Ladebildschirme, Laden in Kacheln
+
+## Reviere und Bosse (Vorschlag)
+| Revier | Boss | Stil |
+|---|---|---|
+| Hafen | Rosa „Anvil“ Brandt | rammt, schweres Muscle Car |
+| Nord | Jin „Ghost“ Arakawa | Drift, fährt ohne Licht |
+| Ost | Nico Ferraz | Nitro, schummelt |
+| Süd | Mara | alte Partnerin, Canyon-Spezialistin |
+| City (Finale) | Viktor Sand | Supersportwagen, hat Teile der Polizei gekauft |
+
+Besiegte Bosse können der Crew beitreten (Blocker, Scout, Fixer).
+
+## Events
+- Zuerst: Sprint, Drift, Flucht
+- Später: Rundkurs, Takedown, Canyon-Duell mit zwei Runden (verfolgen, dann führen)
+
+## Polizei
+| Heat | Verhalten |
+|---|---|
+| 1 | ein Verfolger |
+| 2 | mehrere Wagen, rammen |
+| 3 | Straßensperren |
+| 4 | Nagelbänder, SUVs, Einkesseln |
+| 5 | Helikopter, koordinierte Manöver |
+
+Regeln: nichts erscheint im Sichtfeld, Sperren werden per Funk angekündigt, Entkommen durch Sichtkontakt abbrechen und abtauchen.
+
+## Fahrphysik
+Arcade mit Gewicht, Drift, Boost. Controller zuerst.
+
+## Tuning
+Zuerst Farbe, Felgen, Leistung. Später Bodykits und Vinyls.
+
+## Schaden
+Zuerst Kratzer, Funken, Crash-Kamera. Später Verformung und abfallende Teile.
+
+## Technik
+- C#, Vulkan über Silk.NET, eigener Code in diesem Repo (PlanetEngine nur als Referenz), eigene RHI
+- Physik: BepuPhysics (Vorschlag), eigenes Fahrmodell
+- Audio: OpenAL oder FMOD
+- Editor im Spiel (Dear ImGui): Straßen-Splines, Events, Speichern als JSON
+- Fester Physik-Zeitschritt, datengetriebene Inhalte, keine Allokationen im Frame-Loop
+
+## Meilensteine
+1. **Testfahrt:** Kasten auf vier Rädern, Controller, flaches Gelände
+2. **Prototyp:** eine Straße, Editor-Grundlage, ein Verfolger
+3. **Vertical Slice:** City-Viertel, Süd-Canyon, ein Boss, Nachtgrafik
+4. **Ausbau:** Küste, Nord, Ost, alle Bosse, Tuning, Story
+
+## Vorerst nicht
+Multiplayer, Filmsequenzen, Tag-Nacht-Wechsel, echte Fahrzeugmarken.
+
+## Offene Fragen
+- Nur für dich oder später veröffentlichen? (Vorschlag: für dich, lizenzsauber)
+- Multiplayer irgendwann? (Vorschlag: nein)
+- Endgültiger Titel
