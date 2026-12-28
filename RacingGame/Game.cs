@@ -106,11 +106,19 @@ internal sealed class Game : IDisposable
 
     private void OnKeyDown(IKeyboard source, Key key, int scancode)
     {
-        if (key == Key.F2)
+        switch (key)
         {
-            usesFreeCamera = !usesFreeCamera;
-            freeCamera.Place(cameraPose);
-            chaseCamera.Reset();
+            case Key.F2:
+                usesFreeCamera = !usesFreeCamera;
+                freeCamera.Place(cameraPose);
+                chaseCamera.Reset();
+                break;
+
+            case Key.F11:
+                window.WindowState = window.WindowState == WindowState.Fullscreen
+                    ? WindowState.Normal
+                    : WindowState.Fullscreen;
+                break;
         }
     }
 
