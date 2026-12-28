@@ -6,6 +6,9 @@ public readonly ref struct SceneContent
     /// <summary>The point of view.</summary>
     public required CameraView Camera { get; init; }
 
+    /// <summary>The time in seconds since the start of the game, which moves the fog.</summary>
+    public required double Time { get; init; }
+
     public required ReadOnlySpan<BoxInstance> Boxes { get; init; }
 
     public required ReadOnlySpan<MeshInstance> Meshes { get; init; }

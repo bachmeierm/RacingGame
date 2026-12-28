@@ -184,8 +184,8 @@ bewusst eng:
   deshalb Durchgänge ab, die Inhalte lesen, die es noch nicht oder nicht mehr gibt.
 - **Bewusst weggelassen:** Er sortiert keine Durchgänge, lässt keine weg und teilt keinen Speicher zwischen Texturen,
   wie es PlanetEngine kann. Die Reihenfolge im Code ist die Reihenfolge auf der GPU.
-- Die Texturen gehören dem Graph und folgen der Fenstergröße, nur Schattenkarten haben eine feste. Ihr Inhalt gilt nur
-  für einen Frame.
+- Die Texturen gehören dem Graph und folgen der Fenstergröße, nur Schattenkarten und Nebelraster haben eine
+  feste. Ihr Inhalt gilt nur für einen Frame.
 
 ### HDR, Bloom und Tonemapping
 - **Szene:** gezeichnet mit 16 Bit Gleitkomma pro Kanal. Lichter sind darin heller als Weiß, nur deshalb können sie
@@ -206,7 +206,7 @@ bewusst eng:
 - **Bewusst unrealistisch:** Lampen verlieren mit der Entfernung viel weniger Helligkeit als echte, und flach
   getroffener Asphalt wirft einen Teil des Lichts zurück. Physikalisch richtig wäre alles direkt vor dem Auto weiß und
   die Straße in 50 m schwarz.
-- Mond, Himmel und Autolichter stehen in `Data/atmosphere.json`.
+- Mond, Himmel, Autolichter und Nebel stehen in `Data/atmosphere.json`.
 
 ### Schatten: vier Karten für den Mond, eine für die Scheinwerfer
 - **Mond:** Vier Karten decken die Sicht bis 18, 70, 300 und 1400 m ab. Nahe Schatten sind so scharf, und trotzdem
@@ -218,13 +218,26 @@ bewusst eng:
 - **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): 1,6 bis 2,0 ms GPU-Zeit für alle fünf Karten. Die Auflösung
   macht wenig aus, die meiste Zeit kostet die Geometrie des Geländes.
 
+### Nebel: ein Raster vor der Kamera
+- **Verfahren:** Compute-Shader füllen ein 3D-Raster bis 250 m vor der Kamera, erst mit Dichte und ankommendem Licht,
+  dann von vorn nach hinten aufsummiert. Jede Fläche liest daraus einen Wert. So entstehen Lichtkegel, Schatten im
+  Nebel und Schwaden, und neue Lampen wie die Fackeln leuchten von selbst mit.
+- **Dahinter** rechnet eine Formel ohne Schwaden, Lampen und Schatten weiter. Nach 1500 m endet der Nebel: Er liegt im
+  Canyon, nicht über dem Meer. Sonst wären Stadt und Mond vom Tal aus nie zu sehen.
+- **Zwei getrennte Helligkeiten** für Mond und Lampen sind unrealistisch, aber nötig. Echter Nebel würde die Nacht
+  so stark aufhellen, dass sie wie ein trüber Tag wirkt.
+- **Bewusst weggelassen:** Eine Glättung über mehrere Frames. Sie erlaubt gröbere Raster, zieht aber bei hohem Tempo
+  Schlieren.
+- **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): 0,1 bis 0,6 ms GPU-Zeit auf Low bis High, 2,6 ms auf Ultra.
+  Alle Stufen laufen mit 144 FPS.
+
 ### Grafikstufen und Kantenglättung
-| Stufe | Kantenglättung | Bloom ab | Schattenkarten |
-|---|---|---|---|
-| Low | keine | viertel Auflösung | 1024² |
-| Medium | MSAA 2x | halber Auflösung | 1024² |
-| High (Standard) | MSAA 4x | halber Auflösung | 2048² |
-| Ultra | MSAA 8x | halber Auflösung | 4096² |
+| Stufe | Kantenglättung | Bloom ab | Schattenkarten | Nebelraster |
+|---|---|---|---|---|
+| Low | keine | viertel Auflösung | 1024² | 96 × 56 × 48 |
+| Medium | MSAA 2x | halber Auflösung | 1024² | 128 × 72 × 64 |
+| High (Standard) | MSAA 4x | halber Auflösung | 2048² | 160 × 88 × 96 |
+| Ultra | MSAA 8x | halber Auflösung | 4096² | 240 × 136 × 128 |
 
 - **MSAA statt TAA oder FXAA:** Es glättet Geometriekanten ohne Schlieren bei hohem Tempo und ohne Unschärfe. Preis:
   Es kostet Grafikspeicher, und Flimmern innerhalb einer Fläche muss der Shader selbst vermeiden.

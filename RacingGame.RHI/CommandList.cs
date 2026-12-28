@@ -49,7 +49,7 @@ public abstract class CommandList
     /// </summary>
     public abstract void SetScissor(int x, int y, uint width, uint height);
 
-    /// <summary>Sets the push constants for the following draws.</summary>
+    /// <summary>Sets the push constants for the following draws and dispatches.</summary>
     public void SetConstants<T>(in T constants)
         where T : unmanaged
     {
@@ -70,6 +70,12 @@ public abstract class CommandList
         uint instanceCount = 1,
         uint firstIndex = 0,
         int vertexOffset = 0);
+
+    /// <summary>
+    /// Runs the bound compute pipeline. Only valid outside of rendering. The numbers of groups are multiplied by the
+    /// size of a group in the shader.
+    /// </summary>
+    public abstract void Dispatch(uint groupsX, uint groupsY, uint groupsZ);
 
     protected abstract void SetConstants(ReadOnlySpan<byte> constants);
 }

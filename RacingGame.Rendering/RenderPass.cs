@@ -4,6 +4,7 @@ namespace RacingGame.Rendering;
 public enum RenderPass
 {
     Shadows,
+    Fog,
     Scene,
     Bloom,
     ToneMapping,

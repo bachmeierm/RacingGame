@@ -159,6 +159,7 @@ public sealed class RendererTests : GpuFixture
             var content = new SceneContent
             {
                 Camera = SceneCamera.CreateView(camera.Pose, FreeCamera.FieldOfView),
+                Time = i,
                 Boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f),
                 Meshes = meshes.CreateInstances(camera.Position),
                 Particles = particles.CreateInstances(camera.Position),

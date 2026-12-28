@@ -33,7 +33,10 @@ internal readonly record struct GraphBarrier(GraphTexture Texture, ResourceState
 
         foreach (var texture in pass.Reads)
         {
-            if (texture == pass.ColorTarget || texture == pass.DepthTarget || texture == pass.ResolveTarget)
+            if (texture == pass.ColorTarget ||
+                texture == pass.DepthTarget ||
+                texture == pass.ResolveTarget ||
+                texture == pass.VolumeTarget)
             {
                 throw new ArgumentException($"Pass {number} reads texture {texture.Index} while drawing to it.");
             }
@@ -72,6 +75,12 @@ internal readonly record struct GraphBarrier(GraphTexture Texture, ResourceState
         {
             Change(depthTarget, ResourceState.DepthTarget);
             hasContents[depthTarget.Index] = pass.ColorTarget == null;
+        }
+
+        if (pass.VolumeTarget is { } volumeTarget)
+        {
+            Change(volumeTarget, ResourceState.ShaderWrite);
+            hasContents[volumeTarget.Index] = true;
         }
 
         return [.. barriers];

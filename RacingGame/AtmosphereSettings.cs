@@ -4,7 +4,7 @@ using RacingGame.Simulation;
 
 namespace RacingGame;
 
-/// <summary>The light of the night and of the cars.</summary>
+/// <summary>The light of the night and of the cars, and the fog.</summary>
 internal sealed record AtmosphereSettings
 {
     private static readonly Vector3 MoonColor = new(0.62f, 0.78f, 1f);
@@ -35,6 +35,26 @@ internal sealed record AtmosphereSettings
     [ValueRange(0f, 5f)]
     public required float TaillightBrightness { get; init; }
 
+    /// <summary>How much light the fog swallows on 1 km at height 0.</summary>
+    [ValueRange(0f, 40f, "/km")]
+    public required float FogDensityPerKm { get; init; }
+
+    /// <summary>The height over which the fog gets thinner to about a third.</summary>
+    [ValueRange(10f, 1000f, "m")]
+    public required float FogHeight { get; init; }
+
+    /// <summary>From even fog to separate clouds.</summary>
+    [ValueRange(0f, 1f)]
+    public required float FogPatchiness { get; init; }
+
+    /// <summary>How bright the fog is in the light of the moon.</summary>
+    [ValueRange(0f, 1f)]
+    public required float FogBrightness { get; init; }
+
+    /// <summary>How clearly the beams of the headlights are visible.</summary>
+    [ValueRange(0f, 10f)]
+    public required float FogLampBrightness { get; init; }
+
     // A property would be saved as well.
     public Atmosphere GetAtmosphere()
     {
@@ -47,6 +67,10 @@ internal sealed record AtmosphereSettings
             MathF.Sin(elevation),
             -MathF.Cos(azimuth) * MathF.Cos(elevation));
 
-        return new Atmosphere(direction, MoonColor * MoonBrightness, SkyColor * SkyBrightness);
+        return new Atmosphere(
+            direction,
+            MoonColor * MoonBrightness,
+            SkyColor * SkyBrightness,
+            new Fog(FogDensityPerKm / 1000f, FogHeight, FogPatchiness, FogBrightness, FogLampBrightness));
     }
 }

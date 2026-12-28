@@ -70,7 +70,7 @@ public readonly record struct BufferHandle(uint Index, uint Generation);
 Der Index eines Handles ist zugleich der Index im Shader.
 
 ### Bindless
-Es gibt einen einzigen Descriptor Set mit Arrays für Texturen, Sampler und Storage Buffer und ein einziges
+Es gibt einen einzigen Descriptor Set mit Arrays für Texturen, Sampler, Storage Buffer und beschreibbare 3D-Texturen und ein einziges
 Pipeline-Layout. Jede Ressource bekommt beim Erstellen einen Index. Shader erhalten die Indizes über Push Constants
 oder aus Buffern. Structs haben in HLSL und C# dasselbe Speicherlayout (skalares Layout), Padding ist nicht nötig.
 Tupel sind verboten, weil .NET ihre Felder umsortieren darf. Der Debug-Build prüft das.
@@ -128,10 +128,12 @@ Frame-Allocator, Upload, Barrieren, Zeitmessung pro GPU-Pass.
 Die Zeitmessung schreibt pro Pass zwei Zeitstempel. Gelesen werden sie erst, wenn der Frame ohnehin fertig ist, das
 Ergebnis ist deshalb einige Frames alt und kostet keine Wartezeit. Die Auflösung liegt bei etwa 1 µs.
 
+Dazugekommen in Meilenstein 2: Render Targets mit mehreren Samples, reine Tiefendurchgänge und Tiefenvergleich für
+Schatten, Compute-Pipelines und beschreibbare 3D-Texturen für den Nebel.
+
 Bewusst später, jeweils mit dem ersten echten Nutzer:
 | Funktion | Voraussichtlicher Anlass |
 |---|---|
-| Compute | Effekte, die als Zeichendurchgang zu teuer sind |
 | Indirect Draw | viele Objekte in der City |
 | Transfer-Queue | Streaming der Kacheln |
 | paralleles Aufzeichnen | gemessener CPU-Engpass |

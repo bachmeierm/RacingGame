@@ -7,6 +7,31 @@ internal static unsafe class PipelineFactory
 {
     private static readonly Format VulkanDepthFormat = PixelFormat.Depth32Float.ToVulkan();
 
+    public static Pipeline CreateComputePipeline(Vk api, Device device, PipelineLayout layout, ShaderModule shader)
+    {
+        var entryPoint = (byte*)SilkMarshal.StringToPtr("ComputeMain");
+
+        var createInfo = new ComputePipelineCreateInfo
+        {
+            SType = StructureType.ComputePipelineCreateInfo,
+            Stage = new PipelineShaderStageCreateInfo
+            {
+                SType = StructureType.PipelineShaderStageCreateInfo,
+                Stage = ShaderStageFlags.ComputeBit,
+                Module = shader,
+                PName = entryPoint
+            },
+            Layout = layout
+        };
+
+        var result = api.CreateComputePipelines(device, default, 1, in createInfo, null, out var pipeline);
+
+        SilkMarshal.Free((nint)entryPoint);
+        result.ThrowIfFailed("vkCreateComputePipelines");
+
+        return pipeline;
+    }
+
     public static Pipeline CreateGraphicsPipeline(
         Vk api,
         Device device,

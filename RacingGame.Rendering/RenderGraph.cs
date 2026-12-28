@@ -45,6 +45,16 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
         return new GraphTexture(descriptions.Count - 1);
     }
 
+    /// <summary>Adds a volume, which does not depend on the size of the window either.</summary>
+    /// <param name="name">Shown in validation messages and graphics debuggers.</param>
+    /// <param name="description">The size and format.</param>
+    public GraphTexture AddVolume(string name, VolumeDescription description)
+    {
+        descriptions.Add(new TextureInfo(name, description.Format, Level: 0, SampleCount.One, Volume: description));
+
+        return new GraphTexture(descriptions.Count - 1);
+    }
+
     /// <summary>Adds a pass behind the others.</summary>
     public void AddPass(GraphPass pass) => addedPasses.Add(pass);
 
@@ -90,9 +100,16 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
                 commands.BeginTiming((int)pass.Timing);
             }
 
-            BeginRendering(commands, pass);
-            pass.Draw(commands, content);
-            commands.EndRendering();
+            if (pass.VolumeTarget != null)
+            {
+                pass.Draw(commands, content);
+            }
+            else
+            {
+                BeginRendering(commands, pass);
+                pass.Draw(commands, content);
+                commands.EndRendering();
+            }
 
             if (i == passes.Length - 1 || passes[i + 1].Timing != pass.Timing)
             {
@@ -120,15 +137,26 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
 
         for (var i = BackBuffer.Index + 1; i < textures.Length; i++)
         {
-            var (name, format, level, sampleCount, fixedSize) = descriptions[i];
-            var textureWidth = fixedSize > 0 ? fixedSize : Math.Max(width >> level, 1);
-            var textureHeight = fixedSize > 0 ? fixedSize : Math.Max(height >> level, 1);
-
-            textures[i] = format == PixelFormat.Depth32Float
-                ? device.CreateDepthTarget(textureWidth, textureHeight, name, sampleCount)
-                : device.CreateRenderTarget(
-                    new TextureDescription(textureWidth, textureHeight, format) { SampleCount = sampleCount }, name);
+            textures[i] = CreateTexture(descriptions[i]);
         }
+    }
+
+    private TextureHandle CreateTexture(in TextureInfo description)
+    {
+        var (name, format, level, sampleCount, fixedSize, volume) = description;
+
+        if (volume is { } volumeDescription)
+        {
+            return device.CreateVolume(volumeDescription, name);
+        }
+
+        var width = fixedSize > 0 ? fixedSize : Math.Max(size.Width >> level, 1);
+        var height = fixedSize > 0 ? fixedSize : Math.Max(size.Height >> level, 1);
+
+        return format == PixelFormat.Depth32Float
+            ? device.CreateDepthTarget(width, height, name, sampleCount)
+            : device.CreateRenderTarget(
+                new TextureDescription(width, height, format) { SampleCount = sampleCount }, name);
     }
 
     private void DestroyTextures()
@@ -167,5 +195,6 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
         PixelFormat Format,
         int Level,
         SampleCount SampleCount,
-        uint FixedSize = 0);
+        uint FixedSize = 0,
+        VolumeDescription? Volume = null);
 }

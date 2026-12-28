@@ -30,11 +30,13 @@ internal static unsafe class RequiredFeatures
 
         return features.Features.ShaderSampledImageArrayDynamicIndexing &&
                features.Features.ShaderStorageBufferArrayDynamicIndexing &&
+               features.Features.ShaderStorageImageArrayDynamicIndexing &&
                features12.TimelineSemaphore &&
                features12.ScalarBlockLayout &&
                features12.RuntimeDescriptorArray &&
                features12.DescriptorBindingPartiallyBound &&
                features12.DescriptorBindingSampledImageUpdateAfterBind &&
+               features12.DescriptorBindingStorageImageUpdateAfterBind &&
                features12.DescriptorBindingStorageBufferUpdateAfterBind &&
                features12.DescriptorBindingUpdateUnusedWhilePending &&
                features13.DynamicRendering &&
@@ -59,6 +61,7 @@ internal static unsafe class RequiredFeatures
             RuntimeDescriptorArray = true,
             DescriptorBindingPartiallyBound = true,
             DescriptorBindingSampledImageUpdateAfterBind = true,
+            DescriptorBindingStorageImageUpdateAfterBind = true,
             DescriptorBindingStorageBufferUpdateAfterBind = true,
             DescriptorBindingUpdateUnusedWhilePending = true
         };
@@ -66,7 +69,8 @@ internal static unsafe class RequiredFeatures
         var features = new PhysicalDeviceFeatures
         {
             ShaderSampledImageArrayDynamicIndexing = true,
-            ShaderStorageBufferArrayDynamicIndexing = true
+            ShaderStorageBufferArrayDynamicIndexing = true,
+            ShaderStorageImageArrayDynamicIndexing = true
         };
 
         var priority = 1f;

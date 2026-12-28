@@ -9,7 +9,7 @@ internal sealed unsafe class VulkanCommandList(
     GpuTimer timer,
     HandlePool<VulkanBuffer> buffers,
     HandlePool<VulkanTexture> textures,
-    HandlePool<Pipeline> pipelines) : CommandList
+    HandlePool<VulkanPipeline> pipelines) : CommandList
 {
     public override void Transition(TextureHandle texture, ResourceState before, ResourceState after)
     {
@@ -74,8 +74,8 @@ internal sealed unsafe class VulkanCommandList(
 
     public override void BindPipeline(PipelineHandle pipeline)
     {
-        api.CmdBindPipeline(
-            buffer, PipelineBindPoint.Graphics, pipelines.Get(pipeline.Index, pipeline.Generation));
+        ref readonly var target = ref pipelines.Get(pipeline.Index, pipeline.Generation);
+        api.CmdBindPipeline(buffer, target.BindPoint, target.Handle);
     }
 
     public override void BindIndexBuffer(BufferHandle indexBuffer)
@@ -98,6 +98,11 @@ internal sealed unsafe class VulkanCommandList(
     public override void DrawIndexed(uint indexCount, uint instanceCount, uint firstIndex, int vertexOffset)
     {
         api.CmdDrawIndexed(buffer, indexCount, instanceCount, firstIndex, vertexOffset, 0);
+    }
+
+    public override void Dispatch(uint groupsX, uint groupsY, uint groupsZ)
+    {
+        api.CmdDispatch(buffer, groupsX, groupsY, groupsZ);
     }
 
     protected override void SetConstants(ReadOnlySpan<byte> constants)

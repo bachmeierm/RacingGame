@@ -118,7 +118,7 @@ internal sealed class UserInterface : IDisposable
         ImGui.SetNextWindowPos(new Vector2(WindowMargin * scale), ImGuiCond.FirstUseEver);
         ImGui.Begin("Debug (F1)", ImGuiWindowFlags.AlwaysAutoResize);
         ImGui.Text($"{io.Framerate:F0} FPS, {1000f / io.Framerate:F2} ms");
-        ImGui.Text($"GPU: shadows {statistics.ShadowTime:F2} ms, scene {statistics.SceneTime:F2} ms");
+        ImGui.Text($"GPU: shadows {statistics.ShadowTime:F2} ms, fog {statistics.FogTime:F2} ms, scene {statistics.SceneTime:F2} ms");
         ImGui.Text(
             $"     bloom {statistics.BloomTime:F2} ms, tone mapping {statistics.ToneMappingTime:F2} ms, " +
             $"interface {statistics.UserInterfaceTime:F2} ms");

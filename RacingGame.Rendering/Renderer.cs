@@ -9,20 +9,20 @@ public sealed class Renderer : IDisposable
     // Lights are brighter than the monitor can show, so that they can glow.
     private const PixelFormat SceneFormat = PixelFormat.Rgba16Float;
 
-    // Must match NightSkyColor in Lighting.hlsli.
-    private static readonly Vector4 NightSky = new(0.005f, 0.008f, 0.02f, 1f);
-
     private readonly GraphicsDevice device;
     private readonly Swapchain swapchain;
     private readonly GroundRenderer groundRenderer;
     private readonly BoxRenderer boxRenderer;
     private readonly MeshRenderer meshRenderer;
     private readonly ParticleRenderer particleRenderer;
+    private readonly SkyRenderer skyRenderer;
     private readonly ShadowRenderer shadowRenderer;
+    private readonly FogRenderer fogRenderer;
     private readonly PostProcessRenderer postProcessRenderer;
     private readonly ImGuiRenderer imGuiRenderer;
 
     private RenderGraph graph;
+    private GraphTexture fog;
     private GraphicsQuality quality;
 
     /// <param name="device">Draws everything. Must outlive the renderer.</param>
@@ -50,7 +50,9 @@ public sealed class Renderer : IDisposable
         boxRenderer = new BoxRenderer(device, SceneFormat);
         meshRenderer = new MeshRenderer(device, SceneFormat);
         particleRenderer = new ParticleRenderer(device, SceneFormat);
+        skyRenderer = new SkyRenderer(device, SceneFormat);
         shadowRenderer = new ShadowRenderer(device, boxRenderer, meshRenderer);
+        fogRenderer = new FogRenderer(device);
         postProcessRenderer = new PostProcessRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
         graph = CreateGraph();
@@ -140,7 +142,9 @@ public sealed class Renderer : IDisposable
         graph.Dispose();
         imGuiRenderer.Dispose();
         postProcessRenderer.Dispose();
+        fogRenderer.Dispose();
         shadowRenderer.Dispose();
+        skyRenderer.Dispose();
         particleRenderer.Dispose();
         meshRenderer.Dispose();
         boxRenderer.Dispose();
@@ -158,9 +162,11 @@ public sealed class Renderer : IDisposable
         boxRenderer.CreatePipeline(sampleCount);
         meshRenderer.CreatePipeline(sampleCount);
         particleRenderer.CreatePipeline(sampleCount);
+        skyRenderer.CreatePipeline(sampleCount);
 
         var result = new RenderGraph(device);
         var shadowMaps = shadowRenderer.AddPasses(result, quality);
+        fog = fogRenderer.AddPasses(result, shadowMaps, quality);
         var scene = result.AddTexture("Scene", SceneFormat);
         var depth = result.AddTexture("Depth", PixelFormat.Depth32Float, sampleCount: sampleCount);
         var hasSamples = sampleCount != SampleCount.One;
@@ -168,10 +174,11 @@ public sealed class Renderer : IDisposable
 
         result.AddPass(new GraphPass(RenderPass.Scene, target, DrawScene)
         {
-            ClearColor = NightSky,
+            // The sky covers everything that nothing else does.
+            ClearColor = Vector4.Zero,
             DepthTarget = depth,
             ResolveTarget = hasSamples ? scene : null,
-            Reads = shadowMaps
+            Reads = [.. shadowMaps, fog]
         });
         postProcessRenderer.AddPasses(result, scene, quality);
         result.AddPass(new GraphPass(RenderPass.UserInterface, RenderGraph.BackBuffer, DrawUserInterface));
@@ -186,6 +193,7 @@ public sealed class Renderer : IDisposable
         var lights = scene.Lights;
         var aspectRatio = (float)swapchain.Width / swapchain.Height;
         var viewRotation = Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(camera.Orientation));
+        var halfHeight = MathF.Tan(camera.VerticalFieldOfView / 2f);
         var viewProjection = viewRotation * Projection.CreatePerspective(camera.VerticalFieldOfView, aspectRatio);
 
         var shadowMaps = shadowRenderer.PrepareFrame(graph, scene, aspectRatio, Atmosphere.MoonDirection);
@@ -195,6 +203,10 @@ public sealed class Renderer : IDisposable
         var view = device.AllocateFrameData<ViewConstants>(1);
         view.Elements[0] = new ViewConstants(
             viewProjection,
+            Vector3.Transform(Vector3.UnitX, camera.Orientation) * (halfHeight * aspectRatio),
+            Vector3.Transform(Vector3.UnitY, camera.Orientation) * halfHeight,
+            Vector3.Transform(-Vector3.UnitZ, camera.Orientation),
+            new Vector2(1f / swapchain.Width, 1f / swapchain.Height),
             camera.GroundPosition,
             Atmosphere.MoonDirection,
             Atmosphere.MoonColor,
@@ -204,17 +216,23 @@ public sealed class Renderer : IDisposable
             (uint)lights.Length,
             shadowMaps.Buffer.Index,
             shadowMaps.FirstElement,
-            shadowRenderer.Sampler);
+            shadowRenderer.Sampler,
+            Atmosphere.Fog,
+            FogRenderer.Range,
+            FogRenderer.GetPatternPosition(camera, scene.Time),
+            graph.GetTexture(fog).Index,
+            fogRenderer.Sampler);
 
         return new GpuView(view.Buffer.Index, view.FirstElement, new Frustum(viewProjection));
     }
 
     private void DrawScene(CommandList commands, in FrameContent content)
     {
-        // The ground comes after the others, because they hide parts of it. Particles blend with what is behind them.
+        // Ground and sky come after the others, because they hide parts of them. Particles blend with what is behind.
         boxRenderer.Draw(commands, content.View, content.Boxes);
         meshRenderer.Draw(commands, content.View, content.Scene.Meshes);
         groundRenderer.Draw(commands, content.View);
+        skyRenderer.Draw(commands, content.View);
         particleRenderer.Draw(commands, content.View, content.Scene.Particles);
     }
 

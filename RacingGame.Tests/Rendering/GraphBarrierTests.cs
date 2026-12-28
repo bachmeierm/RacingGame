@@ -105,8 +105,27 @@ public sealed class GraphBarrierTests
     }
 
     [Test]
+    public void AComputedVolumeCanBeReadByLaterPasses()
+    {
+        var computing = new GraphPass(RenderPass.Fog, ColorTarget: null, Draw) { VolumeTarget = Blurred };
+        var barriers = GraphBarrier.Plan([computing, Clear(Scene) with { Reads = [Blurred] }], TextureCount);
+
+        Assert.That(barriers[0], Is.EqualTo(new[]
+        {
+            new GraphBarrier(Blurred, ResourceState.Undefined, ResourceState.ShaderWrite)
+        }));
+        Assert.That(barriers[1], Does.Contain(
+            new GraphBarrier(Blurred, ResourceState.ShaderWrite, ResourceState.ShaderRead)));
+    }
+
+    [Test]
     public void ReadingTheTargetIsRejected()
     {
+        AssertRejected(new GraphPass(RenderPass.Fog, ColorTarget: null, Draw)
+        {
+            VolumeTarget = Blurred,
+            Reads = [Blurred]
+        });
         AssertRejected(Clear(Scene), Clear(Scene) with { Reads = [Scene] });
     }
 

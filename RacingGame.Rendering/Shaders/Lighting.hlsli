@@ -2,8 +2,6 @@
 
 #include "Shadows.hlsli"
 
-static const float3 NightSkyColor = float3(0.005, 0.008, 0.02);
-
 // The light of a lamp that arrives at a position. It fades much slower than in reality. Otherwise headlights that
 // reach far enough for the speed of the game would turn everything close to the car white.
 float3 GetArrivingLight(SpotLight light, float3 position, out float3 toLight)
@@ -61,12 +59,4 @@ float3 ShadeSurface(ViewConstants view, float3 color, float3 normal, float3 posi
     }
 
     return color * light;
-}
-
-// Fades large surfaces into the sky, so that they do not end at a visible edge.
-float3 FadeIntoSky(float3 color, float3 cameraOffset)
-{
-    static const float fadeDistance = 400;
-
-    return lerp(NightSkyColor, color, exp(-length(cameraOffset) / fadeDistance));
 }

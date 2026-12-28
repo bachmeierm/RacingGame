@@ -5,5 +5,10 @@
   "skyBrightness": 0.14,
   "headlightBrightness": 7,
   "headlightRange": 140,
-  "taillightBrightness": 0.6
+  "taillightBrightness": 0.6,
+  "fogDensityPerKm": 5,
+  "fogHeight": 160,
+  "fogPatchiness": 0.7,
+  "fogBrightness": 0.08,
+  "fogLampBrightness": 1.2
 }

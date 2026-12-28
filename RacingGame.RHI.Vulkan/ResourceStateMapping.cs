@@ -26,9 +26,15 @@ internal static class ResourceStateMapping
             ImageLayout.DepthAttachmentOptimal),
 
         ResourceState.ShaderRead => new ImageSync(
-            PipelineStageFlags2.FragmentShaderBit,
+            PipelineStageFlags2.VertexShaderBit | PipelineStageFlags2.FragmentShaderBit |
+            PipelineStageFlags2.ComputeShaderBit,
             AccessFlags2.ShaderSampledReadBit,
             ImageLayout.ShaderReadOnlyOptimal),
+
+        ResourceState.ShaderWrite => new ImageSync(
+            PipelineStageFlags2.ComputeShaderBit,
+            AccessFlags2.ShaderStorageReadBit | AccessFlags2.ShaderStorageWriteBit,
+            ImageLayout.General),
 
         // The semaphore that is signaled for the present makes the image available, no access is needed here.
         ResourceState.Present => new ImageSync(

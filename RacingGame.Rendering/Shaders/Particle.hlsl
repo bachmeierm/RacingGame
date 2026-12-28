@@ -1,3 +1,4 @@
+#include "Fog.hlsli"
 #include "Lighting.hlsli"
 
 // Must match ParticleInstance.cs.
@@ -26,6 +27,7 @@ struct VertexOutput
 {
     float4 Position : SV_Position;
     float2 Corner : CORNER;
+    float3 CameraOffset : TEXCOORD0;
     nointerpolation float4 Color : COLOR;
 };
 
@@ -78,6 +80,7 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_Instan
     VertexOutput output;
     output.Position = mul(view.ViewProjection, float4(position, 1));
     output.Corner = corner;
+    output.CameraOffset = position;
     output.Color = particle.Color;
 
     if (particle.IsLit)
@@ -90,7 +93,10 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_Instan
 
 float4 FragmentMain(VertexOutput input) : SV_Target
 {
+    ViewConstants view = ViewBuffers[constants.ViewBuffer][constants.ViewIndex];
     float falloff = saturate(1 - dot(input.Corner, input.Corner));
 
-    return float4(input.Color.rgb, input.Color.a * falloff * falloff);
+    float3 color = ApplyFog(view, input.Color.rgb, input.CameraOffset, input.Position.xy);
+
+    return float4(color, input.Color.a * falloff * falloff);
 }

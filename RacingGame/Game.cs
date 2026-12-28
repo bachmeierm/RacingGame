@@ -59,6 +59,7 @@ internal sealed class Game : IDisposable
     private Pose cameraPose;
     private float cameraFieldOfView;
     private long allocatedBytes;
+    private double playedTime;
 
     /// <param name="track">Where to drive.</param>
     /// <param name="onValidationMessage">Receives messages of the Vulkan validation, which is off if this is null.</param>
@@ -349,6 +350,7 @@ internal sealed class Game : IDisposable
         if (!isEditing)
         {
             gameTime = slowMotion.Advance(deltaTime);
+            playedTime += gameTime;
             Simulate(gameTime);
             particles.Update(gameTime);
         }
@@ -372,6 +374,7 @@ internal sealed class Game : IDisposable
         var content = new SceneContent
         {
             Camera = SceneCamera.CreateView(cameraPose, cameraFieldOfView),
+            Time = playedTime,
             Boxes = boxes,
             Meshes = meshes.CreateInstances(cameraPose.Position),
             Particles = particles.CreateInstances(cameraPose.Position),
@@ -382,6 +385,7 @@ internal sealed class Game : IDisposable
         var statistics = new FrameStatistics(
             allocatedBytes,
             renderer.GetGpuTime(RenderPass.Shadows),
+            renderer.GetGpuTime(RenderPass.Fog),
             renderer.GetGpuTime(RenderPass.Scene),
             renderer.GetGpuTime(RenderPass.Bloom),
             renderer.GetGpuTime(RenderPass.ToneMapping),

@@ -1,3 +1,4 @@
+#include "Fog.hlsli"
 #include "Lighting.hlsli"
 
 // Must match BoxRenderer.cs.
@@ -80,5 +81,5 @@ float4 FragmentMain(VertexOutput input) : SV_Target
 
     color = ShadeSurface(view, color, normalize(input.Normal), input.CameraOffset);
 
-    return float4(color + input.Emission, 1);
+    return float4(ApplyFog(view, color + input.Emission, input.CameraOffset, input.Position.xy), 1);
 }

@@ -1,8 +1,9 @@
 <Project>
 
   <!--
-    Compiles the entry points VertexMain and FragmentMain of every Shaders/**/*.hlsl to SPIR-V and embeds the results
-    as "<name>.vertex.spv" and "<name>.fragment.spv". The scalar layout gives structs the same layout as in C#.
+    Compiles the entry points VertexMain and FragmentMain of every Shaders/*.hlsl to SPIR-V and embeds the results as
+    "<name>.vertex.spv" and "<name>.fragment.spv". Those in Shaders/Compute have the entry point ComputeMain and end
+    with ".compute.spv". The scalar layout gives structs the same layout as in C#.
   -->
 
   <PropertyGroup>
@@ -11,11 +12,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ShaderSource Include="Shaders\**\*.hlsl" />
+    <ShaderSource Include="Shaders\*.hlsl" />
+    <ComputeShaderSource Include="Shaders\Compute\*.hlsl" />
     <ShaderInclude Include="Shaders\**\*.hlsli" />
-    <None Include="@(ShaderSource);@(ShaderInclude)" />
+    <None Include="@(ShaderSource);@(ComputeShaderSource);@(ShaderInclude)" />
     <CompiledShader Include="@(ShaderSource)" Stage="vertex" Profile="vs_6_0" EntryPoint="VertexMain" />
     <CompiledShader Include="@(ShaderSource)" Stage="fragment" Profile="ps_6_0" EntryPoint="FragmentMain" />
+    <CompiledShader Include="@(ComputeShaderSource)" Stage="compute" Profile="cs_6_0" EntryPoint="ComputeMain" />
     <CompiledShader Update="@(CompiledShader)" OutputFile="$(IntermediateOutputPath)Shaders\%(Filename).%(Stage).spv" />
   </ItemGroup>
 

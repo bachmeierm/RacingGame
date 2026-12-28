@@ -2,10 +2,24 @@
 
 #include "Bindless.hlsli"
 
-// Must match ViewConstants.cs. Positions are relative to the camera.
+// Must match Fog.cs.
+struct FogSettings
+{
+    float Density;
+    float Height;
+    float Patchiness;
+    float Brightness;
+    float LampBrightness;
+};
+
+// Must match ViewConstants.cs, which describes the fields. Positions are relative to the camera.
 struct ViewConstants
 {
     float4x4 ViewProjection;
+    float3 Right;
+    float3 Up;
+    float3 Forward;
+    float2 PixelSize;
     float3 GroundPosition;
     float3 MoonDirection;
     float3 MoonColor;
@@ -16,6 +30,11 @@ struct ViewConstants
     uint ShadowBuffer;
     uint FirstShadow;
     uint ShadowSampler;
+    FogSettings Fog;
+    float FogRange;
+    float3 FogPatternPosition;
+    uint FogVolume;
+    uint FogSampler;
 };
 
 // Must match SpotLight.cs.

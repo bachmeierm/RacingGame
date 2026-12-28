@@ -50,6 +50,12 @@ public abstract class GraphicsDevice : IDisposable
         string name,
         SampleCount sampleCount = SampleCount.One);
 
+    /// <summary>
+    /// Creates a texture with three dimensions that compute shaders write and all shaders can sample. Starts in
+    /// <see cref="ResourceState.Undefined"/>.
+    /// </summary>
+    public abstract TextureHandle CreateVolume(in VolumeDescription description, string name);
+
     public abstract SamplerHandle CreateSampler(in SamplerDescription description, string name);
 
     /// <param name="code">SPIR-V code.</param>
@@ -58,6 +64,11 @@ public abstract class GraphicsDevice : IDisposable
 
     /// <summary>Creates a pipeline. Its shaders can be destroyed afterwards.</summary>
     public abstract PipelineHandle CreateGraphicsPipeline(in GraphicsPipelineDescription description, string name);
+
+    /// <summary>Creates a pipeline. Its shader can be destroyed afterwards.</summary>
+    /// <param name="shader">A shader with the entry point <c>ComputeMain</c>.</param>
+    /// <param name="name">Shown in validation messages and graphics debuggers.</param>
+    public abstract PipelineHandle CreateComputePipeline(ShaderHandle shader, string name);
 
     public abstract void Destroy(BufferHandle buffer);
 

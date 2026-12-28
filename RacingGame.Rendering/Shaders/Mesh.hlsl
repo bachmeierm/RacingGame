@@ -1,3 +1,4 @@
+#include "Fog.hlsli"
 #include "Grid.hlsli"
 #include "Lighting.hlsli"
 
@@ -54,5 +55,5 @@ float4 FragmentMain(VertexOutput input) : SV_Target
     float3 color = constants.HasGrid ? grid : input.Color;
     color = ShadeSurface(view, color, normalize(input.Normal), input.CameraOffset);
 
-    return float4(FadeIntoSky(color, input.CameraOffset), 1);
+    return float4(ApplyFog(view, color, input.CameraOffset, input.Position.xy), 1);
 }

@@ -35,6 +35,17 @@ internal static class ShaderLibrary
         return pipeline;
     }
 
+    /// <param name="device">Creates the pipeline.</param>
+    /// <param name="shaderName">The name of the .hlsl file without its extension.</param>
+    public static PipelineHandle CreateComputePipeline(GraphicsDevice device, string shaderName)
+    {
+        var shader = CreateShader(device, $"{shaderName}.compute.spv");
+        var pipeline = device.CreateComputePipeline(shader, shaderName);
+        device.Destroy(shader);
+
+        return pipeline;
+    }
+
     private static ShaderHandle CreateShader(GraphicsDevice device, string fileName)
     {
         using var stream = typeof(ShaderLibrary).Assembly.GetManifestResourceStream(fileName) ??

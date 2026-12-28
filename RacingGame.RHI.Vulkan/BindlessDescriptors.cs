@@ -9,11 +9,14 @@ namespace RacingGame.RHI.Vulkan;
 /// <remarks>The bindings must match Bindless.hlsli.</remarks>
 internal sealed unsafe class BindlessDescriptors : IDisposable
 {
-    public const ShaderStageFlags Stages = ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit;
+    public const ShaderStageFlags Stages = 
+        ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit | ShaderStageFlags.ComputeBit;
 
     private const uint TextureBinding = 0;
     private const uint SamplerBinding = 1;
     private const uint BufferBinding = 2;
+    private const uint VolumeBinding = 3;
+    private const uint BindingCount = 4;
 
     private readonly Vk api;
     private readonly Device device;
@@ -40,6 +43,8 @@ internal sealed unsafe class BindlessDescriptors : IDisposable
 
         api.CmdBindDescriptorSets(
             commandBuffer, PipelineBindPoint.Graphics, PipelineLayout, 0, 1, in descriptorSet, 0, null);
+        api.CmdBindDescriptorSets(
+            commandBuffer, PipelineBindPoint.Compute, PipelineLayout, 0, 1, in descriptorSet, 0, null);
     }
 
     public void SetTexture(uint index, ImageView view)
@@ -51,6 +56,18 @@ internal sealed unsafe class BindlessDescriptors : IDisposable
         };
 
         Write(TextureBinding, index, DescriptorType.SampledImage, &imageInfo, null);
+    }
+
+    /// <summary>Makes a volume writable, in addition to <see cref="SetTexture"/>.</summary>
+    public void SetVolume(uint index, ImageView view)
+    {
+        var imageInfo = new DescriptorImageInfo
+        {
+            ImageView = view,
+            ImageLayout = ImageLayout.General
+        };
+
+        Write(VolumeBinding, index, DescriptorType.StorageImage, &imageInfo, null);
     }
 
     public void SetSampler(uint index, Sampler sampler)
@@ -106,7 +123,8 @@ internal sealed unsafe class BindlessDescriptors : IDisposable
         {
             new DescriptorSetLayoutBinding(TextureBinding, DescriptorType.SampledImage, textureCount, Stages),
             new DescriptorSetLayoutBinding(SamplerBinding, DescriptorType.Sampler, samplerCount, Stages),
-            new DescriptorSetLayoutBinding(BufferBinding, DescriptorType.StorageBuffer, bufferCount, Stages)
+            new DescriptorSetLayoutBinding(BufferBinding, DescriptorType.StorageBuffer, bufferCount, Stages),
+            new DescriptorSetLayoutBinding(VolumeBinding, DescriptorType.StorageImage, textureCount, Stages)
         };
 
         // Unused elements stay empty, and new resources are added while frames are in flight.
@@ -114,12 +132,12 @@ internal sealed unsafe class BindlessDescriptors : IDisposable
                                                 DescriptorBindingFlags.UpdateAfterBindBit |
                                                 DescriptorBindingFlags.UpdateUnusedWhilePendingBit;
 
-        var flags = stackalloc DescriptorBindingFlags[] { bindless, bindless, bindless };
+        var flags = stackalloc DescriptorBindingFlags[] { bindless, bindless, bindless, bindless };
 
         var flagsInfo = new DescriptorSetLayoutBindingFlagsCreateInfo
         {
             SType = StructureType.DescriptorSetLayoutBindingFlagsCreateInfo,
-            BindingCount = 3,
+            BindingCount = BindingCount,
             PBindingFlags = flags
         };
 
@@ -128,7 +146,7 @@ internal sealed unsafe class BindlessDescriptors : IDisposable
             SType = StructureType.DescriptorSetLayoutCreateInfo,
             PNext = &flagsInfo,
             Flags = DescriptorSetLayoutCreateFlags.UpdateAfterBindPoolBit,
-            BindingCount = 3,
+            BindingCount = BindingCount,
             PBindings = bindings
         };
 
@@ -144,7 +162,8 @@ internal sealed unsafe class BindlessDescriptors : IDisposable
         {
             new DescriptorPoolSize(DescriptorType.SampledImage, textureCount),
             new DescriptorPoolSize(DescriptorType.Sampler, samplerCount),
-            new DescriptorPoolSize(DescriptorType.StorageBuffer, bufferCount)
+            new DescriptorPoolSize(DescriptorType.StorageBuffer, bufferCount),
+            new DescriptorPoolSize(DescriptorType.StorageImage, textureCount)
         };
 
         var createInfo = new DescriptorPoolCreateInfo
@@ -152,7 +171,7 @@ internal sealed unsafe class BindlessDescriptors : IDisposable
             SType = StructureType.DescriptorPoolCreateInfo,
             Flags = DescriptorPoolCreateFlags.UpdateAfterBindBit,
             MaxSets = 1,
-            PoolSizeCount = 3,
+            PoolSizeCount = BindingCount,
             PPoolSizes = sizes
         };
 
