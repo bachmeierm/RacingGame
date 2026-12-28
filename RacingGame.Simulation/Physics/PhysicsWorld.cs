@@ -75,6 +75,40 @@ public sealed class PhysicsWorld
         }
     }
 
+    /// <summary>Finds the closest surface of the static world on a ray.</summary>
+    /// <param name="origin">The start of the ray.</param>
+    /// <param name="direction">The normalized direction.</param>
+    /// <param name="maxDistance">The length of the ray.</param>
+    /// <param name="closest">The hit, only valid if there is one.</param>
+    public bool TryCastRay(WorldPosition origin, Vector3 direction, float maxDistance, out RayHit closest)
+    {
+        closest = new RayHit(maxDistance, Vector3.Zero);
+        var hasHit = false;
+
+        if (RayCollision.TryHitGround((float)origin.Y, direction, out var hit) && hit.Distance <= closest.Distance)
+        {
+            closest = hit;
+            hasHit = true;
+        }
+
+        foreach (ref readonly var box in staticBoxes.AsSpan())
+        {
+            var boxToOrigin = origin - box.Pose.Position;
+
+            if (RayCollision.TryHitBox(boxToOrigin, direction, box.Pose.Orientation, box.HalfSize, out hit) &&
+                hit.Distance <= closest.Distance)
+            {
+                closest = hit;
+                hasHit = true;
+            }
+        }
+
+        return hasHit;
+    }
+
+    /// <summary>Gives access to a body to apply impulses.</summary>
+    internal ref RigidBody GetBody(int index) => ref bodies[index];
+
     private int FindContacts(in RigidBody body)
     {
         // The farthest that any point of the body can move in this step.

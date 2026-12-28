@@ -82,6 +82,10 @@ bewusst eng:
 - **Durchtunneln:** Kontakte entstehen schon, bevor sich Körper berühren, und begrenzen die Annäherung pro Schritt.
 - **Ohne Kreiselmoment:** Es ist explizit gerechnet instabil, und ohne bleiben Autos im Sprung ruhiger. Dafür ist die
   Drehenergie länglicher Körper in der Luft nicht exakt konstant.
+- **Federung:** Ein Strahl je Rad findet den Boden, das Rad hat keine Masse. Einen Anschlag gibt es nicht, bei starker
+  Einfederung setzt die Karosserie auf. Hohe Kanten wie Bordsteine nimmt das Rad noch schlagartig.
+- **Verdeckte Kanten:** Stoßen zwei Körper bündig aneinander, kann eine schleifende Karosserie an der Seitenfläche
+  dazwischen hängen bleiben. Die Testszene vermeidet das. Straßen aus Dreiecken brauchen in Meilenstein 2 eine Lösung.
 - **Stand:** Quader gegen Boden und statische Quader. Bewegliche Körper stoßen noch nicht gegeneinander, das kommt,
   sobald ein Schritt es braucht.
 

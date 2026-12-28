@@ -37,6 +37,17 @@ public struct RigidBody
 
     internal float InverseMass { get; }
 
+    /// <param name="offset">A point relative to the center.</param>
+    internal readonly Vector3 GetVelocityAt(Vector3 offset) => LinearVelocity + Vector3.Cross(AngularVelocity, offset);
+
+    /// <param name="impulse">The impulse in Ns.</param>
+    /// <param name="offset">The point where it acts, relative to the center.</param>
+    internal void ApplyImpulse(Vector3 impulse, Vector3 offset)
+    {
+        LinearVelocity += impulse * InverseMass;
+        AngularVelocity += ApplyInverseInertia(Vector3.Cross(offset, impulse));
+    }
+
     /// <returns>The change of the angular velocity caused by an angular impulse in world space.</returns>
     internal readonly Vector3 ApplyInverseInertia(Vector3 angularImpulse)
     {
