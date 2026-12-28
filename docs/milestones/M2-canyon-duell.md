@@ -21,7 +21,11 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 
 ## Strecke
 - 3 bis 4 km, etwa zwei bis drei Minuten pro Runde
-- überwiegend bergab wie in Carbon, mit einzelnen Kuppen
+- überwiegend bergab wie in Carbon, mit einzelnen Kuppen. Insgesamt etwa 250 m Höhenunterschied, im Schnitt 7 %
+- **Landschaft:** oben Serpentinen an einem offenen Berghang mit weitem Blick, unten eine enge Schlucht mit Fels auf
+  beiden Seiten und einem tieferen Bachbett
+- **Entstehung:** Ein berechneter Entwurf liefert Verlauf und Gelände. Danach wird nur noch im Editor daran gearbeitet,
+  der Entwurf wird nicht neu erzeugt.
 - **Gefahr sitzt außen:** In scharfen Kurven liegen die offenen Stellen an der Außenseite, dahinter fällt eine steile
   Klippe ab. Lücken an der Innenseite sind nutzlos, dort fliegt niemand hinaus.
 - **Abwechslung:** Die Fahrbahn bleibt meist gleich breit, der Raum daneben wechselt: mal steht die Leitplanke direkt an
@@ -39,8 +43,9 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
   Abschnitte in Metern würden verrutschen, sobald sich die Kurve ändert.
 - **Böschung:** Jeder Kontrollpunkt legt für links und rechts fest, auf wie vielen Metern das Gelände in die Straße
   übergeht. Schmal ergibt Felswand oder Abgrund, breit einen sanften Hang.
-- **Probestrecke:** Bis zum Canyon in Schritt 5 dient eine etwa 1 km lange Strecke in der Testszene. Sie führt
-  einen einmalig berechneten Berghang hinunter und endet auf dem Testgelände, das Auto startet oben.
+- **Probestrecke:** Eine etwa 1 km lange Strecke führt zum Testgelände mit Rampen und Pylonen. Sie bleibt für die
+  Abstimmung und die automatischen Tests, damit Änderungen am Canyon keine Tests zerstören. Das Spiel startet im
+  Canyon, `--test-track` öffnet die Probestrecke.
 
 ## Gelände
 - **Höhenraster mit 2 m Abstand:** einfach zu speichern, zu zeichnen und für Kollisionen schnell zu durchsuchen.

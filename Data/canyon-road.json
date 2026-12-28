@@ -1,0 +1,2474 @@
+{
+  "points": [
+    {
+      "x": 150,
+      "y": 278,
+      "z": 980,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1.5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 185,
+      "y": 276.95,
+      "z": 980,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1.5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 220,
+      "y": 275.9,
+      "z": 980,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 246.59,
+      "y": 274.03,
+      "z": 982.09,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 272.53,
+      "y": 272.16,
+      "z": 988.32,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 311.71,
+      "y": 268.78,
+      "z": 994.18,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 350.66,
+      "y": 265.4,
+      "z": 986.96,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 388.25,
+      "y": 261.8,
+      "z": 973.28,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 425.83,
+      "y": 258.2,
+      "z": 959.6,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 2,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 451.09,
+      "y": 255.84,
+      "z": 952.83,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 2,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 477.14,
+      "y": 253.48,
+      "z": 950.55,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1.5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 507.14,
+      "y": 251.08,
+      "z": 950.55,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1.5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 537.14,
+      "y": 248.68,
+      "z": 950.55,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 549.64,
+      "y": 248.03,
+      "z": 947.2,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 558.79,
+      "y": 247.38,
+      "z": 938.05,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 562.14,
+      "y": 246.72,
+      "z": 925.55,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 558.79,
+      "y": 246.07,
+      "z": 913.05,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 549.64,
+      "y": 245.41,
+      "z": 903.9,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 537.14,
+      "y": 244.76,
+      "z": 900.55,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1.5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 497.14,
+      "y": 241.96,
+      "z": 900.55,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 470.52,
+      "y": 239.54,
+      "z": 903.82,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 445.49,
+      "y": 237.12,
+      "z": 913.42,
+      "width": 9,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 405.59,
+      "y": 233.38,
+      "z": 923.37,
+      "width": 9,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 365.68,
+      "y": 229.64,
+      "z": 913.42,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 2.5,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 340.65,
+      "y": 227.22,
+      "z": 903.82,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 2.5,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 314.04,
+      "y": 224.8,
+      "z": 900.55,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 274.04,
+      "y": 220.8,
+      "z": 900.55,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 234.04,
+      "y": 216.8,
+      "z": 900.55,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 194.04,
+      "y": 212.8,
+      "z": 900.55,
+      "width": 10,
+      "bankDegrees": 5,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 183.54,
+      "y": 212.25,
+      "z": 897.74,
+      "width": 10,
+      "bankDegrees": 5,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 175.86,
+      "y": 211.7,
+      "z": 890.05,
+      "width": 10,
+      "bankDegrees": 5,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 173.04,
+      "y": 211.15,
+      "z": 879.55,
+      "width": 10,
+      "bankDegrees": 5,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 175.86,
+      "y": 210.61,
+      "z": 869.05,
+      "width": 10,
+      "bankDegrees": 5,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 183.54,
+      "y": 210.06,
+      "z": 861.36,
+      "width": 10,
+      "bankDegrees": 5,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 194.04,
+      "y": 209.51,
+      "z": 858.55,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 234.04,
+      "y": 206.31,
+      "z": 858.55,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 274.04,
+      "y": 203.11,
+      "z": 858.55,
+      "width": 9,
+      "bankDegrees": -4,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 295.97,
+      "y": 200.88,
+      "z": 855.27,
+      "width": 9,
+      "bankDegrees": -4,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 315.98,
+      "y": 198.65,
+      "z": 845.73,
+      "width": 9,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 3,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 339.56,
+      "y": 196.34,
+      "z": 835.88,
+      "width": 9,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 3,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 365.1,
+      "y": 194.03,
+      "z": 835.88,
+      "width": 9,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 3,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 388.68,
+      "y": 191.71,
+      "z": 845.73,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 412.69,
+      "y": 190.11,
+      "z": 857.18,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 439,
+      "y": 188.51,
+      "z": 861.11,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 474,
+      "y": 189.56,
+      "z": 861.11,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 509,
+      "y": 190.61,
+      "z": 861.11,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 534,
+      "y": 188.11,
+      "z": 861.11,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 559,
+      "y": 185.61,
+      "z": 861.11,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 6,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 571.93,
+      "y": 184.94,
+      "z": 857.95,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 6,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 581.94,
+      "y": 184.26,
+      "z": 849.17,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 6,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 586.76,
+      "y": 183.59,
+      "z": 836.77,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 6,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 585.32,
+      "y": 182.92,
+      "z": 823.54,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 6,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 577.92,
+      "y": 182.25,
+      "z": 812.47,
+      "width": 10,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 6,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 566.25,
+      "y": 181.58,
+      "z": 806.07,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 522.78,
+      "y": 177.53,
+      "z": 794.42,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 479.32,
+      "y": 173.48,
+      "z": 782.77,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 2,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 445.96,
+      "y": 169.73,
+      "z": 776.14,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 2,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 412.02,
+      "y": 165.99,
+      "z": 773.91,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 367.02,
+      "y": 161.04,
+      "z": 773.91,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 322.02,
+      "y": 156.09,
+      "z": 773.91,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 297.65,
+      "y": 153.89,
+      "z": 772.42,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 273.64,
+      "y": 151.69,
+      "z": 767.97,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 249.38,
+      "y": 149.94,
+      "z": 761.93,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 225.13,
+      "y": 148.19,
+      "z": 755.88,
+      "width": 9.5,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 206.31,
+      "y": 146.92,
+      "z": 746.43,
+      "width": 9.5,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 193.35,
+      "y": 145.64,
+      "z": 729.84,
+      "width": 9.5,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 188.74,
+      "y": 144.37,
+      "z": 709.3,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 188.74,
+      "y": 142.27,
+      "z": 679.3,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 188.74,
+      "y": 140.17,
+      "z": 649.3,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 180.96,
+      "y": 137.15,
+      "z": 612.7,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 158.96,
+      "y": 134.14,
+      "z": 582.42,
+      "width": 9,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 142.26,
+      "y": 131.99,
+      "z": 557.04,
+      "width": 9,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 140.14,
+      "y": 129.84,
+      "z": 526.73,
+      "width": 9,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 153.14,
+      "y": 127.69,
+      "z": 499.26,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 169.21,
+      "y": 125.69,
+      "z": 480.11,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 185.28,
+      "y": 123.69,
+      "z": 460.96,
+      "width": 9,
+      "bankDegrees": -4,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 194.93,
+      "y": 122.37,
+      "z": 441.48,
+      "width": 9,
+      "bankDegrees": -4,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 194.55,
+      "y": 121.05,
+      "z": 419.75,
+      "width": 9,
+      "bankDegrees": -4,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 184.23,
+      "y": 119.74,
+      "z": 400.61,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1.5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 164.16,
+      "y": 117.04,
+      "z": 378.32,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1.5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 144.08,
+      "y": 114.34,
+      "z": 356.03,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 126.63,
+      "y": 111.61,
+      "z": 331.4,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 115.32,
+      "y": 108.89,
+      "z": 303.41,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 110.77,
+      "y": 106.17,
+      "z": 273.58,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 109.2,
+      "y": 107.97,
+      "z": 228.6,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 107.63,
+      "y": 103.92,
+      "z": 183.63,
+      "width": 9.5,
+      "bankDegrees": 5,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 111.05,
+      "y": 103.09,
+      "z": 167.54,
+      "width": 9.5,
+      "bankDegrees": 5,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 121.62,
+      "y": 102.26,
+      "z": 154.94,
+      "width": 9.5,
+      "bankDegrees": 5,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 136.88,
+      "y": 101.43,
+      "z": 148.77,
+      "width": 9.5,
+      "bankDegrees": 5,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "none",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 153.24,
+      "y": 100.6,
+      "z": 150.49,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 176.73,
+      "y": 98.85,
+      "z": 159.04,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 200.22,
+      "y": 97.1,
+      "z": 167.59,
+      "width": 9.5,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 220.63,
+      "y": 96.06,
+      "z": 169.16,
+      "width": 9.5,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 238.89,
+      "y": 95.02,
+      "z": 159.9,
+      "width": 9.5,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 249.7,
+      "y": 93.99,
+      "z": 142.52,
+      "width": 9.5,
+      "bankDegrees": -5,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 249.92,
+      "y": 92.95,
+      "z": 122.05,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 239.57,
+      "y": 89.75,
+      "z": 83.41,
+      "width": 9,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 239.92,
+      "y": 86.5,
+      "z": 43.33,
+      "width": 9,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 260.87,
+      "y": 83.26,
+      "z": 9.15,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 284.91,
+      "y": 80.65,
+      "z": -19.17,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 301.78,
+      "y": 78.05,
+      "z": -52.27,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 310.55,
+      "y": 75.44,
+      "z": -88.37,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 317.7,
+      "y": 73.43,
+      "z": -121.06,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 330.78,
+      "y": 71.42,
+      "z": -151.86,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 4,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 349.33,
+      "y": 69.41,
+      "z": -179.71,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 368.21,
+      "y": 66.71,
+      "z": -203.02,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 387.09,
+      "y": 64.01,
+      "z": -226.34,
+      "width": 9,
+      "bankDegrees": -4,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 400.89,
+      "y": 61.47,
+      "z": -254.64,
+      "width": 9,
+      "bankDegrees": -4,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 400.89,
+      "y": 58.92,
+      "z": -286.13,
+      "width": 9,
+      "bankDegrees": -4,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "none",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 387.09,
+      "y": 56.38,
+      "z": -314.44,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 371.35,
+      "y": 57.63,
+      "z": -333.87,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 355.62,
+      "y": 58.88,
+      "z": -353.3,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 339.89,
+      "y": 56.63,
+      "z": -372.73,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 324.15,
+      "y": 54.38,
+      "z": -392.16,
+      "width": 9.5,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 315.54,
+      "y": 53.04,
+      "z": -412.45,
+      "width": 9.5,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 318.99,
+      "y": 51.7,
+      "z": -434.23,
+      "width": 9.5,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 333.45,
+      "y": 50.36,
+      "z": -450.87,
+      "width": 9.5,
+      "bankDegrees": 4,
+      "left": {
+        "shoulder": "hatched",
+        "shoulderWidth": 5,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 354.54,
+      "y": 49.02,
+      "z": -457.32,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 379.54,
+      "y": 46.77,
+      "z": -457.76,
+      "width": 9,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 404.53,
+      "y": 44.52,
+      "z": -458.19,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 437.95,
+      "y": 41.44,
+      "z": -464.89,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 466.85,
+      "y": 38.35,
+      "z": -482.95,
+      "width": 9,
+      "bankDegrees": -2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 487.52,
+      "y": 35.27,
+      "z": -510.05,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 507.97,
+      "y": 32.7,
+      "z": -540.36,
+      "width": 9,
+      "bankDegrees": 2,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 1,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 535.14,
+      "y": 30.14,
+      "z": -564.83,
+      "width": 10,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 562.44,
+      "y": 28.81,
+      "z": -583.94,
+      "width": 10,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 589.75,
+      "y": 27.47,
+      "z": -603.06,
+      "width": 10,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      },
+      "right": {
+        "shoulder": "dirt",
+        "shoulderWidth": 2,
+        "barrier": "rock",
+        "slopeWidth": 3
+      }
+    },
+    {
+      "x": 617.05,
+      "y": 26.14,
+      "z": -622.18,
+      "width": 10,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 649.82,
+      "y": 25.34,
+      "z": -645.13,
+      "width": 10,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    },
+    {
+      "x": 682.58,
+      "y": 24.54,
+      "z": -668.07,
+      "width": 10,
+      "bankDegrees": 0,
+      "left": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      },
+      "right": {
+        "shoulder": "gravel",
+        "shoulderWidth": 3,
+        "barrier": "guardrail",
+        "slopeWidth": 4
+      }
+    }
+  ]
+}

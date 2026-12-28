@@ -8,6 +8,9 @@ namespace RacingGame;
 /// <param name="Objects">What else there is.</param>
 internal sealed record Track(TrackFiles Files, SceneObjects Objects)
 {
+    /// <summary>The southern canyon, where the duel takes place.</summary>
+    public static Track CreateCanyon() => new(GetFiles("canyon"), new SceneObjects());
+
     /// <summary>A short road that leads to the test area.</summary>
     public static Track CreateTestTrack() => new(GetFiles("test"), TestArea.Create());
 
