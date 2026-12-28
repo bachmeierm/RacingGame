@@ -139,29 +139,14 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         return handle;
     }
 
-    public override TextureHandle CreateRenderTarget(in TextureDescription description, string name)
-    {
-        // The descriptors only hold textures with one sample per pixel.
-        var isSampled = description.SampleCount == SampleCount.One;
-        var handle = CreateImage(
-            description,
-            ImageUsageFlags.ColorAttachmentBit | (isSampled ? ImageUsageFlags.SampledBit : ImageUsageFlags.None),
-            ImageAspectFlags.ColorBit,
-            name);
-
-        if (isSampled)
-        {
-            descriptors.SetTexture(handle.Index, Textures.Get(handle.Index, handle.Generation).View);
-        }
-
-        return handle;
-    }
+    public override TextureHandle CreateRenderTarget(in TextureDescription description, string name) =>
+        CreateTarget(description, ImageUsageFlags.ColorAttachmentBit, ImageAspectFlags.ColorBit, name);
 
     public override TextureHandle CreateDepthTarget(
         uint width,
         uint height,
         string name,
-        SampleCount sampleCount) => CreateImage(
+        SampleCount sampleCount) => CreateTarget(
         new TextureDescription(width, height, PixelFormat.Depth32Float) { SampleCount = sampleCount },
         ImageUsageFlags.DepthStencilAttachmentBit,
         ImageAspectFlags.DepthBit,
@@ -182,7 +167,9 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             MinFilter = filter,
             AddressModeU = addressMode,
             AddressModeV = addressMode,
-            AddressModeW = addressMode
+            AddressModeW = addressMode,
+            CompareEnable = description.ComparesDepth,
+            CompareOp = CompareOp.GreaterOrEqual
         };
 
         Api.CreateSampler(Handle, in createInfo, null, out var sampler).ThrowIfFailed("vkCreateSampler");
@@ -220,7 +207,9 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             Handle,
             descriptors.PipelineLayout,
             shaders.Get(description.VertexShader.Index, description.VertexShader.Generation),
-            shaders.Get(description.FragmentShader.Index, description.FragmentShader.Generation),
+            description.ColorFormat.HasValue
+                ? shaders.Get(description.FragmentShader.Index, description.FragmentShader.Generation)
+                : null,
             description);
 
         SetName(ObjectType.Pipeline, pipeline.Handle, name);
@@ -412,6 +401,25 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         buffer = CurrentFrame.FrameDataHandle;
 
         return bytes;
+    }
+
+    private TextureHandle CreateTarget(
+        in TextureDescription description,
+        ImageUsageFlags usage,
+        ImageAspectFlags aspect,
+        string name)
+    {
+        // The descriptors only hold textures with one sample per pixel.
+        var isSampled = description.SampleCount == SampleCount.One;
+        var handle = CreateImage(
+            description, isSampled ? usage | ImageUsageFlags.SampledBit : usage, aspect, name);
+
+        if (isSampled)
+        {
+            descriptors.SetTexture(handle.Index, Textures.Get(handle.Index, handle.Generation).View);
+        }
+
+        return handle;
     }
 
     private TextureHandle CreateImage(

@@ -8,14 +8,17 @@ internal delegate void PassDrawing(CommandList commands, in FrameContent content
 
 /// <summary>A pass of a <see cref="RenderGraph"/> with everything it accesses.</summary>
 /// <param name="Timing">Successive passes with the same value are measured together.</param>
-/// <param name="ColorTarget">The texture to draw to.</param>
+/// <param name="ColorTarget">The texture to draw to, or null to draw only depth.</param>
 /// <param name="Draw">Must only sample the textures in <see cref="Reads"/>.</param>
-internal sealed record GraphPass(RenderPass Timing, GraphTexture ColorTarget, PassDrawing Draw)
+internal sealed record GraphPass(RenderPass Timing, GraphTexture? ColorTarget, PassDrawing Draw)
 {
     /// <summary>The clear color in linear RGBA, or null to draw on top of what earlier passes have drawn.</summary>
     public Vector4? ClearColor { get; init; }
 
-    /// <summary>A depth texture of the same size. It is cleared, and its contents are lost afterwards.</summary>
+    /// <summary>
+    /// A depth texture of the same size. It is cleared first. Its contents are lost afterwards, unless there is no
+    /// color target.
+    /// </summary>
     public GraphTexture? DepthTarget { get; init; }
 
     /// <summary>

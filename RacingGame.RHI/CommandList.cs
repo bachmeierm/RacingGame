@@ -22,6 +22,13 @@ public abstract class CommandList
     /// </param>
     public abstract void BeginRendering(in ColorAttachment colorAttachment, TextureHandle? depthTarget = null);
 
+    /// <summary>
+    /// Starts drawing only depth to the full size of a texture, whose contents are kept. Otherwise like
+    /// <see cref="BeginRendering"/>.
+    /// </summary>
+    /// <param name="depthTarget">A texture in <see cref="ResourceState.DepthTarget"/>.</param>
+    public abstract void BeginDepthRendering(TextureHandle depthTarget);
+
     public abstract void EndRendering();
 
     /// <summary>

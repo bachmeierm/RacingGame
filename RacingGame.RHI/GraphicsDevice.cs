@@ -40,7 +40,10 @@ public abstract class GraphicsDevice : IDisposable
     /// </summary>
     public abstract TextureHandle CreateRenderTarget(in TextureDescription description, string name);
 
-    /// <summary>Creates a depth buffer for rendering. Starts in <see cref="ResourceState.Undefined"/>.</summary>
+    /// <summary>
+    /// Creates a depth buffer for rendering. Starts in <see cref="ResourceState.Undefined"/>. With only one sample,
+    /// shaders can sample it after <see cref="CommandList.BeginDepthRendering"/>.
+    /// </summary>
     public abstract TextureHandle CreateDepthTarget(
         uint width,
         uint height,

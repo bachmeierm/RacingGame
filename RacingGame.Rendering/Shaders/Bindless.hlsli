@@ -9,3 +9,4 @@ static const uint BufferBinding = 2;
 
 [[vk::binding(0, 0)]] Texture2D<float4> Textures[];
 [[vk::binding(1, 0)]] SamplerState Samplers[];
+[[vk::binding(1, 0)]] SamplerComparisonState ComparisonSamplers[];

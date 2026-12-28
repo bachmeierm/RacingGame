@@ -6,8 +6,8 @@ using RacingGame.Simulation.Vehicles;
 namespace RacingGame;
 
 /// <summary>
-/// The light that the lamps of a car cast on its surroundings. Both lamps of a pair are so close together that one light
-/// in their middle looks the same.
+/// The light that the lamps of a car cast on its surroundings. Both lamps of a pair are so close together that one
+/// light in their middle looks the same.
 /// </summary>
 internal static class CarLights
 {

@@ -6,7 +6,11 @@ namespace RacingGame.Rendering;
 /// <summary>Everything that the passes of a frame draw.</summary>
 internal readonly ref struct FrameContent
 {
-    public required FrameData<ViewConstants> View { get; init; }
+    /// <summary>What the camera sees.</summary>
+    public required GpuView View { get; init; }
+
+    /// <summary>The boxes of the scene, already uploaded.</summary>
+    public required FrameData<BoxInstance> Boxes { get; init; }
 
     public required SceneContent Scene { get; init; }
 

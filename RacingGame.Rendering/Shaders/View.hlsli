@@ -13,6 +13,9 @@ struct ViewConstants
     uint LightBuffer;
     uint FirstLight;
     uint LightCount;
+    uint ShadowBuffer;
+    uint FirstShadow;
+    uint ShadowSampler;
 };
 
 // Must match SpotLight.cs.
@@ -26,5 +29,15 @@ struct SpotLight
     float InnerCosine;
 };
 
+// Must match ShadowMap.cs.
+struct ShadowMap
+{
+    float4x4 ToMap;
+    uint Texture;
+    float TexelsPerSide;
+    float TexelSize;
+};
+
 [[vk::binding(BufferBinding, 0)]] StructuredBuffer<ViewConstants> ViewBuffers[];
 [[vk::binding(BufferBinding, 0)]] StructuredBuffer<SpotLight> LightBuffers[];
+[[vk::binding(BufferBinding, 0)]] StructuredBuffer<ShadowMap> ShadowBuffers[];

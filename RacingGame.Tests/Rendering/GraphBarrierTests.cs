@@ -91,6 +91,20 @@ public sealed class GraphBarrierTests
     }
 
     [Test]
+    public void DepthCanBeReadIfItWasDrawnWithoutColors()
+    {
+        var shadows = new GraphPass(RenderPass.Shadows, ColorTarget: null, Draw) { DepthTarget = Depth };
+        var barriers = GraphBarrier.Plan([shadows, Clear(Scene) with { Reads = [Depth] }], TextureCount);
+
+        Assert.That(barriers[0], Is.EqualTo(new[]
+        {
+            new GraphBarrier(Depth, ResourceState.Undefined, ResourceState.DepthTarget)
+        }));
+        Assert.That(barriers[1], Does.Contain(
+            new GraphBarrier(Depth, ResourceState.DepthTarget, ResourceState.ShaderRead)));
+    }
+
+    [Test]
     public void ReadingTheTargetIsRejected()
     {
         AssertRejected(Clear(Scene), Clear(Scene) with { Reads = [Scene] });

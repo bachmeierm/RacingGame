@@ -1,6 +1,6 @@
 #pragma once
 
-#include "View.hlsli"
+#include "Shadows.hlsli"
 
 static const float3 NightSkyColor = float3(0.005, 0.008, 0.02);
 
@@ -34,7 +34,13 @@ float GetLampFacing(float3 normal, float3 toLight)
 // The color of a surface at a position relative to the camera.
 float3 ShadeSurface(ViewConstants view, float3 color, float3 normal, float3 position)
 {
-    float3 light = view.MoonColor * saturate(dot(normal, view.MoonDirection));
+    float moonFacing = saturate(dot(normal, view.MoonDirection));
+    float3 light = view.MoonColor * moonFacing;
+
+    if (moonFacing > 0)
+    {
+        light *= GetMoonVisibility(view, position, normal);
+    }
 
     // The sky is brighter than the ground.
     light += view.SkyColor * (0.6 + 0.4 * normal.y);
@@ -42,8 +48,16 @@ float3 ShadeSurface(ViewConstants view, float3 color, float3 normal, float3 posi
     for (uint i = 0; i < view.LightCount; i++)
     {
         float3 toLight;
-        float3 arriving = GetArrivingLight(LightBuffers[view.LightBuffer][view.FirstLight + i], position, toLight);
-        light += arriving * GetLampFacing(normal, toLight);
+        SpotLight lamp = LightBuffers[view.LightBuffer][view.FirstLight + i];
+        float3 arriving = GetArrivingLight(lamp, position, toLight) * GetLampFacing(normal, toLight);
+
+        // Only the first lamp has a shadow map.
+        if (i == 0 && any(arriving > 0))
+        {
+            arriving *= GetLampVisibility(view, position, normal, toLight, length(lamp.Position - position));
+        }
+
+        light += arriving;
     }
 
     return color * light;

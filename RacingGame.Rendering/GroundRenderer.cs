@@ -13,10 +13,10 @@ internal sealed class GroundRenderer(GraphicsDevice device, PixelFormat colorFor
     /// <summary>Must be called before drawing and whenever the number of samples changes.</summary>
     public void CreatePipeline(SampleCount sampleCount) => pipeline.Create(sampleCount);
 
-    public void Draw(CommandList commands, in FrameData<ViewConstants> view)
+    public void Draw(CommandList commands, in GpuView view)
     {
         commands.BindPipeline(pipeline.Handle);
-        commands.SetConstants(new Constants(view.Buffer.Index, view.FirstElement));
+        commands.SetConstants(new Constants(view.Buffer, view.Index));
         commands.Draw(vertexCount: 6);
     }
 

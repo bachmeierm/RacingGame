@@ -381,6 +381,7 @@ internal sealed class Game : IDisposable
 
         var statistics = new FrameStatistics(
             allocatedBytes,
+            renderer.GetGpuTime(RenderPass.Shadows),
             renderer.GetGpuTime(RenderPass.Scene),
             renderer.GetGpuTime(RenderPass.Bloom),
             renderer.GetGpuTime(RenderPass.ToneMapping),

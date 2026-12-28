@@ -184,7 +184,8 @@ bewusst eng:
   deshalb Durchgänge ab, die Inhalte lesen, die es noch nicht oder nicht mehr gibt.
 - **Bewusst weggelassen:** Er sortiert keine Durchgänge, lässt keine weg und teilt keinen Speicher zwischen Texturen,
   wie es PlanetEngine kann. Die Reihenfolge im Code ist die Reihenfolge auf der GPU.
-- Die Texturen gehören dem Graph und folgen der Fenstergröße. Ihr Inhalt gilt nur für einen Frame.
+- Die Texturen gehören dem Graph und folgen der Fenstergröße, nur Schattenkarten haben eine feste. Ihr Inhalt gilt nur
+  für einen Frame.
 
 ### HDR, Bloom und Tonemapping
 - **Szene:** gezeichnet mit 16 Bit Gleitkomma pro Kanal. Lichter sind darin heller als Weiß, nur deshalb können sie
@@ -207,13 +208,23 @@ bewusst eng:
   die Straße in 50 m schwarz.
 - Mond, Himmel und Autolichter stehen in `Data/atmosphere.json`.
 
+### Schatten: vier Karten für den Mond, eine für die Scheinwerfer
+- **Mond:** Vier Karten decken die Sicht bis 18, 70, 300 und 1400 m ab. Nahe Schatten sind so scharf, und trotzdem
+  verdunkelt ein Berghang das Tal. Jede Karte bewegt sich nur in ganzen Texeln durch die Welt, sonst würden alle
+  Schattenkanten beim Fahren kriechen.
+- **Scheinwerfer:** Nur die erste Lampe der Szene hat eine Karte, das sind die Scheinwerfer des Spielers. Die des
+  Gegners leuchten durch Planken hindurch, das fällt kaum auf und spart einen Durchgang.
+- Alle Karten entstehen in jedem Frame neu. Netze außerhalb der Karte überspringt der Renderer.
+- **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): 1,6 bis 2,0 ms GPU-Zeit für alle fünf Karten. Die Auflösung
+  macht wenig aus, die meiste Zeit kostet die Geometrie des Geländes.
+
 ### Grafikstufen und Kantenglättung
-| Stufe | Kantenglättung | Bloom ab |
-|---|---|---|
-| Low | keine | viertel Auflösung |
-| Medium | MSAA 2x | halber Auflösung |
-| High (Standard) | MSAA 4x | halber Auflösung |
-| Ultra | MSAA 8x | halber Auflösung |
+| Stufe | Kantenglättung | Bloom ab | Schattenkarten |
+|---|---|---|---|
+| Low | keine | viertel Auflösung | 1024² |
+| Medium | MSAA 2x | halber Auflösung | 1024² |
+| High (Standard) | MSAA 4x | halber Auflösung | 2048² |
+| Ultra | MSAA 8x | halber Auflösung | 4096² |
 
 - **MSAA statt TAA oder FXAA:** Es glättet Geometriekanten ohne Schlieren bei hohem Tempo und ohne Unschärfe. Preis:
   Es kostet Grafikspeicher, und Flimmern innerhalb einer Fläche muss der Shader selbst vermeiden.

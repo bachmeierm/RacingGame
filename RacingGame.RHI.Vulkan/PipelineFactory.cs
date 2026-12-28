@@ -12,10 +12,11 @@ internal static unsafe class PipelineFactory
         Device device,
         PipelineLayout layout,
         ShaderModule vertexShader,
-        ShaderModule fragmentShader,
+        ShaderModule? fragmentShader,
         in GraphicsPipelineDescription description)
     {
-        var colorFormat = description.ColorFormat.ToVulkan();
+        var colorFormat = description.ColorFormat?.ToVulkan() ?? Format.Undefined;
+        var colorAttachmentCount = description.ColorFormat.HasValue ? 1u : 0u;
         var vertexEntryPoint = (byte*)SilkMarshal.StringToPtr("VertexMain");
         var fragmentEntryPoint = (byte*)SilkMarshal.StringToPtr("FragmentMain");
 
@@ -32,7 +33,7 @@ internal static unsafe class PipelineFactory
             {
                 SType = StructureType.PipelineShaderStageCreateInfo,
                 Stage = ShaderStageFlags.FragmentBit,
-                Module = fragmentShader,
+                Module = fragmentShader.GetValueOrDefault(),
                 PName = fragmentEntryPoint
             }
         };
@@ -97,7 +98,7 @@ internal static unsafe class PipelineFactory
         var blend = new PipelineColorBlendStateCreateInfo
         {
             SType = StructureType.PipelineColorBlendStateCreateInfo,
-            AttachmentCount = 1,
+            AttachmentCount = colorAttachmentCount,
             PAttachments = &blendAttachment
         };
 
@@ -113,7 +114,7 @@ internal static unsafe class PipelineFactory
         var rendering = new PipelineRenderingCreateInfo
         {
             SType = StructureType.PipelineRenderingCreateInfo,
-            ColorAttachmentCount = 1,
+            ColorAttachmentCount = colorAttachmentCount,
             PColorAttachmentFormats = &colorFormat,
             DepthAttachmentFormat = description.UsesDepth ? VulkanDepthFormat : Format.Undefined
         };
@@ -122,7 +123,7 @@ internal static unsafe class PipelineFactory
         {
             SType = StructureType.GraphicsPipelineCreateInfo,
             PNext = &rendering,
-            StageCount = 2,
+            StageCount = fragmentShader.HasValue ? 2u : 1u,
             PStages = stages,
             PVertexInputState = &vertexInput,
             PInputAssemblyState = &inputAssembly,

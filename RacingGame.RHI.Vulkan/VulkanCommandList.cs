@@ -21,7 +21,6 @@ internal sealed unsafe class VulkanCommandList(
     {
         ref readonly var texture = ref textures.Get(colorAttachment.Texture.Index, colorAttachment.Texture.Generation);
         var clearColor = colorAttachment.ClearColor ?? default;
-        var area = new Rect2D(extent: texture.Extent);
 
         var attachmentInfo = new RenderingAttachmentInfo
         {
@@ -41,40 +40,21 @@ internal sealed unsafe class VulkanCommandList(
             attachmentInfo.ResolveImageLayout = ImageLayout.ColorAttachmentOptimal;
         }
 
-        var depthInfo = new RenderingAttachmentInfo
-        {
-            SType = StructureType.RenderingAttachmentInfo,
-            ImageLayout = ImageLayout.DepthAttachmentOptimal,
-            LoadOp = AttachmentLoadOp.Clear,
-            StoreOp = AttachmentStoreOp.DontCare
-        };
-
         if (depthTarget is { } depth)
         {
-            depthInfo.ImageView = textures.Get(depth.Index, depth.Generation).View;
+            var depthInfo = CreateDepthAttachment(depth, AttachmentStoreOp.DontCare);
+            BeginRendering(texture.Extent, &attachmentInfo, &depthInfo);
         }
-
-        var renderingInfo = new RenderingInfo
+        else
         {
-            SType = StructureType.RenderingInfo,
-            RenderArea = area,
-            LayerCount = 1,
-            ColorAttachmentCount = 1,
-            PColorAttachments = &attachmentInfo,
-            PDepthAttachment = depthTarget.HasValue ? &depthInfo : null
-        };
+            BeginRendering(texture.Extent, &attachmentInfo, null);
+        }
+    }
 
-        api.CmdBeginRendering(buffer, in renderingInfo);
-
-        // The negative height flips Vulkan's clip space, so that Y points up like in world space.
-        var viewport = new Viewport(
-            y: texture.Extent.Height,
-            width: texture.Extent.Width,
-            height: -(float)texture.Extent.Height,
-            maxDepth: 1f);
-
-        api.CmdSetViewport(buffer, 0, 1, in viewport);
-        api.CmdSetScissor(buffer, 0, 1, in area);
+    public override void BeginDepthRendering(TextureHandle depthTarget)
+    {
+        var depthInfo = CreateDepthAttachment(depthTarget, AttachmentStoreOp.Store);
+        BeginRendering(textures.Get(depthTarget.Index, depthTarget.Generation).Extent, null, &depthInfo);
     }
 
     public override void EndRendering()
@@ -127,5 +107,41 @@ internal sealed unsafe class VulkanCommandList(
             api.CmdPushConstants(
                 buffer, descriptors.PipelineLayout, BindlessDescriptors.Stages, 0, (uint)constants.Length, pointer);
         }
+    }
+
+    private RenderingAttachmentInfo CreateDepthAttachment(TextureHandle texture, AttachmentStoreOp storeOp) => new()
+    {
+        SType = StructureType.RenderingAttachmentInfo,
+        ImageView = textures.Get(texture.Index, texture.Generation).View,
+        ImageLayout = ImageLayout.DepthAttachmentOptimal,
+        LoadOp = AttachmentLoadOp.Clear,
+        StoreOp = storeOp
+    };
+
+    private void BeginRendering(Extent2D extent, RenderingAttachmentInfo* color, RenderingAttachmentInfo* depth)
+    {
+        var area = new Rect2D(extent: extent);
+
+        var renderingInfo = new RenderingInfo
+        {
+            SType = StructureType.RenderingInfo,
+            RenderArea = area,
+            LayerCount = 1,
+            ColorAttachmentCount = color == null ? 0u : 1u,
+            PColorAttachments = color,
+            PDepthAttachment = depth
+        };
+
+        api.CmdBeginRendering(buffer, in renderingInfo);
+
+        // The negative height flips Vulkan's clip space, so that Y points up like in world space.
+        var viewport = new Viewport(
+            y: extent.Height,
+            width: extent.Width,
+            height: -(float)extent.Height,
+            maxDepth: 1f);
+
+        api.CmdSetViewport(buffer, 0, 1, in viewport);
+        api.CmdSetScissor(buffer, 0, 1, in area);
     }
 }

@@ -11,6 +11,10 @@ internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorForma
         "Mesh",
         new GraphicsPipelineDescription { ColorFormat = colorFormat, UsesDepth = true });
 
+    // The meshes of guardrails are only visible from one side, but block the light from both.
+    private readonly PipelineHandle depthPipeline = ShaderLibrary.CreateGraphicsPipeline(
+        device, "Mesh", new GraphicsPipelineDescription { UsesDepth = true, IsDoubleSided = true });
+
     // Removed meshes leave an empty place, so that the numbers of the others stay valid.
     private readonly List<Mesh> meshes = [];
     private readonly Stack<int> freePlaces = [];
@@ -22,7 +26,8 @@ internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorForma
             device.CreateBuffer(vertices, "Mesh vertices"),
             device.CreateBuffer(indices, "Mesh indices"),
             (uint)indices.Length,
-            hasGrid);
+            hasGrid,
+            GetBounds(vertices));
 
         if (freePlaces.TryPop(out var place))
         {
@@ -44,24 +49,12 @@ internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorForma
     /// <summary>Must be called before drawing and whenever the number of samples changes.</summary>
     public void CreatePipeline(SampleCount sampleCount) => pipeline.Create(sampleCount);
 
-    public void Draw(CommandList commands, in FrameData<ViewConstants> view, ReadOnlySpan<MeshInstance> instances)
-    {
-        commands.BindPipeline(pipeline.Handle);
+    public void Draw(CommandList commands, in GpuView view, ReadOnlySpan<MeshInstance> instances) =>
+        Draw(commands, view, instances, pipeline.Handle);
 
-        foreach (ref readonly var instance in instances)
-        {
-            var mesh = meshes[instance.Mesh];
-
-            commands.BindIndexBuffer(mesh.Indices);
-            commands.SetConstants(new Constants(
-                view.Buffer.Index,
-                view.FirstElement,
-                mesh.Vertices.Index,
-                mesh.HasGrid ? 1u : 0u,
-                instance.Position));
-            commands.DrawIndexed(mesh.IndexCount);
-        }
-    }
+    /// <summary>Draws only depth, for a shadow map.</summary>
+    public void DrawDepth(CommandList commands, in GpuView view, ReadOnlySpan<MeshInstance> instances) =>
+        Draw(commands, view, instances, depthPipeline);
 
     public void Dispose()
     {
@@ -73,7 +66,51 @@ internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorForma
             }
         }
 
+        device.Destroy(depthPipeline);
         pipeline.Dispose();
+    }
+
+    /// <returns>A sphere around all vertices, not necessarily the smallest.</returns>
+    private static Sphere GetBounds(ReadOnlySpan<MeshVertex> vertices)
+    {
+        var minimum = new Vector3(float.PositiveInfinity);
+        var maximum = new Vector3(float.NegativeInfinity);
+
+        foreach (ref readonly var vertex in vertices)
+        {
+            minimum = Vector3.Min(minimum, vertex.Position);
+            maximum = Vector3.Max(maximum, vertex.Position);
+        }
+
+        return new Sphere((minimum + maximum) / 2f, Vector3.Distance(minimum, maximum) / 2f);
+    }
+
+    private void Draw(
+        CommandList commands,
+        in GpuView view,
+        ReadOnlySpan<MeshInstance> instances,
+        PipelineHandle boundPipeline)
+    {
+        commands.BindPipeline(boundPipeline);
+
+        foreach (ref readonly var instance in instances)
+        {
+            var mesh = meshes[instance.Mesh];
+
+            if (!view.Frustum.CanSee(instance.Position + mesh.Bounds.Center, mesh.Bounds.Radius))
+            {
+                continue;
+            }
+
+            commands.BindIndexBuffer(mesh.Indices);
+            commands.SetConstants(new Constants(
+                view.Buffer,
+                view.Index,
+                mesh.Vertices.Index,
+                mesh.HasGrid ? 1u : 0u,
+                instance.Position));
+            commands.DrawIndexed(mesh.IndexCount);
+        }
     }
 
     private void Destroy(in Mesh mesh)
@@ -82,7 +119,14 @@ internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorForma
         device.Destroy(mesh.Vertices);
     }
 
-    private readonly record struct Mesh(BufferHandle Vertices, BufferHandle Indices, uint IndexCount, bool HasGrid);
+    private readonly record struct Sphere(Vector3 Center, float Radius);
+
+    private readonly record struct Mesh(
+        BufferHandle Vertices,
+        BufferHandle Indices,
+        uint IndexCount,
+        bool HasGrid,
+        Sphere Bounds);
 
     /// <remarks>Must match Mesh.hlsl.</remarks>
     private readonly record struct Constants(

@@ -35,6 +35,16 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
         return new GraphTexture(descriptions.Count - 1);
     }
 
+    /// <summary>Adds a square depth texture that does not depend on the size of the window.</summary>
+    /// <param name="name">Shown in validation messages and graphics debuggers.</param>
+    /// <param name="size">The width and height in pixels.</param>
+    public GraphTexture AddDepthTexture(string name, uint size)
+    {
+        descriptions.Add(new TextureInfo(name, PixelFormat.Depth32Float, Level: 0, SampleCount.One, size));
+
+        return new GraphTexture(descriptions.Count - 1);
+    }
+
     /// <summary>Adds a pass behind the others.</summary>
     public void AddPass(GraphPass pass) => addedPasses.Add(pass);
 
@@ -55,20 +65,15 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
     /// <returns>The texture of the current frame. It changes together with the size of the window.</returns>
     public TextureHandle GetTexture(GraphTexture texture) => textures[texture.Index];
 
-    /// <summary>Records all passes.</summary>
+    /// <summary>Records all passes. The textures must have been created with <see cref="Resize"/>.</summary>
     /// <param name="commands">The commands of the frame.</param>
     /// <param name="backBuffer">The image of the window. It can be presented afterwards.</param>
-    /// <param name="width">The width of the back buffer in pixels.</param>
-    /// <param name="height">The height of the back buffer in pixels.</param>
     /// <param name="content">Passed on to the passes.</param>
     public void Execute(
         CommandList commands,
         TextureHandle backBuffer,
-        uint width,
-        uint height,
         in FrameContent content)
     {
-        Resize(width, height);
         textures[BackBuffer.Index] = backBuffer;
 
         for (var i = 0; i < passes.Length; i++)
@@ -85,12 +90,7 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
                 commands.BeginTiming((int)pass.Timing);
             }
 
-            commands.BeginRendering(
-                new ColorAttachment(GetTexture(pass.ColorTarget), pass.ClearColor)
-                {
-                    ResolveTarget = pass.ResolveTarget is { } resolveTarget ? GetTexture(resolveTarget) : null
-                },
-                pass.DepthTarget is { } depthTarget ? GetTexture(depthTarget) : null);
+            BeginRendering(commands, pass);
             pass.Draw(commands, content);
             commands.EndRendering();
 
@@ -105,7 +105,10 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
 
     public void Dispose() => DestroyTextures();
 
-    private void Resize(uint width, uint height)
+    /// <summary>Creates the textures again if the size of the window has changed.</summary>
+    /// <param name="width">The width of the back buffer in pixels.</param>
+    /// <param name="height">The height of the back buffer in pixels.</param>
+    public void Resize(uint width, uint height)
     {
         if (size == (width, height))
         {
@@ -117,9 +120,9 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
 
         for (var i = BackBuffer.Index + 1; i < textures.Length; i++)
         {
-            var (name, format, level, sampleCount) = descriptions[i];
-            var textureWidth = Math.Max(width >> level, 1);
-            var textureHeight = Math.Max(height >> level, 1);
+            var (name, format, level, sampleCount, fixedSize) = descriptions[i];
+            var textureWidth = fixedSize > 0 ? fixedSize : Math.Max(width >> level, 1);
+            var textureHeight = fixedSize > 0 ? fixedSize : Math.Max(height >> level, 1);
 
             textures[i] = format == PixelFormat.Depth32Float
                 ? device.CreateDepthTarget(textureWidth, textureHeight, name, sampleCount)
@@ -140,5 +143,29 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
         }
     }
 
-    private readonly record struct TextureInfo(string Name, PixelFormat Format, int Level, SampleCount SampleCount);
+    private void BeginRendering(CommandList commands, GraphPass pass)
+    {
+        TextureHandle? depthTarget = pass.DepthTarget is { } depth ? GetTexture(depth) : null;
+
+        if (pass.ColorTarget is { } colorTarget)
+        {
+            var attachment = new ColorAttachment(GetTexture(colorTarget), pass.ClearColor)
+            {
+                ResolveTarget = pass.ResolveTarget is { } resolveTarget ? GetTexture(resolveTarget) : null
+            };
+
+            commands.BeginRendering(attachment, depthTarget);
+        }
+        else
+        {
+            commands.BeginDepthRendering(depthTarget!.Value);
+        }
+    }
+
+    private readonly record struct TextureInfo(
+        string Name,
+        PixelFormat Format,
+        int Level,
+        SampleCount SampleCount,
+        uint FixedSize = 0);
 }

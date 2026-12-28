@@ -50,14 +50,17 @@ internal readonly record struct GraphBarrier(GraphTexture Texture, ResourceState
             }
         }
 
-        if (pass.ClearColor == null && !hasContents[pass.ColorTarget.Index])
+        if (pass.ColorTarget is { } colorTarget)
         {
-            throw new ArgumentException(
-                $"Pass {number} draws on top of texture {pass.ColorTarget.Index}, which has no contents.");
-        }
+            if (pass.ClearColor == null && !hasContents[colorTarget.Index])
+            {
+                throw new ArgumentException(
+                    $"Pass {number} draws on top of texture {colorTarget.Index}, which has no contents.");
+            }
 
-        Change(pass.ColorTarget, ResourceState.ColorTarget);
-        hasContents[pass.ColorTarget.Index] = pass.ResolveTarget == null;
+            Change(colorTarget, ResourceState.ColorTarget);
+            hasContents[colorTarget.Index] = pass.ResolveTarget == null;
+        }
 
         if (pass.ResolveTarget is { } resolveTarget)
         {
@@ -68,6 +71,7 @@ internal readonly record struct GraphBarrier(GraphTexture Texture, ResourceState
         if (pass.DepthTarget is { } depthTarget)
         {
             Change(depthTarget, ResourceState.DepthTarget);
+            hasContents[depthTarget.Index] = pass.ColorTarget == null;
         }
 
         return [.. barriers];
