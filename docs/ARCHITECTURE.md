@@ -18,7 +18,7 @@
 
   Die Einstellungen entstehen mit den ersten Effekten, die sich abstufen lassen, also mit der Nachtgrafik.
 
-## Projekte (Vorschlag)
+## Projekte
 ```
 RacingGame              Programm: Fenster, Eingabe, Kamera, UI, Spielablauf
 RacingGame.Simulation   Physik, Fahrmodell, später KI und Polizei
@@ -36,20 +36,42 @@ RacingGame ──> Simulation
 - `Simulation` und `Rendering` kennen sich nicht. `RacingGame` überträgt den Zustand in Renderdaten.
 - `Rendering` kennt nur die RHI. Das Backend wählt allein der Einstiegspunkt.
 
+## Entscheidungen mit Begründung
+
+### Zeitschritt: 240 Hz
+- Bei 300 km/h bewegt sich ein Auto pro Schritt 0,35 m, bei 120 Hz wären es 0,69 m. Harte Federn und Kollisionen
+  werden stabiler.
+- Die Interpolation verzögert das Bild um bis zu einen Schritt: 4,2 ms statt 8,3 ms bei 120 Hz.
+- **Preis:** doppelt so viele Schritte. Bei 60 FPS sind es vier pro Frame, daher gilt ein Budget von 0,5 ms pro Schritt
+  auch mit Verkehr und Polizei. Reicht das nicht, werden zuerst weit entfernte Autos vereinfacht.
+
+### Weltkoordinaten: Positionen als `double`, alles andere als `float`
+- Bei 240 Hz und 1 m/s bewegt sich ein Körper nur 4 mm pro Schritt. `float` löst 4 km vom Ursprung rund 0,5 mm auf, bei
+  16 km rund 2 mm. Langsame Bewegungen würden also sichtbar ungenau.
+- Mit `double` hängt die Technik nicht mehr von der Kartengröße ab, die noch offen ist.
+- `double` sind nur Weltpositionen. Geschwindigkeiten, Kräfte und Kontakte rechnen in `float` relativ zum Körper.
+- Die GPU bekommt nur `float` relativ zur Kamera. Statische Geometrie liegt relativ zum Ursprung ihrer Kachel.
+
 ## Vorschläge mit Begründung
 
-### Physik: BepuPhysics für Körper, eigenes Fahrmodell
-Bepu ist in C# geschrieben und übernimmt starre Körper, Kollisionen und Raycasts. Federung, Reifen, Lenkhilfe,
-Drift und Boost schreiben wir selbst, weil dort das Fahrgefühl entsteht.
-Räder sind Raycasts, keine eigenen Körper: stabiler bei hohem Tempo und leichter abzustimmen.
+### Physik: eigene, auf Autos zugeschnittene Lösung
+Wenig Abhängigkeiten sind ausdrücklich gewünscht. Eine allgemeine Physik-Engine ist nicht nötig, der Umfang bleibt
+bewusst eng:
 
-### Zeitschritt: 120 Hz
-Bei 250 km/h bewegt sich ein Auto pro Schritt rund 0,6 m, bei 60 Hz wären es rund 1,2 m. Das hilft Federung und
-Kollisionen. Das Bild interpoliert zwischen den letzten beiden Zuständen.
+| Enthalten | Nicht enthalten |
+|---|---|
+| starre Körper aus Quadern und konvexen Hüllen | Gelenke, Ragdolls, Stoffe |
+| statische Welt: Quader, später Dreiecksnetze | verformbare Körper |
+| Raycasts für Räder und Kamera | hohe, stabile Stapel |
+| Kontakte mit Reibung und Impulsen | |
+| Schutz vor Durchtunneln bei hohem Tempo | |
 
-### Weltkoordinaten: `float`
-Bei 4 km Abstand vom Ursprung liegt die Auflösung noch unter 1 mm. Das reicht, solange die Karte in dieser
-Größenordnung bleibt. Doppelte Genauigkeit wie in PlanetEngine entfällt.
+- **Vorteil:** volle Kontrolle über das Fahrgefühl, `double`-Positionen und Allokationen.
+- **Risiko:** Kollisionen von Autos untereinander und mit Dreiecksnetzen haben viele Sonderfälle. Das kostet Zeit und
+  Tests.
+- **Absicherung:** Der Umfang wächst mit den Meilensteinen. Ist die Kollision mit der Straße am Ende von Meilenstein 2
+  nicht robust, wird BepuPhysics 2 (Apache 2.0) neu bewertet. Bepu rechnet Positionen in `float`, das wäre dann zu lösen.
+- Räder sind Raycasts, keine eigenen Körper: stabiler bei hohem Tempo und leichter abzustimmen.
 
 ### Render Graph: erst zur Nachtgrafik
 Meilenstein 1 braucht nur einen Farb- und Tiefenpass. Sobald Bloom, Spiegelungen und Schatten dazukommen,

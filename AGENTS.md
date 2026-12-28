@@ -37,7 +37,7 @@ trade-offs, not what the code already shows.
 - Never modify it.
 - Read it for proven solutions (Vulkan setup, synchronization, render graph, bloom, tonemapping), then design for
   this game. The RHI is built new, following `docs/RHI.md`; it is not a copy.
-- Do not bring over planet specifics: double precision world positions, floating origin, quadtree terrain, atmosphere.
+- Do not bring over planet specifics: floating origin, quadtree terrain, atmosphere.
 
 ## Engineering Principles
 - **KISS:** choose the simplest design that meets the requirement and the performance target.
@@ -64,6 +64,7 @@ trade-offs, not what the code already shows.
 - SI units everywhere (m, kg, s, N, rad). Convert to km/h or degrees only for display and in data files whose
   field name carries the unit.
 - World space is right-handed, Y up, vehicle forward is -Z.
+- World positions are `double`, everything else is `float`. The GPU only receives camera-relative `float` positions.
 - Tunable gameplay values live in data files, not in constants.
 - Comment only what the code cannot say: invariants, non-obvious math, synchronization, contracts between files.
 - Nullable reference types are enabled, warnings are errors.
