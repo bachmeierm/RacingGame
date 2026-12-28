@@ -20,10 +20,16 @@ Polizei, Stadt, Kreuzungen, Verkehr, Sound, Menüs, Streaming, Tuning, Story. Di
 Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 
 ## Strecke
-- 3 bis 4 km, etwa zwei bis drei Minuten pro Runde
-- überwiegend bergab wie in Carbon, mit einzelnen Kuppen. Insgesamt etwa 250 m Höhenunterschied, im Schnitt 7 %
-- **Landschaft:** oben Serpentinen an einem offenen Berghang mit weitem Blick, unten eine enge Schlucht mit Fels auf
-  beiden Seiten und einem tieferen Bachbett
+- etwa 4,6 km, knapp drei Minuten pro Runde
+- überwiegend bergab wie in Carbon, mit einzelnen Kuppen. Insgesamt etwa 400 m Höhenunterschied, im
+  Schnitt 9 %, die steilsten Stücke 16 %
+- **Die Abfahrt am Berg ist der Hauptteil**, etwa 3,6 km an einem offenen Hang. Eine enge Schlucht mit Bachbett bildet
+  nur das Finale.
+- **Rhythmus:** Lange, steile Geraden, mehrere scharfe Kurven direkt hintereinander, Schlangenlinien, Wellen und
+  gemächliche Bögen wechseln sich ab. Auf leichte Kurven folgt auch einmal eine extrem scharfe. Kein Abschnitt gleicht
+  dem vorigen.
+- **Ausblick:** Die Strecke führt nach Westen aufs Meer und nach Norden auf die Stadt zu. Der Hang bleibt dorthin offen,
+  Meer und Lichter der Stadt entstehen mit der Atmosphäre in Schritt 11.
 - **Entstehung:** Ein berechneter Entwurf liefert Verlauf und Gelände. Danach wird nur noch im Editor daran gearbeitet,
   der Entwurf wird nicht neu erzeugt.
 - **Gefahr sitzt außen:** In scharfen Kurven liegen die offenen Stellen an der Außenseite, dahinter fällt eine steile
