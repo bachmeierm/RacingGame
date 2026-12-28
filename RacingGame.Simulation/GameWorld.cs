@@ -9,14 +9,23 @@ public sealed class GameWorld
     private readonly PhysicsWorld physics;
     private readonly Vehicle[] vehicles;
 
-    public GameWorld(ReadOnlySpan<StaticBox> staticBoxes, ReadOnlySpan<VehicleStart> starts)
+    /// <param name="staticBoxes">The immovable obstacles.</param>
+    /// <param name="starts">The vehicles.</param>
+    /// <param name="props">Loose objects that vehicles can push away.</param>
+    public GameWorld(
+        ReadOnlySpan<StaticBox> staticBoxes,
+        ReadOnlySpan<VehicleStart> starts,
+        ReadOnlySpan<RigidBody> props)
     {
-        var bodies = new RigidBody[starts.Length];
+        // The vehicles come first, followed by the props.
+        var bodies = new RigidBody[starts.Length + props.Length];
 
         for (var i = 0; i < starts.Length; i++)
         {
             bodies[i] = Vehicle.CreateBody(starts[i]);
         }
+
+        props.CopyTo(bodies.AsSpan(starts.Length));
 
         physics = new PhysicsWorld(staticBoxes, bodies);
         vehicles = new Vehicle[starts.Length];
@@ -28,6 +37,13 @@ public sealed class GameWorld
     }
 
     public ReadOnlySpan<Vehicle> Vehicles => vehicles;
+
+    public ReadOnlySpan<RigidBody> Props => physics.Bodies[vehicles.Length..];
+
+    /// <param name="index">The index in <see cref="Props"/>.</param>
+    /// <param name="amount">0 for the state before the last step, 1 for the current one.</param>
+    public Pose GetInterpolatedPropPose(int index, float amount) =>
+        physics.GetInterpolatedPose(vehicles.Length + index, amount);
 
     /// <summary>Advances the world by <see cref="PhysicsWorld.TimeStep"/>.</summary>
     public void Step()

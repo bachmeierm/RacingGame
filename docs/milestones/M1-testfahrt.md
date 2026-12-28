@@ -51,11 +51,12 @@ Ausgangspunkt zum Abstimmen, keine Vorgaben.
 | Kamera | rechter Stick | – |
 | Reset | Y | R |
 | Debug- und Tuning-Fenster | – | F1 |
+| Freie Kamera ein und aus | – | F2 |
 
 Die Schaltung ist automatisch.
 
 Die freie Kamera zum Entwickeln fliegt mit W, A, S, D, Q und E, schneller mit Shift links. Die rechte Maustaste dreht
-den Blick. R setzt die Testautos an den Start zurück.
+den Blick. Solange sie an ist, fährt das Auto nur mit dem Controller.
 
 ## Kamera
 - folgt der Fahrtrichtung, nicht starr der Karosserie, damit Drifts sichtbar sind
@@ -71,7 +72,7 @@ Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig.
 4. ✔ **Szene:** Bodenraster, Kästen, freie Kamera, ImGui
 5. ✔ **Physik:** starrer Körper, Kontakte, fester Zeitschritt, Interpolation, Kasten fällt auf den Boden
 6. ✔ **Federung:** vier Raycast-Räder, Auto steht ruhig und federt über Unebenheiten
-7. **Antrieb und Reifen:** Eingabe, Gas, Bremse, Lenkung, Grip
+7. ✔ **Antrieb und Reifen:** Eingabe, Gas, Bremse, Lenkung, Grip
 8. **Verfolgerkamera**
 9. **Tuning-Fenster:** Werte live ändern, als JSON speichern und laden
 10. **Drift und Boost**

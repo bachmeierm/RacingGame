@@ -1,6 +1,6 @@
 namespace RacingGame.Simulation.Physics;
 
-/// <summary>The contacts of one body, with a fixed capacity.</summary>
+/// <summary>The contacts between a body and one obstacle, with a fixed capacity.</summary>
 internal ref struct ContactList(Span<Contact> storage)
 {
     private readonly Span<Contact> storage = storage;
@@ -11,7 +11,7 @@ internal ref struct ContactList(Span<Contact> storage)
     {
         if (Count == storage.Length)
         {
-            throw new InvalidOperationException($"A body has more than {storage.Length} contacts.");
+            throw new InvalidOperationException($"Two objects have more than {storage.Length} contacts.");
         }
 
         storage[Count++] = contact;

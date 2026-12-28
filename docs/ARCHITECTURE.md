@@ -86,8 +86,18 @@ bewusst eng:
   Einfederung setzt die Karosserie auf. Hohe Kanten wie Bordsteine nimmt das Rad noch schlagartig.
 - **Verdeckte Kanten:** Stoßen zwei Körper bündig aneinander, kann eine schleifende Karosserie an der Seitenfläche
   dazwischen hängen bleiben. Die Testszene vermeidet das. Straßen aus Dreiecken brauchen in Meilenstein 2 eine Lösung.
-- **Stand:** Quader gegen Boden und statische Quader. Bewegliche Körper stoßen noch nicht gegeneinander, das kommt,
-  sobald ein Schritt es braucht.
+- **Stand:** Quader gegen Boden, statische Quader und andere bewegliche Quader. Räder treffen nur die statische Welt,
+  über liegende Pylonen fährt das Auto also ohne Stoß im Fahrwerk.
+
+### Fahrmodell: Zielwerte statt Motordaten
+- Eingestellt werden Zeit auf 100 km/h, Höchsttempo und Bremsweg. Daraus folgen eine konstante Antriebskraft, der
+  Luftwiderstand und die Bremskraft. So lässt sich das Auto direkt nach Gefühl abstimmen, ohne Drehmomentkurve.
+- **Reifen:** Die Seitenkraft steigt mit dem Schräglaufwinkel bis zu einem Höchstwert und fällt danach langsam ab.
+  Längs- und Seitenkraft teilen sich denselben Grip.
+- **Räder drehen nicht durch und blockieren nicht.** Ihre Drehung ist nur sichtbar. Das spart eine steife, schwer
+  abzustimmende Rechnung. Handbremse und Drift müssen den Grip deshalb direkt verändern.
+- **Lenkung:** Der größte Einschlag folgt aus Tempo und Grip. Gegenlenken im Rutschen darf weiter einschlagen.
+- Seitenkräfte greifen über dem Boden an (einstellbar), sonst würde ein Auto mit so viel Grip umkippen.
 
 ### Render Graph: erst zur Nachtgrafik (Vorschlag)
 Meilenstein 1 braucht nur einen Farb- und Tiefenpass. Sobald Bloom, Spiegelungen und Schatten dazukommen,

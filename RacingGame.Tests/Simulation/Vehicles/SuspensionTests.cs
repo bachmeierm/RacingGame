@@ -123,7 +123,7 @@ public sealed class SuspensionTests
         var wall = new StaticBox(
             new Pose(new WorldPosition(0, 1, -10), Quaternion.Identity), new Vector3(50f, 1f, 0.5f));
 
-        var world = new GameWorld([wall], [new VehicleStart(Settings, pose, velocity)]);
+        var world = new GameWorld([wall], [new VehicleStart(Settings, pose, velocity)], props: []);
 
         for (var i = 0; i < 10 * StepsPerSecond; i++)
         {
@@ -136,10 +136,12 @@ public sealed class SuspensionTests
     }
 
     [Test]
-    public void RollingCarPassesTheBumpsAndJumpsOverTheRamp()
+    public void CarDrivesOverTheBumpsAndJumpsOverTheRamp()
     {
-        var world = new TestScene().World;
-        var car = world.Vehicles[1];
+        var scene = new TestScene();
+        var world = scene.World;
+        var car = scene.Player;
+        car.Input = new VehicleInput(Throttle: 0.4f, Brake: 0f, Steering: 0f);
         var highest = 0.0;
 
         for (var i = 0; i < 9 * StepsPerSecond; i++)
@@ -189,7 +191,7 @@ public sealed class SuspensionTests
         ReadOnlySpan<StaticBox> staticBoxes,
         WorldPosition position,
         Vector3 velocity = default) =>
-        new(staticBoxes, [new VehicleStart(Settings, new Pose(position, Quaternion.Identity), velocity)]);
+        new(staticBoxes, [new VehicleStart(Settings, new Pose(position, Quaternion.Identity), velocity)], props: []);
 
     /// <summary>Creates one side of a bump whose top is at z = 0.</summary>
     private static StaticBox CreateBumpSide(Vector3 halfSize, float angle)

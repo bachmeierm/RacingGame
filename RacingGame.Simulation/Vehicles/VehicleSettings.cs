@@ -33,4 +33,44 @@ public sealed record VehicleSettings
 
     /// <summary>The damping of one wheel in Ns/m.</summary>
     public required float SpringDamping { get; init; }
+
+    /// <summary>The time from 0 to 100 km/h in seconds.</summary>
+    public required float AccelerationTime { get; init; }
+
+    public required float TopSpeedKmh { get; init; }
+
+    public required float ReverseTopSpeedKmh { get; init; }
+
+    /// <summary>The distance in meters to stop from 100 km/h.</summary>
+    public required float BrakingDistance { get; init; }
+
+    /// <summary>The deceleration without throttle in m/s², in addition to the drag of the air.</summary>
+    public required float CoastingDeceleration { get; init; }
+
+    /// <summary>The share of the engine force on the front axle, 0 is rear-wheel drive.</summary>
+    public required float FrontDriveShare { get; init; }
+
+    /// <summary>The friction coefficient of the front tires.</summary>
+    public required float FrontGrip { get; init; }
+
+    /// <summary>The friction coefficient of the rear tires. More than in front keeps the vehicle stable.</summary>
+    public required float RearGrip { get; init; }
+
+    /// <summary>The slip angle at which the tires have the most lateral grip.</summary>
+    public required float PeakSlipAngleDegrees { get; init; }
+
+    /// <summary>The share of the lateral grip that remains when the tires slide.</summary>
+    public required float SlidingGrip { get; init; }
+
+    /// <summary>
+    /// The height at which lateral forces act, from 0 (ground, realistic) to 1 (center of mass, no roll). Keeps
+    /// vehicles with a lot of grip from tipping over.
+    /// </summary>
+    public required float LateralForceHeight { get; init; }
+
+    /// <summary>The steering angle at low speed. It decreases at higher speeds.</summary>
+    public required float MaxSteeringAngleDegrees { get; init; }
+
+    /// <summary>The speed of the steering, 1 moves it from the center to one side in a second.</summary>
+    public required float SteeringRate { get; init; }
 }

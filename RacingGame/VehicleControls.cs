@@ -1,0 +1,101 @@
+using Silk.NET.GLFW;
+using Silk.NET.Input;
+
+namespace RacingGame;
+
+using VehicleInput = Simulation.Vehicles.VehicleInput;
+
+/// <summary>
+/// Reads the controls of the player from the first gamepad and the keyboard. Asks GLFW directly for the gamepad, which
+/// does not allocate and notices a gamepad that is connected later.
+/// </summary>
+internal sealed class VehicleControls(IKeyboard keyboard)
+{
+    private const int MaxGamepads = 16;
+    private const float StickDeadZone = 0.12f;
+
+    private readonly Glfw glfw = GlfwProvider.GLFW.Value;
+    private bool isRecoverHeld;
+
+    public VehicleInput Input { get; private set; }
+
+    /// <summary>True for one update after the button to recover the vehicle was pressed.</summary>
+    public bool WantsRecovery { get; private set; }
+
+    /// <param name="usesKeyboard">False while the keyboard controls something else.</param>
+    public void Update(bool usesKeyboard)
+    {
+        var input = default(VehicleInput);
+        var isRecoverPressed = false;
+
+        if (TryGetGamepad(out var gamepad))
+        {
+            input = ReadGamepad(gamepad);
+            isRecoverPressed = IsPressed(gamepad, GamepadButton.Y);
+        }
+
+        if (usesKeyboard)
+        {
+            input = AddKeyboard(input);
+            isRecoverPressed |= keyboard.IsKeyPressed(Key.R);
+        }
+
+        Input = input;
+        WantsRecovery = isRecoverPressed && !isRecoverHeld;
+        isRecoverHeld = isRecoverPressed;
+    }
+
+    internal static unsafe VehicleInput ReadGamepad(in GamepadState state) => new(
+        ConvertTrigger(state.Axes[(int)GamepadAxis.RightTrigger]),
+        ConvertTrigger(state.Axes[(int)GamepadAxis.LeftTrigger]),
+        ConvertStick(state.Axes[(int)GamepadAxis.LeftX]));
+
+    /// <summary>Triggers report -1 when released and 1 when pressed.</summary>
+    private static float ConvertTrigger(float value) => Math.Clamp((value + 1f) / 2f, 0f, 1f);
+
+    /// <summary>Ignores small movements around the center and still uses the full range.</summary>
+    private static float ConvertStick(float value)
+    {
+        var amount = Math.Clamp((MathF.Abs(value) - StickDeadZone) / (1f - StickDeadZone), 0f, 1f);
+        return MathF.CopySign(amount, value);
+    }
+
+    private static unsafe bool IsPressed(in GamepadState state, GamepadButton button) =>
+        state.Buttons[(int)button] != 0;
+
+    private bool TryGetGamepad(out GamepadState state)
+    {
+        for (var i = 0; i < MaxGamepads; i++)
+        {
+            if (glfw.GetGamepadState(i, out state))
+            {
+                return true;
+            }
+        }
+
+        state = default;
+        return false;
+    }
+
+    private VehicleInput AddKeyboard(in VehicleInput input)
+    {
+        var steering = (keyboard.IsKeyPressed(Key.D) ? 1f : 0f) - (keyboard.IsKeyPressed(Key.A) ? 1f : 0f);
+
+        return new VehicleInput(
+            keyboard.IsKeyPressed(Key.W) ? 1f : input.Throttle,
+            keyboard.IsKeyPressed(Key.S) ? 1f : input.Brake,
+            steering != 0f ? steering : input.Steering);
+    }
+
+    private enum GamepadAxis
+    {
+        LeftX = 0,
+        LeftTrigger = 4,
+        RightTrigger = 5
+    }
+
+    private enum GamepadButton
+    {
+        Y = 3
+    }
+}
