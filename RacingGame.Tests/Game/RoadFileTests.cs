@@ -23,7 +23,7 @@ public sealed class RoadFileTests
     [Test]
     public void SavingTheShippedRoadKeepsTheFile()
     {
-        JsonFile.Save(path, JsonFile.Load<RoadFile>(shippedPath));
+        RoadFile.Save(path, RoadFile.Load(shippedPath));
 
         Assert.That(File.ReadAllText(path), Is.EqualTo(File.ReadAllText(shippedPath).ReplaceLineEndings("\n")));
     }

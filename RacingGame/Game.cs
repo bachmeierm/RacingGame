@@ -32,6 +32,7 @@ internal sealed class Game : IDisposable
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
     private readonly TestScene scene;
+    private readonly SceneMeshes meshes;
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
     private bool usesFreeCamera;
@@ -47,7 +48,7 @@ internal sealed class Game : IDisposable
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
 
-        var road = RoadFile.Load(DataFolder.GetPath("test-road.json"));
+        var road = new Road(RoadFile.Load(DataFolder.GetPath("test-road.json")));
         var terrain = TerrainFitting.Fit(TerrainFile.Load(DataFolder.GetPath("test-terrain.bin")), road);
         var playerStart = road.Samples[PlayerStartSample].GetPose(height: 0.5f);
         scene = new TestScene(carSettings, road, terrain, playerStart);
@@ -82,10 +83,10 @@ internal sealed class Game : IDisposable
         device = new VulkanDevice(window.VkSurface!, onValidationMessage);
         renderer = new Renderer(device, (uint)size.X, (uint)size.Y, debugOverlay.Fonts);
 
-        foreach (var mesh in scene.Meshes)
-        {
-            renderer.AddMesh(mesh.Vertices, mesh.Indices, mesh.HasGrid);
-        }
+        meshes = new SceneMeshes(renderer);
+        meshes.Add(scene.Hills);
+        meshes.ShowRoad(road);
+        meshes.ShowTerrain(terrain);
     }
 
     public void Run()
@@ -145,7 +146,7 @@ internal sealed class Game : IDisposable
 
         var view = SceneCamera.CreateView(cameraPose, cameraFieldOfView);
         var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);
-        var meshes = scene.CreateMeshInstances(cameraPose.Position);
+        var meshInstances = meshes.CreateInstances(cameraPose.Position);
         var size = window.FramebufferSize;
 
         var statistics = new FrameStatistics(
@@ -158,7 +159,7 @@ internal sealed class Game : IDisposable
             new Vector2(size.X, size.Y), deltaTime, scene.Player, statistics);
         var overlayBytes = GC.GetAllocatedBytesForCurrentThread() - overlayBefore;
 
-        var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, view, boxes, meshes, userInterface);
+        var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, view, boxes, meshInstances, userInterface);
         allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore - overlayBytes;
 
         return hasRendered;

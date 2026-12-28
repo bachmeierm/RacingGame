@@ -16,7 +16,7 @@ internal static class TestData
     public static ChaseCameraSettings CameraSettings { get; } =
         new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json")).Load();
 
-    public static Road Road { get; } = RoadFile.Load(DataFolder.GetPath("test-road.json"));
+    public static Road Road { get; } = new(RoadFile.Load(DataFolder.GetPath("test-road.json")));
 
     /// <summary>The terrain with the road cut into it.</summary>
     public static HeightField Terrain { get; } =

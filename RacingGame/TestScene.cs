@@ -24,7 +24,6 @@ internal sealed class TestScene
     private readonly StaticBox[] staticBoxes;
     private readonly Vector3[] staticColors;
     private readonly BoxInstance[] instances;
-    private readonly MeshInstance[] meshInstances;
 
     /// <param name="carSettings">How both cars drive.</param>
     /// <param name="road">The road next to the test area, already cut into the terrain.</param>
@@ -68,8 +67,7 @@ internal sealed class TestScene
         }
 
         var hills = new TestHills(new WorldPosition(0, 0, -200));
-        Meshes = [hills.Mesh, .. RoadMeshes.Create(road), .. TerrainMeshes.Create(terrain)];
-        meshInstances = new MeshInstance[Meshes.Length];
+        Hills = hills.Mesh;
 
         World = new GameWorld(
             staticBoxes, cars, pylons, [hills.CreateCollision(), RoadProfile.CreateCollision(road)], terrain);
@@ -78,8 +76,8 @@ internal sealed class TestScene
 
     public GameWorld World { get; }
 
-    /// <summary>All meshes, to be added to the renderer in this order.</summary>
-    public SceneMesh[] Meshes { get; }
+    /// <summary>The visible surface of the hills, always the same.</summary>
+    public SceneMesh Hills { get; }
 
     public Vehicle Player => World.Vehicles[0];
 
@@ -111,18 +109,6 @@ internal sealed class TestScene
         }
 
         return instances;
-    }
-
-    /// <param name="cameraPosition">The origin of the result.</param>
-    /// <returns>The meshes relative to the camera. Only valid until the next call.</returns>
-    public ReadOnlySpan<MeshInstance> CreateMeshInstances(WorldPosition cameraPosition)
-    {
-        for (var i = 0; i < Meshes.Length; i++)
-        {
-            meshInstances[i] = new MeshInstance(i, Meshes[i].Origin - cameraPosition);
-        }
-
-        return meshInstances;
     }
 
     private static BoxInstance CreateInstance(in Pose pose, Vector3 halfSize, Vector3 color, WorldPosition origin) =>
