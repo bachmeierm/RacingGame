@@ -157,7 +157,7 @@ internal static class BoxCollision
     {
         Span<Vector3> corners = stackalloc Vector3[MaxClippedCorners];
         Span<Vector3> clipped = stackalloc Vector3[MaxClippedCorners];
-        GetFaceTowards(incident, -outward, corners);
+        incident.GetFaceTowards(-outward, corners);
         var count = 4;
 
         for (var i = 0; i < 3; i++)
@@ -170,8 +170,8 @@ internal static class BoxCollision
             var side = reference.GetAxis(i);
             var center = Vector3.Dot(reference.Center, side);
 
-            count = Clip(corners[..count], side, center + reference.HalfSize[i], clipped);
-            count = Clip(clipped[..count], -side, -center + reference.HalfSize[i], corners);
+            count = PolygonClipping.Clip(corners[..count], side, center + reference.HalfSize[i], clipped);
+            count = PolygonClipping.Clip(clipped[..count], -side, -center + reference.HalfSize[i], corners);
         }
 
         // Offsets are relative to the body, which is one of the two boxes.
@@ -186,62 +186,6 @@ internal static class BoxCollision
                 contacts.Add(new Contact(corner - bodyCenter, contactNormal, separation));
             }
         }
-    }
-
-    /// <summary>Gets the four corners of the face whose normal is closest to the direction.</summary>
-    private static void GetFaceTowards(in OrientedBox box, Vector3 direction, Span<Vector3> corners)
-    {
-        var faceAxis = 0;
-        var bestAlignment = 0f;
-
-        for (var i = 0; i < 3; i++)
-        {
-            var alignment = Vector3.Dot(box.GetAxis(i), direction);
-
-            if (MathF.Abs(alignment) > MathF.Abs(bestAlignment))
-            {
-                faceAxis = i;
-                bestAlignment = alignment;
-            }
-        }
-
-        var u = (faceAxis + 1) % 3;
-        var v = (faceAxis + 2) % 3;
-        var center = box.Center + box.GetAxis(faceAxis) * MathF.CopySign(box.HalfSize[faceAxis], bestAlignment);
-        var edgeU = box.GetAxis(u) * box.HalfSize[u];
-        var edgeV = box.GetAxis(v) * box.HalfSize[v];
-
-        corners[0] = center - edgeU - edgeV;
-        corners[1] = center + edgeU - edgeV;
-        corners[2] = center + edgeU + edgeV;
-        corners[3] = center - edgeU + edgeV;
-    }
-
-    /// <summary>Keeps the part of a convex polygon with dot(point, normal) &lt;= limit.</summary>
-    /// <returns>The number of corners written to the output.</returns>
-    private static int Clip(ReadOnlySpan<Vector3> polygon, Vector3 normal, float limit, Span<Vector3> output)
-    {
-        var count = 0;
-
-        for (var i = 0; i < polygon.Length; i++)
-        {
-            var current = polygon[i];
-            var next = polygon[(i + 1) % polygon.Length];
-            var currentDistance = Vector3.Dot(current, normal) - limit;
-            var nextDistance = Vector3.Dot(next, normal) - limit;
-
-            if (currentDistance <= 0f)
-            {
-                output[count++] = current;
-            }
-
-            if (currentDistance <= 0f != nextDistance <= 0f)
-            {
-                output[count++] = Vector3.Lerp(current, next, currentDistance / (currentDistance - nextDistance));
-            }
-        }
-
-        return count;
     }
 
     /// <param name="Normal">The axis, pointing from the obstacle to the body.</param>

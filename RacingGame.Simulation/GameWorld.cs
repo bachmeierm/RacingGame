@@ -12,10 +12,12 @@ public sealed class GameWorld
     /// <param name="staticBoxes">The immovable obstacles.</param>
     /// <param name="starts">The vehicles.</param>
     /// <param name="props">Loose objects that vehicles can push away.</param>
+    /// <param name="staticMeshes">The immovable surfaces.</param>
     public GameWorld(
         ReadOnlySpan<StaticBox> staticBoxes,
         ReadOnlySpan<VehicleStart> starts,
-        ReadOnlySpan<RigidBody> props)
+        ReadOnlySpan<RigidBody> props,
+        ReadOnlySpan<TriangleMesh> staticMeshes = default)
     {
         // The vehicles come first, followed by the props.
         var bodies = new RigidBody[starts.Length + props.Length];
@@ -27,7 +29,7 @@ public sealed class GameWorld
 
         props.CopyTo(bodies.AsSpan(starts.Length));
 
-        physics = new PhysicsWorld(staticBoxes, bodies);
+        physics = new PhysicsWorld(staticBoxes, bodies, staticMeshes);
         vehicles = new Vehicle[starts.Length];
 
         for (var i = 0; i < starts.Length; i++)

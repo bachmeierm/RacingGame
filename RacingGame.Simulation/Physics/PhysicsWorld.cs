@@ -3,15 +3,16 @@ using System.Numerics;
 namespace RacingGame.Simulation.Physics;
 
 /// <summary>
-/// Moves rigid bodies through a static world of boxes above an endless ground at height 0.
+/// Moves rigid bodies through a static world of boxes and triangle meshes above an endless ground at height 0.
 /// </summary>
 public sealed class PhysicsWorld
 {
     /// <summary>The length of a step in seconds.</summary>
     public const float TimeStep = 1f / 240f;
 
-    private const int MaxContacts = 1024;
+    private const int MaxContacts = 4096;
     private const int MaxContactsPerPair = 8;
+    private const int MaxContactsPerMesh = 64;
     private const int SolverIterations = 10;
     private const int RelaxIterations = 4;
 
@@ -22,15 +23,21 @@ public sealed class PhysicsWorld
     internal static readonly Vector3 Gravity = new(0f, -9.81f, 0f);
 
     private readonly StaticBox[] staticBoxes;
+    private readonly TriangleMesh[] staticMeshes;
     private readonly RigidBody[] bodies;
     private readonly Pose[] previousPoses;
     private readonly ContactSolver solver = new(MaxContacts);
 
     /// <param name="staticBoxes">The immovable obstacles.</param>
     /// <param name="bodies">The bodies in their initial state. Their index identifies them from now on.</param>
-    public PhysicsWorld(ReadOnlySpan<StaticBox> staticBoxes, ReadOnlySpan<RigidBody> bodies)
+    /// <param name="staticMeshes">The immovable surfaces.</param>
+    public PhysicsWorld(
+        ReadOnlySpan<StaticBox> staticBoxes,
+        ReadOnlySpan<RigidBody> bodies,
+        ReadOnlySpan<TriangleMesh> staticMeshes = default)
     {
         this.staticBoxes = staticBoxes.ToArray();
+        this.staticMeshes = staticMeshes.ToArray();
         this.bodies = bodies.ToArray();
         previousPoses = new Pose[bodies.Length];
 
@@ -102,6 +109,25 @@ public sealed class PhysicsWorld
             }
         }
 
+        var center = origin + direction * (maxDistance / 2f);
+        var halfSize = Vector3.Abs(direction) * (maxDistance / 2f);
+
+        foreach (var mesh in staticMeshes)
+        {
+            var query = mesh.FindNear(center, halfSize);
+
+            while (query.TryGetNext(out var triangle))
+            {
+                var fromOrigin = triangle.Move(center - origin);
+
+                if (RayCollision.TryHitTriangle(fromOrigin, direction, out hit) && hit.Distance <= closest.Distance)
+                {
+                    closest = hit;
+                    hasHit = true;
+                }
+            }
+        }
+
         return hasHit;
     }
 
@@ -151,6 +177,28 @@ public sealed class PhysicsWorld
                 solver.Add(bodies, bodyIndex, ContactSolver.StaticWorld, storage[..contacts.Count]);
             }
         }
+
+        foreach (var mesh in staticMeshes)
+        {
+            FindMeshContacts(bodyIndex, bodyBox, mesh, margin);
+        }
+    }
+
+    private void FindMeshContacts(int bodyIndex, in OrientedBox bodyBox, TriangleMesh mesh, float margin)
+    {
+        var extent = new Vector3(
+            bodyBox.ProjectOnto(Vector3.UnitX), bodyBox.ProjectOnto(Vector3.UnitY), bodyBox.ProjectOnto(Vector3.UnitZ));
+        var query = mesh.FindNear(bodies[bodyIndex].Pose.Position, extent + new Vector3(margin));
+
+        Span<Contact> storage = stackalloc Contact[MaxContactsPerMesh];
+        var contacts = new ContactList(storage);
+
+        while (query.TryGetNext(out var triangle))
+        {
+            TriangleCollision.Collide(bodyBox, triangle, margin, ref contacts);
+        }
+
+        solver.Add(bodies, bodyIndex, ContactSolver.StaticWorld, storage[..contacts.Count]);
     }
 
     private void FindContactsBetween(int bodyIndex, int obstacleIndex)
