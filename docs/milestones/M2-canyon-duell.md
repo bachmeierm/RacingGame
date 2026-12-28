@@ -29,7 +29,7 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
   gemächliche Bögen wechseln sich ab. Auf leichte Kurven folgt auch einmal eine extrem scharfe. Kein Abschnitt gleicht
   dem vorigen.
 - **Ausblick:** Die Strecke führt nach Westen aufs Meer und nach Norden auf die Stadt zu. Der Hang bleibt dorthin offen,
-  Meer und Lichter der Stadt entstehen mit der Atmosphäre in Schritt 11.
+  siehe Atmosphäre.
 - **Entstehung:** Ein berechneter Entwurf liefert Verlauf und Gelände. Danach wird nur noch im Editor daran gearbeitet,
   der Entwurf wird nicht neu erzeugt.
 - **Gefahr sitzt außen:** In scharfen Kurven liegen die gefährlichen Stellen an der Außenseite, dahinter fällt eine
@@ -177,7 +177,7 @@ Richtung stimmt.
 **Block C: Atmosphäre**
 
 10. ✔ **Render Graph, HDR, Bloom, Tonemapping,** dazu Kantenglättung und die Grafikstufen
-11. **Licht und Nebel:** Mond, Scheinwerfer, Nebel, Stadt in der Ferne
+11. ✔ **Licht und Nebel:** Mond, Scheinwerfer, Nebel, Stadt in der Ferne
 12. **Fackeln** an Start und Ziel, Funken mit Bloom abstimmen
 13. **Abstimmung und Abnahme**, dazu die Entscheidung über die Physik
 

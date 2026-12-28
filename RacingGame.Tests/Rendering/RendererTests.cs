@@ -69,6 +69,20 @@ public sealed class RendererTests : GpuFixture
     }
 
     [Test]
+    public void FramesWithACoastDoNotAllocate()
+    {
+        renderer.ShowCoast(CityLights.Create());
+        RenderFrames(10);
+
+        var before = Allocations.StartMeasuring();
+        var renderedFrames = RenderFrames(100);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.That(renderedFrames, Is.EqualTo(100));
+        Assert.That(allocated, Is.Zero);
+    }
+
+    [Test]
     public void RenderingContinuesAfterEveryResize()
     {
         for (var i = 1; i <= 10; i++)
@@ -85,6 +99,8 @@ public sealed class RendererTests : GpuFixture
     [Test]
     public void TheQualityCanChangeWhileMeshesAreLoaded()
     {
+        renderer.ShowCoast(CityLights.Create());
+
         foreach (var quality in Enum.GetValues<GraphicsQuality>())
         {
             renderer.Quality = quality;

@@ -165,6 +165,11 @@ internal sealed class Game : IDisposable
             atmosphereSettings.GetAtmosphere(),
             userInterface.Fonts);
 
+        if (track.HasCoast)
+        {
+            renderer.ShowCoast(CityLights.Create());
+        }
+
         meshes = new SceneMeshes(renderer);
         editor = new TrackEditor(track.Files, trackData, meshes);
         editorWindow = new EditorWindow(editor);

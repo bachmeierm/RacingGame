@@ -35,6 +35,8 @@ struct ViewConstants
     float3 FogPatternPosition;
     uint FogVolume;
     uint FogSampler;
+    float3 CityPosition;
+    float CityBrightness;
 };
 
 // Must match SpotLight.cs.

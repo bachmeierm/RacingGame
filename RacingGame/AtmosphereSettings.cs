@@ -35,6 +35,10 @@ internal sealed record AtmosphereSettings
     [ValueRange(0f, 5f)]
     public required float TaillightBrightness { get; init; }
 
+    /// <summary>How bright the distant city and its glow are.</summary>
+    [ValueRange(0f, 5f)]
+    public required float CityBrightness { get; init; }
+
     /// <summary>How much light the fog swallows on 1 km at height 0.</summary>
     [ValueRange(0f, 40f, "/km")]
     public required float FogDensityPerKm { get; init; }
@@ -71,6 +75,7 @@ internal sealed record AtmosphereSettings
             direction,
             MoonColor * MoonBrightness,
             SkyColor * SkyBrightness,
+            CityBrightness,
             new Fog(FogDensityPerKm / 1000f, FogHeight, FogPatchiness, FogBrightness, FogLampBrightness));
     }
 }

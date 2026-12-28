@@ -12,6 +12,7 @@ public sealed class Renderer : IDisposable
     private readonly GraphicsDevice device;
     private readonly Swapchain swapchain;
     private readonly GroundRenderer groundRenderer;
+    private readonly SeaRenderer seaRenderer;
     private readonly BoxRenderer boxRenderer;
     private readonly MeshRenderer meshRenderer;
     private readonly ParticleRenderer particleRenderer;
@@ -20,6 +21,10 @@ public sealed class Renderer : IDisposable
     private readonly FogRenderer fogRenderer;
     private readonly PostProcessRenderer postProcessRenderer;
     private readonly ImGuiRenderer imGuiRenderer;
+
+    // Both are null until there is a coast.
+    private Coast? coast;
+    private CityRenderer? cityRenderer;
 
     private RenderGraph graph;
     private GraphTexture fog;
@@ -47,6 +52,7 @@ public sealed class Renderer : IDisposable
         Atmosphere = atmosphere;
         swapchain = device.CreateSwapchain(width, height);
         groundRenderer = new GroundRenderer(device, SceneFormat);
+        seaRenderer = new SeaRenderer(device, SceneFormat);
         boxRenderer = new BoxRenderer(device, SceneFormat);
         meshRenderer = new MeshRenderer(device, SceneFormat);
         particleRenderer = new ParticleRenderer(device, SceneFormat);
@@ -77,11 +83,28 @@ public sealed class Renderer : IDisposable
         }
     }
 
+    private SampleCount SampleCount
+    {
+        get
+        {
+            var wanted = quality.GetSampleCount();
+            return wanted < device.MaxSampleCount ? wanted : device.MaxSampleCount;
+        }
+    }
+
     /// <summary>Can be changed at any time.</summary>
     public PostProcessing PostProcessing { get; set; }
 
     /// <summary>Can be changed at any time.</summary>
     public Atmosphere Atmosphere { get; set; }
+
+    /// <summary>Replaces the ground plane by the sea and a distant city. Only call this once, while loading.</summary>
+    public void ShowCoast(Coast value)
+    {
+        coast = value;
+        cityRenderer = new CityRenderer(device, SceneFormat, value.Lights);
+        cityRenderer.CreatePipeline(SampleCount);
+    }
 
     /// <summary>Uploads a mesh. Only call this while loading or editing.</summary>
     /// <param name="vertices">The corners.</param>
@@ -148,6 +171,8 @@ public sealed class Renderer : IDisposable
         particleRenderer.Dispose();
         meshRenderer.Dispose();
         boxRenderer.Dispose();
+        cityRenderer?.Dispose();
+        seaRenderer.Dispose();
         groundRenderer.Dispose();
         swapchain.Dispose();
     }
@@ -155,10 +180,11 @@ public sealed class Renderer : IDisposable
     /// <summary>Creates everything that depends on the quality.</summary>
     private RenderGraph CreateGraph()
     {
-        var wantedSamples = quality.GetSampleCount();
-        var sampleCount = wantedSamples < device.MaxSampleCount ? wantedSamples : device.MaxSampleCount;
+        var sampleCount = SampleCount;
 
         groundRenderer.CreatePipeline(sampleCount);
+        seaRenderer.CreatePipeline(sampleCount);
+        cityRenderer?.CreatePipeline(sampleCount);
         boxRenderer.CreatePipeline(sampleCount);
         meshRenderer.CreatePipeline(sampleCount);
         particleRenderer.CreatePipeline(sampleCount);
@@ -221,7 +247,11 @@ public sealed class Renderer : IDisposable
             FogRenderer.Range,
             FogRenderer.GetPatternPosition(camera, scene.Time),
             graph.GetTexture(fog).Index,
-            fogRenderer.Sampler);
+            fogRenderer.Sampler,
+            coast == null
+                ? -Vector3.UnitZ
+                : new Vector3((float)(coast.CityX - camera.X), (float)-camera.Y, (float)(coast.CityZ - camera.Z)),
+            coast == null ? 0f : Atmosphere.CityBrightness);
 
         return new GpuView(view.Buffer.Index, view.FirstElement, new Frustum(viewProjection));
     }
@@ -231,8 +261,18 @@ public sealed class Renderer : IDisposable
         // Ground and sky come after the others, because they hide parts of them. Particles blend with what is behind.
         boxRenderer.Draw(commands, content.View, content.Boxes);
         meshRenderer.Draw(commands, content.View, content.Scene.Meshes);
-        groundRenderer.Draw(commands, content.View);
+
+        if (coast == null)
+        {
+            groundRenderer.Draw(commands, content.View);
+        }
+        else
+        {
+            seaRenderer.Draw(commands, content.View);
+        }
+
         skyRenderer.Draw(commands, content.View);
+        cityRenderer?.Draw(commands, content.View);
         particleRenderer.Draw(commands, content.View, content.Scene.Particles);
     }
 

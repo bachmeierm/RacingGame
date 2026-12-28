@@ -147,7 +147,8 @@ bewusst eng:
 - **Datei:** binär mit Version im Kopf, siehe `TerrainFile`. Zerstörte Dateien werden beim Laden abgelehnt.
 - **Zeichnen:** Kacheln aus 128 × 128 Zellen, ohne Aussortieren unsichtbarer Kacheln und ohne Detailstufen. Im Canyon
   (834 × 1279 Punkte) braucht die GPU bei 1440p nur etwa 0,6 ms für die ganze Szene (RTX 2070).
-- Der endlose Boden auf Höhe 0 bleibt darunter bestehen.
+- **Höhe 0:** im Canyon das Meer, auf der Probestrecke ein endloser Boden mit Raster. Das Meer wird nur gezeichnet,
+  die Kollision ist an beiden Orten dieselbe Ebene.
 
 ### Partikel: auf der CPU
 - **Nur fürs Auge:** Partikel gehören nicht zur Simulation und berühren nichts. Ihr Zufall kann das Rennen deshalb nicht
@@ -230,6 +231,16 @@ bewusst eng:
   Schlieren.
 - **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): 0,1 bis 0,6 ms GPU-Zeit auf Low bis High, 2,6 ms auf Ultra.
   Alle Stufen laufen mit 144 FPS.
+
+### Ferne: berechnet statt gemalt
+- **Stadt:** einige tausend Lichter als Flächen zur Kamera, in einem instanzierten Aufruf. Sie stehen fest in der Welt,
+  die Parallaxe stimmt deshalb von selbst. Ein fester Startwert erzeugt immer dieselbe Stadt, sie braucht keine Datei.
+  Ist ein Licht kleiner als ein Pixel, wird es größer und durchsichtiger statt zu flimmern.
+- **Meer:** eine Ebene. Wellen, die kleiner als ein Pixel sind, machen das Wasser rauer statt zu flimmern. Daraus
+  entsteht die breite Spiegelung des Mondes. Die Wellen bewegen sich nur mit dem Wind des Nebels.
+- **Himmel:** Mond, Sterne und das Leuchten über der Stadt entstehen im Shader. Der Mond ist doppelt so groß wie in
+  Wirklichkeit und steht tief, damit er beim Fahren im Bild ist.
+- **Grenze:** Es sind nur Lichter, keine Gebäude. Aus der Nähe trägt das nicht. Die befahrbare Stadt ersetzt sie.
 
 ### Grafikstufen und Kantenglättung
 | Stufe | Kantenglättung | Bloom ab | Schattenkarten | Nebelraster |

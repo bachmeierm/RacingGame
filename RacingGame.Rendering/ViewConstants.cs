@@ -23,6 +23,8 @@ namespace RacingGame.Rendering;
 /// <param name="FogPatternPosition">The position of the camera among the clouds of the fog.</param>
 /// <param name="FogVolume">The result of the <see cref="FogRenderer"/>.</param>
 /// <param name="FogSampler">The sampler for the volume.</param>
+/// <param name="CityPosition">The middle of the city, relative to the camera.</param>
+/// <param name="CityBrightness">The brightness of the city, 0 if there is none.</param>
 /// <remarks>Must match View.hlsli.</remarks>
 internal readonly record struct ViewConstants(
     Matrix4x4 ViewProjection,
@@ -44,4 +46,6 @@ internal readonly record struct ViewConstants(
     float FogRange,
     Vector3 FogPatternPosition,
     uint FogVolume,
-    uint FogSampler);
+    uint FogSampler,
+    Vector3 CityPosition,
+    float CityBrightness);
