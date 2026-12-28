@@ -247,9 +247,20 @@ internal static class RoadMeshes
         /// <param name="across">The distance to the right of the center line.</param>
         private Vector3 GetPoint(in RoadSample sample, float across) => sample.Center - origin + sample.Right * across;
 
-        /// <summary>Adds the part of a body between a sample and the next one.</summary>
+        /// <summary>
+        /// Adds the part of a body between a sample and the next one. Breakable parts are drawn as boxes instead.
+        /// </summary>
         private void AddBody(ReadOnlySpan<RoadSample> samples, in RoadBody body, int index)
         {
+            if (BreakableRails.IsBreakable(body, samples, index))
+            {
+                return;
+            }
+
+            // The end next to a breakable part becomes visible when that part breaks.
+            var isFirst = index == body.First || BreakableRails.IsBreakable(body, samples, index - 1);
+            var isLast = index == body.Last - 1 || BreakableRails.IsBreakable(body, samples, index + 1);
+
             Span<Vector3> near = stackalloc Vector3[RoadProfile.MaxCornerCount];
             Span<Vector3> far = stackalloc Vector3[RoadProfile.MaxCornerCount];
             var count = RoadProfile.GetCorners(body, samples, index, origin, near);
@@ -264,12 +275,12 @@ internal static class RoadMeshes
 
             for (var corner = 0; corner < count - 2; corner++)
             {
-                if (index == body.First)
+                if (isFirst)
                 {
                     AddTriangle(near[count - 1], near[corner + 1], near[corner], GetColor(body.Shape, isTop: false));
                 }
 
-                if (index == body.Last - 1)
+                if (isLast)
                 {
                     AddTriangle(far[count - 1], far[corner], far[corner + 1], GetColor(body.Shape, isTop: false));
                 }

@@ -27,13 +27,19 @@ public readonly record struct RoadSample(
     /// <returns>The pose of something that stands on the center line and looks along the road.</returns>
     public Pose GetPose(float height)
     {
-        var up = Up;
+        return new Pose(Center + Up * height, GetOrientation(Forward, Right));
+    }
+
+    /// <returns>The rotation to two directions that are perpendicular to each other.</returns>
+    internal static Quaternion GetOrientation(Vector3 forward, Vector3 right)
+    {
+        var up = Vector3.Cross(right, forward);
         var rotation = new Matrix4x4(
-            Right.X, Right.Y, Right.Z, 0f,
+            right.X, right.Y, right.Z, 0f,
             up.X, up.Y, up.Z, 0f,
-            -Forward.X, -Forward.Y, -Forward.Z, 0f,
+            -forward.X, -forward.Y, -forward.Z, 0f,
             0f, 0f, 0f, 1f);
 
-        return new Pose(Center + up * height, Quaternion.CreateFromRotationMatrix(rotation));
+        return Quaternion.CreateFromRotationMatrix(rotation);
     }
 }

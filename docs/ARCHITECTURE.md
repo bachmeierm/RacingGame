@@ -92,6 +92,14 @@ bewusst eng:
 - **Verdeckte Kanten zwischen Körpern:** Der Schutz wirkt nur innerhalb eines Netzes. An bündigen Stößen zwischen
   Quadern, Netzen und Boden kann die Karosserie weiter hängen bleiben. Solche Ränder liegen deshalb im Boden, und eine
   Fläche, über die Autos schleifen, muss ein zusammenhängendes Netz sein.
+- **Brechende Stücke:** Dreiecke eines Netzes können zu nummerierten Stücken gehören. Bricht eines, fehlen seine
+  Dreiecke bei jeder Abfrage, und die Kanten der Nachbarn gelten als offen. So bleibt eine heile Planke eine glatte
+  Fläche. Eigene Körper pro Stück hätten bündige Stöße, an denen Autos hängen bleiben.
+- **Bruch vor dem Lösen der Kontakte:** Entscheidend ist das Tempo des Schwerpunkts quer zur Fläche. Nach dem Lösen
+  hätte die Planke das Auto schon gestoppt. Nur Autos können etwas brechen, Trümmer und Pylonen prallen ab.
+- **Trümmer:** höchstens 64 Körper mit festem Speicher. Sie berühren alles außer einander, das hält viele davon billig.
+  Ihre Streuung hängt nur vom Bauteil ab, damit gleiche Eingaben das gleiche Ergebnis liefern. Gemessen im Canyon
+  (Release): im Schnitt 34 µs pro Schritt, 99,9 % unter 0,18 ms, auch beim Durchbruch mit 200 km/h.
 - **Stand:** Quader gegen Boden, statische Quader, Dreiecksnetze, Gelände und andere bewegliche Quader. Räder
   treffen nur die statische Welt, über liegende Pylonen fährt das Auto also ohne Stoß im Fahrwerk.
 
@@ -114,6 +122,9 @@ bewusst eng:
   daran entlangschrammen können. Die Unregelmäßigkeiten hängen nur vom Ort auf der Strecke ab.
 - **Übergang zwischen Fels und Planke:** Die Planke biegt nach außen und endet tief im Fels, der Fels endet in der
   Planke. Läge ein Ende dicht unter der Oberfläche, blieben schrammende Autos daran hängen.
+- **Brechende Leitplanken:** Form und Kollision sind die der festen Planken, beide gehen nahtlos ineinander über.
+  Gezeichnet werden sie als Quader statt im Netz, denn eine heile Planke besteht aus genau den Teilen, in die sie
+  zerbricht.
 - **Prüfung beim Laden:** Zu enge Kurven, zu steile Stücke und ungültige Werte sind Fehler mit Datei und Punkt.
 - **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. In der Ferne flimmern sie, bis es
   Kantenglättung gibt.

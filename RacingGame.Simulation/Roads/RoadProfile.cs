@@ -18,7 +18,7 @@ public static class RoadProfile
 
     public const float GuardrailHeight = 0.9f;
 
-    private const float GuardrailThickness = 0.2f;
+    public const float GuardrailThickness = 0.2f;
 
     // The slab continues below the barriers, and their lower edge lies inside of it. Flush edges would catch cars.
     private const float EdgeWidth = 0.4f;
@@ -51,7 +51,7 @@ public static class RoadProfile
     public static bool HasShoulder(in RoadSample near, in RoadSample far, bool isLeft) =>
         near.GetSide(isLeft).ShoulderWidth > 0f || far.GetSide(isLeft).ShoulderWidth > 0f;
 
-    /// <returns>The slab and one body for each part of the road with the same barrier.</returns>
+    /// <returns>The slab and one body for each part of the road with the same kind of barrier.</returns>
     public static List<RoadBody> GetBodies(ReadOnlySpan<RoadSample> samples)
     {
         var last = samples.Length - 1;
@@ -64,16 +64,16 @@ public static class RoadProfile
             // The barrier of a sample reaches up to the next one, so the last sample has none.
             for (var i = 1; i <= last; i++)
             {
-                var barrier = samples[first].GetSide(isLeft).Barrier;
+                var shape = GetShape(samples[first], isLeft);
 
-                if (i < last && samples[i].GetSide(isLeft).Barrier == barrier)
+                if (i < last && GetShape(samples[i], isLeft) == shape)
                 {
                     continue;
                 }
 
-                if (barrier != RoadBarrier.None)
+                if (shape != null)
                 {
-                    result.Add(CreateBarrier(samples, isLeft, first, i));
+                    result.Add(CreateBarrier(samples, shape.Value, isLeft, first, i));
                 }
 
                 first = i;
@@ -86,20 +86,33 @@ public static class RoadProfile
     private static float GetBarrierDistance(in RoadSample sample, bool isLeft) =>
         sample.Width / 2f + sample.GetSide(isLeft).ShoulderWidth;
 
-    private static RoadBody CreateBarrier(ReadOnlySpan<RoadSample> samples, bool isLeft, int first, int last)
+    /// <returns>The same shape for all guardrails, because a joint between two bodies would catch cars.</returns>
+    private static RoadShape? GetShape(in RoadSample sample, bool isLeft) => sample.GetSide(isLeft).Barrier switch
     {
-        var isRock = samples[first].GetSide(isLeft).Barrier == RoadBarrier.Rock;
-        var neighbor = isRock ? RoadBarrier.Guardrail : RoadBarrier.Rock;
+        RoadBarrier.None => null,
+        RoadBarrier.Rock => RoadShape.Rock,
+        _ => RoadShape.Guardrail
+    };
+
+    private static RoadBody CreateBarrier(
+        ReadOnlySpan<RoadSample> samples,
+        RoadShape shape,
+        bool isLeft,
+        int first,
+        int last)
+    {
+        var isRock = shape == RoadShape.Rock;
+        var neighbor = isRock ? RoadShape.Guardrail : RoadShape.Rock;
         var overlap = isRock ? RockOverlap : GuardrailOverlap;
         var end = samples.Length - 1;
 
-        var hasFirstOverlap = first > 0 && samples[first - 1].GetSide(isLeft).Barrier == neighbor;
-        var hasLastOverlap = last < end && samples[last].GetSide(isLeft).Barrier == neighbor;
+        var hasFirstOverlap = first > 0 && GetShape(samples[first - 1], isLeft) == neighbor;
+        var hasLastOverlap = last < end && GetShape(samples[last], isLeft) == neighbor;
         var firstOverlap = hasFirstOverlap ? Math.Min(overlap, first) : 0;
         var lastOverlap = hasLastOverlap ? Math.Min(overlap, end - last) : 0;
 
         return new RoadBody(
-            isRock ? RoadShape.Rock : RoadShape.Guardrail,
+            shape,
             isLeft,
             first - firstOverlap,
             last + lastOverlap,
@@ -174,7 +187,7 @@ public static class RoadProfile
         return count;
     }
 
-    /// <summary>Creates one mesh from all bodies.</summary>
+    /// <summary>Creates one mesh from all bodies, with the pieces of <see cref="BreakableRails"/>.</summary>
     public static TriangleMesh CreateCollision(Road road)
     {
         var samples = road.Samples;
@@ -182,6 +195,8 @@ public static class RoadProfile
         var vertices = new List<Vector3>();
         var indices = new List<int>();
         var isLoose = new List<bool>();
+        var pieces = new List<int>();
+        var railPieces = BreakableRails.GetPieces(samples);
         Span<Vector3> corners = stackalloc Vector3[MaxCornerCount];
 
         foreach (var body in GetBodies(samples))
@@ -196,6 +211,7 @@ public static class RoadProfile
             }
 
             Connect(first, body.Last - body.First + 1, count, indices);
+            AddPieces(body, count, railPieces, pieces);
 
             if (body.Shape == RoadShape.Slab)
             {
@@ -207,7 +223,36 @@ public static class RoadProfile
         isLoose.AddRange(new bool[indices.Count / 3 - isLoose.Count]);
 
         return new TriangleMesh(
-            origin, vertices.ToArray(), indices.ToArray(), CollectionsMarshal.AsSpan(isLoose));
+            origin,
+            vertices.ToArray(),
+            indices.ToArray(),
+            CollectionsMarshal.AsSpan(isLoose),
+            CollectionsMarshal.AsSpan(pieces));
+    }
+
+    /// <summary>Adds one value for each triangle of a body, in the order of <see cref="Connect"/>.</summary>
+    private static void AddPieces(in RoadBody body, int cornerCount, List<RailPiece> railPieces, List<int> result)
+    {
+        var numbers = new int[body.Last - body.First];
+        Array.Fill(numbers, TriangleMesh.NoPiece);
+
+        foreach (var piece in railPieces)
+        {
+            if (piece.Body == body)
+            {
+                numbers.AsSpan(piece.First - body.First, piece.Last - piece.First).Fill(piece.Number);
+            }
+        }
+
+        foreach (var number in numbers)
+        {
+            result.AddRange(Enumerable.Repeat(number, cornerCount * 2));
+        }
+
+        for (var corner = 0; corner < cornerCount - 2; corner++)
+        {
+            result.AddRange([numbers[0], numbers[^1]]);
+        }
     }
 
     /// <summary>Adds one value for each triangle around the slab, in the order of <see cref="Connect"/>.</summary>

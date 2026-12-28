@@ -4,10 +4,14 @@ namespace RacingGame.Simulation.Physics;
 
 /// <summary>
 /// An immovable surface of triangles, solid when seen from the front. A grid finds the few triangles near a body.
+/// Pieces of it can break, which removes their triangles until they are restored.
 /// </summary>
 /// <remarks>Queries are not thread-safe, because they mark the triangles that they have visited.</remarks>
 public sealed class TriangleMesh
 {
+    /// <summary>Stands for a part that cannot break in place of the number of a piece.</summary>
+    public const int NoPiece = Triangle.NoPiece;
+
     // About the size of a car, so that a query visits few cells and few distant triangles.
     private const float CellSize = 4f;
 
@@ -24,6 +28,10 @@ public sealed class TriangleMesh
     private readonly int columns;
     private readonly int rows;
 
+    private readonly bool[] isPieceBroken;
+
+    // The pieces behind the three edges of each triangle, empty if nothing can break.
+    private readonly int[] neighborPieces;
     private readonly uint[] lastVisits;
     private uint visit;
 
@@ -34,11 +42,16 @@ public sealed class TriangleMesh
     /// edge.
     /// </param>
     /// <param name="isLoose">One value for each triangle, see <see cref="RayHit"/>. Empty for a firm mesh.</param>
+    /// <param name="pieces">
+    /// The number of the breakable piece for each triangle or <see cref="NoPiece"/>. Pieces that touch each other have
+    /// consecutive numbers. Empty if nothing can break.
+    /// </param>
     public TriangleMesh(
         WorldPosition origin,
         ReadOnlySpan<Vector3> vertices,
         ReadOnlySpan<int> indices,
-        ReadOnlySpan<bool> isLoose = default)
+        ReadOnlySpan<bool> isLoose = default,
+        ReadOnlySpan<int> pieces = default)
     {
         if (indices.Length == 0 || indices.Length % 3 != 0)
         {
@@ -50,9 +63,24 @@ public sealed class TriangleMesh
             throw new ArgumentException("A mesh needs one ground value per triangle.");
         }
 
+        if (!pieces.IsEmpty && pieces.Length != indices.Length / 3)
+        {
+            throw new ArgumentException("A mesh needs one piece per triangle.");
+        }
+
         this.origin = origin;
-        triangles = CreateTriangles(vertices, indices, isLoose);
+        neighborPieces = new int[pieces.Length * 3];
+        triangles = CreateTriangles(vertices, indices, isLoose, pieces, neighborPieces);
         lastVisits = new uint[triangles.Length];
+
+        var lastPiece = NoPiece;
+
+        foreach (var piece in pieces)
+        {
+            lastPiece = Math.Max(lastPiece, piece);
+        }
+
+        isPieceBroken = new bool[lastPiece + 1];
 
         minimum = new Vector3(float.PositiveInfinity);
         maximum = new Vector3(float.NegativeInfinity);
@@ -68,6 +96,26 @@ public sealed class TriangleMesh
         (cellStarts, cellTriangles) = FillCells();
     }
 
+    /// <summary>True if parts of the mesh can break.</summary>
+    internal bool HasPieces => isPieceBroken.Length > 0;
+
+    internal bool IsBroken(int piece) => isPieceBroken[piece];
+
+    /// <returns>True if a piece next to this one is broken.</returns>
+    internal bool HasBrokenNeighbor(int piece) =>
+        (piece > 0 && isPieceBroken[piece - 1]) ||
+        (piece < isPieceBroken.Length - 1 && isPieceBroken[piece + 1]);
+
+    internal void Break(int piece)
+    {
+        isPieceBroken[piece] = true;
+    }
+
+    internal void RestorePieces()
+    {
+        Array.Clear(isPieceBroken);
+    }
+
     /// <summary>Starts to visit all triangles whose bounds touch a box around a point.</summary>
     /// <param name="center">The center of the box.</param>
     /// <param name="halfSize">Half of the edge lengths of the box.</param>
@@ -76,7 +124,9 @@ public sealed class TriangleMesh
     private static Triangle[] CreateTriangles(
         ReadOnlySpan<Vector3> vertices,
         ReadOnlySpan<int> indices,
-        ReadOnlySpan<bool> isLoose)
+        ReadOnlySpan<bool> isLoose,
+        ReadOnlySpan<int> pieces,
+        Span<int> neighborPieces)
     {
         var corners = MergeCorners(vertices, indices);
         var normals = new Vector3[indices.Length / 3];
@@ -119,9 +169,16 @@ public sealed class TriangleMesh
             {
                 var key = (corners[i * 3 + (edge + 1) % 3], corners[i * 3 + edge]);
 
-                maxLeans[edge] = edges.TryGetValue(key, out var neighbor)
+                var hasNeighbor = edges.TryGetValue(key, out var neighbor);
+
+                maxLeans[edge] = hasNeighbor
                     ? Triangle.GetMaxLean(a, normals[i], normals[neighbor.Triangle], neighbor.Opposite)
                     : Triangle.OpenEdgeLean;
+
+                if (!pieces.IsEmpty)
+                {
+                    neighborPieces[i * 3 + edge] = hasNeighbor ? pieces[neighbor.Triangle] : NoPiece;
+                }
             }
 
             result[i] = new Triangle(
@@ -130,7 +187,8 @@ public sealed class TriangleMesh
                 vertices[indices[i * 3 + 2]],
                 normals[i],
                 maxLeans,
-                !isLoose.IsEmpty && isLoose[i]);
+                !isLoose.IsEmpty && isLoose[i],
+                pieces.IsEmpty ? NoPiece : pieces[i]);
         }
 
         return result;
@@ -153,6 +211,29 @@ public sealed class TriangleMesh
             }
 
             result[i] = number;
+        }
+
+        return result;
+    }
+
+    /// <returns>The leaning limits of a triangle. Its edges next to broken pieces are open.</returns>
+    private Vector3 GetMaxLeans(int index)
+    {
+        var result = triangles[index].MaxLeans;
+
+        if (!HasPieces)
+        {
+            return result;
+        }
+
+        for (var edge = 0; edge < 3; edge++)
+        {
+            var neighbor = neighborPieces[index * 3 + edge];
+
+            if (neighbor != NoPiece && isPieceBroken[neighbor])
+            {
+                result[edge] = Triangle.OpenEdgeLean;
+            }
         }
 
         return result;
@@ -273,13 +354,19 @@ public sealed class TriangleMesh
                 mesh.lastVisits[index] = mesh.visit;
                 ref readonly var candidate = ref mesh.triangles[index];
 
+                if (candidate.Piece != NoPiece && mesh.IsBroken(candidate.Piece))
+                {
+                    continue;
+                }
+
                 if (Touches(GetMinimum(candidate), GetMaximum(candidate)))
                 {
                     triangle = candidate with
                     {
                         A = GetOffset(candidate.A),
                         B = GetOffset(candidate.B),
-                        C = GetOffset(candidate.C)
+                        C = GetOffset(candidate.C),
+                        MaxLeans = mesh.GetMaxLeans(index)
                     };
 
                     return true;

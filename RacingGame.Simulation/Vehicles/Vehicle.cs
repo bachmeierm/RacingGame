@@ -151,7 +151,8 @@ public sealed class Vehicle
         return new RigidBody(
             start.Pose, settings.BodySize / 2f, massSize / 2f, settings.Mass, settings.BodyFriction)
         {
-            LinearVelocity = start.Velocity
+            LinearVelocity = start.Velocity,
+            BreaksBarriers = true
         };
     }
 

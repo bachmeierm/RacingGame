@@ -3,7 +3,9 @@ using System.Numerics;
 using RacingGame.Editor;
 using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
+using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Input;
@@ -40,6 +42,8 @@ internal sealed class Game : IDisposable
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
     private GameScene scene;
+    private BarrierSettings barrierSettings;
+    private Road? previewedRoad;
     private bool usesFreeCamera;
     private bool isEditing;
     private Pose cameraPose;
@@ -52,8 +56,10 @@ internal sealed class Game : IDisposable
     {
         var carFile = new SettingsFile<VehicleSettings>(DataFolder.GetPath("test-car.json"));
         var cameraFile = new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json"));
+        var barrierFile = new SettingsFile<BarrierSettings>(DataFolder.GetPath("barriers.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
+        barrierSettings = barrierFile.Load();
 
         var trackData = track.Files.Load();
         objects = track.Objects;
@@ -85,7 +91,13 @@ internal sealed class Game : IDisposable
                 cameraFile,
                 cameraSettings,
                 copy: values => values with { },
-                values => chaseCamera.Settings = values));
+                values => chaseCamera.Settings = values),
+            new TuningPanel<BarrierSettings>(
+                "Guardrails",
+                barrierFile,
+                barrierSettings,
+                copy: values => values with { },
+                ApplyBarrierSettings));
         debugOverlay = new DebugOverlay(keyboard, mouse, WindowScale.Get(window), tuningWindow);
         keyboard.KeyDown += OnKeyDown;
 
@@ -168,8 +180,15 @@ internal sealed class Game : IDisposable
         }
     }
 
+    private void ApplyBarrierSettings(BarrierSettings values)
+    {
+        barrierSettings = values;
+        scene.World.BarrierSettings = values;
+    }
+
     private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(
         carSettings,
+        barrierSettings,
         editor.Road,
         editor.Terrain,
         objects,
@@ -196,6 +215,7 @@ internal sealed class Game : IDisposable
         usesFreeCamera = true;
         freeCamera.Place(cameraPose);
         debugOverlay.ShowEditor(editorWindow);
+        previewedRoad = null;
     }
 
     /// <summary>Puts the car on the edited road next to the camera.</summary>
@@ -238,6 +258,12 @@ internal sealed class Game : IDisposable
         }
 
         UpdateCamera(deltaTime);
+
+        if (isEditing && previewedRoad != editor.Road)
+        {
+            previewedRoad = editor.Road;
+            scene.PreviewGuardrails(previewedRoad);
+        }
 
         var view = SceneCamera.CreateView(cameraPose, cameraFieldOfView);
         var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);

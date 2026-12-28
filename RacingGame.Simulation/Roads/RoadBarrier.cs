@@ -8,6 +8,9 @@ public enum RoadBarrier
     /// <summary>Withstands every impact.</summary>
     Guardrail,
 
+    /// <summary>Black and yellow. A hard impact breaks the pieces that were hit.</summary>
+    BreakableGuardrail,
+
     /// <summary>A rock face that rises directly at the side of the road.</summary>
     Rock
 }

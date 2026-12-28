@@ -6,4 +6,9 @@ namespace RacingGame.Simulation.Physics;
 /// <param name="Offset">The point relative to the center of the body.</param>
 /// <param name="Normal">Points from the obstacle to the body.</param>
 /// <param name="Separation">The distance along the normal, negative if the body penetrates.</param>
-internal readonly record struct Contact(Vector3 Offset, Vector3 Normal, float Separation);
+/// <param name="Piece">See <see cref="Triangle"/>.</param>
+internal readonly record struct Contact(
+    Vector3 Offset,
+    Vector3 Normal,
+    float Separation,
+    int Piece = Triangle.NoPiece);

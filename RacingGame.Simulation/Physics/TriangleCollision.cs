@@ -196,7 +196,7 @@ internal static class TriangleCollision
 
             if (separation <= margin && IsNeeded(corner, triangle, boxCorners))
             {
-                contacts.Merge(new Contact(corner, triangle.Normal, separation));
+                contacts.Merge(new Contact(corner, triangle.Normal, separation, triangle.Piece));
             }
         }
     }
@@ -266,7 +266,7 @@ internal static class TriangleCollision
 
             if (separation <= margin)
             {
-                contacts.Merge(new Contact(corner, best.Normal, separation));
+                contacts.Merge(new Contact(corner, best.Normal, separation, triangle.Piece));
             }
         }
     }
@@ -303,7 +303,7 @@ internal static class TriangleCollision
 
         var point = boxEdge + boxDirection * Math.Clamp(along, -length, length);
 
-        contacts.Merge(new Contact(point, best.Normal, best.Separation));
+        contacts.Merge(new Contact(point, best.Normal, best.Separation, triangle.Piece));
     }
 
     private enum Feature

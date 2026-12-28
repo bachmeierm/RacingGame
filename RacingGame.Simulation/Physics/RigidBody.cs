@@ -45,6 +45,9 @@ public struct RigidBody
 
     public float Friction { get; }
 
+    /// <summary>True for cars. Everything else bounces off breakable barriers, however fast it is.</summary>
+    public bool BreaksBarriers { get; init; }
+
     internal float InverseMass { get; }
 
     /// <param name="offset">A point relative to the center.</param>

@@ -129,7 +129,7 @@
       "right": {
         "shoulder": "gravel",
         "shoulderWidth": 2,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       }
     },
@@ -148,7 +148,7 @@
       "right": {
         "shoulder": "gravel",
         "shoulderWidth": 2,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       }
     },
@@ -294,7 +294,7 @@
       "left": {
         "shoulder": "hatched",
         "shoulderWidth": 6,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -313,7 +313,7 @@
       "left": {
         "shoulder": "hatched",
         "shoulderWidth": 6,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -332,7 +332,7 @@
       "left": {
         "shoulder": "hatched",
         "shoulderWidth": 6,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -351,7 +351,7 @@
       "left": {
         "shoulder": "hatched",
         "shoulderWidth": 6,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -370,7 +370,7 @@
       "left": {
         "shoulder": "hatched",
         "shoulderWidth": 6,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -389,7 +389,7 @@
       "left": {
         "shoulder": "hatched",
         "shoulderWidth": 6,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -484,7 +484,7 @@
       "left": {
         "shoulder": "gravel",
         "shoulderWidth": 3,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -503,7 +503,7 @@
       "left": {
         "shoulder": "gravel",
         "shoulderWidth": 3,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -522,7 +522,7 @@
       "left": {
         "shoulder": "gravel",
         "shoulderWidth": 3,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -737,7 +737,7 @@
       "right": {
         "shoulder": "gravel",
         "shoulderWidth": 4,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       }
     },
@@ -756,7 +756,7 @@
       "right": {
         "shoulder": "gravel",
         "shoulderWidth": 4,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       }
     },
@@ -775,7 +775,7 @@
       "right": {
         "shoulder": "gravel",
         "shoulderWidth": 4,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       }
     },
@@ -794,7 +794,7 @@
       "right": {
         "shoulder": "gravel",
         "shoulderWidth": 4,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       }
     },
@@ -813,7 +813,7 @@
       "right": {
         "shoulder": "gravel",
         "shoulderWidth": 4,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       }
     },
@@ -832,7 +832,7 @@
       "right": {
         "shoulder": "gravel",
         "shoulderWidth": 4,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       }
     },
@@ -1453,7 +1453,7 @@
       "left": {
         "shoulder": "gravel",
         "shoulderWidth": 6,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -1472,7 +1472,7 @@
       "left": {
         "shoulder": "gravel",
         "shoulderWidth": 6,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -1491,7 +1491,7 @@
       "left": {
         "shoulder": "gravel",
         "shoulderWidth": 6,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -1510,7 +1510,7 @@
       "left": {
         "shoulder": "gravel",
         "shoulderWidth": 6,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -1776,7 +1776,7 @@
       "left": {
         "shoulder": "gravel",
         "shoulderWidth": 3,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -1795,7 +1795,7 @@
       "left": {
         "shoulder": "gravel",
         "shoulderWidth": 3,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -1814,7 +1814,7 @@
       "left": {
         "shoulder": "gravel",
         "shoulderWidth": 3,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -1833,7 +1833,7 @@
       "left": {
         "shoulder": "gravel",
         "shoulderWidth": 3,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -2327,7 +2327,7 @@
       "left": {
         "shoulder": "hatched",
         "shoulderWidth": 5,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -2346,7 +2346,7 @@
       "left": {
         "shoulder": "hatched",
         "shoulderWidth": 5,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -2365,7 +2365,7 @@
       "left": {
         "shoulder": "hatched",
         "shoulderWidth": 5,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -2384,7 +2384,7 @@
       "left": {
         "shoulder": "hatched",
         "shoulderWidth": 5,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -2403,7 +2403,7 @@
       "left": {
         "shoulder": "hatched",
         "shoulderWidth": 5,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       },
       "right": {
@@ -2770,7 +2770,7 @@
       "right": {
         "shoulder": "gravel",
         "shoulderWidth": 3,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       }
     },
@@ -2789,7 +2789,7 @@
       "right": {
         "shoulder": "gravel",
         "shoulderWidth": 3,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       }
     },
@@ -2808,7 +2808,7 @@
       "right": {
         "shoulder": "gravel",
         "shoulderWidth": 3,
-        "barrier": "none",
+        "barrier": "breakableGuardrail",
         "slopeWidth": 3
       }
     },

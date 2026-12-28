@@ -32,8 +32,9 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
   Meer und Lichter der Stadt entstehen mit der Atmosphäre in Schritt 11.
 - **Entstehung:** Ein berechneter Entwurf liefert Verlauf und Gelände. Danach wird nur noch im Editor daran gearbeitet,
   der Entwurf wird nicht neu erzeugt.
-- **Gefahr sitzt außen:** In scharfen Kurven liegen die offenen Stellen an der Außenseite, dahinter fällt eine steile
-  Klippe ab. Lücken an der Innenseite sind nutzlos, dort fliegt niemand hinaus.
+- **Gefahr sitzt außen:** In scharfen Kurven liegen die gefährlichen Stellen an der Außenseite, dahinter fällt eine
+  steile Klippe ab. An der Innenseite sind sie nutzlos, dort fliegt niemand hinaus. Acht von elf Stellen sichert eine
+  schwarz-gelbe Planke, drei bleiben ganz offen.
 - **Abwechslung:** Die Fahrbahn bleibt meist gleich breit, der Raum daneben wechselt: mal steht die Leitplanke direkt an
   der Fahrbahn, mal liegen Kies oder Dreck dazwischen, mal ersetzt eine Felswand die Planke. Manche Kurven haben außen
   eine schraffierte Sperrfläche als Sicherheitszone.
@@ -44,9 +45,9 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - **Datei:** Die Strecke liegt als lesbares JSON in `Data`. Gespeichert werden nur Kontrollpunkte, die Netze
   berechnet das Spiel beim Laden.
 - **Straßenrand in der Datei:** Jeder Kontrollpunkt legt für links und rechts fest, was bis zum nächsten Punkt steht:
-  Art und Breite des Randstreifens (Sperrfläche, Kies, Dreck) und dahinter nichts, eine feste Planke oder eine
-  Felswand, später auch eine brechende Planke. Der Rand wechselt also nur an Kontrollpunkten. Eigene
-  Abschnitte in Metern würden verrutschen, sobald sich die Kurve ändert.
+  Art und Breite des Randstreifens (Sperrfläche, Kies, Dreck) und dahinter nichts, eine feste Planke, eine brechende
+  Planke oder eine Felswand. Der Rand wechselt also nur an Kontrollpunkten. Eigene Abschnitte in Metern würden
+  verrutschen, sobald sich die Kurve ändert.
 - **Böschung:** Jeder Kontrollpunkt legt für links und rechts fest, auf wie vielen Metern das Gelände in die Straße
   übergeht. Schmal ergibt Felswand oder Abgrund, breit einen sanften Hang.
 - **Probestrecke:** Eine etwa 1 km lange Strecke führt zum Testgelände mit Rampen und Pylonen. Sie bleibt für die
@@ -78,10 +79,14 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 
 ## Leitplanken
 - **Feste Leitplanken** sind stahlgrau und halten jedem Aufprall stand.
-- **Schwarz-gelbe Leitplanken** stehen an gefährlichen Stellen. Leichte Berührungen halten sie aus. Ein harter Aufprall
-  lässt das getroffene Stück brechen: Teile fliegen weg, das Auto verliert Tempo und kann abstürzen.
-- Die Bruchstücke sind echte Körper der Physik mit fester Höchstzahl. Welche Stücke brechen können, legt der Editor fest.
-- Wie viel eine Planke aushält, ist im Tuning-Fenster einstellbar.
+- **Schwarz-gelbe Leitplanken** stehen an fast allen Stellen mit Abgrund. Schwarz-gelb heißt Lebensgefahr, wie in
+  Carbon. Leichte Berührungen halten sie aus. Ein harter Aufprall lässt das getroffene Stück brechen: Teile fliegen
+  weg, das Auto verliert Tempo und kann abstürzen.
+- **Bruch:** Ein Stück ist etwa 4 m lang. Es zählt nur das Tempo quer zur Planke, wer sauber an ihr entlangschrammt,
+  bleibt auf der Straße. Neben einem gebrochenen Stück reicht das halbe Tempo, sonst bliebe das Auto im Loch stecken.
+- Die Bruchstücke sind echte Körper der Physik mit fester Höchstzahl, die ältesten verschwinden zuerst. Welche Stücke
+  brechen können, legt der Editor fest.
+- Wie viel eine Planke aushält und wie viel Tempo der Bruch kostet, ist im Tuning-Fenster einstellbar.
 
 ## Duell
 Die Regeln orientieren sich an Carbon. Die Zahlen werden einstellbar.
@@ -118,7 +123,7 @@ Richtung stimmt.
 2. ✔ **Straße:** Spline, Netz und feste Leitplanken aus einer Datei, befahrbar
 3. ✔ **Gelände:** Höhenraster mit Kollision, passt sich an die Straße an
 4. ✔ **Editor:** Strecke und Gelände bearbeiten, rückgängig, speichern, sofort testen
-5. **Canyon:** Strecke gemeinsam bauen und das Fahrgefühl darauf abstimmen
+5. ✔ **Canyon:** Strecke gemeinsam bauen und das Fahrgefühl darauf abstimmen
 
 **Block B: ein Duell, das fesselt**
 
