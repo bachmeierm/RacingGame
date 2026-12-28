@@ -88,6 +88,10 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
   brechen können, legt der Editor fest.
 - Wie viel eine Planke aushält und wie viel Tempo der Bruch kostet, ist im Tuning-Fenster einstellbar.
 
+- **Nach dem Absturz:** Der Sturz läuft weiter, solange man zusehen will. **R** oder **Y** stellt das Auto auf die Straße
+  zurück, dorthin, wo es sie verlassen hat, in Fahrtrichtung und stehend. Alle Planken stehen dann wieder. Im Duell
+  verliert, wer abstürzt, siehe unten.
+
 ## Duell
 Die Regeln orientieren sich an Carbon. Die Zahlen werden einstellbar.
 

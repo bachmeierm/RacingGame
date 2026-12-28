@@ -20,9 +20,23 @@ public readonly record struct RoadSample(
     RoadSide LeftSide,
     RoadSide RightSide)
 {
+    // Higher than the center of any car.
+    private const float MaxHeightAboveSurface = 2f;
+
     public Vector3 Up => Vector3.Cross(Right, Forward);
 
     public RoadSide GetSide(bool isLeft) => isLeft ? LeftSide : RightSide;
+
+    /// <returns>True if a position lies on the lanes or the shoulders of this part of the road.</returns>
+    public bool IsOnSurface(WorldPosition position)
+    {
+        var offset = position - Center;
+        var across = Vector3.Dot(offset, Right);
+
+        return MathF.Abs(across) <= RoadProfile.GetSurfaceEdge(this, isLeft: across < 0f) &&
+               MathF.Abs(Vector3.Dot(offset, Forward)) <= Road.SampleDistance &&
+               MathF.Abs(Vector3.Dot(offset, Up)) <= MaxHeightAboveSurface;
+    }
 
     /// <returns>The pose of something that stands on the center line and looks along the road.</returns>
     public Pose GetPose(float height)

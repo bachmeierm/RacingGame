@@ -125,6 +125,9 @@ bewusst eng:
 - **Brechende Leitplanken:** Form und Kollision sind die der festen Planken, beide gehen nahtlos ineinander über.
   Gezeichnet werden sie als Quader statt im Netz, denn eine heile Planke besteht aus genau den Teilen, in die sie
   zerbricht.
+- **Zurücksetzen:** Jedes Auto merkt sich, wo es zuletzt mit allen Rädern auf festem Untergrund stand. Erst beim
+  Zurücksetzen wird dazu die nächste Stelle der Straße gesucht, der Schritt bleibt billig. Wer auf einem tieferen
+  Straßenstück landet und weiterfährt, kommt deshalb dorthin zurück.
 - **Prüfung beim Laden:** Zu enge Kurven, zu steile Stücke und ungültige Werte sind Fehler mit Datei und Punkt.
 - **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. In der Ferne flimmern sie, bis es
   Kantenglättung gibt.

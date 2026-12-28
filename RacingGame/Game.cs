@@ -228,7 +228,7 @@ internal sealed class Game : IDisposable
 
         try
         {
-            var closest = RoadEditing.FindClosestSample(editor.Road, cameraPose.Position);
+            var closest = editor.Road.FindClosestSample(cameraPose.Position);
             var last = editor.Road.Samples.Length - 1;
             var margin = Math.Min(StartMargin, last / 2);
             scene = CreateScene(scene.Player.Settings, Math.Clamp(closest, margin, last - margin));
@@ -314,7 +314,8 @@ internal sealed class Game : IDisposable
 
         if (vehicleControls.WantsRecovery)
         {
-            scene.Player.Recover();
+            scene.RecoverPlayer();
+            chaseCamera.Reset();
         }
 
         for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)

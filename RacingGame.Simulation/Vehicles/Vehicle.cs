@@ -51,6 +51,7 @@ public sealed class Vehicle
             new Wheel { IsFront = false, IsRight = true }
         ];
 
+        LastFirmPosition = Body.Pose.Position;
         MountWheels();
         PlaceWheels();
     }
@@ -59,6 +60,11 @@ public sealed class Vehicle
 
     /// <summary>The controls for the following steps.</summary>
     public VehicleInput Input { get; set; }
+
+    /// <summary>
+    /// Where the vehicle last stood with all wheels on firm ground, which is the road or the test area.
+    /// </summary>
+    public WorldPosition LastFirmPosition { get; private set; }
 
     public RigidBody Body => physics.Bodies[bodyIndex];
 
@@ -100,10 +106,11 @@ public sealed class Vehicle
         steering.Reset();
         drift.Reset();
         airControl.Reset();
+        LastFirmPosition = pose.Position;
         PlaceWheels();
     }
 
-    /// <summary>Puts the vehicle back on its wheels at the same place, standing still.</summary>
+    /// <summary>Puts the vehicle back on its wheels at the <see cref="LastFirmPosition"/>, standing still.</summary>
     public void Recover()
     {
         var pose = Body.Pose;
@@ -112,7 +119,7 @@ public sealed class Vehicle
         var direction = isVertical ? Vector3.Transform(Vector3.UnitY, pose.Orientation) : forward;
         var yaw = MathF.Atan2(-direction.X, -direction.Z);
 
-        var position = pose.Position + new Vector3(0f, RecoveryHeight, 0f);
+        var position = LastFirmPosition + new Vector3(0f, RecoveryHeight, 0f);
         Reset(new Pose(position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw)), Vector3.Zero);
     }
 
@@ -239,6 +246,7 @@ public sealed class Vehicle
         ref readonly var body = ref physics.GetBody(bodyIndex);
         var pose = body.Pose;
         var down = Vector3.Transform(-Vector3.UnitY, pose.Orientation);
+        var isOnFirmGround = true;
 
         foreach (ref var wheel in wheels.AsSpan())
         {
@@ -248,6 +256,7 @@ public sealed class Vehicle
             wheel.PreviousSuspensionLength = wheel.SuspensionLength;
             wheel.IsGrounded = physics.TryCastRay(pose.Position + mount, down, maxDistance, out var ground);
             wheel.Ground = ground;
+            isOnFirmGround &= wheel.IsGrounded && !ground.IsLoose;
             wheel.SuspensionLength = wheel.IsGrounded
                 ? ground.Distance - Settings.WheelRadius
                 : Settings.SuspensionLength;
@@ -261,6 +270,11 @@ public sealed class Vehicle
             }
 
             wheel.RollAngle = MathF.IEEERemainder(wheel.RollAngle + wheel.RollSpeed * PhysicsWorld.TimeStep, MathF.Tau);
+        }
+
+        if (isOnFirmGround)
+        {
+            LastFirmPosition = pose.Position;
         }
     }
 

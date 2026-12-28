@@ -117,7 +117,7 @@ internal sealed class DebugOverlay : IDisposable
         ImGui.ProgressBar(
             player.BoostAmount, new Vector2(-1f, 0f), $"Boost {player.BoostAmount * 100f:F0} %");
         ImGui.Separator();
-        ImGui.Text("Drive: gamepad or WASD. Back on the wheels: Y or R");
+        ImGui.Text("Drive: gamepad or WASD. Back on the road: Y or R");
         ImGui.Text("Handbrake: A or Space. Boost: B or left Shift");
         ImGui.Text("Free camera: F2, then WASD, Q/E, Shift and right mouse button");
         ImGui.Text("Editor: F3. Fullscreen: F11");

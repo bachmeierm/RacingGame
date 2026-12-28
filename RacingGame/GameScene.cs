@@ -14,6 +14,10 @@ internal sealed class GameScene
     private static readonly Vector3 PlayerColor = new(0.05f, 0.25f, 0.8f);
     private static readonly Vector3 ParkedCarColor = new(0.45f, 0.45f, 0.5f);
 
+    // The car drops a little, so that it never starts inside of the ground.
+    private const float RecoveryHeight = 0.5f;
+
+    private readonly Road road;
     private readonly SceneObjects objects;
     private BoxInstance[] instances = [];
 
@@ -34,6 +38,7 @@ internal sealed class GameScene
         SceneObjects objects,
         Pose playerStart)
     {
+        this.road = road;
         this.objects = objects;
 
         VehicleStart[] cars =
@@ -56,6 +61,27 @@ internal sealed class GameScene
     public GameWorld World { get; }
 
     public Vehicle Player => World.Vehicles[0];
+
+    /// <summary>
+    /// Puts the player back on the road where they left it, facing its end, and repairs all guardrails. Away from the
+    /// road, the car only gets back on its wheels.
+    /// </summary>
+    public void RecoverPlayer()
+    {
+        var position = Player.LastFirmPosition;
+        ref readonly var closest = ref road.Samples[road.FindClosestSample(position)];
+
+        if (closest.IsOnSurface(position))
+        {
+            Player.Reset(closest.GetPose(RecoveryHeight), Vector3.Zero);
+        }
+        else
+        {
+            Player.Recover();
+        }
+
+        World.RestoreGuardrails();
+    }
 
     /// <summary>Shows the intact guardrails of another road instead of those in the world. Allocates memory.</summary>
     public void PreviewGuardrails(Road road)

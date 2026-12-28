@@ -1,5 +1,7 @@
 using System.Numerics;
 using NUnit.Framework;
+using RacingGame.Simulation;
+using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 
 namespace RacingGame.Tests.Game;
@@ -29,6 +31,47 @@ public sealed class GameSceneTests
         var after = scene.CreateInstances(default, 1f).Length;
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - allocated, Is.Zero);
         Assert.That(after, Is.EqualTo(before));
+    }
+
+    [Test]
+    public void TheRecoveredPlayerStandsOnTheRoadWhereTheyLeftItAndTheGuardrailIsRepaired()
+    {
+        var road = CreateRoad(RoadBarrier.BreakableGuardrail);
+        var scene = CreateScene(road);
+
+        // Lets the car touch the road first, like in the game.
+        scene.Player.Reset(road.Samples[40].GetPose(height: 0.45f), new Vector3(20f, 0f, -20f));
+
+        for (var i = 0; i < 480; i++)
+        {
+            scene.World.Step();
+        }
+
+        Assert.That(scene.World.FragmentCount, Is.Positive);
+        Assert.That(scene.Player.Body.Pose.Position.X, Is.GreaterThan(10));
+
+        scene.RecoverPlayer();
+
+        var position = scene.Player.Body.Pose.Position;
+        Assert.That(position.X, Is.Zero.Within(0.001));
+        Assert.That(position.Z, Is.InRange(-47, -39));
+        Assert.That(Vector3.Transform(-Vector3.UnitZ, scene.Player.Body.Pose.Orientation).Z, Is.LessThan(-0.999f));
+        Assert.That(scene.World.FragmentCount, Is.Zero);
+        Assert.That(scene.World.RailParts.ToArray().Any(part => scene.World.IsBroken(part)), Is.False);
+    }
+
+    [Test]
+    public void AwayFromTheRoadThePlayerRecoversOnTheSpot()
+    {
+        var scene = CreateScene(CreateRoad(RoadBarrier.None));
+        var upsideDown = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI);
+        scene.Player.Reset(new Pose(new WorldPosition(60, 25, -50), upsideDown), Vector3.Zero);
+
+        scene.RecoverPlayer();
+
+        var pose = scene.Player.Body.Pose;
+        Assert.That(pose.Position.X, Is.EqualTo(60).Within(0.001));
+        Assert.That(Vector3.Transform(Vector3.UnitY, pose.Orientation).Y, Is.GreaterThan(0.999f));
     }
 
     [Test]

@@ -16,7 +16,7 @@ public sealed class RoadEditingTests
         {
             var changed = RoadEditing.InsertAfter(points, TestData.Road, i);
             var added = changed[i + 1].GetPosition();
-            var closest = TestData.Road.Samples[RoadEditing.FindClosestSample(TestData.Road, added)];
+            var closest = TestData.Road.Samples[TestData.Road.FindClosestSample(added)];
 
             Assert.That(changed, Has.Length.EqualTo(points.Length + 1));
             Assert.That((closest.Center - added).Length(), Is.LessThan(0.001f));
