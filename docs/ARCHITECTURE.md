@@ -100,7 +100,7 @@ bewusst eng:
 - Seitenkräfte greifen über dem Boden an (einstellbar), sonst würde ein Auto mit so viel Grip umkippen.
 
 ### Render Graph: erst zur Nachtgrafik (Vorschlag)
-Meilenstein 1 braucht nur einen Farb- und Tiefenpass. Sobald Bloom, Spiegelungen und Schatten dazukommen,
+Bisher reicht ein Farb- und Tiefenpass. Sobald in Meilenstein 2 HDR, Bloom und Nebel dazukommen,
 dient der Render Graph aus PlanetEngine als Vorlage.
 
 ### Drift: Zielwinkel statt reiner Reifenphysik
@@ -129,8 +129,9 @@ dient der Render Graph aus PlanetEngine als Vorlage.
 ## Später zu klären
 | Frage | Spätestens |
 |---|---|
-| Dateiformat für Straßen und Karten | Meilenstein 2 |
+| Dateiformat für Straßen und Gelände, Vorschlag in `milestones/M2-canyon-duell.md` | Meilenstein 2 |
 | Woher kommen Automodelle, welches Format (glTF?) | Meilenstein 3 |
-| Nachtbeleuchtung: wie viele Lichter, welches Verfahren, welche Spiegelungen | Meilenstein 3 |
+| Licht im Canyon: Mond, Scheinwerfer und Fackeln, Verfahren für den Nebel | Meilenstein 2 |
+| Licht in der Stadt: viele Lichter, Spiegelungen | Meilenstein 3 |
 | Audio: OpenAL oder FMOD (Lizenz prüfen) | Meilenstein 3 |
 | Kachelgröße und Streaming | Meilenstein 4 |

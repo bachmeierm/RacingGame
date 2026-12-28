@@ -59,8 +59,10 @@ Besetzung **(Vorschlag)**, die Reviere sind die Viertel in der jeweiligen Himmel
 Besiegte Bosse können der Crew beitreten (Blocker, Scout, Fixer).
 
 ## Events
-- Zuerst: Sprint, Drift, Flucht
-- Später: Rundkurs, Takedown, Canyon-Duell mit zwei Runden (verfolgen, dann führen)
+- Zuerst: Canyon-Duell mit zwei Runden (verfolgen, dann führen). Es entsteht als Erstes, denn trägt das Duell, trägt
+  das Spiel.
+- Danach: Sprint, Drift, Flucht
+- Später: Rundkurs, Takedown
 
 ## Polizei
 | Heat | Verhalten |
@@ -72,6 +74,10 @@ Besiegte Bosse können der Crew beitreten (Blocker, Scout, Fixer).
 | 5 | Helikopter, koordinierte Manöver |
 
 Regeln: nichts erscheint im Sichtfeld, Sperren werden per Funk angekündigt, Entkommen durch Sichtkontakt abbrechen und abtauchen.
+
+Startwerte für die erste Verfolgung, später einstellbar:
+- **Gefasst:** Der Spieler steht drei Sekunden fast still, und ein Verfolger ist direkt daneben.
+- **Entkommen:** Der Abstand beträgt zehn Sekunden lang mehr als 200 m.
 
 ## Fahrphysik
 Arcade mit Gewicht, Drift, Boost. Controller zuerst.
@@ -98,8 +104,8 @@ Zuerst Kratzer, Funken, Crash-Kamera. Später Verformung und abfallende Teile.
 
 ## Meilensteine
 1. **Testfahrt:** Kasten auf vier Rädern, Controller, flaches Gelände
-2. **Prototyp:** eine Straße, Editor-Grundlage, ein Verfolger
-3. **Vertical Slice:** City-Viertel, Süd-Canyon, ein Boss, Nachtgrafik
+2. **Canyon-Duell:** eine Canyon-Strecke mit Gelände und Editor, ein Gegner, Nachtstimmung
+3. **Vertical Slice (Vorschlag):** City-Viertel mit Kreuzungen, ein Boss, Polizei mit einem Verfolger
 4. **Ausbau:** Küste, Nord, Ost, alle Bosse, Tuning, Story
 
 ## Vorerst nicht
