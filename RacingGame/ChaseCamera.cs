@@ -1,0 +1,125 @@
+using System.Numerics;
+using RacingGame.Simulation;
+using RacingGame.Simulation.Physics;
+
+namespace RacingGame;
+
+/// <summary>
+/// Follows a vehicle from behind. It looks where the vehicle moves, not where it points, so a drift is visible.
+/// </summary>
+/// <remarks>
+/// The horizontal position is tied to the vehicle and only angles, height and distance lag behind. A lagging position
+/// would turn every irregular frame time into a visible jitter of the vehicle.
+/// </remarks>
+internal sealed class ChaseCamera(ChaseCameraSettings settings)
+{
+    // Closer to vertical than this, the vehicle has no useful heading.
+    private const float MinHorizontalLength = 0.2f;
+
+    // Between these speeds in m/s the camera changes from the heading to the direction of movement. Backwards it only
+    // does so faster than any vehicle drives in reverse, which means that the vehicle spins.
+    private const float MinForwardSpeed = 2f;
+    private const float MaxForwardSpeed = 6f;
+    private const float MinBackwardSpeed = 16f;
+    private const float MaxBackwardSpeed = 22f;
+
+    private const float MaxLookYaw = MathF.PI;
+    private const float MaxLookUp = 12f * MathF.PI / 180f;
+    private const float MaxLookDown = 30f * MathF.PI / 180f;
+
+    private bool isPlaced;
+    private float heading;
+    private float yaw;
+    private float speed;
+    private double height;
+    private Vector2 look;
+
+    public Pose Pose { get; private set; }
+
+    /// <summary>The vertical angle of view in radians.</summary>
+    public float FieldOfView { get; private set; }
+
+    /// <summary>Moves the camera directly behind the vehicle with the next update.</summary>
+    public void Reset()
+    {
+        isPlaced = false;
+    }
+
+    /// <param name="vehicle">The pose of the vehicle as it is drawn.</param>
+    /// <param name="velocity">The velocity of the vehicle.</param>
+    /// <param name="lookInput">Looks around, X to the right and Y upwards, each from -1 to 1.</param>
+    /// <param name="deltaTime">The time since the last update in seconds.</param>
+    public void Update(in Pose vehicle, Vector3 velocity, Vector2 lookInput, float deltaTime)
+    {
+        UpdateHeading(vehicle.Orientation);
+
+        var horizontalVelocity = new Vector2(velocity.X, velocity.Z);
+        var targetYaw = heading + GetSlideAngle(horizontalVelocity);
+        var targetSpeed = horizontalVelocity.Length();
+
+        if (!isPlaced)
+        {
+            isPlaced = true;
+            yaw = targetYaw;
+            speed = targetSpeed;
+            height = vehicle.Position.Y;
+            look = lookInput;
+        }
+
+        var turn = MathF.IEEERemainder(targetYaw - yaw, MathF.Tau);
+        yaw = MathF.IEEERemainder(yaw + turn * GetShare(settings.TurnRate, deltaTime), MathF.Tau);
+        speed = float.Lerp(speed, targetSpeed, GetShare(settings.SpeedRate, deltaTime));
+        height = double.Lerp(height, vehicle.Position.Y, GetShare(settings.HeightRate, deltaTime));
+        look = Vector2.Lerp(look, lookInput, GetShare(settings.LookRate, deltaTime));
+
+        Place(vehicle.Position);
+    }
+
+    /// <returns>The share of a difference that disappears in the given time, independent of the frame rate.</returns>
+    private static float GetShare(float rate, float deltaTime) => 1f - MathF.Exp(-rate * deltaTime);
+
+    /// <returns>The yaw of a camera that looks along the direction.</returns>
+    private static float GetYaw(float x, float z) => MathF.Atan2(-x, -z);
+
+    private static float SmoothStep(float from, float to, float value)
+    {
+        var share = Math.Clamp((value - from) / (to - from), 0f, 1f);
+        return share * share * (3f - 2f * share);
+    }
+
+    private void UpdateHeading(Quaternion orientation)
+    {
+        var forward = Vector3.Transform(-Vector3.UnitZ, orientation);
+
+        if (new Vector2(forward.X, forward.Z).Length() > MinHorizontalLength)
+        {
+            heading = GetYaw(forward.X, forward.Z);
+        }
+    }
+
+    /// <returns>The part of the angle between heading and movement that the camera follows.</returns>
+    private float GetSlideAngle(Vector2 velocity)
+    {
+        var slide = MathF.IEEERemainder(GetYaw(velocity.X, velocity.Y) - heading, MathF.Tau);
+        var isForward = MathF.Abs(slide) < MathF.PI / 2f;
+
+        return slide * (isForward
+            ? SmoothStep(MinForwardSpeed, MaxForwardSpeed, velocity.Length())
+            : SmoothStep(MinBackwardSpeed, MaxBackwardSpeed, velocity.Length()));
+    }
+
+    private void Place(WorldPosition vehicle)
+    {
+        var speedShare = Math.Clamp(speed * 3.6f / settings.FullSpeedKmh, 0f, 1f);
+        var distance = settings.Distance + settings.ExtraDistance * speedShare;
+        var pitch = look.Y * (look.Y > 0f ? MaxLookUp : MaxLookDown) - float.DegreesToRadians(settings.PitchDegrees);
+
+        // Turning to the right is a negative rotation.
+        var orientation = Quaternion.CreateFromYawPitchRoll(yaw - look.X * MaxLookYaw, pitch, roll: 0f);
+        var target = new WorldPosition(vehicle.X, height + settings.TargetHeight, vehicle.Z);
+
+        Pose = new Pose(target + Vector3.Transform(new Vector3(0f, 0f, distance), orientation), orientation);
+        FieldOfView = float.DegreesToRadians(
+            settings.FieldOfViewDegrees + settings.ExtraFieldOfViewDegrees * speedShare);
+    }
+}

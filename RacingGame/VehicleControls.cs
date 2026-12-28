@@ -1,3 +1,4 @@
+using System.Numerics;
 using Silk.NET.GLFW;
 using Silk.NET.Input;
 
@@ -19,6 +20,9 @@ internal sealed class VehicleControls(IKeyboard keyboard)
 
     public VehicleInput Input { get; private set; }
 
+    /// <summary>Looks around, X to the right and Y upwards, each from -1 to 1.</summary>
+    public Vector2 Look { get; private set; }
+
     /// <summary>True for one update after the button to recover the vehicle was pressed.</summary>
     public bool WantsRecovery { get; private set; }
 
@@ -26,11 +30,13 @@ internal sealed class VehicleControls(IKeyboard keyboard)
     public void Update(bool usesKeyboard)
     {
         var input = default(VehicleInput);
+        var look = Vector2.Zero;
         var isRecoverPressed = false;
 
         if (TryGetGamepad(out var gamepad))
         {
             input = ReadGamepad(gamepad);
+            look = ReadLook(gamepad);
             isRecoverPressed = IsPressed(gamepad, GamepadButton.Y);
         }
 
@@ -41,6 +47,7 @@ internal sealed class VehicleControls(IKeyboard keyboard)
         }
 
         Input = input;
+        Look = look;
         WantsRecovery = isRecoverPressed && !isRecoverHeld;
         isRecoverHeld = isRecoverPressed;
     }
@@ -49,6 +56,11 @@ internal sealed class VehicleControls(IKeyboard keyboard)
         ConvertTrigger(state.Axes[(int)GamepadAxis.RightTrigger]),
         ConvertTrigger(state.Axes[(int)GamepadAxis.LeftTrigger]),
         ConvertStick(state.Axes[(int)GamepadAxis.LeftX]));
+
+    /// <summary>GLFW reports a stick that is pushed up as negative.</summary>
+    internal static unsafe Vector2 ReadLook(in GamepadState state) => new(
+        ConvertStick(state.Axes[(int)GamepadAxis.RightX]),
+        -ConvertStick(state.Axes[(int)GamepadAxis.RightY]));
 
     /// <summary>Triggers report -1 when released and 1 when pressed.</summary>
     private static float ConvertTrigger(float value) => Math.Clamp((value + 1f) / 2f, 0f, 1f);
@@ -90,6 +102,8 @@ internal sealed class VehicleControls(IKeyboard keyboard)
     private enum GamepadAxis
     {
         LeftX = 0,
+        RightX = 2,
+        RightY = 3,
         LeftTrigger = 4,
         RightTrigger = 5
     }

@@ -36,7 +36,7 @@ public sealed class FreeCameraTests
     public void GroundPatternPositionIsWrappedWithoutShiftingThePattern()
     {
         var camera = new FreeCamera(new WorldPosition(123_456.25, 7, -98_765.5));
-        var ground = SceneCamera.CreateView(camera.Pose).GroundPosition;
+        var ground = SceneCamera.CreateView(camera.Pose, FreeCamera.FieldOfView).GroundPosition;
 
         Assert.That(Math.Abs(ground.X), Is.LessThanOrEqualTo(CameraView.GroundPatternSize));
         Assert.That((123_456.25 - ground.X) % CameraView.GroundPatternSize, Is.Zero.Within(1e-9));

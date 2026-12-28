@@ -22,7 +22,7 @@ internal sealed class Game : IDisposable
     private readonly Renderer renderer;
 
     private readonly VehicleControls vehicleControls;
-    private readonly FixedCamera fixedCamera = new();
+    private readonly ChaseCamera chaseCamera = new(ChaseCameraSettings.Default);
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
     private readonly TestScene scene = new();
@@ -30,6 +30,7 @@ internal sealed class Game : IDisposable
 
     private bool usesFreeCamera;
     private Pose cameraPose;
+    private float cameraFieldOfView;
     private long allocatedBytes;
 
     /// <param name="onValidationMessage">Receives messages of the Vulkan validation, which is off if this is null.</param>
@@ -90,6 +91,7 @@ internal sealed class Game : IDisposable
         {
             usesFreeCamera = !usesFreeCamera;
             freeCamera.Place(cameraPose);
+            chaseCamera.Reset();
         }
     }
 
@@ -102,7 +104,7 @@ internal sealed class Game : IDisposable
         Simulate(deltaTime);
         UpdateCamera(deltaTime);
 
-        var view = SceneCamera.CreateView(cameraPose);
+        var view = SceneCamera.CreateView(cameraPose, cameraFieldOfView);
         var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);
         var size = window.FramebufferSize;
 
@@ -139,10 +141,16 @@ internal sealed class Game : IDisposable
         {
             freeCamera.Update(freeCameraControls.Read(), deltaTime);
             cameraPose = freeCamera.Pose;
+            cameraFieldOfView = FreeCamera.FieldOfView;
         }
         else
         {
-            cameraPose = fixedCamera.GetPose(scene.Player.GetInterpolatedPose(simulationTime.InterpolationAmount));
+            var player = scene.Player;
+            var playerPose = player.GetInterpolatedPose(simulationTime.InterpolationAmount);
+            chaseCamera.Update(playerPose, player.Body.LinearVelocity, vehicleControls.Look, deltaTime);
+
+            cameraPose = chaseCamera.Pose;
+            cameraFieldOfView = chaseCamera.FieldOfView;
         }
     }
 }

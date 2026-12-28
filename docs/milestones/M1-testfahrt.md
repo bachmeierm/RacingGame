@@ -62,6 +62,9 @@ den Blick. Solange sie an ist, fährt das Auto nur mit dem Controller.
 - folgt der Fahrtrichtung, nicht starr der Karosserie, damit Drifts sichtbar sind
 - Abstand und Sichtfeld wachsen mit dem Tempo, beim Boost stärker
 - leichtes Nachziehen, kein Zittern
+- bleibt beim Rückwärtsfahren und im Stand hinter dem Heck
+- der rechte Stick dreht den Blick um das Auto, losgelassen kehrt er zurück
+- weicht Wänden noch nicht aus, das wird mit der Stadt nötig
 
 ## Schritte
 Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig.
@@ -73,7 +76,7 @@ Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig.
 5. ✔ **Physik:** starrer Körper, Kontakte, fester Zeitschritt, Interpolation, Kasten fällt auf den Boden
 6. ✔ **Federung:** vier Raycast-Räder, Auto steht ruhig und federt über Unebenheiten
 7. ✔ **Antrieb und Reifen:** Eingabe, Gas, Bremse, Lenkung, Grip
-8. **Verfolgerkamera**
+8. ✔ **Verfolgerkamera**
 9. **Tuning-Fenster:** Werte live ändern, als JSON speichern und laden
 10. **Drift und Boost**
 11. **Abstimmung:** Fahrgefühl gemeinsam verfeinern
