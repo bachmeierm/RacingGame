@@ -50,10 +50,10 @@
       "z": 320,
       "width": 9,
       "bankDegrees": -4,
-      "leftGuardrail": "none",
-      "rightGuardrail": "solid",
+      "leftGuardrail": "solid",
+      "rightGuardrail": "none",
       "leftSlopeWidth": 10,
-      "rightSlopeWidth": 4
+      "rightSlopeWidth": 5
     },
     {
       "x": 119,
@@ -61,10 +61,10 @@
       "z": 314,
       "width": 10,
       "bankDegrees": -6,
-      "leftGuardrail": "none",
-      "rightGuardrail": "solid",
+      "leftGuardrail": "solid",
+      "rightGuardrail": "none",
       "leftSlopeWidth": 12,
-      "rightSlopeWidth": 4
+      "rightSlopeWidth": 5
     },
     {
       "x": 125,
@@ -72,10 +72,10 @@
       "z": 300,
       "width": 10,
       "bankDegrees": -6,
-      "leftGuardrail": "none",
-      "rightGuardrail": "solid",
+      "leftGuardrail": "solid",
+      "rightGuardrail": "none",
       "leftSlopeWidth": 12,
-      "rightSlopeWidth": 4
+      "rightSlopeWidth": 5
     },
     {
       "x": 119,
@@ -83,10 +83,10 @@
       "z": 286,
       "width": 10,
       "bankDegrees": -6,
-      "leftGuardrail": "none",
-      "rightGuardrail": "solid",
+      "leftGuardrail": "solid",
+      "rightGuardrail": "none",
       "leftSlopeWidth": 12,
-      "rightSlopeWidth": 4
+      "rightSlopeWidth": 5
     },
     {
       "x": 105,
@@ -94,10 +94,10 @@
       "z": 280,
       "width": 9,
       "bankDegrees": -4,
-      "leftGuardrail": "none",
+      "leftGuardrail": "solid",
       "rightGuardrail": "solid",
       "leftSlopeWidth": 10,
-      "rightSlopeWidth": 5
+      "rightSlopeWidth": 4
     },
     {
       "x": 65,
@@ -117,7 +117,7 @@
       "width": 9,
       "bankDegrees": 3,
       "leftGuardrail": "solid",
-      "rightGuardrail": "none",
+      "rightGuardrail": "solid",
       "leftSlopeWidth": 5,
       "rightSlopeWidth": 10
     },
@@ -138,9 +138,9 @@
       "z": 266,
       "width": 9,
       "bankDegrees": 4,
-      "leftGuardrail": "solid",
-      "rightGuardrail": "none",
-      "leftSlopeWidth": 4,
+      "leftGuardrail": "none",
+      "rightGuardrail": "solid",
+      "leftSlopeWidth": 5,
       "rightSlopeWidth": 10
     },
     {
@@ -149,9 +149,9 @@
       "z": 260.5,
       "width": 10,
       "bankDegrees": 6,
-      "leftGuardrail": "solid",
-      "rightGuardrail": "none",
-      "leftSlopeWidth": 4,
+      "leftGuardrail": "none",
+      "rightGuardrail": "solid",
+      "leftSlopeWidth": 5,
       "rightSlopeWidth": 12
     },
     {
@@ -160,9 +160,9 @@
       "z": 247,
       "width": 10,
       "bankDegrees": 6,
-      "leftGuardrail": "solid",
-      "rightGuardrail": "none",
-      "leftSlopeWidth": 4,
+      "leftGuardrail": "none",
+      "rightGuardrail": "solid",
+      "leftSlopeWidth": 5,
       "rightSlopeWidth": 12
     },
     {
@@ -171,9 +171,9 @@
       "z": 233.5,
       "width": 10,
       "bankDegrees": 6,
-      "leftGuardrail": "solid",
-      "rightGuardrail": "none",
-      "leftSlopeWidth": 4,
+      "leftGuardrail": "none",
+      "rightGuardrail": "solid",
+      "leftSlopeWidth": 5,
       "rightSlopeWidth": 12
     },
     {
@@ -183,8 +183,8 @@
       "width": 9,
       "bankDegrees": 4,
       "leftGuardrail": "solid",
-      "rightGuardrail": "none",
-      "leftSlopeWidth": 5,
+      "rightGuardrail": "solid",
+      "leftSlopeWidth": 4,
       "rightSlopeWidth": 10
     },
     {
@@ -215,7 +215,7 @@
       "z": 221,
       "width": 9,
       "bankDegrees": 0,
-      "leftGuardrail": "none",
+      "leftGuardrail": "solid",
       "rightGuardrail": "solid",
       "leftSlopeWidth": 10,
       "rightSlopeWidth": 5
@@ -226,8 +226,8 @@
       "z": 203,
       "width": 9,
       "bankDegrees": -5,
-      "leftGuardrail": "none",
-      "rightGuardrail": "solid",
+      "leftGuardrail": "solid",
+      "rightGuardrail": "none",
       "leftSlopeWidth": 12,
       "rightSlopeWidth": 5
     },
@@ -236,33 +236,33 @@
       "y": 12,
       "z": 160,
       "width": 9,
-      "bankDegrees": 0,
+      "bankDegrees": -3,
       "leftGuardrail": "solid",
       "rightGuardrail": "solid",
       "leftSlopeWidth": 6,
-      "rightSlopeWidth": 15
+      "rightSlopeWidth": 4
     },
     {
       "x": 95,
       "y": 8.5,
       "z": 115,
       "width": 9,
-      "bankDegrees": 5,
+      "bankDegrees": -5,
       "leftGuardrail": "solid",
       "rightGuardrail": "none",
       "leftSlopeWidth": 6,
-      "rightSlopeWidth": 15
+      "rightSlopeWidth": 5
     },
     {
       "x": 55,
       "y": 6,
       "z": 94,
       "width": 9,
-      "bankDegrees": 3,
+      "bankDegrees": -2,
       "leftGuardrail": "solid",
-      "rightGuardrail": "none",
+      "rightGuardrail": "solid",
       "leftSlopeWidth": 8,
-      "rightSlopeWidth": 15
+      "rightSlopeWidth": 10
     },
     {
       "x": 20,
