@@ -30,7 +30,8 @@ internal sealed class Steering(VehicleSettings settings)
     /// <param name="input">The desired position from -1 (left) to 1 (right).</param>
     /// <param name="forwardSpeed">The speed of the vehicle along its direction.</param>
     /// <param name="frontSideSpeed">The speed of the front axle to the right.</param>
-    public void Update(float input, float forwardSpeed, float frontSideSpeed)
+    /// <param name="drift">Takes over the front wheels in a drift.</param>
+    public void Update(float input, float forwardSpeed, float frontSideSpeed, Drift drift)
     {
         // Smooths the hard steps of a keyboard.
         var maxChange = Settings.SteeringRate * PhysicsWorld.TimeStep;
@@ -38,6 +39,18 @@ internal sealed class Steering(VehicleSettings settings)
 
         PreviousAngle = Angle;
         Angle = position * GetLimit(forwardSpeed, frontSideSpeed);
+
+        var driftShare = drift.SteeringShare * Settings.DriftAssist;
+
+        if (driftShare > 0f)
+        {
+            var movementAngle = MathF.Atan2(frontSideSpeed, MathF.Abs(forwardSpeed));
+            var driftAngle = drift.GetWheelAngle(
+                position, movementAngle, float.DegreesToRadians(Settings.PeakSlipAngleDegrees));
+            var maxAngle = float.DegreesToRadians(Settings.MaxSteeringAngleDegrees);
+
+            Angle = float.Lerp(Angle, Math.Clamp(driftAngle, -maxAngle, maxAngle), driftShare);
+        }
     }
 
     private float GetLimit(float forwardSpeed, float frontSideSpeed)

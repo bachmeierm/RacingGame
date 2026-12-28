@@ -55,7 +55,9 @@ internal sealed class VehicleControls(IKeyboard keyboard)
     internal static unsafe VehicleInput ReadGamepad(in GamepadState state) => new(
         ConvertTrigger(state.Axes[(int)GamepadAxis.RightTrigger]),
         ConvertTrigger(state.Axes[(int)GamepadAxis.LeftTrigger]),
-        ConvertStick(state.Axes[(int)GamepadAxis.LeftX]));
+        ConvertStick(state.Axes[(int)GamepadAxis.LeftX]),
+        Handbrake: IsPressed(state, GamepadButton.A),
+        Boost: IsPressed(state, GamepadButton.B));
 
     /// <summary>GLFW reports a stick that is pushed up as negative.</summary>
     internal static unsafe Vector2 ReadLook(in GamepadState state) => new(
@@ -96,7 +98,9 @@ internal sealed class VehicleControls(IKeyboard keyboard)
         return new VehicleInput(
             keyboard.IsKeyPressed(Key.W) ? 1f : input.Throttle,
             keyboard.IsKeyPressed(Key.S) ? 1f : input.Brake,
-            steering != 0f ? steering : input.Steering);
+            steering != 0f ? steering : input.Steering,
+            input.Handbrake || keyboard.IsKeyPressed(Key.Space),
+            input.Boost || keyboard.IsKeyPressed(Key.ShiftLeft));
     }
 
     private enum GamepadAxis
@@ -110,6 +114,8 @@ internal sealed class VehicleControls(IKeyboard keyboard)
 
     private enum GamepadButton
     {
+        A = 0,
+        B = 1,
         Y = 3
     }
 }

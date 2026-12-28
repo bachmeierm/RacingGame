@@ -44,7 +44,7 @@ public sealed class ChaseCameraTests
 
         for (var i = 0; i < 100; i++)
         {
-            camera.Update(end, Vector3.Zero, Vector2.Zero, deltaTime: 0.01f);
+            camera.Update(end, Vector3.Zero, isBoosting: false, Vector2.Zero, deltaTime: 0.01f);
             Assert.That(GetAngle(GetForward(camera.Pose), GetForward(end)), Is.LessThan(0.36f));
         }
     }
@@ -80,7 +80,7 @@ public sealed class ChaseCameraTests
 
             for (var i = 0; i < framesPerSecond / 5; i++)
             {
-                camera.Update(car, GetForward(car) * 30f, Vector2.One, 1f / framesPerSecond);
+                camera.Update(car, GetForward(car) * 30f, isBoosting: false, Vector2.One, 1f / framesPerSecond);
             }
 
             return camera.Pose;
@@ -135,7 +135,7 @@ public sealed class ChaseCameraTests
             }
 
             var drawn = car.GetInterpolatedPose(time.InterpolationAmount);
-            camera.Update(drawn, car.Body.LinearVelocity, Vector2.Zero, deltaTime);
+            camera.Update(drawn, car.Body.LinearVelocity, isBoosting: false, Vector2.Zero, deltaTime);
 
             // Compares the speed of the car on the screen between two frames.
             var position = Vector3.Transform(
@@ -155,6 +155,24 @@ public sealed class ChaseCameraTests
     private static Pose CreatePose(float yaw) =>
         new(new WorldPosition(1000, 0.5, -2000), Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw));
 
+    [Test]
+    public void BoostWidensTheViewAndMovesTheCameraBack()
+    {
+        var car = new Pose(default, Quaternion.Identity);
+        var velocity = GetForward(car) * 60f;
+        var normal = new ChaseCamera(TestData.CameraSettings);
+        var boosting = new ChaseCamera(TestData.CameraSettings);
+
+        for (var i = 0; i < 300; i++)
+        {
+            normal.Update(car, velocity, isBoosting: false, Vector2.Zero, 0.01f);
+            boosting.Update(car, velocity, isBoosting: i > 0, Vector2.Zero, 0.01f);
+        }
+
+        Assert.That(boosting.FieldOfView, Is.GreaterThan(normal.FieldOfView + 0.1f));
+        Assert.That(boosting.Pose.Position.Z, Is.GreaterThan(normal.Pose.Position.Z + 0.5));
+    }
+
     private static Vector3 GetForward(in Pose pose)
     {
         var forward = Vector3.Transform(-Vector3.UnitZ, pose.Orientation);
@@ -170,7 +188,7 @@ public sealed class ChaseCameraTests
 
         for (var i = 0; i < seconds / deltaTime; i++)
         {
-            camera.Update(car, velocity, look, deltaTime);
+            camera.Update(car, velocity, isBoosting: false, look, deltaTime);
         }
     }
 }

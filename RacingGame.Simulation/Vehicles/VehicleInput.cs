@@ -4,4 +4,11 @@ namespace RacingGame.Simulation.Vehicles;
 /// <param name="Throttle">From 0 to 1.</param>
 /// <param name="Brake">From 0 to 1. Drives backwards once the vehicle stands.</param>
 /// <param name="Steering">From -1 (left) to 1 (right).</param>
-public readonly record struct VehicleInput(float Throttle, float Brake, float Steering);
+/// <param name="Handbrake">Lets the rear wheels slide to start a drift.</param>
+/// <param name="Boost">Uses the stored boost.</param>
+public readonly record struct VehicleInput(
+    float Throttle,
+    float Brake,
+    float Steering,
+    bool Handbrake = false,
+    bool Boost = false);

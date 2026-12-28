@@ -50,4 +50,16 @@ internal sealed record ChaseCameraSettings
     /// <summary>How quickly the camera follows the stick that looks around.</summary>
     [ValueRange(1f, 30f, "1/s")]
     public required float LookRate { get; init; }
+
+    /// <summary>The distance that the boost adds.</summary>
+    [ValueRange(0f, 5f, "m")]
+    public required float BoostDistance { get; init; }
+
+    /// <summary>The angle that the boost adds to the field of view.</summary>
+    [ValueRange(0f, 30f, "°")]
+    public required float BoostFieldOfViewDegrees { get; init; }
+
+    /// <summary>How quickly the camera reacts to the boost.</summary>
+    [ValueRange(0.5f, 20f, "1/s")]
+    public required float BoostRate { get; init; }
 }

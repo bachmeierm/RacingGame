@@ -20,9 +20,18 @@ public sealed class Vehicle
 
     private const float RecoveryHeight = 0.5f;
 
+    // How quickly the drift assist reaches the desired rotation in 1/s, and its limit in rad/s.
+    private const float DriftYawRate = 12f;
+    private const float MaxDriftYawSpeed = 2.5f;
+
+    // Drift assist and boost need this many wheels on the ground.
+    private const int MinGroundedWheels = 2;
+
     private readonly PhysicsWorld physics;
     private readonly int bodyIndex;
     private readonly Steering steering;
+    private readonly Drift drift = new();
+    private readonly Boost boost = new();
     private readonly Wheel[] wheels;
     private Drivetrain drivetrain;
 
@@ -42,7 +51,6 @@ public sealed class Vehicle
         ];
 
         MountWheels();
-
         PlaceWheels();
     }
 
@@ -55,6 +63,18 @@ public sealed class Vehicle
 
     /// <summary>The speed in m/s, negative while driving backwards.</summary>
     public float ForwardSpeed => Vector3.Dot(Body.LinearVelocity, GetForward(Body.Pose.Orientation));
+
+    public bool IsDrifting => drift.IsActive;
+
+    public bool IsBoosting => boost.IsActive;
+
+    /// <summary>The stored boost from 0 to 1.</summary>
+    public float BoostAmount => boost.Amount;
+
+    /// <summary>
+    /// The angle from the movement to the direction of the vehicle in radians, positive if it points to the left.
+    /// </summary>
+    public float SlideAngle => GetSlideAngle(Body);
 
     /// <summary>Changes how the vehicle drives without interrupting its movement. Allocates memory.</summary>
     public void ApplySettings(VehicleSettings settings)
@@ -77,6 +97,7 @@ public sealed class Vehicle
     {
         physics.ResetBody(bodyIndex, CreateBody(new VehicleStart(Settings, pose, velocity)));
         steering.Reset();
+        drift.Reset();
         PlaceWheels();
     }
 
@@ -140,6 +161,7 @@ public sealed class Vehicle
         // All wheels see the same state, otherwise the result would depend on their order.
         var start = body;
         var totalLoad = 0f;
+        var groundedWheels = 0;
 
         foreach (ref var wheel in wheels.AsSpan())
         {
@@ -149,15 +171,33 @@ public sealed class Vehicle
             {
                 ApplySuspension(ref body, start, ref wheel);
                 totalLoad += wheel.Load;
+                groundedWheels++;
             }
         }
 
         // Without gravity the tires would react one step late, and the vehicle would creep down slopes.
         start.LinearVelocity += PhysicsWorld.Gravity * PhysicsWorld.TimeStep;
 
+        var forward = GetForward(start.Pose.Orientation);
+        var forwardSpeed = Vector3.Dot(start.LinearVelocity, forward);
+        var isGrounded = groundedWheels >= MinGroundedWheels;
+
+        var slideAngle = GetSlideAngle(start);
+
+        boost.Update(
+            Settings,
+            Input.Boost,
+            driftAngle: drift.IsActive && isGrounded ? slideAngle : 0f,
+            speed: isGrounded ? forwardSpeed : 0f);
+
+        // The boost includes full throttle.
+        var input = boost.IsActive ? Input with { Throttle = 1f } : Input;
+
+        drift.Update(Settings, input, slideAngle, forwardSpeed);
         UpdateSteering(start);
-        var forwardSpeed = Vector3.Dot(start.LinearVelocity, GetForward(start.Pose.Orientation));
-        var demand = drivetrain.GetDemand(Input, forwardSpeed);
+
+        var demand = drivetrain.GetDemand(input, forwardSpeed);
+        var beforeTires = body;
 
         foreach (ref readonly var wheel in wheels.AsSpan())
         {
@@ -165,6 +205,17 @@ public sealed class Vehicle
             {
                 ApplyTire(ref body, start, wheel, demand, loadShare: wheel.Load / totalLoad);
             }
+        }
+
+        if (drift.IsActive && isGrounded)
+        {
+            AssistDrift(ref body, beforeTires, start);
+        }
+
+        if (boost.IsActive && isGrounded)
+        {
+            var impulse = drivetrain.GetBoostForce(MathF.Abs(forwardSpeed)) * PhysicsWorld.TimeStep;
+            body.ApplyImpulse(forward * impulse, Vector3.Zero);
         }
 
         var speed = start.LinearVelocity.Length();
@@ -248,7 +299,8 @@ public sealed class Vehicle
         var frontVelocity = start.GetVelocityAt(forward * (Settings.Wheelbase / 2f));
         var right = Vector3.Transform(Vector3.UnitX, orientation);
 
-        steering.Update(Input.Steering, Vector3.Dot(frontVelocity, forward), Vector3.Dot(frontVelocity, right));
+        steering.Update(
+            Input.Steering, Vector3.Dot(frontVelocity, forward), Vector3.Dot(frontVelocity, right), drift);
     }
 
     /// <summary>
@@ -295,10 +347,18 @@ public sealed class Vehicle
         // More force than this would not stop the movement but reverse it.
         var stoppingForce = Settings.Mass * loadShare / PhysicsWorld.TimeStep;
         var grip = (wheel.IsFront ? Settings.FrontGrip : Settings.RearGrip) * wheel.Load;
+        var isHandbraked = Input.Handbrake && !wheel.IsFront;
+
+        if (isHandbraked)
+        {
+            grip *= Settings.HandbrakeGrip;
+        }
 
         var axleShare = wheel.IsFront ? Settings.FrontDriveShare : 1f - Settings.FrontDriveShare;
-        var brake = MathF.Min(demand.Brake * loadShare, MathF.Abs(forwardSpeed) * stoppingForce);
-        var forwardForce = demand.Drive * axleShare / 2f - MathF.CopySign(brake, forwardSpeed);
+        var brake = MathF.Min(
+            isHandbraked ? grip : demand.Brake * loadShare, MathF.Abs(forwardSpeed) * stoppingForce);
+        var drive = isHandbraked ? 0f : demand.Drive * axleShare / 2f;
+        var forwardForce = drive - MathF.CopySign(brake, forwardSpeed);
 
         var slipAngle = MathF.Atan2(MathF.Abs(sideSpeed), MathF.Abs(forwardSpeed));
         var peakSlipAngle = float.DegreesToRadians(Settings.PeakSlipAngleDegrees);
@@ -315,6 +375,37 @@ public sealed class Vehicle
 
         body.ApplyImpulse(forward * (forwardForce * impulseScale), contact);
         body.ApplyImpulse(side * (sideForce * impulseScale), sideContact);
+    }
+
+    /// <summary>
+    /// Turns the vehicle to the slide angle that the driver wants. Replaces the rotation that the tires cause, because
+    /// they would either straighten the vehicle or spin it around.
+    /// </summary>
+    /// <param name="body">Receives the rotation.</param>
+    /// <param name="beforeTires">The body before the forces of the tires.</param>
+    /// <param name="start">The body at the start of the step.</param>
+    private void AssistDrift(ref RigidBody body, in RigidBody beforeTires, in RigidBody start)
+    {
+        var up = Vector3.Transform(Vector3.UnitY, start.Pose.Orientation);
+        var velocity = start.LinearVelocity - up * Vector3.Dot(start.LinearVelocity, up);
+
+        // The tires bend the path of the vehicle. It has to turn at the same speed to keep its slide angle.
+        var tireAcceleration = (body.LinearVelocity - beforeTires.LinearVelocity) / PhysicsWorld.TimeStep;
+        var pathYawSpeed = Vector3.Dot(Vector3.Cross(velocity, tireAcceleration), up) / velocity.LengthSquared();
+        var correction = (drift.TargetAngle - GetSlideAngle(start)) * Settings.DriftRate;
+        var desired = pathYawSpeed + Math.Clamp(correction, -MaxDriftYawSpeed, MaxDriftYawSpeed);
+
+        var before = Vector3.Dot(beforeTires.AngularVelocity, up);
+        var withTires = Vector3.Dot(body.AngularVelocity, up);
+        var assisted = before + (desired - before) * DriftYawRate * PhysicsWorld.TimeStep;
+
+        body.AngularVelocity += up * ((assisted - withTires) * Settings.DriftAssist);
+    }
+
+    private static float GetSlideAngle(in RigidBody body)
+    {
+        var velocity = Vector3.Transform(body.LinearVelocity, Quaternion.Conjugate(body.Pose.Orientation));
+        return MathF.Atan2(velocity.X, -velocity.Z);
     }
 
     /// <returns>The point where the wheel touches the surface, relative to the center of mass.</returns>

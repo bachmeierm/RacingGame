@@ -16,6 +16,9 @@ internal sealed class Drivetrain
     private readonly float coastingForce;
     private readonly float dragCoefficient;
     private readonly float reverseTopSpeed;
+    private readonly float boostForce;
+    private readonly float boostForceAtTopSpeed;
+    private readonly float boostTopSpeed;
 
     public Drivetrain(VehicleSettings settings)
     {
@@ -28,6 +31,11 @@ internal sealed class Drivetrain
         brakeForce = settings.Mass * ReferenceSpeed * ReferenceSpeed / (2f * settings.BrakingDistance);
         coastingForce = settings.Mass * settings.CoastingDeceleration;
         reverseTopSpeed = settings.ReverseTopSpeedKmh * MetersPerSecondPerKmh;
+
+        // At the top speed with boost, engine and boost together balance the drag.
+        boostTopSpeed = settings.BoostTopSpeedKmh * MetersPerSecondPerKmh;
+        boostForce = settings.Mass * settings.BoostAcceleration;
+        boostForceAtTopSpeed = MathF.Max(GetDrag(boostTopSpeed) - engineForce, 0f);
     }
 
     /// <param name="input">The pedals.</param>
@@ -51,6 +59,13 @@ internal sealed class Drivetrain
         }
 
         return new WheelDemand(drive, Brake: coastingForce * (1f - MathF.Abs(pedals)));
+    }
+
+    /// <returns>The additional forward force of the boost.</returns>
+    public float GetBoostForce(float speed)
+    {
+        var share = speed / boostTopSpeed;
+        return MathF.Max(float.Lerp(boostForce, boostForceAtTopSpeed, share * share), 0f);
     }
 
     /// <returns>The force of the air against the movement.</returns>
