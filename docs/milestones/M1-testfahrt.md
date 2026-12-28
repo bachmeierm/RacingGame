@@ -63,7 +63,7 @@ Die Schaltung ist automatisch.
 Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig.
 
 1. ✔ **Grundgerüst:** Solution, Projekte, Build-Regeln, Fenster
-2. **RHI-Kern:** Device, Swapchain, Frames, Command List, leeres Bild ohne Meldung der Validierung
+2. ✔ **RHI-Kern:** Device, Swapchain, Frames, Command List, leeres Bild ohne Meldung der Validierung
 3. **RHI-Ressourcen:** Speicher, Buffer, Texturen, Bindless, Frame-Allocator, Pipelines, erstes Dreieck
 4. **Szene:** Bodenraster, Kästen, freie Kamera, ImGui
 5. **Physik:** starrer Körper, Kontakte, fester Zeitschritt, Interpolation, Kasten fällt auf den Boden
