@@ -122,6 +122,40 @@ public sealed class PhysicsWorldTests
     }
 
     [Test]
+    public void SmallBodyDoesNotSkipAWallWithinOneStep([Range(0f, 0.6f, 0.05f)] float offset)
+    {
+        // Moves 0.6 m per step, which is more than the wall and the body together.
+        var wall = new StaticBox(
+            new Pose(new WorldPosition(0, 5, -20), Quaternion.Identity), new Vector3(200f, 5f, 0.1f));
+        var pose = new Pose(new WorldPosition(0, 3, offset), Quaternion.Identity);
+        var body = new RigidBody(pose, new Vector3(0.1f), mass: 10f, friction: 0.7f)
+        {
+            LinearVelocity = new Vector3(0f, 0f, -150f)
+        };
+
+        var world = new PhysicsWorld([wall], [body]);
+        Simulate(world, seconds: 1f);
+
+        Assert.That(world.Bodies[0].Pose.Position.Z, Is.GreaterThan(-20));
+    }
+
+    [Test]
+    public void BodyInsideTheGroundIsPushedOutWithoutJumping()
+    {
+        var world = new PhysicsWorld([], [CreateBody(new WorldPosition(0, 0.3, 0), Quaternion.Identity)]);
+        var highest = 0.0;
+
+        for (var i = 0; i < 2 * StepsPerSecond; i++)
+        {
+            world.Step();
+            highest = Math.Max(highest, world.Bodies[0].Pose.Position.Y);
+        }
+
+        AssertIsAtRest(world.Bodies[0]);
+        Assert.That(highest, Is.EqualTo(HalfSize.Y).Within(0.002));
+    }
+
+    [Test]
     public void SameStartGivesTheSameResult()
     {
         var first = CreateBusyWorld();
