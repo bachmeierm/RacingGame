@@ -22,6 +22,7 @@ internal sealed class Game : IDisposable
     private const int PlayerStartSample = 10;
     private const int StartMargin = 5;
 
+    private readonly SceneObjects objects;
     private readonly IWindow window;
     private readonly IInputContext input;
     private readonly DebugOverlay debugOverlay;
@@ -38,23 +39,24 @@ internal sealed class Game : IDisposable
     private readonly EditorControls editorControls;
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
-    private TestScene scene;
+    private GameScene scene;
     private bool usesFreeCamera;
     private bool isEditing;
     private Pose cameraPose;
     private float cameraFieldOfView;
     private long allocatedBytes;
 
+    /// <param name="track">Where to drive.</param>
     /// <param name="onValidationMessage">Receives messages of the Vulkan validation, which is off if this is null.</param>
-    public Game(Action<string>? onValidationMessage)
+    public Game(Track track, Action<string>? onValidationMessage)
     {
         var carFile = new SettingsFile<VehicleSettings>(DataFolder.GetPath("test-car.json"));
         var cameraFile = new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
 
-        var trackFiles = new TrackFiles(DataFolder.GetPath("test-road.json"), DataFolder.GetPath("test-terrain.bin"));
-        var track = trackFiles.Load();
+        var trackData = track.Files.Load();
+        objects = track.Objects;
         chaseCamera = new ChaseCamera(cameraSettings);
 
         window = Window.Create(WindowOptions.DefaultVulkan with
@@ -92,12 +94,16 @@ internal sealed class Game : IDisposable
         renderer = new Renderer(device, (uint)size.X, (uint)size.Y, debugOverlay.Fonts);
 
         meshes = new SceneMeshes(renderer);
-        editor = new TrackEditor(trackFiles, track, meshes);
+        editor = new TrackEditor(track.Files, trackData, meshes);
         editorWindow = new EditorWindow(editor);
         editorControls = new EditorControls(keyboard, mouse, editor);
 
         scene = CreateScene(carSettings, PlayerStartSample);
-        meshes.Add(scene.Hills);
+
+        foreach (var mesh in objects.Meshes)
+        {
+            meshes.Add(mesh);
+        }
     }
 
     public void Run()
@@ -162,8 +168,12 @@ internal sealed class Game : IDisposable
         }
     }
 
-    private TestScene CreateScene(VehicleSettings carSettings, int startSample) => new(
-        carSettings, editor.Road, editor.Terrain, editor.Road.Samples[startSample].GetPose(height: 0.5f));
+    private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(
+        carSettings,
+        editor.Road,
+        editor.Terrain,
+        objects,
+        editor.Road.Samples[startSample].GetPose(height: 0.5f));
 
     private bool ShouldClose()
     {

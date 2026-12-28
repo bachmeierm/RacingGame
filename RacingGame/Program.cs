@@ -6,5 +6,5 @@ Action<string>? onValidationMessage = Console.Error.WriteLine;
 Action<string>? onValidationMessage = null;
 #endif
 
-using var game = new Game(onValidationMessage);
+using var game = new Game(Track.CreateTestTrack(), onValidationMessage);
 game.Run();
