@@ -175,6 +175,35 @@ public sealed class TriangleMeshTests
     }
 
     [Test]
+    public void FastBodyPassesCloseToAnObstacleWithoutTouchingIt(
+        [Values(false, true)] bool isMesh,
+        [Values(0.02f, 0.05f, 0.15f)] float distance,
+        [Values(-3f, 0f, 2f)] float yawDegrees,
+        [Values(0f, 4f)] float rollDegrees,
+        [Values(30f, 60f, 83f)] float speed)
+    {
+        const float degrees = MathF.PI / 180f;
+
+        var orientation = Quaternion.CreateFromYawPitchRoll(yawDegrees * degrees, 0f, rollDegrees * degrees);
+        var reach = CarHalfSize.X * MathF.Abs(Vector3.Transform(Vector3.UnitX, orientation).X) +
+                    CarHalfSize.Y * MathF.Abs(Vector3.Transform(Vector3.UnitY, orientation).X) +
+                    CarHalfSize.Z * MathF.Abs(Vector3.Transform(Vector3.UnitZ, orientation).X);
+        var body = CreateCar(Center + new Vector3(-1f - reach - distance, 0f, 10f), orientation, friction: 0.4f);
+        body.LinearVelocity = new Vector3(0f, 0f, -speed);
+
+        var halfSize = new Vector3(1f, 5f, 2f);
+        var world = isMesh
+            ? new PhysicsWorld([], [body], [TestMeshes.CreateBox(Center, halfSize)])
+            : new PhysicsWorld([new StaticBox(new Pose(Center, Quaternion.Identity), halfSize)], [body]);
+        Simulate(world, seconds: 20f / speed);
+
+        Assert.That(world.Bodies[0].Pose.Position.Z, Is.LessThan(Center.Z - 5));
+        Assert.That(world.Bodies[0].LinearVelocity.X, Is.Zero);
+        Assert.That(world.Bodies[0].LinearVelocity.Z, Is.EqualTo(-speed));
+        Assert.That(world.Bodies[0].AngularVelocity, Is.EqualTo(Vector3.Zero));
+    }
+
+    [Test]
     public void BodyBehindASurfaceIsNotTouched()
     {
         var body = CreateCar(Center + new Vector3(0f, -0.2f, 0f), Quaternion.Identity, friction: 0.4f);
