@@ -1,5 +1,4 @@
 using Silk.NET.Core.Contexts;
-using Silk.NET.Core.Native;
 using Silk.NET.Vulkan;
 using Silk.NET.Vulkan.Extensions.KHR;
 using Semaphore = Silk.NET.Vulkan.Semaphore;
@@ -9,11 +8,32 @@ namespace RacingGame.RHI.Vulkan;
 public sealed unsafe class VulkanDevice : GraphicsDevice
 {
     private const int FramesInFlight = 2;
+    private const ulong FrameDataCapacity = 16 * 1024 * 1024;
+
+    private const int BufferCapacity = 4096;
     private const int TextureCapacity = 4096;
+    private const int SamplerCapacity = 64;
+    private const int ShaderCapacity = 256;
+    private const int PipelineCapacity = 256;
 
     private readonly VulkanInstance instance;
-    private readonly VulkanCommandList[] commandLists = new VulkanCommandList[FramesInFlight];
-    private readonly Semaphore[] imageAvailable = new Semaphore[FramesInFlight];
+    private readonly uint queueFamily;
+    private readonly MemoryAllocator memory;
+    private readonly BindlessDescriptors descriptors;
+
+    private readonly HandlePool<VulkanBuffer> buffers = new(BufferCapacity);
+    private readonly HandlePool<Sampler> samplers = new(SamplerCapacity);
+    private readonly HandlePool<ShaderModule> shaders = new(ShaderCapacity);
+    private readonly HandlePool<Pipeline> pipelines = new(PipelineCapacity);
+
+    // Every slot can only be waiting once, so the queue never overflows.
+    private readonly DeletionQueue<RetiredResource> retiredResources =
+        new(BufferCapacity + TextureCapacity + SamplerCapacity + ShaderCapacity + PipelineCapacity);
+
+    // Fills all unused texture slots. It is the first texture, so an index that was never set refers to it as well.
+    private readonly TextureHandle errorTexture;
+
+    private readonly FrameContext[] frames = new FrameContext[FramesInFlight];
 
     // Counts finished frames: the GPU signals the number of each frame when it is done.
     private readonly Semaphore frameTimeline;
@@ -39,20 +59,26 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         SurfaceExtension = surfaceExtension;
         Surface = new SurfaceKHR(surface.Create<AllocationCallbacks>(Instance.ToHandle(), null).Handle);
 
-        (PhysicalDevice, var queueFamily) =
-            PhysicalDeviceSelection.Select(Api, Instance, SurfaceExtension, Surface);
-
-        Handle = CreateDevice(Api, PhysicalDevice, queueFamily);
+        (PhysicalDevice, queueFamily) = PhysicalDeviceSelection.Select(Api, Instance, SurfaceExtension, Surface);
+        Handle = RequiredFeatures.CreateDevice(Api, PhysicalDevice, queueFamily);
         Api.GetDeviceQueue(Handle, queueFamily, 0, out var queue);
         Queue = queue;
 
+        memory = new MemoryAllocator(Api, Handle, PhysicalDevice);
+        descriptors = new BindlessDescriptors(Api, Handle, TextureCapacity, SamplerCapacity, BufferCapacity);
         frameTimeline = CreateSemaphore(SemaphoreType.Timeline, "Frame timeline");
 
         for (var i = 0; i < FramesInFlight; i++)
         {
-            commandLists[i] = new VulkanCommandList(Api, Handle, queueFamily, Textures);
-            imageAvailable[i] = CreateBinarySemaphore($"Image available {i}");
-            SetName(ObjectType.CommandBuffer, (ulong)commandLists[i].Buffer.Handle, $"Frame commands {i}");
+            frames[i] = CreateFrameContext(i);
+        }
+
+        errorTexture = CreateTexture(
+            new TextureDescription(Width: 1, Height: 1, PixelFormat.Rgba8Srgb), [255, 0, 255, 255], "Error");
+
+        for (uint i = 0; i < TextureCapacity; i++)
+        {
+            SetErrorTexture(i);
         }
     }
 
@@ -74,9 +100,150 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
 
     internal bool IsRecording => frameSwapchain != null;
 
-    private int FrameSlot => (int)(frameNumber % FramesInFlight);
+    private FrameContext CurrentFrame => frames[frameNumber % FramesInFlight];
 
     public override Swapchain CreateSwapchain(uint width, uint height) => new VulkanSwapchain(this, width, height);
+
+    public override TextureHandle CreateTexture(
+        in TextureDescription description,
+        ReadOnlySpan<byte> pixels,
+        string name)
+    {
+        var expectedSize = (ulong)description.Width * description.Height * description.Format.GetBytesPerPixel();
+
+        if ((ulong)pixels.Length != expectedSize)
+        {
+            throw new ArgumentException($"'{name}' needs {expectedSize} bytes, but got {pixels.Length}.");
+        }
+
+        var extent = new Extent2D(description.Width, description.Height);
+        var format = description.Format.ToVulkan();
+
+        var imageInfo = new ImageCreateInfo
+        {
+            SType = StructureType.ImageCreateInfo,
+            ImageType = ImageType.Type2D,
+            Format = format,
+            Extent = new Extent3D(extent.Width, extent.Height, 1),
+            MipLevels = 1,
+            ArrayLayers = 1,
+            Samples = SampleCountFlags.Count1Bit,
+            Tiling = ImageTiling.Optimal,
+            Usage = ImageUsageFlags.SampledBit | ImageUsageFlags.TransferDstBit
+        };
+
+        var image = memory.CreateImage(in imageInfo, out var allocation);
+        SetName(ObjectType.Image, image.Handle, name);
+        BeginUploads().Upload(pixels, image, extent);
+
+        var view = CreateImageView(image, format);
+        var (index, generation) = Textures.Add(new VulkanTexture(image, view, extent, allocation));
+        descriptors.SetTexture(index, view);
+
+        return new TextureHandle(index, generation);
+    }
+
+    public override SamplerHandle CreateSampler(in SamplerDescription description, string name)
+    {
+        var filter = description.Filter == TextureFilter.Linear ? Filter.Linear : Filter.Nearest;
+
+        var addressMode = description.AddressMode == TextureAddressMode.Repeat
+            ? SamplerAddressMode.Repeat
+            : SamplerAddressMode.ClampToEdge;
+
+        var createInfo = new SamplerCreateInfo
+        {
+            SType = StructureType.SamplerCreateInfo,
+            MagFilter = filter,
+            MinFilter = filter,
+            AddressModeU = addressMode,
+            AddressModeV = addressMode,
+            AddressModeW = addressMode
+        };
+
+        Api.CreateSampler(Handle, in createInfo, null, out var sampler).ThrowIfFailed("vkCreateSampler");
+        SetName(ObjectType.Sampler, sampler.Handle, name);
+
+        var (index, generation) = samplers.Add(sampler);
+        descriptors.SetSampler(index, sampler);
+
+        return new SamplerHandle(index, generation);
+    }
+
+    public override ShaderHandle CreateShader(ReadOnlySpan<byte> code, string name)
+    {
+        fixed (byte* pointer = code)
+        {
+            var createInfo = new ShaderModuleCreateInfo
+            {
+                SType = StructureType.ShaderModuleCreateInfo,
+                CodeSize = (nuint)code.Length,
+                PCode = (uint*)pointer
+            };
+
+            Api.CreateShaderModule(Handle, in createInfo, null, out var shader).ThrowIfFailed("vkCreateShaderModule");
+            SetName(ObjectType.ShaderModule, shader.Handle, name);
+
+            var (index, generation) = shaders.Add(shader);
+            return new ShaderHandle(index, generation);
+        }
+    }
+
+    public override PipelineHandle CreateGraphicsPipeline(in GraphicsPipelineDescription description, string name)
+    {
+        var pipeline = PipelineFactory.CreateGraphicsPipeline(
+            Api,
+            Handle,
+            descriptors.PipelineLayout,
+            shaders.Get(description.VertexShader.Index, description.VertexShader.Generation),
+            shaders.Get(description.FragmentShader.Index, description.FragmentShader.Generation),
+            description.ColorFormat.ToVulkan());
+
+        SetName(ObjectType.Pipeline, pipeline.Handle, name);
+
+        var (index, generation) = pipelines.Add(pipeline);
+        return new PipelineHandle(index, generation);
+    }
+
+    public override void Destroy(BufferHandle buffer)
+    {
+        if (buffers.Get(buffer.Index, buffer.Generation).Allocation.MappedPointer != 0)
+        {
+            throw new InvalidOperationException("The buffer for frame data belongs to the device.");
+        }
+
+        buffers.Retire(buffer.Index, buffer.Generation);
+        DestroyAfterCurrentFrame(ResourceKind.Buffer, buffer.Index);
+    }
+
+    public override void Destroy(TextureHandle texture)
+    {
+        if (Textures.Get(texture.Index, texture.Generation).Allocation.Memory.Handle == 0)
+        {
+            throw new InvalidOperationException("Back buffers belong to their swapchain.");
+        }
+
+        Textures.Retire(texture.Index, texture.Generation);
+        DestroyAfterCurrentFrame(ResourceKind.Texture, texture.Index);
+    }
+
+    public override void Destroy(SamplerHandle sampler)
+    {
+        samplers.Retire(sampler.Index, sampler.Generation);
+        DestroyAfterCurrentFrame(ResourceKind.Sampler, sampler.Index);
+    }
+
+    public override void Destroy(ShaderHandle shader)
+    {
+        shaders.Retire(shader.Index, shader.Generation);
+        DestroyAfterCurrentFrame(ResourceKind.Shader, shader.Index);
+    }
+
+    public override void Destroy(PipelineHandle pipeline)
+    {
+        pipelines.Retire(pipeline.Index, pipeline.Generation);
+        DestroyAfterCurrentFrame(ResourceKind.Pipeline, pipeline.Index);
+    }
 
     public override bool TryBeginFrame(Swapchain swapchain, out Frame frame)
     {
@@ -86,21 +253,22 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         }
 
         var vulkanSwapchain = (VulkanSwapchain)swapchain;
+        var context = CurrentFrame;
+        var finishedFrame = WaitForFrameContext();
 
-        // The frame that used this slot before must be finished before its command pool and semaphore are reused.
-        WaitForFrame(frameNumber > FramesInFlight ? frameNumber - FramesInFlight : 0);
-
-        if (!vulkanSwapchain.TryAcquire(imageAvailable[FrameSlot]))
+        if (!vulkanSwapchain.TryAcquire(context.ImageAvailable))
         {
             frame = default;
             return false;
         }
 
-        frameSwapchain = vulkanSwapchain;
+        DestroyRetiredResources(finishedFrame);
 
-        var commandList = commandLists[FrameSlot];
-        commandList.Begin();
-        frame = new Frame(commandList, vulkanSwapchain.CurrentBackBuffer);
+        frameSwapchain = vulkanSwapchain;
+        context.FrameData.Reset();
+        context.Commands.Begin();
+        descriptors.Bind(context.Commands.Handle);
+        frame = new Frame(context.CommandList, vulkanSwapchain.CurrentBackBuffer);
 
         return true;
     }
@@ -112,8 +280,8 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             throw new InvalidOperationException("No frame has begun.");
         }
 
-        commandLists[FrameSlot].End();
-        Submit(frameSwapchain.CurrentRenderFinished);
+        CurrentFrame.Commands.End();
+        Submit(CurrentFrame, frameSwapchain.CurrentRenderFinished);
         frameSwapchain.Present();
 
         frameSwapchain = null;
@@ -124,13 +292,21 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
     {
         WaitIdle();
 
-        for (var i = 0; i < FramesInFlight; i++)
+        // The error texture replaces the others when they are destroyed, so it has to go last.
+        DestroyRetiredResources(finishedFrame: ulong.MaxValue);
+        DestroyTexture(errorTexture.Index);
+
+        foreach (var frame in frames)
         {
-            commandLists[i].Dispose();
-            Api.DestroySemaphore(Handle, imageAvailable[i], null);
+            frame.Commands.Dispose();
+            Api.DestroySemaphore(Handle, frame.ImageAvailable, null);
+            frame.Uploader.Dispose();
+            frame.FrameData.Dispose();
         }
 
         Api.DestroySemaphore(Handle, frameTimeline, null);
+        descriptors.Dispose();
+        memory.Dispose();
         Api.DestroyDevice(Handle, null);
         SurfaceExtension.DestroySurface(Instance, Surface, null);
         SurfaceExtension.Dispose();
@@ -148,52 +324,100 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
 
     internal Semaphore CreateBinarySemaphore(string name) => CreateSemaphore(SemaphoreType.Binary, name);
 
+    internal ImageView CreateImageView(Image image, Format format)
+    {
+        var createInfo = new ImageViewCreateInfo
+        {
+            SType = StructureType.ImageViewCreateInfo,
+            Image = image,
+            ViewType = ImageViewType.Type2D,
+            Format = format,
+            SubresourceRange = new ImageSubresourceRange
+            {
+                AspectMask = ImageAspectFlags.ColorBit,
+                LevelCount = 1,
+                LayerCount = 1
+            }
+        };
+
+        Api.CreateImageView(Handle, in createInfo, null, out var view).ThrowIfFailed("vkCreateImageView");
+
+        return view;
+    }
+
     internal void SetName(ObjectType type, ulong handle, string name) => instance.SetName(Handle, type, handle, name);
 
-    private static Device CreateDevice(Vk api, PhysicalDevice physicalDevice, uint queueFamily)
+    protected override BufferHandle CreateBuffer(ReadOnlySpan<byte> data, string name)
     {
-        var priority = 1f;
-
-        var queueInfo = new DeviceQueueCreateInfo
+        if (data.IsEmpty)
         {
-            SType = StructureType.DeviceQueueCreateInfo,
-            QueueFamilyIndex = queueFamily,
-            QueueCount = 1,
-            PQueuePriorities = &priority
-        };
+            throw new ArgumentException($"'{name}' has no data.");
+        }
 
-        // Must match PhysicalDeviceSelection.SupportsRequiredFeatures.
-        var features13 = new PhysicalDeviceVulkan13Features
+        var buffer = memory.CreateBuffer(
+            (ulong)data.Length,
+            BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferDstBit,
+            MemoryPropertyFlags.DeviceLocalBit);
+
+        SetName(ObjectType.Buffer, buffer.Handle.Handle, name);
+        BeginUploads().Upload(data, buffer.Handle);
+
+        return AddBuffer(buffer);
+    }
+
+    protected override Span<byte> AllocateFrameMemory(
+        ulong size,
+        uint stride,
+        out BufferHandle buffer,
+        out ulong offset)
+    {
+        if (!IsRecording)
         {
-            SType = StructureType.PhysicalDeviceVulkan13Features,
-            DynamicRendering = true,
-            Synchronization2 = true
-        };
+            throw new InvalidOperationException("Frame data can only be allocated while a frame is recorded.");
+        }
 
-        var features12 = new PhysicalDeviceVulkan12Features
+        if (!CurrentFrame.FrameData.TryAllocate(size, stride, out var bytes, out offset))
         {
-            SType = StructureType.PhysicalDeviceVulkan12Features,
-            PNext = &features13,
-            TimelineSemaphore = true
-        };
+            throw new InvalidOperationException($"The frame needs more than {FrameDataCapacity} bytes of frame data.");
+        }
 
-        var swapchainExtension = (byte*)SilkMarshal.StringToPtr(KhrSwapchain.ExtensionName);
+        buffer = CurrentFrame.FrameDataHandle;
 
-        var createInfo = new DeviceCreateInfo
-        {
-            SType = StructureType.DeviceCreateInfo,
-            PNext = &features12,
-            QueueCreateInfoCount = 1,
-            PQueueCreateInfos = &queueInfo,
-            EnabledExtensionCount = 1,
-            PpEnabledExtensionNames = &swapchainExtension
-        };
+        return bytes;
+    }
 
-        var result = api.CreateDevice(physicalDevice, in createInfo, null, out var device);
-        SilkMarshal.Free((nint)swapchainExtension);
-        result.ThrowIfFailed("vkCreateDevice");
+    private FrameContext CreateFrameContext(int index)
+    {
+        var commands = new TransientCommandBuffer(Api, Handle, queueFamily);
+        SetName(ObjectType.CommandBuffer, (ulong)commands.Handle.Handle, $"Frame commands {index}");
 
-        return device;
+        var uploader = new Uploader(Api, Handle, Queue, queueFamily, memory);
+        SetName(ObjectType.CommandBuffer, (ulong)uploader.CommandBuffer.Handle, $"Upload commands {index}");
+
+        var frameData = new MappedBuffer(
+            memory, FrameDataCapacity, BufferUsageFlags.StorageBufferBit, MemoryPropertyFlags.DeviceLocalBit);
+        SetName(ObjectType.Buffer, frameData.Buffer.Handle.Handle, $"Frame data {index}");
+
+        return new FrameContext(
+            commands,
+            new VulkanCommandList(Api, commands.Handle, descriptors, Textures, pipelines),
+            CreateBinarySemaphore($"Image available {index}"),
+            uploader,
+            frameData,
+            AddBuffer(frameData.Buffer));
+    }
+
+    private BufferHandle AddBuffer(in VulkanBuffer buffer)
+    {
+        var (index, generation) = buffers.Add(buffer);
+        descriptors.SetBuffer(index, buffer.Handle);
+
+        return new BufferHandle(index, generation);
+    }
+
+    private void SetErrorTexture(uint index)
+    {
+        descriptors.SetTexture(index, Textures.Get(errorTexture.Index, errorTexture.Generation).View);
     }
 
     private Semaphore CreateSemaphore(SemaphoreType type, string name)
@@ -216,8 +440,25 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         return semaphore;
     }
 
-    private void WaitForFrame(ulong number)
+    /// <summary>Uploads can be recorded at any time and run in front of the frame that ends next.</summary>
+    private Uploader BeginUploads()
     {
+        var uploader = CurrentFrame.Uploader;
+
+        if (!uploader.IsRecording)
+        {
+            WaitForFrameContext();
+            uploader.Begin();
+        }
+
+        return uploader;
+    }
+
+    /// <summary>Waits until the GPU has finished the frame that used the current context before.</summary>
+    /// <returns>The number of that frame.</returns>
+    private ulong WaitForFrameContext()
+    {
+        var finishedFrame = frameNumber > FramesInFlight ? frameNumber - FramesInFlight : 0;
         var semaphore = frameTimeline;
 
         var waitInfo = new SemaphoreWaitInfo
@@ -225,24 +466,31 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             SType = StructureType.SemaphoreWaitInfo,
             SemaphoreCount = 1,
             PSemaphores = &semaphore,
-            PValues = &number
+            PValues = &finishedFrame
         };
 
         Api.WaitSemaphores(Handle, in waitInfo, ulong.MaxValue).ThrowIfFailed("vkWaitSemaphores");
+
+        return finishedFrame;
     }
 
-    private void Submit(Semaphore renderFinished)
+    private void Submit(FrameContext frame, Semaphore renderFinished)
     {
-        var commandInfo = new CommandBufferSubmitInfo
+        var commandInfos = stackalloc CommandBufferSubmitInfo[2];
+        var commandInfoCount = 0u;
+
+        if (frame.Uploader.IsRecording)
         {
-            SType = StructureType.CommandBufferSubmitInfo,
-            CommandBuffer = commandLists[FrameSlot].Buffer
-        };
+            frame.Uploader.End();
+            commandInfos[commandInfoCount++] = CreateSubmitInfo(frame.Uploader.CommandBuffer);
+        }
+
+        commandInfos[commandInfoCount++] = CreateSubmitInfo(frame.Commands.Handle);
 
         var waitInfo = new SemaphoreSubmitInfo
         {
             SType = StructureType.SemaphoreSubmitInfo,
-            Semaphore = imageAvailable[FrameSlot],
+            Semaphore = frame.ImageAvailable,
             StageMask = PipelineStageFlags2.ColorAttachmentOutputBit
         };
 
@@ -268,12 +516,75 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             SType = StructureType.SubmitInfo2,
             WaitSemaphoreInfoCount = 1,
             PWaitSemaphoreInfos = &waitInfo,
-            CommandBufferInfoCount = 1,
-            PCommandBufferInfos = &commandInfo,
+            CommandBufferInfoCount = commandInfoCount,
+            PCommandBufferInfos = commandInfos,
             SignalSemaphoreInfoCount = 2,
             PSignalSemaphoreInfos = signalInfos
         };
 
         Api.QueueSubmit2(Queue, 1, in submitInfo, default).ThrowIfFailed("vkQueueSubmit2");
     }
+
+    private static CommandBufferSubmitInfo CreateSubmitInfo(CommandBuffer commandBuffer) => new()
+    {
+        SType = StructureType.CommandBufferSubmitInfo,
+        CommandBuffer = commandBuffer
+    };
+
+    private void DestroyAfterCurrentFrame(ResourceKind kind, uint index)
+    {
+        retiredResources.Enqueue(new RetiredResource(kind, index), lastFrame: frameNumber);
+    }
+
+    private void DestroyRetiredResources(ulong finishedFrame)
+    {
+        while (retiredResources.TryDequeue(finishedFrame, out var resource))
+        {
+            switch (resource.Kind)
+            {
+                case ResourceKind.Buffer:
+                    memory.Destroy(buffers.Release(resource.Index));
+                    break;
+
+                case ResourceKind.Texture:
+                    DestroyTexture(resource.Index);
+                    break;
+
+                case ResourceKind.Sampler:
+                    Api.DestroySampler(Handle, samplers.Release(resource.Index), null);
+                    break;
+
+                case ResourceKind.Shader:
+                    Api.DestroyShaderModule(Handle, shaders.Release(resource.Index), null);
+                    break;
+
+                case ResourceKind.Pipeline:
+                    Api.DestroyPipeline(Handle, pipelines.Release(resource.Index), null);
+                    break;
+
+                default:
+                    throw new InvalidOperationException($"Unknown resource kind {resource.Kind}.");
+            }
+        }
+    }
+
+    private void DestroyTexture(uint index)
+    {
+        SetErrorTexture(index);
+
+        var texture = Textures.Release(index);
+        Api.DestroyImageView(Handle, texture.View, null);
+        memory.Destroy(texture.Image, texture.Allocation);
+    }
+
+    private enum ResourceKind
+    {
+        Buffer,
+        Texture,
+        Sampler,
+        Shader,
+        Pipeline
+    }
+
+    private readonly record struct RetiredResource(ResourceKind Kind, uint Index);
 }

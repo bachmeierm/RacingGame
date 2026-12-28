@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text;
 using Silk.NET.Core;
 using Silk.NET.Core.Contexts;
 using Silk.NET.Core.Native;
@@ -62,19 +63,21 @@ internal sealed unsafe class VulkanInstance : IDisposable
             return;
         }
 
-        var namePointer = (byte*)SilkMarshal.StringToPtr(name);
+        // Encoded on the stack, because resources are also named while the game streams them in.
+        var capacity = Encoding.UTF8.GetMaxByteCount(name.Length) + 1;
+        var nameBytes = stackalloc byte[capacity];
+        var length = Encoding.UTF8.GetBytes(name, new Span<byte>(nameBytes, capacity));
+        nameBytes[length] = 0;
 
         var nameInfo = new DebugUtilsObjectNameInfoEXT
         {
             SType = StructureType.DebugUtilsObjectNameInfoExt,
             ObjectType = type,
             ObjectHandle = handle,
-            PObjectName = namePointer
+            PObjectName = nameBytes
         };
 
-        var result = debugUtils.SetDebugUtilsObjectName(device, in nameInfo);
-        SilkMarshal.Free((nint)namePointer);
-        result.ThrowIfFailed("vkSetDebugUtilsObjectNameEXT");
+        debugUtils.SetDebugUtilsObjectName(device, in nameInfo).ThrowIfFailed("vkSetDebugUtilsObjectNameEXT");
     }
 
     public void Dispose()
@@ -113,6 +116,7 @@ internal sealed unsafe class VulkanInstance : IDisposable
         var debugUtilsName = (byte*)SilkMarshal.StringToPtr(ExtDebugUtils.ExtensionName);
         var layerName = (byte*)SilkMarshal.StringToPtr(ValidationLayer);
         var synchronizationSetting = (byte*)SilkMarshal.StringToPtr("validate_sync");
+        var shaderAccessSetting = (byte*)SilkMarshal.StringToPtr("gpuav_enable");
 
         var applicationInfo = new ApplicationInfo
         {
@@ -128,20 +132,18 @@ internal sealed unsafe class VulkanInstance : IDisposable
 
         Bool32 enabled = true;
 
-        var setting = new LayerSettingEXT
+        // Bindless indices are only known to the shaders, so invalid ones can only be found on the GPU.
+        var settings = stackalloc LayerSettingEXT[]
         {
-            PLayerName = layerName,
-            PSettingName = synchronizationSetting,
-            Type = LayerSettingTypeEXT.Bool32Ext,
-            ValueCount = 1,
-            PValues = &enabled
+            new LayerSettingEXT(layerName, synchronizationSetting, LayerSettingTypeEXT.Bool32Ext, 1, &enabled),
+            new LayerSettingEXT(layerName, shaderAccessSetting, LayerSettingTypeEXT.Bool32Ext, 1, &enabled)
         };
 
         var layerSettings = new LayerSettingsCreateInfoEXT
         {
             SType = StructureType.LayerSettingsCreateInfoExt,
-            SettingCount = 1,
-            PSettings = &setting,
+            SettingCount = 2,
+            PSettings = settings,
             // Reports problems of vkCreateInstance and vkDestroyInstance, which the messenger itself cannot see.
             PNext = messengerInfo
         };
@@ -162,6 +164,7 @@ internal sealed unsafe class VulkanInstance : IDisposable
         SilkMarshal.Free((nint)debugUtilsName);
         SilkMarshal.Free((nint)layerName);
         SilkMarshal.Free((nint)synchronizationSetting);
+        SilkMarshal.Free((nint)shaderAccessSetting);
 
         result.ThrowIfFailed("vkCreateInstance");
 
@@ -210,6 +213,13 @@ internal sealed unsafe class VulkanInstance : IDisposable
         DebugUtilsMessengerCallbackDataEXT* data,
         void* userData)
     {
+        // The layer comments on its own setup when shader validation is on. Neither message is about our code.
+        if (SilkMarshal.PtrToString((nint)data->PMessageIdName) is
+            "VALIDATION-SETTINGS" or "WARNING-Setting-Limit-Adjusted")
+        {
+            return false;
+        }
+
         var handler = (Action<string>)GCHandle.FromIntPtr((nint)userData).Target!;
         handler(SilkMarshal.PtrToString((nint)data->PMessage) ?? string.Empty);
 

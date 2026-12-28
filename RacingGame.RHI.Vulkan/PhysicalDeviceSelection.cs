@@ -31,7 +31,7 @@ internal readonly record struct PhysicalDeviceSelection(PhysicalDevice Device, u
             api.GetPhysicalDeviceProperties(device, out var properties);
 
             if (properties.ApiVersion < Vk.Version13 ||
-                !SupportsRequiredFeatures(api, device) ||
+                !RequiredFeatures.AreSupported(api, device) ||
                 FindQueueFamily(api, device, surfaceExtension, surface) is not { } queueFamily)
             {
                 continue;
@@ -48,31 +48,7 @@ internal readonly record struct PhysicalDeviceSelection(PhysicalDevice Device, u
         }
 
         return fallback ?? throw new NotSupportedException(
-            "No GPU supports Vulkan 1.3 with timeline semaphores, dynamic rendering and synchronization2.");
-    }
-
-    private static unsafe bool SupportsRequiredFeatures(Vk api, PhysicalDevice device)
-    {
-        var features13 = new PhysicalDeviceVulkan13Features
-        {
-            SType = StructureType.PhysicalDeviceVulkan13Features
-        };
-
-        var features12 = new PhysicalDeviceVulkan12Features
-        {
-            SType = StructureType.PhysicalDeviceVulkan12Features,
-            PNext = &features13
-        };
-
-        var features = new PhysicalDeviceFeatures2
-        {
-            SType = StructureType.PhysicalDeviceFeatures2,
-            PNext = &features12
-        };
-
-        api.GetPhysicalDeviceFeatures2(device, &features);
-
-        return features12.TimelineSemaphore && features13.DynamicRendering && features13.Synchronization2;
+            "No GPU supports Vulkan 1.3 with all features listed in RequiredFeatures.");
     }
 
     private static unsafe uint? FindQueueFamily(
