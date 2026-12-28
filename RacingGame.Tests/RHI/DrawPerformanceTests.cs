@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Numerics;
 using NUnit.Framework;
 using RacingGame.Rendering;
+using RacingGame.RHI;
 
 namespace RacingGame.Tests.RHI;
 
@@ -18,8 +20,11 @@ public sealed class DrawPerformanceTests : DeviceFixture
         const int drawCount = 10_000;
         const int drawsPerPipeline = 100;
 
-        var pipeline = ShaderLibrary.CreateGraphicsPipeline(Device, "Triangle", Swapchain.Format);
-        var vertices = Device.CreateBuffer<float>(new float[12], "Degenerate triangle");
+        var pipeline = ShaderLibrary.CreateGraphicsPipeline(
+            Device, "ImGui", new GraphicsPipelineDescription { ColorFormat = Swapchain.Format });
+        // All vertices are at the same position, so that only the CPU cost counts.
+        var vertices = Device.CreateBuffer<float>(new float[15], "Degenerate triangle");
+        var constants = new Constants(Vector2.One, Vector2.Zero, vertices.Index, FirstVertex: 0, Texture: 0, Sampler: 0);
         var durations = new double[measuredFrames];
 
         for (var i = -warmUpFrames; i < measuredFrames; i++)
@@ -34,7 +39,7 @@ public sealed class DrawPerformanceTests : DeviceFixture
                     commands.BindPipeline(pipeline);
                 }
 
-                commands.SetConstants((vertices.Index, vertices.Index, 0u, 0u, 0u));
+                commands.SetConstants(constants);
                 commands.Draw(vertexCount: 3);
             }
 
@@ -55,4 +60,13 @@ public sealed class DrawPerformanceTests : DeviceFixture
 
         Assert.That(median, Is.LessThan(2.0));
     }
+
+    /// <remarks>Must match ImGui.hlsl.</remarks>
+    private readonly record struct Constants(
+        Vector2 Scale,
+        Vector2 Offset,
+        uint VertexBuffer,
+        uint FirstVertex,
+        uint Texture,
+        uint Sampler);
 }

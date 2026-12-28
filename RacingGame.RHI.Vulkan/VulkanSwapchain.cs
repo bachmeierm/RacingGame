@@ -245,7 +245,11 @@ internal sealed unsafe class VulkanSwapchain : Swapchain
             device.SetName(ObjectType.Image, images[i].Handle, $"Back buffer {i}");
 
             var texture = new VulkanTexture(
-                images[i], device.CreateImageView(images[i], format.Format), extent, Allocation: default);
+                images[i],
+                device.CreateImageView(images[i], format.Format, ImageAspectFlags.ColorBit),
+                extent,
+                ImageAspectFlags.ColorBit,
+                Allocation: default);
             var (index, generation) = device.Textures.Add(texture);
             backBuffers[i] = new TextureHandle(index, generation);
             renderFinished[i] = device.CreateBinarySemaphore($"Render finished {i}");

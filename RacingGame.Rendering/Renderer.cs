@@ -1,49 +1,48 @@
 using System.Numerics;
+using ImGuiNET;
 using RacingGame.RHI;
 
 namespace RacingGame.Rendering;
 
 public sealed class Renderer : IDisposable
 {
+    // Must match NightSkyColor in Lighting.hlsli.
     private static readonly Vector4 NightSky = new(0.005f, 0.008f, 0.02f, 1f);
 
     private readonly GraphicsDevice device;
     private readonly Swapchain swapchain;
-    private readonly PipelineHandle trianglePipeline;
-    private readonly BufferHandle triangleVertices;
-    private readonly TextureHandle checkerboard;
-    private readonly SamplerHandle sampler;
+    private readonly GroundRenderer groundRenderer;
+    private readonly BoxRenderer boxRenderer;
+    private readonly ImGuiRenderer imGuiRenderer;
 
-    public Renderer(GraphicsDevice device, uint width, uint height)
+    private TextureHandle depthTarget;
+    private (uint Width, uint Height) depthTargetSize;
+
+    /// <param name="device">Draws everything. Must outlive the renderer.</param>
+    /// <param name="width">The width of the window in pixels.</param>
+    /// <param name="height">The height of the window in pixels.</param>
+    /// <param name="fonts">The fonts of the ImGui context whose output is drawn.</param>
+    public Renderer(GraphicsDevice device, uint width, uint height, ImFontAtlasPtr fonts)
     {
         this.device = device;
         swapchain = device.CreateSwapchain(width, height);
-        trianglePipeline = ShaderLibrary.CreateGraphicsPipeline(device, "Triangle", swapchain.Format);
-
-        triangleVertices = device.CreateBuffer<Vertex>(
-            [
-                new Vertex(new Vector2(-0.6f, -0.5f), new Vector2(0f, 4f)),
-                new Vertex(new Vector2(0.6f, -0.5f), new Vector2(4f, 4f)),
-                new Vertex(new Vector2(0f, 0.6f), new Vector2(2f, 0f))
-            ],
-            "Triangle vertices");
-
-        checkerboard = device.CreateTexture(
-            new TextureDescription(Width: 2, Height: 2, PixelFormat.Rgba8Srgb),
-            [
-                255, 60, 160, 255, 40, 200, 255, 255,
-                40, 200, 255, 255, 255, 60, 160, 255
-            ],
-            "Checkerboard");
-
-        sampler = device.CreateSampler(
-            new SamplerDescription(TextureFilter.Nearest, TextureAddressMode.Repeat), "Nearest repeat");
+        groundRenderer = new GroundRenderer(device, swapchain.Format);
+        boxRenderer = new BoxRenderer(device, swapchain.Format);
+        imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
     }
 
     /// <param name="width">The current width of the window in pixels.</param>
     /// <param name="height">The current height of the window in pixels.</param>
+    /// <param name="camera">The point of view.</param>
+    /// <param name="boxes">The boxes to draw.</param>
+    /// <param name="userInterface">The output of ImGui, or default to draw none.</param>
     /// <returns>False if nothing could be drawn, because the window is minimized or changed its size.</returns>
-    public bool Render(uint width, uint height)
+    public bool Render(
+        uint width,
+        uint height,
+        in CameraView camera,
+        ReadOnlySpan<BoxInstance> boxes,
+        ImDrawDataPtr userInterface)
     {
         if (width != swapchain.Width || height != swapchain.Height)
         {
@@ -56,14 +55,24 @@ public sealed class Renderer : IDisposable
             return false;
         }
 
+        ResizeDepthTarget();
+
         var commands = frame.Commands;
-
         commands.Transition(frame.BackBuffer, ResourceState.Undefined, ResourceState.ColorTarget);
-        commands.BeginRendering(new ColorAttachment(frame.BackBuffer, NightSky));
-        DrawTriangle(commands);
-        commands.EndRendering();
-        commands.Transition(frame.BackBuffer, ResourceState.ColorTarget, ResourceState.Present);
+        commands.Transition(depthTarget, ResourceState.Undefined, ResourceState.DepthTarget);
 
+        DrawScene(commands, frame.BackBuffer, camera, boxes);
+
+        if (ImGuiRenderer.HasContent(userInterface))
+        {
+            // The interface is drawn on top of the finished scene without depth.
+            commands.Transition(frame.BackBuffer, ResourceState.ColorTarget, ResourceState.ColorTarget);
+            commands.BeginRendering(new ColorAttachment(frame.BackBuffer, ClearColor: null));
+            imGuiRenderer.Draw(commands, userInterface);
+            commands.EndRendering();
+        }
+
+        commands.Transition(frame.BackBuffer, ResourceState.ColorTarget, ResourceState.Present);
         device.EndFrame();
 
         return true;
@@ -71,40 +80,55 @@ public sealed class Renderer : IDisposable
 
     public void Dispose()
     {
-        device.Destroy(sampler);
-        device.Destroy(checkerboard);
-        device.Destroy(triangleVertices);
-        device.Destroy(trianglePipeline);
+        imGuiRenderer.Dispose();
+        boxRenderer.Dispose();
+        groundRenderer.Dispose();
+
+        if (depthTarget != default)
+        {
+            device.Destroy(depthTarget);
+        }
+
         swapchain.Dispose();
     }
 
-    private void DrawTriangle(CommandList commands)
+    private void DrawScene(
+        CommandList commands,
+        TextureHandle backBuffer,
+        in CameraView camera,
+        ReadOnlySpan<BoxInstance> boxes)
     {
-        var view = device.AllocateFrameData<ViewData>(1);
+        var aspectRatio = (float)swapchain.Width / swapchain.Height;
+        var viewRotation = Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(camera.Orientation));
+        var projection = Projection.CreatePerspective(camera.VerticalFieldOfView, aspectRatio);
 
-        // Keeps the proportions of the triangle for every window size.
-        view.Elements[0] = new ViewData(new Vector2((float)swapchain.Height / swapchain.Width, 1f));
+        var view = device.AllocateFrameData<ViewConstants>(1);
+        view.Elements[0] = new ViewConstants(viewRotation * projection, camera.GroundPosition);
 
-        commands.BindPipeline(trianglePipeline);
-        commands.SetConstants(new TriangleConstants(
-            triangleVertices.Index,
-            view.Buffer.Index,
-            view.FirstElement,
-            checkerboard.Index,
-            sampler.Index));
-        commands.Draw(vertexCount: 3);
+        commands.BeginRendering(new ColorAttachment(backBuffer, NightSky), depthTarget);
+
+        // The ground comes last, because boxes hide parts of it.
+        boxRenderer.Draw(commands, view, boxes);
+        groundRenderer.Draw(commands, view);
+
+        commands.EndRendering();
     }
 
-    // The structs must match Triangle.hlsl.
+    private void ResizeDepthTarget()
+    {
+        var size = (swapchain.Width, swapchain.Height);
 
-    private readonly record struct Vertex(Vector2 Position, Vector2 TextureCoordinate);
+        if (depthTargetSize == size)
+        {
+            return;
+        }
 
-    private readonly record struct ViewData(Vector2 Scale);
+        if (depthTarget != default)
+        {
+            device.Destroy(depthTarget);
+        }
 
-    private readonly record struct TriangleConstants(
-        uint VertexBuffer,
-        uint ViewBuffer,
-        uint ViewIndex,
-        uint Texture,
-        uint Sampler);
+        depthTarget = device.CreateDepthTarget(size.Width, size.Height, "Depth target");
+        depthTargetSize = size;
+    }
 }

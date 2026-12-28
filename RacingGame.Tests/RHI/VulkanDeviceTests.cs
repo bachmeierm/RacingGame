@@ -1,3 +1,4 @@
+using System.Numerics;
 using NUnit.Framework;
 using RacingGame.RHI;
 
@@ -95,8 +96,8 @@ public sealed class VulkanDeviceTests : DeviceFixture
         var commands = BeginFrame(out var backBuffer);
 
         Device.AllocateFrameData<byte>(5);
-        var first = Device.AllocateFrameData<(float X, float Y, float Z)>(2);
-        var second = Device.AllocateFrameData<(float X, float Y, float Z)>(1);
+        var first = Device.AllocateFrameData<Vector3>(2);
+        var second = Device.AllocateFrameData<Vector3>(1);
 
         Assert.That(first.FirstElement, Is.EqualTo(1));
         Assert.That(second.FirstElement, Is.EqualTo(3));
@@ -115,6 +116,14 @@ public sealed class VulkanDeviceTests : DeviceFixture
 
         EndFrame(commands, backBuffer);
     }
+
+#if DEBUG
+    [Test]
+    public void TypesWithoutFixedFieldOrderAreRejected()
+    {
+        Assert.That(() => Device.CreateBuffer<(float, Vector2)>([default], "Tuple"), Throws.ArgumentException);
+    }
+#endif
 
     [Test]
     public void FramesCannotOverlap()

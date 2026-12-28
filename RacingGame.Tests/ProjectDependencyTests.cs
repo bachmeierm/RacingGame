@@ -8,7 +8,7 @@ public sealed class ProjectDependencyTests
 {
     [TestCase("RacingGame.Simulation")]
     [TestCase("RacingGame.RHI")]
-    [TestCase("RacingGame.Rendering", "RacingGame.RHI")]
+    [TestCase("RacingGame.Rendering", "RacingGame.RHI", "ImGui.NET")]
     public void AssemblyUsesOnlyAllowedDependencies(string assemblyName, params string[] allowedDependencies)
     {
         var dependencies = Assembly.Load(assemblyName)

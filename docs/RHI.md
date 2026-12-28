@@ -73,6 +73,7 @@ Der Index eines Handles ist zugleich der Index im Shader.
 Es gibt einen einzigen Descriptor Set mit Arrays für Texturen, Sampler und Storage Buffer und ein einziges
 Pipeline-Layout. Jede Ressource bekommt beim Erstellen einen Index. Shader erhalten die Indizes über Push Constants
 oder aus Buffern. Structs haben in HLSL und C# dasselbe Speicherlayout (skalares Layout), Padding ist nicht nötig.
+Tupel sind verboten, weil .NET ihre Felder umsortieren darf. Der Debug-Build prüft das.
 
 - **Vorteil:** Resource Layouts und Resource Sets entfallen in der API. Kein Binden pro Material, wenig Kosten pro
   Draw, und Indirect Draw wird später einfach.
@@ -80,7 +81,8 @@ oder aus Buffern. Structs haben in HLSL und C# dasselbe Speicherlayout (skalares
   Fehlertextur in Magenta, sie liegt auf Index 0. Leere Plätze meldet die GPU-gestützte Validierung im Debug-Build.
 - **Grenze der Validierung:** Einen falschen Bildzustand oder eine fehlende Barriere vor dem Lesen einer
   Bindless-Textur meldet sie nicht, das haben Versuche gezeigt. Deshalb bereitet nur eine Stelle Texturen zum Lesen
-  vor, der `Uploader`. Sobald Render Targets gelesen werden, muss der Render Graph die Barrieren ableiten.
+  vor, der `Uploader`. Sobald Render Targets gelesen werden, muss der Render Graph die Barrieren ableiten. Auch zwei Durchgänge
+  nacheinander auf dasselbe Render Target prüft sie nicht.
 - Vertices lesen die Shader ebenfalls aus Storage Buffern, damit entfallen Vertex-Layouts. Index Buffer bleiben.
 - Push Constants sind auf 128 Byte begrenzt, das garantiert jede Vulkan-GPU.
 
@@ -99,8 +101,10 @@ oder aus Buffern. Structs haben in HLSL und C# dasselbe Speicherlayout (skalares
 - Beim Beenden meldet der Debug-Build nicht freigegebene Ressourcen mit Namen.
 
 ### Koordinaten
-Im Clip Space zeigt Y nach oben wie in der Welt. Dreiecke gegen den Uhrzeigersinn zeigen zum Betrachter, die anderen
-werden verworfen.
+- Im Clip Space zeigt Y nach oben wie in der Welt. Dreiecke gegen den Uhrzeigersinn zeigen zum Betrachter, die anderen
+  werden normalerweise verworfen.
+- Die Tiefe ist umgekehrt: 1 an der nahen Ebene, 0 in unendlicher Ferne. Mit `float` bleibt sie so auch über
+  Kilometer genau, eine ferne Ebene gibt es nicht.
 
 ### Synchronisation
 - Der Renderer gibt Zustandswechsel als Barrieren an, die RHI übersetzt sie nach Synchronization2.
@@ -121,7 +125,7 @@ eigenen Zustand hat. Eingebaut wird es erst, wenn eine Messung den Bedarf zeigt.
 `GraphicsDevice`, `Swapchain`, `CommandList`, Handles für Buffer, Texturen, Sampler, Shader und Grafik-Pipelines,
 Frame-Allocator, Upload, Barrieren, Zeitmessung pro GPU-Pass.
 
-Noch offen: Index Buffer und Tiefenpuffer kommen mit der Szene, die Zeitmessung mit der Leistungsabnahme.
+Noch offen ist die Zeitmessung, sie kommt mit der Leistungsabnahme.
 
 Bewusst später, jeweils mit dem ersten echten Nutzer:
 | Funktion | Voraussichtlicher Anlass |

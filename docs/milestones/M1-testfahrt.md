@@ -50,9 +50,12 @@ Ausgangspunkt zum Abstimmen, keine Vorgaben.
 | Boost | B | Shift links |
 | Kamera | rechter Stick | – |
 | Reset | Y | R |
-| Tuning-Fenster | – | F1 |
+| Debug- und Tuning-Fenster | – | F1 |
 
 Die Schaltung ist automatisch.
+
+Die freie Kamera zum Entwickeln fliegt mit W, A, S, D, Q und E, schneller mit Shift links. Die rechte Maustaste dreht
+den Blick.
 
 ## Kamera
 - folgt der Fahrtrichtung, nicht starr der Karosserie, damit Drifts sichtbar sind
@@ -65,7 +68,7 @@ Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig.
 1. ✔ **Grundgerüst:** Solution, Projekte, Build-Regeln, Fenster
 2. ✔ **RHI-Kern:** Device, Swapchain, Frames, Command List, leeres Bild ohne Meldung der Validierung
 3. ✔ **RHI-Ressourcen:** Speicher, Buffer, Texturen, Bindless, Frame-Allocator, Pipelines, erstes Dreieck
-4. **Szene:** Bodenraster, Kästen, freie Kamera, ImGui
+4. ✔ **Szene:** Bodenraster, Kästen, freie Kamera, ImGui
 5. **Physik:** starrer Körper, Kontakte, fester Zeitschritt, Interpolation, Kasten fällt auf den Boden
 6. **Federung:** vier Raycast-Räder, Auto steht ruhig und federt über Unebenheiten
 7. **Antrieb und Reifen:** Eingabe, Gas, Bremse, Lenkung, Grip

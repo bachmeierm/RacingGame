@@ -1,0 +1,87 @@
+using System.Numerics;
+using ImGuiNET;
+using RacingGame.Simulation;
+using Silk.NET.Input;
+
+namespace RacingGame;
+
+/// <summary>
+/// Shows debug information with Dear ImGui. F1 opens and closes it. While it is closed it does not cost anything, while
+/// it is open it may allocate.
+/// </summary>
+internal sealed class DebugOverlay : IDisposable
+{
+    private readonly IMouse mouse;
+    private bool isOpen = true;
+
+    public DebugOverlay(IKeyboard keyboard, IMouse mouse)
+    {
+        this.mouse = mouse;
+
+        ImGui.CreateContext();
+        var io = ImGui.GetIO();
+        io.BackendFlags |= ImGuiBackendFlags.RendererHasVtxOffset;
+        DisableSettingsFile(io);
+
+        keyboard.KeyDown += OnKeyDown;
+        mouse.Scroll += OnScroll;
+    }
+
+    public ImFontAtlasPtr Fonts => ImGui.GetIO().Fonts;
+
+    /// <returns>The data to draw, or default while the overlay is closed.</returns>
+    public ImDrawDataPtr Update(Vector2 windowSize, float deltaTime, WorldPosition cameraPosition, long allocatedBytes)
+    {
+        if (!isOpen)
+        {
+            return default;
+        }
+
+        var io = ImGui.GetIO();
+        io.DisplaySize = windowSize;
+        io.DeltaTime = deltaTime;
+        io.AddMousePosEvent(mouse.Position.X, mouse.Position.Y);
+        io.AddMouseButtonEvent((int)ImGuiMouseButton.Left, mouse.IsButtonPressed(MouseButton.Left));
+
+        ImGui.NewFrame();
+
+        ImGui.SetNextWindowPos(new Vector2(16f, 16f), ImGuiCond.FirstUseEver);
+        ImGui.Begin("Debug (F1)", ImGuiWindowFlags.AlwaysAutoResize);
+        ImGui.Text($"{io.Framerate:F0} FPS, {1000f / io.Framerate:F2} ms");
+        ImGui.Text($"Allocated per frame without this window: {allocatedBytes} B");
+        ImGui.Text($"Camera: {cameraPosition.X:F1}, {cameraPosition.Y:F1}, {cameraPosition.Z:F1}");
+        ImGui.Separator();
+        ImGui.Text("Move: WASD, Q/E, Shift. Look: right mouse button");
+        ImGui.End();
+
+        ImGui.Render();
+
+        return ImGui.GetDrawData();
+    }
+
+    public void Dispose()
+    {
+        ImGui.DestroyContext();
+    }
+
+    /// <summary>
+    /// Keeps ImGui from writing imgui.ini to the working directory. Only the native structure allows to remove the name.
+    /// </summary>
+    private static unsafe void DisableSettingsFile(ImGuiIOPtr io)
+    {
+        io.NativePtr->IniFilename = null;
+    }
+
+    private static void OnScroll(IMouse source, ScrollWheel wheel)
+    {
+        ImGui.GetIO().AddMouseWheelEvent(wheel.X, wheel.Y);
+    }
+
+    private void OnKeyDown(IKeyboard source, Key key, int scancode)
+    {
+        if (key == Key.F1)
+        {
+            isOpen = !isOpen;
+        }
+    }
+}
