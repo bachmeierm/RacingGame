@@ -7,7 +7,9 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
 
-/// <summary>The test area: a road, ramps, bumps, walls, hills, loose pylons, the car of the player and a parked car.</summary>
+/// <summary>
+/// The test area: a road, ramps, bumps, walls, hills, loose pylons, the car of the player and a parked car.
+/// </summary>
 internal sealed class TestScene
 {
     private static readonly Vector3 RampColor = new(0.85f, 0.35f, 0.05f);
