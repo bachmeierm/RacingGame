@@ -31,6 +31,7 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
     private float heading;
     private float yaw;
     private float speed;
+    private float boost;
     private double height;
     private Vector2 look;
 
@@ -50,21 +51,24 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
 
     /// <param name="vehicle">The pose of the vehicle as it is drawn.</param>
     /// <param name="velocity">The velocity of the vehicle.</param>
+    /// <param name="isBoosting">True while the vehicle uses its boost.</param>
     /// <param name="lookInput">Looks around, X to the right and Y upwards, each from -1 to 1.</param>
     /// <param name="deltaTime">The time since the last update in seconds.</param>
-    public void Update(in Pose vehicle, Vector3 velocity, Vector2 lookInput, float deltaTime)
+    public void Update(in Pose vehicle, Vector3 velocity, bool isBoosting, Vector2 lookInput, float deltaTime)
     {
         UpdateHeading(vehicle.Orientation);
 
         var horizontalVelocity = new Vector2(velocity.X, velocity.Z);
         var targetYaw = heading + GetSlideAngle(horizontalVelocity);
         var targetSpeed = horizontalVelocity.Length();
+        var targetBoost = isBoosting ? 1f : 0f;
 
         if (!isPlaced)
         {
             isPlaced = true;
             yaw = targetYaw;
             speed = targetSpeed;
+            boost = targetBoost;
             height = vehicle.Position.Y;
             look = lookInput;
         }
@@ -72,6 +76,7 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
         var turn = MathF.IEEERemainder(targetYaw - yaw, MathF.Tau);
         yaw = MathF.IEEERemainder(yaw + turn * GetShare(Settings.TurnRate, deltaTime), MathF.Tau);
         speed = float.Lerp(speed, targetSpeed, GetShare(Settings.SpeedRate, deltaTime));
+        boost = float.Lerp(boost, targetBoost, GetShare(Settings.BoostRate, deltaTime));
         height = double.Lerp(height, vehicle.Position.Y, GetShare(Settings.HeightRate, deltaTime));
         look = Vector2.Lerp(look, lookInput, GetShare(Settings.LookRate, deltaTime));
 
@@ -114,7 +119,7 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
     private void Place(WorldPosition vehicle)
     {
         var speedShare = Math.Clamp(speed * 3.6f / Settings.FullSpeedKmh, 0f, 1f);
-        var distance = Settings.Distance + Settings.ExtraDistance * speedShare;
+        var distance = Settings.Distance + Settings.ExtraDistance * speedShare + Settings.BoostDistance * boost;
         var pitch = look.Y * (look.Y > 0f ? MaxLookUp : MaxLookDown) - float.DegreesToRadians(Settings.PitchDegrees);
 
         // Turning to the right is a negative rotation.
@@ -123,6 +128,8 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
 
         Pose = new Pose(target + Vector3.Transform(new Vector3(0f, 0f, distance), orientation), orientation);
         FieldOfView = float.DegreesToRadians(
-            Settings.FieldOfViewDegrees + Settings.ExtraFieldOfViewDegrees * speedShare);
+            Settings.FieldOfViewDegrees +
+            Settings.ExtraFieldOfViewDegrees * speedShare +
+            Settings.BoostFieldOfViewDegrees * boost);
     }
 }

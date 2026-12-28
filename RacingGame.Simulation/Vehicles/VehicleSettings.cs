@@ -106,4 +106,43 @@ public sealed record VehicleSettings
     /// <summary>The speed of the steering, 1 moves it from the center to one side in a second.</summary>
     [ValueRange(1f, 20f, "1/s")]
     public required float SteeringRate { get; init; }
+
+    /// <summary>The share of the rear grip that remains while the handbrake is pulled.</summary>
+    [ValueRange(0.1f, 1f)]
+    public required float HandbrakeGrip { get; init; }
+
+    /// <summary>The slide angle of a drift with full throttle and full steering.</summary>
+    [ValueRange(10f, 60f, "°")]
+    public required float DriftAngleDegrees { get; init; }
+
+    /// <summary>How much the vehicle helps to hold the drift, from 0 (not at all) to 1.</summary>
+    [ValueRange(0f, 1f)]
+    public required float DriftAssist { get; init; }
+
+    /// <summary>How quickly the slide angle follows the driver.</summary>
+    [ValueRange(0.5f, 8f, "1/s")]
+    public required float DriftRate { get; init; }
+
+    [ValueRange(120f, 450f, "km/h")]
+    public required float BoostTopSpeedKmh { get; init; }
+
+    /// <summary>The additional acceleration of the boost at low speed.</summary>
+    [ValueRange(0f, 20f, "m/s²")]
+    public required float BoostAcceleration { get; init; }
+
+    /// <summary>The time that a full boost lasts.</summary>
+    [ValueRange(1f, 20f, "s")]
+    public required float BoostDuration { get; init; }
+
+    /// <summary>The share of the boost that a drift fills per second.</summary>
+    [ValueRange(0f, 1f, "1/s")]
+    public required float BoostFromDrift { get; init; }
+
+    /// <summary>The share of the boost that high speed fills per second.</summary>
+    [ValueRange(0f, 1f, "1/s")]
+    public required float BoostFromSpeed { get; init; }
+
+    /// <summary>The speed above which the boost fills.</summary>
+    [ValueRange(50f, 450f, "km/h")]
+    public required float BoostFromSpeedStartKmh { get; init; }
 }

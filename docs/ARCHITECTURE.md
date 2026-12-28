@@ -103,6 +103,14 @@ bewusst eng:
 Meilenstein 1 braucht nur einen Farb- und Tiefenpass. Sobald Bloom, Spiegelungen und Schatten dazukommen,
 dient der Render Graph aus PlanetEngine als Vorlage.
 
+### Drift: Zielwinkel statt reiner Reifenphysik
+- Im Drift bestimmen Gas und Lenkung einen Zielwinkel zwischen Fahrtrichtung und Karosserie. Die Hilfe dreht das Auto
+  dorthin und stellt die Vorderräder in Fahrtrichtung. Die Bahn folgt weiterhin aus den Reifenkräften.
+- Grund: Ein Drift nur aus Reifenkräften ist instabil und verlangt ständiges, feines Gegenlenken. Mit Tastatur ist das
+  nicht zu halten.
+- Preis: Die Drehung im Drift ist nicht physikalisch. Mit `driftAssist` 0 bleibt die reine Reifenphysik übrig.
+- Quer oder rückwärts rutschend greift die Hilfe nicht ein.
+
 ### Einstellungen: JSON im Ordner `Data`
 - Jeder Wert trägt an seiner Definition den gültigen Bereich und die Einheit. Daraus entstehen der Schieberegler im
   Tuning-Fenster und die Prüfung beim Laden. Alle erlaubten Kombinationen müssen stabil fahren, das prüft ein Test mit

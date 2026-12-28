@@ -257,7 +257,12 @@ public sealed class DrivingTests
         {
             if (i % 60 == 0)
             {
-                car.Input = new VehicleInput(random.NextSingle(), random.NextSingle() * 0.7f, random.Next(-1, 2));
+                car.Input = new VehicleInput(
+                    random.NextSingle(),
+                    random.NextSingle() * 0.7f,
+                    random.Next(-1, 2),
+                    Handbrake: random.Next(4) == 0,
+                    Boost: random.Next(3) == 0);
             }
 
             world.Step();

@@ -129,7 +129,7 @@ internal sealed class Game : IDisposable
 
         var overlayBefore = GC.GetAllocatedBytesForCurrentThread();
         var userInterface = debugOverlay.Update(
-            new Vector2(size.X, size.Y), deltaTime, scene.Player.ForwardSpeed, allocatedBytes);
+            new Vector2(size.X, size.Y), deltaTime, scene.Player, allocatedBytes);
         var overlayBytes = GC.GetAllocatedBytesForCurrentThread() - overlayBefore;
 
         var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, view, boxes, userInterface);
@@ -166,7 +166,8 @@ internal sealed class Game : IDisposable
         {
             var player = scene.Player;
             var playerPose = player.GetInterpolatedPose(simulationTime.InterpolationAmount);
-            chaseCamera.Update(playerPose, player.Body.LinearVelocity, vehicleControls.Look, deltaTime);
+            chaseCamera.Update(
+                playerPose, player.Body.LinearVelocity, player.IsBoosting, vehicleControls.Look, deltaTime);
 
             cameraPose = chaseCamera.Pose;
             cameraFieldOfView = chaseCamera.FieldOfView;

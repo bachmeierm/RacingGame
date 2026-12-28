@@ -9,5 +9,8 @@
   "turnRate": 6,
   "heightRate": 8,
   "speedRate": 3,
-  "lookRate": 10
+  "lookRate": 10,
+  "boostDistance": 0.9,
+  "boostFieldOfViewDegrees": 9,
+  "boostRate": 5
 }

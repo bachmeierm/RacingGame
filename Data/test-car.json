@@ -23,5 +23,15 @@
   "slidingGrip": 0.8,
   "lateralForceHeight": 0.5,
   "maxSteeringAngleDegrees": 35,
-  "steeringRate": 5
+  "steeringRate": 5,
+  "handbrakeGrip": 0.35,
+  "driftAngleDegrees": 38,
+  "driftAssist": 1,
+  "driftRate": 3,
+  "boostTopSpeedKmh": 300,
+  "boostAcceleration": 6,
+  "boostDuration": 4,
+  "boostFromDrift": 0.2,
+  "boostFromSpeed": 0.05,
+  "boostFromSpeedStartKmh": 150
 }
