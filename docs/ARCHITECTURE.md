@@ -54,6 +54,9 @@ RacingGame ──> Simulation
 - **Preis:** doppelt so viele Schritte. Bei 60 FPS sind es vier pro Frame, daher gilt ein Budget von 0,5 ms pro Schritt
   auch mit Verkehr und Polizei. Reicht das nicht, werden zuerst weit entfernte Autos vereinfacht.
 
+- **Zeitlupe** ändert nicht den Schritt, sondern lässt ihn seltener laufen. Die Ergebnisse der Simulation bleiben damit
+  gleich, und die Interpolation hält das Bild flüssig.
+
 ### Weltkoordinaten: Positionen als `double`, alles andere als `float`
 - Bei 240 Hz und 1 m/s bewegt sich ein Körper nur 4 mm pro Schritt. `float` löst 4 km vom Ursprung rund 0,5 mm auf, bei
   16 km rund 2 mm. Langsame Bewegungen würden also sichtbar ungenau.
@@ -92,6 +95,14 @@ bewusst eng:
 - **Verdeckte Kanten zwischen Körpern:** Der Schutz wirkt nur innerhalb eines Netzes. An bündigen Stößen zwischen
   Quadern, Netzen und Boden kann die Karosserie weiter hängen bleiben. Solche Ränder liegen deshalb im Boden, und eine
   Fläche, über die Autos schleifen, muss ein zusammenhängendes Netz sein.
+- **Brechende Stücke:** Dreiecke eines Netzes können zu nummerierten Stücken gehören. Bricht eines, fehlen seine
+  Dreiecke bei jeder Abfrage, und die Kanten der Nachbarn gelten als offen. So bleibt eine heile Planke eine glatte
+  Fläche. Eigene Körper pro Stück hätten bündige Stöße, an denen Autos hängen bleiben.
+- **Bruch vor dem Lösen der Kontakte:** Entscheidend ist das Tempo des Schwerpunkts quer zur Fläche. Nach dem Lösen
+  hätte die Planke das Auto schon gestoppt. Nur Autos können etwas brechen, Trümmer und Pylonen prallen ab.
+- **Trümmer:** höchstens 64 Körper mit festem Speicher. Sie berühren alles außer einander, das hält viele davon billig.
+  Ihre Streuung hängt nur vom Bauteil ab, damit gleiche Eingaben das gleiche Ergebnis liefern. Gemessen im Canyon
+  (Release): im Schnitt 34 µs pro Schritt, 99,9 % unter 0,18 ms, auch beim Durchbruch mit 200 km/h.
 - **Stand:** Quader gegen Boden, statische Quader, Dreiecksnetze, Gelände und andere bewegliche Quader. Räder
   treffen nur die statische Welt, über liegende Pylonen fährt das Auto also ohne Stoß im Fahrwerk.
 
@@ -114,6 +125,12 @@ bewusst eng:
   daran entlangschrammen können. Die Unregelmäßigkeiten hängen nur vom Ort auf der Strecke ab.
 - **Übergang zwischen Fels und Planke:** Die Planke biegt nach außen und endet tief im Fels, der Fels endet in der
   Planke. Läge ein Ende dicht unter der Oberfläche, blieben schrammende Autos daran hängen.
+- **Brechende Leitplanken:** Form und Kollision sind die der festen Planken, beide gehen nahtlos ineinander über.
+  Gezeichnet werden sie als Quader statt im Netz, denn eine heile Planke besteht aus genau den Teilen, in die sie
+  zerbricht.
+- **Zurücksetzen:** Jedes Auto merkt sich, wo es zuletzt mit allen Rädern auf festem Untergrund stand. Erst beim
+  Zurücksetzen wird dazu die nächste Stelle der Straße gesucht, der Schritt bleibt billig. Wer auf einem tieferen
+  Straßenstück landet und weiterfährt, kommt deshalb dorthin zurück.
 - **Prüfung beim Laden:** Zu enge Kurven, zu steile Stücke und ungültige Werte sind Fehler mit Datei und Punkt.
 - **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. In der Ferne flimmern sie, bis es
   Kantenglättung gibt.
@@ -131,6 +148,15 @@ bewusst eng:
 - **Zeichnen:** Kacheln aus 128 × 128 Zellen, ohne Aussortieren unsichtbarer Kacheln und ohne Detailstufen. Im Canyon
   (834 × 1279 Punkte) braucht die GPU bei 1440p nur etwa 0,6 ms für die ganze Szene (RTX 2070).
 - Der endlose Boden auf Höhe 0 bleibt darunter bestehen.
+
+### Partikel: auf der CPU
+- **Nur fürs Auge:** Partikel gehören nicht zur Simulation und berühren nichts. Ihr Zufall kann das Rennen deshalb nicht
+  verändern. Neue entstehen nach jedem Simulationsschritt aus den Kontakten der Autos.
+- **Feste Menge:** 2048 in einem Ring, die ältesten werden ersetzt. Für diese Menge lohnt sich keine Berechnung auf der
+  GPU.
+- **Zeichnen:** ein instanzierter Aufruf mit Flächen zur Kamera, nach allem anderen. Durchsichtige Flächen prüfen die
+  Tiefe, schreiben sie aber nicht. Sortiert wird nur nach Staub vor Funken. Wo Staub das Gelände schneidet, sieht man
+  eine Kante, bis die Tiefe im Shader lesbar ist.
 
 ### Editor: unveränderliche Zustände
 - Ein Zustand besteht aus Kontrollpunkten und unberührtem Gelände und ändert sich nie. Rückgängig heißt deshalb nur,

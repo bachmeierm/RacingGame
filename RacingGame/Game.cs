@@ -1,9 +1,12 @@
 using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Editor;
+using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
+using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Input;
@@ -31,6 +34,9 @@ internal sealed class Game : IDisposable
 
     private readonly VehicleControls vehicleControls;
     private readonly ChaseCamera chaseCamera;
+    private readonly SlowMotion slowMotion;
+    private readonly ParticleSystem particles = new();
+    private readonly CrashEffects crashEffects;
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
     private readonly SceneMeshes meshes;
@@ -40,6 +46,8 @@ internal sealed class Game : IDisposable
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
     private GameScene scene;
+    private BarrierSettings barrierSettings;
+    private Road? previewedRoad;
     private bool usesFreeCamera;
     private bool isEditing;
     private Pose cameraPose;
@@ -52,12 +60,17 @@ internal sealed class Game : IDisposable
     {
         var carFile = new SettingsFile<VehicleSettings>(DataFolder.GetPath("test-car.json"));
         var cameraFile = new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json"));
+        var barrierFile = new SettingsFile<BarrierSettings>(DataFolder.GetPath("barriers.json"));
+        var slowMotionFile = new SettingsFile<SlowMotionSettings>(DataFolder.GetPath("slow-motion.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
+        barrierSettings = barrierFile.Load();
 
         var trackData = track.Files.Load();
         objects = track.Objects;
         chaseCamera = new ChaseCamera(cameraSettings);
+        crashEffects = new CrashEffects(particles);
+        slowMotion = new SlowMotion(slowMotionFile.Load());
 
         window = Window.Create(WindowOptions.DefaultVulkan with
         {
@@ -85,7 +98,19 @@ internal sealed class Game : IDisposable
                 cameraFile,
                 cameraSettings,
                 copy: values => values with { },
-                values => chaseCamera.Settings = values));
+                values => chaseCamera.Settings = values),
+            new TuningPanel<BarrierSettings>(
+                "Guardrails",
+                barrierFile,
+                barrierSettings,
+                copy: values => values with { },
+                ApplyBarrierSettings),
+            new TuningPanel<SlowMotionSettings>(
+                "Slow motion",
+                slowMotionFile,
+                slowMotion.Settings,
+                copy: values => values with { },
+                values => slowMotion.Settings = values));
         debugOverlay = new DebugOverlay(keyboard, mouse, WindowScale.Get(window), tuningWindow);
         keyboard.KeyDown += OnKeyDown;
 
@@ -168,8 +193,15 @@ internal sealed class Game : IDisposable
         }
     }
 
+    private void ApplyBarrierSettings(BarrierSettings values)
+    {
+        barrierSettings = values;
+        scene.World.BarrierSettings = values;
+    }
+
     private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(
         carSettings,
+        barrierSettings,
         editor.Road,
         editor.Terrain,
         objects,
@@ -196,6 +228,8 @@ internal sealed class Game : IDisposable
         usesFreeCamera = true;
         freeCamera.Place(cameraPose);
         debugOverlay.ShowEditor(editorWindow);
+        previewedRoad = null;
+        particles.Clear();
     }
 
     /// <summary>Puts the car on the edited road next to the camera.</summary>
@@ -208,7 +242,7 @@ internal sealed class Game : IDisposable
 
         try
         {
-            var closest = RoadEditing.FindClosestSample(editor.Road, cameraPose.Position);
+            var closest = editor.Road.FindClosestSample(cameraPose.Position);
             var last = editor.Road.Samples.Length - 1;
             var margin = Math.Min(StartMargin, last / 2);
             scene = CreateScene(scene.Player.Settings, Math.Clamp(closest, margin, last - margin));
@@ -221,6 +255,7 @@ internal sealed class Game : IDisposable
 
         isEditing = false;
         usesFreeCamera = false;
+        slowMotion.Stop();
         chaseCamera.Reset();
         debugOverlay.ShowEditor(null);
     }
@@ -232,12 +267,22 @@ internal sealed class Game : IDisposable
 
         window.DoEvents();
 
+        var gameTime = 0f;
+
         if (!isEditing)
         {
-            Simulate(deltaTime);
+            gameTime = slowMotion.Advance(deltaTime);
+            Simulate(gameTime);
+            particles.Update(gameTime);
         }
 
-        UpdateCamera(deltaTime);
+        UpdateCamera(deltaTime, gameTime);
+
+        if (isEditing && previewedRoad != editor.Road)
+        {
+            previewedRoad = editor.Road;
+            scene.PreviewGuardrails(previewedRoad);
+        }
 
         var view = SceneCamera.CreateView(cameraPose, cameraFieldOfView);
         var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);
@@ -250,6 +295,8 @@ internal sealed class Game : IDisposable
 
         var meshInstances = meshes.CreateInstances(cameraPose.Position);
 
+        var particleInstances = particles.CreateInstances(cameraPose.Position);
+
         var statistics = new FrameStatistics(
             allocatedBytes,
             renderer.GetGpuTime(RenderPass.Scene),
@@ -260,7 +307,8 @@ internal sealed class Game : IDisposable
             new Vector2(size.X, size.Y), deltaTime, scene.Player, statistics);
         var overlayBytes = GC.GetAllocatedBytesForCurrentThread() - overlayBefore;
 
-        var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, view, boxes, meshInstances, userInterface);
+        var hasRendered = renderer.Render(
+            (uint)size.X, (uint)size.Y, view, boxes, meshInstances, particleInstances, userInterface);
         allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore - overlayBytes;
 
         return hasRendered;
@@ -288,20 +336,33 @@ internal sealed class Game : IDisposable
 
         if (vehicleControls.WantsRecovery)
         {
-            scene.Player.Recover();
+            scene.RecoverPlayer();
+            chaseCamera.Reset();
+            slowMotion.Stop();
         }
 
         for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
         {
             scene.World.Step();
+            crashEffects.Update(scene.World);
+
+            foreach (ref readonly var impact in scene.World.Breaks)
+            {
+                if (impact.BodyIndex == GameScene.PlayerIndex)
+                {
+                    slowMotion.Start();
+                }
+            }
         }
     }
 
-    private void UpdateCamera(float deltaTime)
+    /// <param name="realTime">The time since the last frame, which moves the free camera.</param>
+    /// <param name="gameTime">The time that has passed in the game.</param>
+    private void UpdateCamera(float realTime, float gameTime)
     {
         if (usesFreeCamera)
         {
-            freeCamera.Update(freeCameraControls.Read(canMove: !debugOverlay.UsesKeyboard), deltaTime);
+            freeCamera.Update(freeCameraControls.Read(canMove: !debugOverlay.UsesKeyboard), realTime);
             cameraPose = freeCamera.Pose;
             cameraFieldOfView = FreeCamera.FieldOfView;
         }
@@ -310,7 +371,7 @@ internal sealed class Game : IDisposable
             var player = scene.Player;
             var playerPose = player.GetInterpolatedPose(simulationTime.InterpolationAmount);
             chaseCamera.Update(
-                playerPose, player.Body.LinearVelocity, player.IsBoosting, vehicleControls.Look, deltaTime);
+                playerPose, player.Body.LinearVelocity, player.IsBoosting, vehicleControls.Look, gameTime);
 
             cameraPose = chaseCamera.Pose;
             cameraFieldOfView = chaseCamera.FieldOfView;

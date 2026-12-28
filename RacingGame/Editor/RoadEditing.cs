@@ -95,24 +95,4 @@ internal static class RoadEditing
 
         return sample;
     }
-
-    /// <returns>The index of the sample that is closest to a position.</returns>
-    public static int FindClosestSample(Road road, Simulation.WorldPosition position)
-    {
-        var closest = 0;
-        var closestDistance = float.PositiveInfinity;
-
-        for (var i = 0; i < road.Samples.Length; i++)
-        {
-            var distance = (road.Samples[i].Center - position).LengthSquared();
-
-            if (distance < closestDistance)
-            {
-                closest = i;
-                closestDistance = distance;
-            }
-        }
-
-        return closest;
-    }
 }

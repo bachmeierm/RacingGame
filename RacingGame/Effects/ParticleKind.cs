@@ -1,0 +1,10 @@
+namespace RacingGame.Effects;
+
+internal enum ParticleKind
+{
+    /// <summary>A glowing piece of metal that leaves a short streak and cools down.</summary>
+    Spark,
+
+    /// <summary>A cloud that slows down, grows and dissolves.</summary>
+    Dust
+}

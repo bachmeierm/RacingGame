@@ -173,6 +173,26 @@ public sealed class ChaseCameraTests
         Assert.That(boosting.Pose.Position.Z, Is.GreaterThan(normal.Pose.Position.Z + 0.5));
     }
 
+    [Test]
+    public void AFallingVehicleStaysInThePicture()
+    {
+        const float fallSpeed = 50f;
+        const float deltaTime = 0.01f;
+        var camera = new ChaseCamera(TestData.CameraSettings);
+        var velocity = new Vector3(0f, -fallSpeed, -10f);
+        var car = new Pose(default, Quaternion.Identity);
+
+        for (var i = 0; i < 300; i++)
+        {
+            car = car with { Position = car.Position + velocity * deltaTime };
+            camera.Update(car, velocity, isBoosting: false, Vector2.Zero, deltaTime);
+
+            var toCar = Vector3.Transform(
+                car.Position - camera.Pose.Position, Quaternion.Conjugate(camera.Pose.Orientation));
+            Assert.That(MathF.Atan2(MathF.Abs(toCar.Y), -toCar.Z), Is.LessThan(camera.FieldOfView / 2f * 0.8f));
+        }
+    }
+
     private static Vector3 GetForward(in Pose pose)
     {
         var forward = Vector3.Transform(-Vector3.UnitZ, pose.Orientation);

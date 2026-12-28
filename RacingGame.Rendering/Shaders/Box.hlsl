@@ -15,6 +15,7 @@ struct Instance
     float4 Rotation;
     float3 HalfSize;
     float3 Color;
+    float3 StripeColor;
 };
 
 // Must match BoxRenderer.cs.
@@ -35,7 +36,9 @@ struct VertexOutput
 {
     float4 Position : SV_Position;
     float3 Normal : NORMAL;
-    nointerpolation float3 Color : COLOR;
+    float StripePhase : PHASE;
+    nointerpolation float3 Color : COLOR0;
+    nointerpolation float3 StripeColor : COLOR1;
 };
 
 float3 Rotate(float4 rotation, float3 value)
@@ -55,12 +58,19 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_Instan
     VertexOutput output;
     output.Position = mul(view.ViewProjection, float4(position, 1));
     output.Normal = Rotate(instance.Rotation, vertex.Normal);
+    output.StripePhase = vertex.Position.z * 0.5 + vertex.Position.y * 0.25 + 0.75;
     output.Color = instance.Color;
+    output.StripeColor = instance.StripeColor;
 
     return output;
 }
 
 float4 FragmentMain(VertexOutput input) : SV_Target
 {
-    return float4(ShadeSurface(input.Color, normalize(input.Normal)), 1);
+    // Each color covers half of the pattern. The edge is as wide as a pixel, so that it does not flicker.
+    float distanceToEdge = 0.25 - abs(frac(input.StripePhase) - 0.5);
+    float stripe = saturate(0.5 + distanceToEdge / max(fwidth(input.StripePhase), 1e-6));
+    float3 color = lerp(input.Color, input.StripeColor, stripe);
+
+    return float4(ShadeSurface(color, normalize(input.Normal)), 1);
 }

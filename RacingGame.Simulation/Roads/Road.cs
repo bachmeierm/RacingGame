@@ -47,6 +47,26 @@ public sealed class Road
     /// </summary>
     public ReadOnlySpan<RoadSample> Samples => samples;
 
+    /// <returns>The index of the sample that is closest to a position. Checks all of them.</returns>
+    public int FindClosestSample(WorldPosition position)
+    {
+        var closest = 0;
+        var closestDistance = float.PositiveInfinity;
+
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var distance = (samples[i].Center - position).LengthSquared();
+
+            if (distance < closestDistance)
+            {
+                closest = i;
+                closestDistance = distance;
+            }
+        }
+
+        return closest;
+    }
+
     private static void CheckPoints(ReadOnlySpan<RoadPoint> points)
     {
         if (points.Length < 2)

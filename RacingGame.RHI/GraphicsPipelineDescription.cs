@@ -9,7 +9,9 @@ public readonly record struct GraphicsPipelineDescription(
     ShaderHandle FragmentShader,
     PixelFormat ColorFormat)
 {
-    /// <summary>Tests and writes depth. Must match whether rendering has a depth target.</summary>
+    /// <summary>
+    /// Tests depth and also writes it, except when blending. Must match whether rendering has a depth target.
+    /// </summary>
     public bool UsesDepth { get; init; }
 
     /// <summary>Blends with the existing color by the alpha of the fragment instead of replacing it.</summary>

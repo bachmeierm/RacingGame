@@ -16,6 +16,9 @@ internal static class TestData
     public static ChaseCameraSettings CameraSettings { get; } =
         new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json")).Load();
 
+    public static BarrierSettings BarrierSettings { get; } =
+        new SettingsFile<BarrierSettings>(DataFolder.GetPath("barriers.json")).Load();
+
     public static Road Road { get; } = new(RoadFile.Load(DataFolder.GetPath("test-road.json")));
 
     /// <summary>The terrain with the road cut into it.</summary>
@@ -25,6 +28,7 @@ internal static class TestData
     /// <summary>Creates the test track with the player in front of the bumps.</summary>
     public static GameScene CreateScene() => new(
         CarSettings,
+        BarrierSettings,
         Road,
         Terrain,
         TestArea.Create(),

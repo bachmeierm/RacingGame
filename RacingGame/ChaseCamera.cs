@@ -23,6 +23,9 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
     private const float MinBackwardSpeed = 16f;
     private const float MaxBackwardSpeed = 22f;
 
+    // The height lags behind on bumps, but in a long fall the vehicle must not leave the picture.
+    private const float MaxHeightLag = 1f;
+
     private const float MaxLookYaw = MathF.PI;
     private const float MaxLookUp = 12f * MathF.PI / 180f;
     private const float MaxLookDown = 30f * MathF.PI / 180f;
@@ -78,6 +81,7 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
         speed = float.Lerp(speed, targetSpeed, GetShare(Settings.SpeedRate, deltaTime));
         boost = float.Lerp(boost, targetBoost, GetShare(Settings.BoostRate, deltaTime));
         height = double.Lerp(height, vehicle.Position.Y, GetShare(Settings.HeightRate, deltaTime));
+        height = Math.Clamp(height, vehicle.Position.Y - MaxHeightLag, vehicle.Position.Y + MaxHeightLag);
         look = Vector2.Lerp(look, lookInput, GetShare(Settings.LookRate, deltaTime));
 
         Place(vehicle.Position);

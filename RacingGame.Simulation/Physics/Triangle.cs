@@ -13,14 +13,19 @@ namespace RacingGame.Simulation.Physics;
 /// it does not allow any leaning.
 /// </param>
 /// <param name="IsLoose">See <see cref="RayHit"/>.</param>
+/// <param name="Piece">The number of the breakable piece it belongs to, or <see cref="NoPiece"/>.</param>
 internal readonly record struct Triangle(
     Vector3 A,
     Vector3 B,
     Vector3 C,
     Vector3 Normal,
     Vector3 MaxLeans,
-    bool IsLoose)
+    bool IsLoose,
+    int Piece = Triangle.NoPiece)
 {
+    /// <summary>Stands for a part that cannot break in place of the number of a piece.</summary>
+    public const int NoPiece = -1;
+
     /// <summary>The leaning limit of an edge without a neighbor, which can be hit from the side.</summary>
     public const float OpenEdgeLean = MathF.PI / 2f;
 
