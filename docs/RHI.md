@@ -67,29 +67,40 @@ public readonly record struct BufferHandle(uint Index, uint Generation);
   Standardwert `default` ist immer ungültig.
 - **Nachteil:** Handles haben kein `Dispose`. Wer eine Ressource erstellt, besitzt sie und löscht sie über das Device.
 
+Der Index eines Handles ist zugleich der Index im Shader.
+
 ### Bindless
 Es gibt einen einzigen Descriptor Set mit Arrays für Texturen, Sampler und Storage Buffer und ein einziges
 Pipeline-Layout. Jede Ressource bekommt beim Erstellen einen Index. Shader erhalten die Indizes über Push Constants
-oder aus Buffern.
+oder aus Buffern. Structs haben in HLSL und C# dasselbe Speicherlayout (skalares Layout), Padding ist nicht nötig.
 
 - **Vorteil:** Resource Layouts und Resource Sets entfallen in der API. Kein Binden pro Material, wenig Kosten pro
   Draw, und Indirect Draw wird später einfach.
-- **Nachteil:** Ein falscher Index fällt nicht beim Kompilieren auf. Dagegen helfen typisierte Indizes in C#, eine
-  gut erkennbare Fehlertextur auf Index 0 und GPU-gestützte Validierung im Debug-Build.
+- **Nachteil:** Ein falscher Index fällt nicht beim Kompilieren auf. Unbenutzte Textur-Plätze zeigen deshalb eine
+  Fehlertextur in Magenta, sie liegt auf Index 0. Leere Plätze meldet die GPU-gestützte Validierung im Debug-Build.
+- **Grenze der Validierung:** Einen falschen Bildzustand oder eine fehlende Barriere vor dem Lesen einer
+  Bindless-Textur meldet sie nicht, das haben Versuche gezeigt. Deshalb bereitet nur eine Stelle Texturen zum Lesen
+  vor, der `Uploader`. Sobald Render Targets gelesen werden, muss der Render Graph die Barrieren ableiten.
 - Vertices lesen die Shader ebenfalls aus Storage Buffern, damit entfallen Vertex-Layouts. Index Buffer bleiben.
 - Push Constants sind auf 128 Byte begrenzt, das garantiert jede Vulkan-GPU.
 
 ### Speicher
 - Der Allocator holt große Blöcke je Speichertyp und unterteilt sie. Große Render Targets bekommen eigenen Speicher.
-- **Frame-Allocator:** linearer Speicher pro Frame für Konstanten und dynamische Daten. Er liefert einen `Span<T>`
-  und die Adresse im Buffer und wird zurückgesetzt, sobald die GPU den Frame beendet hat. Er wächst nicht zur
+- **Frame-Allocator:** 16 MB linearer Speicher pro Frame für Konstanten und dynamische Daten. Er liefert einen
+  `Span<T>`, den Buffer und den Index des ersten Elements und wird zurückgesetzt, sobald die GPU den Frame beendet hat. Er wächst nicht zur
   Laufzeit. Läuft er voll, ist das ein Fehler mit klarer Meldung.
-- **Uploads:** Staging-Ringpuffer für Meshes und Texturen. Eine eigene Transfer-Queue kommt erst mit dem Streaming.
+- **Uploads:** 64 MB Staging-Speicher pro Frame für Meshes und Texturen, größer darf eine einzelne Ressource nicht
+  sein. Die Kopien laufen vor dem nächsten Frame. Ist der Speicher voll, wartet die RHI auf die GPU. Das ist beim Laden
+  in Ordnung, beim Streamen muss die Menge pro Frame begrenzt werden. Eine eigene Transfer-Queue kommt erst mit dem Streaming.
 
 ### Lebensdauer
 - Löschen macht das Handle sofort ungültig und stellt die Ressource in eine Warteschlange. Zerstört wird sie, wenn die
   GPU den letzten betroffenen Frame beendet hat. Erst dann werden Slot und Bindless-Index wieder frei.
 - Beim Beenden meldet der Debug-Build nicht freigegebene Ressourcen mit Namen.
+
+### Koordinaten
+Im Clip Space zeigt Y nach oben wie in der Welt. Dreiecke gegen den Uhrzeigersinn zeigen zum Betrachter, die anderen
+werden verworfen.
 
 ### Synchronisation
 - Der Renderer gibt Zustandswechsel als Barrieren an, die RHI übersetzt sie nach Synchronization2.
@@ -110,6 +121,8 @@ eigenen Zustand hat. Eingebaut wird es erst, wenn eine Messung den Bedarf zeigt.
 `GraphicsDevice`, `Swapchain`, `CommandList`, Handles für Buffer, Texturen, Sampler, Shader und Grafik-Pipelines,
 Frame-Allocator, Upload, Barrieren, Zeitmessung pro GPU-Pass.
 
+Noch offen: Index Buffer und Tiefenpuffer kommen mit der Szene, die Zeitmessung mit der Leistungsabnahme.
+
 Bewusst später, jeweils mit dem ersten echten Nutzer:
 | Funktion | Voraussichtlicher Anlass |
 |---|---|
@@ -120,8 +133,8 @@ Bewusst später, jeweils mit dem ersten echten Nutzer:
 | Raytracing, Mesh Shader | nicht geplant |
 
 ## Voraussetzungen
-Vulkan 1.3 mit Timeline-Semaphoren, Descriptor Indexing, Dynamic Rendering und Synchronization2. Die RTX 2070 im
-Entwicklungsrechner meldet alle vier, ebenso Indirect Draw mit GPU-seitiger Anzahl für später. Shader in HLSL,
+Vulkan 1.3 mit den Funktionen aus `RequiredFeatures`, darunter Timeline-Semaphore, Descriptor Indexing und skalares
+Layout. Die RTX 2070 im Entwicklungsrechner meldet alle, ebenso Indirect Draw mit GPU-seitiger Anzahl für später. Shader in HLSL,
 beim Build mit DXC nach SPIR-V übersetzt.
 
 ## Abnahme
@@ -129,4 +142,6 @@ beim Build mit DXC nach SPIR-V übersetzt.
 - Handle-Pool, Speicher-Allocator, Frame-Allocator und Löschwarteschlange haben Unit-Tests ohne GPU.
 - Ressourcen lassen sich während laufender Frames erstellen und löschen, ohne Meldung der Validierung.
 - Größe ändern, Minimieren und Vollbild funktionieren ohne Meldung der Validierung.
-- 10 000 einzelne Draws brauchen auf der CPU höchstens 2 ms im Release-Build. **(Vorschlag, wird gemessen)**
+- 10 000 einzelne Draws mit eigenen Konstanten und einem Pipeline-Wechsel je 100 Draws brauchen auf der CPU höchstens
+  2 ms im Release-Build. Gemessen: 0,73 ms auf dem Entwicklungsrechner. Wird die Pipeline für jeden Draw neu gebunden,
+  sind es 2 bis 3 ms, der Renderer sortiert deshalb nach Pipeline.

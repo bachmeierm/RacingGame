@@ -1,0 +1,42 @@
+<Project>
+
+  <!--
+    Compiles the entry points VertexMain and FragmentMain of every Shaders/**/*.hlsl to SPIR-V and embeds the results
+    as "<name>.vertex.spv" and "<name>.fragment.spv". The scalar layout gives structs the same layout as in C#.
+  -->
+
+  <PropertyGroup>
+    <ShaderCompiler>$(VULKAN_SDK)\Bin\dxc.exe</ShaderCompiler>
+    <ShaderCompilerOptions>-spirv -fspv-target-env=vulkan1.3 -fvk-use-scalar-layout -WX -nologo</ShaderCompilerOptions>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ShaderSource Include="Shaders\**\*.hlsl" />
+    <ShaderInclude Include="Shaders\**\*.hlsli" />
+    <None Include="@(ShaderSource);@(ShaderInclude)" />
+    <CompiledShader Include="@(ShaderSource)" Stage="vertex" Profile="vs_6_0" EntryPoint="VertexMain" />
+    <CompiledShader Include="@(ShaderSource)" Stage="fragment" Profile="ps_6_0" EntryPoint="FragmentMain" />
+    <CompiledShader Update="@(CompiledShader)" OutputFile="$(IntermediateOutputPath)Shaders\%(Filename).%(Stage).spv" />
+  </ItemGroup>
+
+  <Target Name="CheckShaderCompiler">
+    <Error Condition="!Exists('$(ShaderCompiler)')"
+           Text="The shader compiler was not found. Install the Vulkan SDK, which sets VULKAN_SDK." />
+  </Target>
+
+  <Target Name="CompileShaders"
+          DependsOnTargets="CheckShaderCompiler"
+          Inputs="%(CompiledShader.FullPath);@(ShaderInclude);$(MSBuildThisFileFullPath)"
+          Outputs="%(CompiledShader.OutputFile)">
+    <MakeDir Directories="$(IntermediateOutputPath)Shaders" />
+    <Exec Command="&quot;$(ShaderCompiler)&quot; $(ShaderCompilerOptions) -T %(CompiledShader.Profile) -E %(CompiledShader.EntryPoint) -Fo &quot;%(CompiledShader.OutputFile)&quot; &quot;%(CompiledShader.FullPath)&quot;" />
+  </Target>
+
+  <!-- Separate from CompileShaders, which is skipped when the shaders are up to date -->
+  <Target Name="EmbedShaders" BeforeTargets="BeforeBuild" DependsOnTargets="CompileShaders">
+    <ItemGroup>
+      <EmbeddedResource Include="%(CompiledShader.OutputFile)" LogicalName="%(CompiledShader.Filename).%(CompiledShader.Stage).spv" />
+    </ItemGroup>
+  </Target>
+
+</Project>

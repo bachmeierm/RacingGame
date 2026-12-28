@@ -1,7 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <Import Project="Shaders.targets" />
+
   <ItemGroup>
     <ProjectReference Include="../RacingGame.RHI/RacingGame.RHI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RacingGame.Tests" />
   </ItemGroup>
 
 </Project>

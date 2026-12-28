@@ -1,9 +1,10 @@
 namespace RacingGame.RHI.Vulkan;
 
 /// <summary>
-/// Stores values in a fixed number of slots. Removing a value increases the generation of its slot, so handles that
-/// still refer to it are detected. Generation 0 is never used, which keeps default handles invalid.
+/// Stores values in a fixed number of slots. Removing happens in two steps, because the GPU may still use a value whose
+/// handle is already invalid: <see cref="Retire"/> invalidates the handle, <see cref="Release"/> frees the slot.
 /// </summary>
+/// <remarks>Generation 0 is never used, which keeps default handles invalid.</remarks>
 internal sealed class HandlePool<T>
     where T : struct
 {
@@ -43,29 +44,29 @@ internal sealed class HandlePool<T>
 
     public ref readonly T Get(uint index, uint generation)
     {
-        ThrowIfInvalid(index, generation);
-
-        return ref values[index];
-    }
-
-    public T Remove(uint index, uint generation)
-    {
-        ThrowIfInvalid(index, generation);
-
-        var value = values[index];
-        values[index] = default;
-        generations[index] = generation == uint.MaxValue ? 1 : generation + 1;
-        freeSlots[freeCount++] = index;
-
-        return value;
-    }
-
-    private void ThrowIfInvalid(uint index, uint generation)
-    {
         if (index >= generations.Length || generations[index] != generation)
         {
             throw new InvalidOperationException(
                 $"The handle {index}:{generation} does not refer to a live {typeof(T).Name}.");
         }
+
+        return ref values[index];
+    }
+
+    /// <summary>Invalidates the handle. The value and its slot stay reserved until <see cref="Release"/>.</summary>
+    public void Retire(uint index, uint generation)
+    {
+        _ = Get(index, generation);
+        generations[index] = generation == uint.MaxValue ? 1 : generation + 1;
+    }
+
+    /// <summary>Returns the value of a retired slot and makes the slot available again.</summary>
+    public T Release(uint index)
+    {
+        var value = values[index];
+        values[index] = default;
+        freeSlots[freeCount++] = index;
+
+        return value;
     }
 }

@@ -38,6 +38,10 @@ internal sealed unsafe class VulkanSwapchain : Swapchain
 
     public override uint Height => extent.Height;
 
+    public override PixelFormat Format => format.Format == Silk.NET.Vulkan.Format.B8G8R8A8Srgb
+        ? PixelFormat.Bgra8Srgb
+        : PixelFormat.Rgba8Srgb;
+
     public TextureHandle CurrentBackBuffer => backBuffers[currentImage];
 
     public Semaphore CurrentRenderFinished => renderFinished[currentImage];
@@ -175,7 +179,7 @@ internal sealed unsafe class VulkanSwapchain : Swapchain
 
         foreach (var candidate in formats)
         {
-            if (candidate.Format is Format.B8G8R8A8Srgb or Format.R8G8B8A8Srgb &&
+            if (candidate.Format is Silk.NET.Vulkan.Format.B8G8R8A8Srgb or Silk.NET.Vulkan.Format.R8G8B8A8Srgb &&
                 candidate.ColorSpace == ColorSpaceKHR.SpaceSrgbNonlinearKhr)
             {
                 return candidate;
@@ -240,32 +244,12 @@ internal sealed unsafe class VulkanSwapchain : Swapchain
         {
             device.SetName(ObjectType.Image, images[i].Handle, $"Back buffer {i}");
 
-            var (index, generation) = device.Textures.Add(new VulkanTexture(images[i], CreateView(images[i]), extent));
+            var texture = new VulkanTexture(
+                images[i], device.CreateImageView(images[i], format.Format), extent, Allocation: default);
+            var (index, generation) = device.Textures.Add(texture);
             backBuffers[i] = new TextureHandle(index, generation);
             renderFinished[i] = device.CreateBinarySemaphore($"Render finished {i}");
         }
-    }
-
-    private ImageView CreateView(Image image)
-    {
-        var createInfo = new ImageViewCreateInfo
-        {
-            SType = StructureType.ImageViewCreateInfo,
-            Image = image,
-            ViewType = ImageViewType.Type2D,
-            Format = format.Format,
-            SubresourceRange = new ImageSubresourceRange
-            {
-                AspectMask = ImageAspectFlags.ColorBit,
-                LevelCount = 1,
-                LayerCount = 1
-            }
-        };
-
-        device.Api.CreateImageView(device.Handle, in createInfo, null, out var view)
-            .ThrowIfFailed("vkCreateImageView");
-
-        return view;
     }
 
     /// <summary>Destroys what belongs to the images. The swapchain owns the images themselves.</summary>
@@ -273,7 +257,8 @@ internal sealed unsafe class VulkanSwapchain : Swapchain
     {
         for (var i = 0; i < backBuffers.Length; i++)
         {
-            var texture = device.Textures.Remove(backBuffers[i].Index, backBuffers[i].Generation);
+            device.Textures.Retire(backBuffers[i].Index, backBuffers[i].Generation);
+            var texture = device.Textures.Release(backBuffers[i].Index);
             device.Api.DestroyImageView(device.Handle, texture.View, null);
             device.Api.DestroySemaphore(device.Handle, renderFinished[i], null);
         }
