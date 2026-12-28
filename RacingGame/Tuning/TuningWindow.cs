@@ -15,10 +15,11 @@ internal sealed class TuningWindow(
     TuningPanel<DriverSettings> opponent,
     TuningPanel<DuelSettings> duel,
     TuningPanel<GraphicsSettings> graphics,
+    TuningPanel<AtmosphereSettings> atmosphere,
     TuningPanel<SlowMotionSettings> slowMotion)
 {
     private static readonly Vector2 Position = new(16f, 266f);
-    private static readonly Vector2 Size = new(500f, 440f);
+    private static readonly Vector2 Size = new(580f, 440f);
 
     /// <param name="scale">Enlarges the window on displays with a high resolution.</param>
     public void Draw(float scale)
@@ -34,6 +35,7 @@ internal sealed class TuningWindow(
             opponent.Draw();
             duel.Draw();
             graphics.Draw();
+            atmosphere.Draw();
             slowMotion.Draw();
             ImGui.EndTabBar();
         }

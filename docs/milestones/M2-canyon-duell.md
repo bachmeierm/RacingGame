@@ -143,8 +143,15 @@ Die Regeln orientieren sich an Carbon. Die Zahlen stehen in `Data/duel.json` und
 
 ## Atmosphäre
 - **Licht:** schwacher, kühler Mond, Scheinwerfer und Rücklichter, warme Fackeln am Start und Ziel
-- **Nebel:** dichter im Tal, dünner auf der Höhe, von Scheinwerfern angestrahlt
-- **Ferne:** Lichter der Stadt am Horizont, Mond über dem Meer
+- **Düster, aber lesbar:** Der Mond zeigt Hang, Kurvenverlauf und Abgrund als dunkle Formen, Farbe und Details gibt es
+  im Scheinwerferlicht. Noch dunkler sähe man scharfe Kurven bei hohem Tempo zu spät.
+- **Bremslichter** leuchten heller als Rücklichter. So sieht man, wann der Gegner bremst.
+- **Schatten** werfen der Mond und die Scheinwerfer des Spielers. Ohne sie schiene der Mond durch Felsen, und das
+  Scheinwerferlicht ginge durch Planken und Gegner hindurch.
+- **Nebel:** dichter im Tal, dünner auf der Höhe, von Scheinwerfern angestrahlt. Er entsteht volumetrisch, mit echten
+  Lichtkegeln und Schwaden.
+- **Ferne:** Tausende berechnete Lichter bilden im Norden die Küstenstadt, im Westen spiegelt sich der Mond im Meer.
+  Beides liegt fest in der Welt und braucht keine fremden Assets.
 - **Effekte:** Funken an Leitplanken und Fackeln, Bloom, HDR mit Tonemapping
 - Dafür entsteht der Render Graph, siehe `../ARCHITECTURE.md`.
 - Die Grafikstufen Low bis Ultra beginnen hier mit den ersten Effekten, die sich abstufen lassen.

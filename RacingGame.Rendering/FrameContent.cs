@@ -8,11 +8,7 @@ internal readonly ref struct FrameContent
 {
     public required FrameData<ViewConstants> View { get; init; }
 
-    public required ReadOnlySpan<BoxInstance> Boxes { get; init; }
-
-    public required ReadOnlySpan<MeshInstance> Meshes { get; init; }
-
-    public required ReadOnlySpan<ParticleInstance> Particles { get; init; }
+    public required SceneContent Scene { get; init; }
 
     public required PostProcessing PostProcessing { get; init; }
 

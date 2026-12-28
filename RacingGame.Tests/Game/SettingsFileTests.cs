@@ -61,6 +61,15 @@ public sealed class SettingsFileTests
     }
 
     [Test]
+    public void SavingTheShippedAtmosphereKeepsTheFile()
+    {
+        new SettingsFile<AtmosphereSettings>(path).Save(TestData.AtmosphereSettings);
+
+        var shipped = File.ReadAllText(DataFolder.GetPath("atmosphere.json")).ReplaceLineEndings("\n");
+        Assert.That(File.ReadAllText(path), Is.EqualTo(shipped));
+    }
+
+    [Test]
     public void ChoicesCanBeChangedLikeNumbers()
     {
         var quality = Setting.GetAll(typeof(GraphicsSettings)).Single(setting => setting.Name == "Quality");

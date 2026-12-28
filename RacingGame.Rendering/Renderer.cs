@@ -29,6 +29,7 @@ public sealed class Renderer : IDisposable
     /// <param name="height">The height of the window in pixels.</param>
     /// <param name="quality">The quality of the picture.</param>
     /// <param name="postProcessing">The look of the picture.</param>
+    /// <param name="atmosphere">The light of the night.</param>
     /// <param name="fonts">The fonts of the ImGui context whose output is drawn.</param>
     public Renderer(
         GraphicsDevice device,
@@ -36,11 +37,13 @@ public sealed class Renderer : IDisposable
         uint height,
         GraphicsQuality quality,
         PostProcessing postProcessing,
+        Atmosphere atmosphere,
         ImFontAtlasPtr fonts)
     {
         this.device = device;
         this.quality = quality;
         PostProcessing = postProcessing;
+        Atmosphere = atmosphere;
         swapchain = device.CreateSwapchain(width, height);
         groundRenderer = new GroundRenderer(device, SceneFormat);
         boxRenderer = new BoxRenderer(device, SceneFormat);
@@ -73,6 +76,9 @@ public sealed class Renderer : IDisposable
     /// <summary>Can be changed at any time.</summary>
     public PostProcessing PostProcessing { get; set; }
 
+    /// <summary>Can be changed at any time.</summary>
+    public Atmosphere Atmosphere { get; set; }
+
     /// <summary>Uploads a mesh. Only call this while loading or editing.</summary>
     /// <param name="vertices">The corners.</param>
     /// <param name="indices">Three corners for each triangle, counterclockwise when seen from the front.</param>
@@ -87,19 +93,13 @@ public sealed class Renderer : IDisposable
 
     /// <param name="width">The current width of the window in pixels.</param>
     /// <param name="height">The current height of the window in pixels.</param>
-    /// <param name="camera">The point of view.</param>
-    /// <param name="boxes">The boxes to draw.</param>
-    /// <param name="meshes">The meshes to draw.</param>
-    /// <param name="particles">The particles to draw, those that hide others last.</param>
+    /// <param name="scene">What to draw.</param>
     /// <param name="userInterface">The output of ImGui, or default to draw none.</param>
     /// <returns>False if nothing could be drawn, because the window is minimized or changed its size.</returns>
     public bool Render(
         uint width,
         uint height,
-        in CameraView camera,
-        ReadOnlySpan<BoxInstance> boxes,
-        ReadOnlySpan<MeshInstance> meshes,
-        ReadOnlySpan<ParticleInstance> particles,
+        in SceneContent scene,
         ImDrawDataPtr userInterface)
     {
         if (width != swapchain.Width || height != swapchain.Height)
@@ -115,10 +115,8 @@ public sealed class Renderer : IDisposable
 
         var content = new FrameContent
         {
-            View = CreateView(camera),
-            Boxes = boxes,
-            Meshes = meshes,
-            Particles = particles,
+            View = CreateView(scene.Camera, scene.Lights),
+            Scene = scene,
             PostProcessing = PostProcessing,
             UserInterface = userInterface
         };
@@ -174,14 +172,25 @@ public sealed class Renderer : IDisposable
         return result;
     }
 
-    private FrameData<ViewConstants> CreateView(in CameraView camera)
+    private FrameData<ViewConstants> CreateView(in CameraView camera, ReadOnlySpan<SpotLight> lights)
     {
         var aspectRatio = (float)swapchain.Width / swapchain.Height;
         var viewRotation = Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(camera.Orientation));
         var projection = Projection.CreatePerspective(camera.VerticalFieldOfView, aspectRatio);
 
         var view = device.AllocateFrameData<ViewConstants>(1);
-        view.Elements[0] = new ViewConstants(viewRotation * projection, camera.GroundPosition);
+        var lightData = lights.IsEmpty ? default : device.AllocateFrameData<SpotLight>(lights.Length);
+        lights.CopyTo(lightData.Elements);
+
+        view.Elements[0] = new ViewConstants(
+            viewRotation * projection,
+            camera.GroundPosition,
+            Atmosphere.MoonDirection,
+            Atmosphere.MoonColor,
+            Atmosphere.SkyColor,
+            lightData.Buffer.Index,
+            lightData.FirstElement,
+            (uint)lights.Length);
 
         return view;
     }
@@ -189,10 +198,10 @@ public sealed class Renderer : IDisposable
     private void DrawScene(CommandList commands, in FrameContent content)
     {
         // The ground comes after the others, because they hide parts of it. Particles blend with what is behind them.
-        boxRenderer.Draw(commands, content.View, content.Boxes);
-        meshRenderer.Draw(commands, content.View, content.Meshes);
+        boxRenderer.Draw(commands, content.View, content.Scene.Boxes);
+        meshRenderer.Draw(commands, content.View, content.Scene.Meshes);
         groundRenderer.Draw(commands, content.View);
-        particleRenderer.Draw(commands, content.View, content.Particles);
+        particleRenderer.Draw(commands, content.View, content.Scene.Particles);
     }
 
     private void DrawUserInterface(CommandList commands, in FrameContent content)

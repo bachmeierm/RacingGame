@@ -29,6 +29,7 @@ public sealed class RendererTests : GpuFixture
             (uint)Window.FramebufferSize.Y,
             TestData.GraphicsSettings.Quality,
             TestData.GraphicsSettings.GetPostProcessing(),
+            TestData.AtmosphereSettings.GetAtmosphere(),
             ImGui.GetIO().Fonts);
 
         meshes = new SceneMeshes(renderer);
@@ -155,14 +156,16 @@ public sealed class RendererTests : GpuFixture
             camera.Update(new FreeCameraInput(-Vector3.UnitZ, Vector2.Zero, IsFast: false), deltaTime: 0.01f);
 
             var size = Window.FramebufferSize;
-            var boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f);
-            var meshInstances = meshes.CreateInstances(camera.Position);
+            var content = new SceneContent
+            {
+                Camera = SceneCamera.CreateView(camera.Pose, FreeCamera.FieldOfView),
+                Boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f),
+                Meshes = meshes.CreateInstances(camera.Position),
+                Particles = particles.CreateInstances(camera.Position),
+                Lights = scene.CreateLights(TestData.AtmosphereSettings, camera.Position, interpolationAmount: 0f)
+            };
 
-            var particleInstances = particles.CreateInstances(camera.Position);
-            var view = SceneCamera.CreateView(camera.Pose, FreeCamera.FieldOfView);
-
-            if (renderer.Render(
-                    (uint)size.X, (uint)size.Y, view, boxes, meshInstances, particleInstances, userInterface))
+            if (renderer.Render((uint)size.X, (uint)size.Y, content, userInterface))
             {
                 rendered++;
             }

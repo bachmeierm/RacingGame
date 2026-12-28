@@ -1,0 +1,18 @@
+namespace RacingGame.Rendering;
+
+/// <summary>Everything that is visible in the world during one frame.</summary>
+public readonly ref struct SceneContent
+{
+    /// <summary>The point of view.</summary>
+    public required CameraView Camera { get; init; }
+
+    public required ReadOnlySpan<BoxInstance> Boxes { get; init; }
+
+    public required ReadOnlySpan<MeshInstance> Meshes { get; init; }
+
+    /// <summary>The particles in the order of drawing, those that hide others last.</summary>
+    public required ReadOnlySpan<ParticleInstance> Particles { get; init; }
+
+    /// <summary>Every light costs time in every pixel, so there should only be a few.</summary>
+    public required ReadOnlySpan<SpotLight> Lights { get; init; }
+}

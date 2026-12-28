@@ -1,4 +1,4 @@
-#include "View.hlsli"
+#include "Lighting.hlsli"
 
 // Must match ParticleInstance.cs.
 struct Particle
@@ -7,6 +7,7 @@ struct Particle
     float Radius;
     float3 Stretch;
     float4 Color;
+    uint IsLit;
 };
 
 // Must match ParticleRenderer.cs.
@@ -27,6 +28,20 @@ struct VertexOutput
     float2 Corner : CORNER;
     nointerpolation float4 Color : COLOR;
 };
+
+// Dust has no surface, so light from every direction counts in full. The moon only reaches a part of it.
+float3 ShadeDust(ViewConstants view, float3 color, float3 position)
+{
+    float3 light = view.MoonColor * 0.5 + view.SkyColor;
+
+    for (uint i = 0; i < view.LightCount; i++)
+    {
+        float3 toLight;
+        light += GetArrivingLight(LightBuffers[view.LightBuffer][view.FirstLight + i], position, toLight);
+    }
+
+    return color * light;
+}
 
 VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
@@ -64,6 +79,11 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_Instan
     output.Position = mul(view.ViewProjection, float4(position, 1));
     output.Corner = corner;
     output.Color = particle.Color;
+
+    if (particle.IsLit)
+    {
+        output.Color.rgb = ShadeDust(view, particle.Color.rgb, particle.Position);
+    }
 
     return output;
 }

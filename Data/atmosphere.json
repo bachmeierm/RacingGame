@@ -1,0 +1,9 @@
+{
+  "moonAzimuthDegrees": 290,
+  "moonElevationDegrees": 28,
+  "moonBrightness": 0.6,
+  "skyBrightness": 0.14,
+  "headlightBrightness": 7,
+  "headlightRange": 140,
+  "taillightBrightness": 0.6
+}

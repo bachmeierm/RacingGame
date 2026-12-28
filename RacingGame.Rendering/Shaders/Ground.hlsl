@@ -1,6 +1,5 @@
 #include "Grid.hlsli"
 #include "Lighting.hlsli"
-#include "View.hlsli"
 
 // Must match GroundRenderer.cs.
 struct Constants
@@ -44,8 +43,9 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID)
 
 float4 FragmentMain(VertexOutput input) : SV_Target
 {
+    ViewConstants view = ViewBuffers[constants.ViewBuffer][constants.ViewIndex];
     float3 color = AddGrid(float3(0.035, 0.04, 0.05), input.PatternPosition);
-    color = ShadeSurface(color, float3(0, 1, 0));
+    color = ShadeSurface(view, color, float3(0, 1, 0), input.CameraOffset);
 
     return float4(FadeIntoSky(color, input.CameraOffset), 1);
 }

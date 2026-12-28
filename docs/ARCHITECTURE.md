@@ -198,6 +198,15 @@ bewusst eng:
 - **Rauschen** von einer Farbstufe verdeckt die Streifen, die dunkle Verläufe mit 8 Bit sonst zeigen.
 - Die Bedienoberfläche kommt danach, sie behält ihre Farben. Die Werte stehen in `Data/graphics.json`.
 
+### Licht: eine kurze Liste für alle Flächen
+- Jeder Pixel rechnet mit Mond, Himmel und allen Lampen der Szene. Zwei Autos sind vier Lampen, dafür lohnt keine
+  Aufteilung des Bildes in Kacheln. Die Stadt braucht sie später.
+- **Ein Lampenpaar ist ein Licht** in der Mitte. Bei 1,2 m Abstand sieht man keinen Unterschied, es spart die Hälfte.
+- **Bewusst unrealistisch:** Lampen verlieren mit der Entfernung viel weniger Helligkeit als echte, und flach
+  getroffener Asphalt wirft einen Teil des Lichts zurück. Physikalisch richtig wäre alles direkt vor dem Auto weiß und
+  die Straße in 50 m schwarz.
+- Mond, Himmel und Autolichter stehen in `Data/atmosphere.json`.
+
 ### Grafikstufen und Kantenglättung
 | Stufe | Kantenglättung | Bloom ab |
 |---|---|---|
@@ -269,7 +278,6 @@ bewusst eng:
 | Frage | Spätestens |
 |---|---|
 | Woher kommen Automodelle, welches Format (glTF?) | Meilenstein 3 |
-| Licht im Canyon: Mond, Scheinwerfer und Fackeln, Verfahren für den Nebel | Meilenstein 2 |
 | Licht in der Stadt: viele Lichter, Spiegelungen | Meilenstein 3 |
 | Audio: OpenAL oder FMOD (Lizenz prüfen) | Meilenstein 3 |
 | Kachelgröße und Streaming | Meilenstein 4 |
