@@ -11,6 +11,8 @@ namespace RacingGame.Simulation.Roads;
 /// <param name="Distance">The distance from the start along the center line in meters.</param>
 /// <param name="LeftGuardrail">The guardrail on the left up to the next sample.</param>
 /// <param name="RightGuardrail">The guardrail on the right up to the next sample.</param>
+/// <param name="LeftSlopeWidth">The distance in meters over which the terrain on the left blends into the road.</param>
+/// <param name="RightSlopeWidth">The same distance on the right.</param>
 public readonly record struct RoadSample(
     WorldPosition Center,
     Vector3 Forward,
@@ -18,7 +20,9 @@ public readonly record struct RoadSample(
     float Width,
     float Distance,
     Guardrail LeftGuardrail,
-    Guardrail RightGuardrail)
+    Guardrail RightGuardrail,
+    float LeftSlopeWidth,
+    float RightSlopeWidth)
 {
     public Vector3 Up => Vector3.Cross(Right, Forward);
 

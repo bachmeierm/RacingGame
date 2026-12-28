@@ -21,10 +21,17 @@ public static class RoadProfile
     // The slab continues below the guardrails, and their lower edge lies inside of it. Flush edges would catch cars.
     private const float ShoulderWidth = 0.4f;
     private const float SlabThickness = 0.5f;
+
+    // The sides of the slab are slanted, so that cars can get back onto the road from the terrain.
+    private const float SideWidth = 1f;
+
     private const float BuriedHeight = 0.25f;
 
     /// <returns>The distance from the center line to the edge of the slab.</returns>
     public static float GetSurfaceHalfWidth(in RoadSample sample) => sample.Width / 2f + ShoulderWidth;
+
+    /// <returns>The distance from the center line to the lower edge of the slab.</returns>
+    public static float GetBaseHalfWidth(in RoadSample sample) => GetSurfaceHalfWidth(sample) + SideWidth;
 
     /// <param name="sample">The place along the road.</param>
     /// <param name="origin">The origin of the result.</param>
@@ -33,6 +40,8 @@ public static class RoadProfile
     {
         var halfWidth = GetSurfaceHalfWidth(sample);
         GetCorners(sample, origin, -halfWidth, halfWidth, top: 0f, bottom: -SlabThickness, corners);
+        corners[2] += sample.Right * SideWidth;
+        corners[3] -= sample.Right * SideWidth;
     }
 
     /// <param name="sample">The place along the road.</param>

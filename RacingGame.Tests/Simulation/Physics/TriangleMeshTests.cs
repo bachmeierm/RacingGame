@@ -287,7 +287,7 @@ public sealed class TriangleMeshTests
         var world = new PhysicsWorld([], bodies, [CreateFlatMesh(Quaternion.Identity, random)]);
         Simulate(world, seconds: 1f);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
+        var before = Allocations.StartMeasuring();
         Simulate(world, seconds: 2f);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 

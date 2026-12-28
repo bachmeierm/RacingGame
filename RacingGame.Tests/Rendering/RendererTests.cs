@@ -44,7 +44,7 @@ public sealed class RendererTests : GpuFixture
         var userInterface = hasUserInterface ? CreateUserInterface() : default;
         RenderFrames(warmUpFrames, userInterface);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
+        var before = Allocations.StartMeasuring();
         var renderedFrames = RenderFrames(measuredFrames, userInterface);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 

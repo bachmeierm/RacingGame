@@ -16,6 +16,8 @@ public sealed class Road
     private const float MinWidth = 3f;
     private const float MaxWidth = 40f;
     private const float MaxBankDegrees = 45f;
+    private const float MinSlopeWidth = 1f;
+    private const float MaxSlopeWidth = 100f;
 
     // As a share of the distance along the curve.
     private const float MaxClimb = 0.5f;
@@ -61,6 +63,12 @@ public sealed class Road
                 throw new ArgumentException($"The width of point {i} must be between {MinWidth} and {MaxWidth} m.");
             }
 
+            if (!IsSlopeWidthValid(point.LeftSlopeWidth) || !IsSlopeWidthValid(point.RightSlopeWidth))
+            {
+                throw new ArgumentException(
+                    $"The slope widths of point {i} must be between {MinSlopeWidth} and {MaxSlopeWidth} m.");
+            }
+
             if (!(MathF.Abs(point.BankDegrees) <= MaxBankDegrees))
             {
                 throw new ArgumentException($"The banking of point {i} must not exceed {MaxBankDegrees} degrees.");
@@ -72,6 +80,8 @@ public sealed class Road
             }
         }
     }
+
+    private static bool IsSlopeWidthValid(float width) => width >= MinSlopeWidth && width <= MaxSlopeWidth;
 
     private static void AddSegment(ReadOnlySpan<RoadPoint> points, int index, List<RoadSample> result)
     {
@@ -120,7 +130,9 @@ public sealed class Road
                 Width = float.Lerp(start.Width, end.Width, blend),
                 Distance = startDistance + distance,
                 LeftGuardrail = start.LeftGuardrail,
-                RightGuardrail = start.RightGuardrail
+                RightGuardrail = start.RightGuardrail,
+                LeftSlopeWidth = float.Lerp(start.LeftSlopeWidth, end.LeftSlopeWidth, blend),
+                RightSlopeWidth = float.Lerp(start.RightSlopeWidth, end.RightSlopeWidth, blend)
             };
 
             if (result.Count > 0)
@@ -152,8 +164,8 @@ public sealed class Road
     /// <summary>In a curve that is too tight for its width, the inner edge would run backwards.</summary>
     private static void CheckCurve(in RoadSample previous, in RoadSample current, int segment)
     {
-        var previousEdge = RoadProfile.GetSurfaceHalfWidth(previous) * previous.Right;
-        var currentEdge = RoadProfile.GetSurfaceHalfWidth(current) * current.Right;
+        var previousEdge = RoadProfile.GetBaseHalfWidth(previous) * previous.Right;
+        var currentEdge = RoadProfile.GetBaseHalfWidth(current) * current.Right;
         var center = current.Center - previous.Center;
         var left = center - currentEdge + previousEdge;
         var right = center + currentEdge - previousEdge;

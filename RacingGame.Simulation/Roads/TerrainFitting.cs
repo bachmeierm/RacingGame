@@ -1,0 +1,122 @@
+using System.Numerics;
+using RacingGame.Simulation.Physics;
+
+namespace RacingGame.Simulation.Roads;
+
+/// <summary>Cuts a road into the landscape.</summary>
+public static class TerrainFitting
+{
+    // Hides the terrain below the surface of the road. The slanted sides of the road cover the step.
+    private const float Clearance = 0.12f;
+
+    // Longer than the diagonal of a cell, so that no triangle below the road has a corner outside of the flat part.
+    private const float FlatMargin = 1.5f * HeightField.Spacing;
+
+    /// <returns>A copy of the terrain that lies just below the road and blends into its old shape beside it.</returns>
+    public static HeightField Fit(HeightField terrain, Road road)
+    {
+        var influences = new Influence[terrain.Columns * terrain.Rows];
+        Array.Fill(influences, new Influence { ClosestDistance = float.PositiveInfinity });
+
+        foreach (ref readonly var sample in road.Samples)
+        {
+            AddInfluence(terrain, sample, influences);
+        }
+
+        var heights = terrain.Heights.ToArray();
+
+        for (var i = 0; i < heights.Length; i++)
+        {
+            ref readonly var influence = ref influences[i];
+
+            if (influence.ClosestDistance <= 0f)
+            {
+                heights[i] = influence.ClosestHeight;
+            }
+            else if (influence.TotalWeight > 0f)
+            {
+                var roadHeight = (float)(influence.WeightedHeight / influence.TotalWeight);
+                heights[i] = float.Lerp(heights[i], roadHeight, influence.Strength);
+            }
+        }
+
+        return new HeightField(terrain.Origin.X, terrain.Origin.Z, terrain.Columns, terrain.Rows, heights);
+    }
+
+    private static void AddInfluence(HeightField terrain, in RoadSample sample, Span<Influence> influences)
+    {
+        var center = sample.Center - terrain.Origin;
+        var flatHalfWidth = RoadProfile.GetSurfaceHalfWidth(sample) + FlatMargin;
+        var reach = flatHalfWidth + MathF.Max(sample.LeftSlopeWidth, sample.RightSlopeWidth);
+
+        var forward = Vector2.Normalize(new Vector2(sample.Forward.X, sample.Forward.Z));
+        var right = new Vector2(-forward.Y, forward.X);
+        var up = sample.Up;
+        var forwardSlope = -(up.X * forward.X + up.Z * forward.Y) / up.Y;
+        var rightSlope = -(up.X * right.X + up.Z * right.Y) / up.Y;
+
+        var firstColumn = Math.Max(0, (int)MathF.Ceiling((center.X - reach) / HeightField.Spacing));
+        var lastColumn = Math.Min(terrain.Columns - 1, (int)MathF.Floor((center.X + reach) / HeightField.Spacing));
+        var firstRow = Math.Max(0, (int)MathF.Ceiling((center.Z - reach) / HeightField.Spacing));
+        var lastRow = Math.Min(terrain.Rows - 1, (int)MathF.Floor((center.Z + reach) / HeightField.Spacing));
+
+        for (var row = firstRow; row <= lastRow; row++)
+        {
+            for (var column = firstColumn; column <= lastColumn; column++)
+            {
+                var offset = new Vector2(column, row) * HeightField.Spacing - new Vector2(center.X, center.Z);
+                var along = Vector2.Dot(offset, forward);
+                var across = Vector2.Dot(offset, right);
+
+                // The banking ends with the flat part, otherwise it would grow into a hill on wide slopes.
+                var flatAcross = Math.Clamp(across, -flatHalfWidth, flatHalfWidth);
+                var flatAlong = Math.Clamp(along, -Road.SampleDistance, Road.SampleDistance);
+                var height = center.Y - Clearance + flatAcross * rightSlope + flatAlong * forwardSlope;
+
+                var outside = new Vector2(along, across - flatAcross).Length();
+                var isOnRoad = across == flatAcross && MathF.Abs(along) <= Road.SampleDistance;
+                var slopeWidth = across < 0f ? sample.LeftSlopeWidth : sample.RightSlopeWidth;
+
+                influences[row * terrain.Columns + column].Add(
+                    height, isOnRoad ? MathF.Abs(along) - Road.SampleDistance : outside, slopeWidth);
+            }
+        }
+    }
+
+    /// <summary>What all cross-sections of the road want a grid point to be.</summary>
+    private struct Influence
+    {
+        /// <summary>Not positive below the road, where the closest cross-section decides alone.</summary>
+        public float ClosestDistance;
+        public float ClosestHeight;
+
+        // Beside the road, all cross-sections in reach share the decision. That avoids steps between two bends.
+        public double WeightedHeight;
+        public double TotalWeight;
+        public float Strength;
+
+        public void Add(float height, float distance, float slopeWidth)
+        {
+            if (distance < ClosestDistance)
+            {
+                ClosestDistance = distance;
+                ClosestHeight = height;
+            }
+
+            if (distance <= 0f || distance >= slopeWidth)
+            {
+                return;
+            }
+
+            var progress = 1f - distance / slopeWidth;
+            var strength = progress * progress * (3f - 2f * progress);
+
+            // Falls so quickly that the closest cross-sections dominate.
+            var weight = strength / Math.Pow(distance, 4);
+
+            WeightedHeight += height * weight;
+            TotalWeight += weight;
+            Strength = MathF.Max(Strength, strength);
+        }
+    }
+}

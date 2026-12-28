@@ -11,9 +11,6 @@ public sealed class TriangleMesh
     // About the size of a car, so that a query visits few cells and few distant triangles.
     private const float CellSize = 4f;
 
-    // Smaller steps between neighbors count as flat.
-    private const float MinConvexHeight = 0.0001f;
-
     private const float MinTriangleArea = 1e-6f;
 
     private readonly WorldPosition origin;
@@ -109,10 +106,9 @@ public sealed class TriangleMesh
             {
                 var key = (corners[i * 3 + (edge + 1) % 3], corners[i * 3 + edge]);
 
-                // Without a neighbor, the edge can be hit from the side.
                 maxLeans[edge] = edges.TryGetValue(key, out var neighbor)
-                    ? GetMaxLean(a, normals[i], normals[neighbor.Triangle], neighbor.Opposite)
-                    : MathF.PI / 2f;
+                    ? Triangle.GetMaxLean(a, normals[i], normals[neighbor.Triangle], neighbor.Opposite)
+                    : Triangle.OpenEdgeLean;
             }
 
             result[i] = new Triangle(
@@ -142,15 +138,6 @@ public sealed class TriangleMesh
         }
 
         return result;
-    }
-
-    private static float GetMaxLean(Vector3 corner, Vector3 normal, Vector3 neighborNormal, Vector3 neighborCorner)
-    {
-        var isConvex = Vector3.Dot(neighborCorner - corner, normal) < -MinConvexHeight;
-
-        return isConvex
-            ? MathF.Atan2(Vector3.Cross(normal, neighborNormal).Length(), Vector3.Dot(normal, neighborNormal))
-            : 0f;
     }
 
     private static Vector3 GetMinimum(in Triangle triangle) =>
@@ -215,7 +202,7 @@ public sealed class TriangleMesh
     private readonly record struct CellRange(int FirstColumn, int LastColumn, int FirstRow, int LastRow);
 
     /// <summary>Visits every triangle near a box once.</summary>
-    internal ref struct Query
+    internal ref struct Query : ITriangleQuery
     {
         private readonly TriangleMesh mesh;
         private readonly WorldPosition center;
@@ -249,8 +236,6 @@ public sealed class TriangleMesh
             }
         }
 
-        /// <param name="triangle">The next triangle relative to the center of the box.</param>
-        /// <returns>False if there are no more triangles.</returns>
         public bool TryGetNext(out Triangle triangle)
         {
             while (next < end || MoveToNextCell())

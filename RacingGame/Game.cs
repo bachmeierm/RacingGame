@@ -3,6 +3,7 @@ using System.Numerics;
 using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Input;
@@ -47,8 +48,9 @@ internal sealed class Game : IDisposable
         var cameraSettings = cameraFile.Load();
 
         var road = RoadFile.Load(DataFolder.GetPath("test-road.json"));
+        var terrain = TerrainFitting.Fit(TerrainFile.Load(DataFolder.GetPath("test-terrain.bin")), road);
         var playerStart = road.Samples[PlayerStartSample].GetPose(height: 0.5f);
-        scene = new TestScene(carSettings, road, playerStart);
+        scene = new TestScene(carSettings, road, terrain, playerStart);
         chaseCamera = new ChaseCamera(cameraSettings);
 
         window = Window.Create(WindowOptions.DefaultVulkan with

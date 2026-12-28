@@ -21,7 +21,7 @@ public sealed class VulkanDeviceTests : DeviceFixture
 
         StreamResources(warmUpFrames);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
+        var before = Allocations.StartMeasuring();
         StreamResources(measuredFrames);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 

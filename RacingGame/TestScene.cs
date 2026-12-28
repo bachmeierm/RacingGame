@@ -8,7 +8,8 @@ using RacingGame.Simulation.Vehicles;
 namespace RacingGame;
 
 /// <summary>
-/// The test area: a road, ramps, bumps, walls, hills, loose pylons, the car of the player and a parked car.
+/// The test area: a road on a mountainside, ramps, bumps, walls, hills, loose pylons, the car of the player and a
+/// parked car.
 /// </summary>
 internal sealed class TestScene
 {
@@ -26,9 +27,10 @@ internal sealed class TestScene
     private readonly MeshInstance[] meshInstances;
 
     /// <param name="carSettings">How both cars drive.</param>
-    /// <param name="road">The road next to the test area.</param>
+    /// <param name="road">The road next to the test area, already cut into the terrain.</param>
+    /// <param name="terrain">The mountainside.</param>
     /// <param name="playerStart">Where the player starts.</param>
-    public TestScene(VehicleSettings carSettings, Road road, Pose playerStart)
+    public TestScene(VehicleSettings carSettings, Road road, HeightField terrain, Pose playerStart)
     {
         var boxes = new List<(StaticBox Box, Vector3 Color)>
         {
@@ -66,11 +68,11 @@ internal sealed class TestScene
         }
 
         var hills = new TestHills(new WorldPosition(0, 0, -200));
-        Meshes = [hills.Mesh, .. RoadMeshes.Create(road)];
+        Meshes = [hills.Mesh, .. RoadMeshes.Create(road), .. TerrainMeshes.Create(terrain)];
         meshInstances = new MeshInstance[Meshes.Length];
 
         World = new GameWorld(
-            staticBoxes, cars, pylons, [hills.CreateCollision(), RoadProfile.CreateCollision(road)]);
+            staticBoxes, cars, pylons, [hills.CreateCollision(), RoadProfile.CreateCollision(road)], terrain);
         instances = new BoxInstance[staticBoxes.Length + cars.Length * TestCar.InstanceCount + pylons.Length];
     }
 
