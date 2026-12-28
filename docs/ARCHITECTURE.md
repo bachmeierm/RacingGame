@@ -35,6 +35,13 @@ RacingGame ──> Simulation
 ```
 - `Simulation` und `Rendering` kennen sich nicht. `RacingGame` überträgt den Zustand in Renderdaten.
 - `Rendering` kennt nur die RHI. Das Backend wählt allein der Einstiegspunkt.
+- `ProjectDependencyTests` prüft diese Regeln für `Simulation`, `Rendering` und `RHI`.
+
+## Abhängigkeiten von außen
+| Paket | Zweck | Lizenz |
+|---|---|---|
+| Silk.NET.Windowing | Fenster über GLFW | MIT |
+| NUnit, NUnit3TestAdapter, Microsoft.NET.Test.Sdk | nur Tests | MIT |
 
 ## Entscheidungen mit Begründung
 
