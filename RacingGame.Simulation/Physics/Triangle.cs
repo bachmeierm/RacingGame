@@ -14,6 +14,26 @@ namespace RacingGame.Simulation.Physics;
 /// </param>
 internal readonly record struct Triangle(Vector3 A, Vector3 B, Vector3 C, Vector3 Normal, Vector3 MaxLeans)
 {
+    /// <summary>The leaning limit of an edge without a neighbor, which can be hit from the side.</summary>
+    public const float OpenEdgeLean = MathF.PI / 2f;
+
+    // Smaller steps between neighbors count as flat.
+    private const float MinConvexHeight = 0.0001f;
+
+    /// <param name="corner">Any corner of the triangle.</param>
+    /// <param name="normal">The normal of the triangle.</param>
+    /// <param name="neighborNormal">The normal of the triangle behind the edge.</param>
+    /// <param name="neighborCorner">The corner of the neighbor that is not on the edge.</param>
+    /// <returns>The value for <see cref="MaxLeans"/>.</returns>
+    public static float GetMaxLean(Vector3 corner, Vector3 normal, Vector3 neighborNormal, Vector3 neighborCorner)
+    {
+        var isConvex = Vector3.Dot(neighborCorner - corner, normal) < -MinConvexHeight;
+
+        return isConvex
+            ? MathF.Atan2(Vector3.Cross(normal, neighborNormal).Length(), Vector3.Dot(normal, neighborNormal))
+            : 0f;
+    }
+
     /// <param name="index">0 for A, 1 for B, 2 for C. 3 is A again.</param>
     public Vector3 GetCorner(int index) => (index % 3) switch
     {

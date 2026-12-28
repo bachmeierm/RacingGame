@@ -3,7 +3,8 @@ using System.Numerics;
 namespace RacingGame.Simulation.Physics;
 
 /// <summary>
-/// Moves rigid bodies through a static world of boxes and triangle meshes above an endless ground at height 0.
+/// Moves rigid bodies through a static world of boxes, triangle meshes and a landscape above an endless
+/// ground at height 0.
 /// </summary>
 public sealed class PhysicsWorld
 {
@@ -12,7 +13,7 @@ public sealed class PhysicsWorld
 
     private const int MaxContacts = 4096;
     private const int MaxContactsPerPair = 8;
-    private const int MaxContactsPerMesh = 64;
+    private const int MaxContactsPerSurface = 64;
     private const int SolverIterations = 10;
     private const int RelaxIterations = 4;
 
@@ -24,6 +25,7 @@ public sealed class PhysicsWorld
 
     private readonly StaticBox[] staticBoxes;
     private readonly TriangleMesh[] staticMeshes;
+    private readonly HeightField? terrain;
     private readonly RigidBody[] bodies;
     private readonly Pose[] previousPoses;
     private readonly ContactSolver solver = new(MaxContacts);
@@ -31,13 +33,16 @@ public sealed class PhysicsWorld
     /// <param name="staticBoxes">The immovable obstacles.</param>
     /// <param name="bodies">The bodies in their initial state. Their index identifies them from now on.</param>
     /// <param name="staticMeshes">The immovable surfaces.</param>
+    /// <param name="terrain">The landscape, if there is one.</param>
     public PhysicsWorld(
         ReadOnlySpan<StaticBox> staticBoxes,
         ReadOnlySpan<RigidBody> bodies,
-        ReadOnlySpan<TriangleMesh> staticMeshes = default)
+        ReadOnlySpan<TriangleMesh> staticMeshes = default,
+        HeightField? terrain = null)
     {
         this.staticBoxes = staticBoxes.ToArray();
         this.staticMeshes = staticMeshes.ToArray();
+        this.terrain = terrain;
         this.bodies = bodies.ToArray();
         previousPoses = new Pose[bodies.Length];
 
@@ -114,18 +119,12 @@ public sealed class PhysicsWorld
 
         foreach (var mesh in staticMeshes)
         {
-            var query = mesh.FindNear(center, halfSize);
+            hasHit |= TryHitCloser(mesh.FindNear(center, halfSize), center - origin, direction, ref closest);
+        }
 
-            while (query.TryGetNext(out var triangle))
-            {
-                var fromOrigin = triangle.Move(center - origin);
-
-                if (RayCollision.TryHitTriangle(fromOrigin, direction, out hit) && hit.Distance <= closest.Distance)
-                {
-                    closest = hit;
-                    hasHit = true;
-                }
-            }
+        if (terrain != null)
+        {
+            hasHit |= TryHitCloser(terrain.FindNear(center, halfSize), center - origin, direction, ref closest);
         }
 
         return hasHit;
@@ -136,6 +135,29 @@ public sealed class PhysicsWorld
 
     /// <summary>Gives access to a body to apply impulses.</summary>
     internal ref RigidBody GetBody(int index) => ref bodies[index];
+
+    /// <param name="query">The triangles near the ray.</param>
+    /// <param name="queryCenter">The center of the query relative to the origin of the ray.</param>
+    /// <param name="direction">The direction of the ray.</param>
+    /// <param name="closest">The closest hit so far.</param>
+    /// <returns>True if one of the triangles is closer.</returns>
+    private static bool TryHitCloser<TQuery>(TQuery query, Vector3 queryCenter, Vector3 direction, ref RayHit closest)
+        where TQuery : ITriangleQuery, allows ref struct
+    {
+        var hasHit = false;
+
+        while (query.TryGetNext(out var triangle))
+        {
+            if (RayCollision.TryHitTriangle(triangle.Move(queryCenter), direction, out var hit) &&
+                hit.Distance <= closest.Distance)
+            {
+                closest = hit;
+                hasHit = true;
+            }
+        }
+
+        return hasHit;
+    }
 
     private void FindContacts()
     {
@@ -178,19 +200,25 @@ public sealed class PhysicsWorld
             }
         }
 
+        var extent = new Vector3(
+            bodyBox.ProjectOnto(Vector3.UnitX), bodyBox.ProjectOnto(Vector3.UnitY), bodyBox.ProjectOnto(Vector3.UnitZ));
+        var reach = extent + new Vector3(margin);
+
         foreach (var mesh in staticMeshes)
         {
-            FindMeshContacts(bodyIndex, bodyBox, mesh, margin);
+            FindSurfaceContacts(bodyIndex, bodyBox, mesh.FindNear(body.Pose.Position, reach), margin);
+        }
+
+        if (terrain != null)
+        {
+            FindSurfaceContacts(bodyIndex, bodyBox, terrain.FindNear(body.Pose.Position, reach), margin);
         }
     }
 
-    private void FindMeshContacts(int bodyIndex, in OrientedBox bodyBox, TriangleMesh mesh, float margin)
+    private void FindSurfaceContacts<TQuery>(int bodyIndex, in OrientedBox bodyBox, TQuery query, float margin)
+        where TQuery : ITriangleQuery, allows ref struct
     {
-        var extent = new Vector3(
-            bodyBox.ProjectOnto(Vector3.UnitX), bodyBox.ProjectOnto(Vector3.UnitY), bodyBox.ProjectOnto(Vector3.UnitZ));
-        var query = mesh.FindNear(bodies[bodyIndex].Pose.Position, extent + new Vector3(margin));
-
-        Span<Contact> storage = stackalloc Contact[MaxContactsPerMesh];
+        Span<Contact> storage = stackalloc Contact[MaxContactsPerSurface];
         var contacts = new ContactList(storage);
 
         while (query.TryGetNext(out var triangle))

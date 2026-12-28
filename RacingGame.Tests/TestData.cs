@@ -18,7 +18,11 @@ internal static class TestData
 
     public static Road Road { get; } = RoadFile.Load(DataFolder.GetPath("test-road.json"));
 
+    /// <summary>The terrain with the road cut into it.</summary>
+    public static HeightField Terrain { get; } =
+        TerrainFitting.Fit(TerrainFile.Load(DataFolder.GetPath("test-terrain.bin")), Road);
+
     /// <summary>Creates the test scene with the player in front of the bumps.</summary>
     public static TestScene CreateScene() =>
-        new(CarSettings, Road, new Pose(new WorldPosition(0, 0.5, 0), Quaternion.Identity));
+        new(CarSettings, Road, Terrain, new Pose(new WorldPosition(0, 0.5, 0), Quaternion.Identity));
 }

@@ -29,13 +29,17 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - **Leitplanken in der Datei:** Jeder Kontrollpunkt legt für links und rechts fest, was bis zum nächsten Punkt steht:
   nichts oder eine feste, später auch eine brechende Planke. Planken wechseln also nur an Kontrollpunkten. Eigene
   Abschnitte in Metern würden verrutschen, sobald sich die Kurve ändert.
-- **Probestrecke:** Bis zum Canyon in Schritt 5 dient eine etwa 1 km lange Strecke in der Testszene. Sie steht frei in
-  der Luft und endet auf dem Testgelände, das Auto startet oben.
+- **Böschung:** Jeder Kontrollpunkt legt für links und rechts fest, auf wie vielen Metern das Gelände in die Straße
+  übergeht. Schmal ergibt Felswand oder Abgrund, breit einen sanften Hang.
+- **Probestrecke:** Bis zum Canyon in Schritt 5 dient eine etwa 1 km lange Strecke in der Testszene. Sie führt
+  einen einmalig berechneten Berghang hinunter und endet auf dem Testgelände, das Auto startet oben.
 
 ## Gelände
-- **Höhenraster:** einfach zu speichern, zu zeichnen und für Kollisionen schnell zu durchsuchen. Überhänge
-  und Tunnel sind damit nicht möglich, Felsen lassen sich später als eigene Objekte aufsetzen.
-- Das Gelände passt sich automatisch an die Straße an. Im Editor lässt es sich anheben, senken und glätten.
+- **Höhenraster mit 2 m Abstand:** einfach zu speichern, zu zeichnen und für Kollisionen schnell zu durchsuchen.
+  Überhänge und Tunnel sind damit nicht möglich, Felsen lassen sich später als eigene Objekte aufsetzen.
+- Das Gelände passt sich beim Laden an die Straße an, die Datei enthält es unberührt. So schließt sich ein alter
+  Einschnitt von selbst, wenn die Straße verschoben wird.
+- Im Editor lässt es sich anheben, senken und glätten. Neben der Straße wirkt das nur außerhalb des Übergangs voll.
 - Die Höhen liegen in einer Binärdatei, als JSON wären sie zu groß.
 
 ## Leitplanken
@@ -78,7 +82,7 @@ Richtung stimmt.
 **Block A: eine Straße, die Spaß macht**
 1. ✔ **Dreieckskollision:** Räder und Karosserie auf Dreiecksnetzen, ohne Hängenbleiben an Kanten
 2. ✔ **Straße:** Spline, Netz und feste Leitplanken aus einer Datei, befahrbar
-3. **Gelände:** Höhenraster mit Kollision, passt sich an die Straße an
+3. ✔ **Gelände:** Höhenraster mit Kollision, passt sich an die Straße an
 4. **Editor:** Strecke und Gelände bearbeiten, rückgängig, speichern, sofort testen
 5. **Canyon:** Strecke gemeinsam bauen und das Fahrgefühl darauf abstimmen
 

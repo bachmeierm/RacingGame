@@ -71,6 +71,7 @@ public sealed class RoadTests
         AssertRejected("width of point 1", start, CreatePoint(0, 0, -50, width: 0f));
         AssertRejected("width of point 1", start, CreatePoint(0, 0, -50, width: float.NaN));
         AssertRejected("banking", start, CreatePoint(0, 0, -50) with { BankDegrees = 80f });
+        AssertRejected("slope widths", start, CreatePoint(0, 0, -50) with { LeftSlopeWidth = 0f });
         AssertRejected("too steep", start, CreatePoint(0, 50, -50));
         AssertRejected("too tight", start, CreatePoint(0, 0, -30), CreatePoint(3, 0, -32), CreatePoint(3, 0, 0));
     }
@@ -165,7 +166,7 @@ public sealed class RoadTests
     }
 
     private static RoadPoint CreatePoint(double x, double y, double z, float width = 8f) =>
-        new(x, y, z, width, BankDegrees: 0f, Guardrail.None, Guardrail.None);
+        new(x, y, z, width, 0f, Guardrail.None, Guardrail.None, LeftSlopeWidth: 10f, RightSlopeWidth: 10f);
 
     private static Road CreateStraight()
     {
@@ -181,8 +182,12 @@ public sealed class RoadTests
         for (var i = 0; i < points.Length; i++)
         {
             var angle = i * MathF.PI / 8f;
-            points[i] = new RoadPoint(
-                80 * Math.Cos(angle), 40 - 2 * i, -80 * Math.Sin(angle), 9f, -4f, Guardrail.Solid, Guardrail.Solid);
+            points[i] = CreatePoint(80 * Math.Cos(angle), 40 - 2 * i, -80 * Math.Sin(angle), width: 9f) with
+            {
+                BankDegrees = -4f,
+                LeftGuardrail = Guardrail.Solid,
+                RightGuardrail = Guardrail.Solid
+            };
         }
 
         return new Road(points);
@@ -196,7 +201,9 @@ public sealed class RoadTests
         var start = new VehicleStart(
             TestData.CarSettings, road.Samples[startSample].GetPose(height: 0.5f), Velocity: Vector3.Zero);
 
-        return (new GameWorld([], [start], [], [RoadProfile.CreateCollision(road)]), road.Samples.ToArray());
+        var world = new GameWorld([], [start], [], [RoadProfile.CreateCollision(road)], TestData.Terrain);
+
+        return (world, road.Samples.ToArray());
     }
 
     private static int FindClosest(ReadOnlySpan<RoadSample> samples, WorldPosition position)

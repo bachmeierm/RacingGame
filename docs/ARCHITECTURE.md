@@ -92,8 +92,8 @@ bewusst eng:
 - **Verdeckte Kanten zwischen Körpern:** Der Schutz wirkt nur innerhalb eines Netzes. An bündigen Stößen zwischen
   Quadern, Netzen und Boden kann die Karosserie weiter hängen bleiben. Solche Ränder liegen deshalb im Boden, und eine
   Fläche, über die Autos schleifen, muss ein zusammenhängendes Netz sein.
-- **Stand:** Quader gegen Boden, statische Quader, Dreiecksnetze und andere bewegliche Quader. Räder treffen nur die
-  statische Welt, über liegende Pylonen fährt das Auto also ohne Stoß im Fahrwerk.
+- **Stand:** Quader gegen Boden, statische Quader, Dreiecksnetze, Gelände und andere bewegliche Quader. Räder
+  treffen nur die statische Welt, über liegende Pylonen fährt das Auto also ohne Stoß im Fahrwerk.
 
 ### Straße: Spline mit Querschnitten
 - **Kurve:** zentripetaler Catmull-Rom-Spline. Er geht durch jeden Kontrollpunkt, bildet keine Schleifen, und ein
@@ -106,6 +106,20 @@ bewusst eng:
 - **Prüfung beim Laden:** Zu enge Kurven, zu steile Stücke und ungültige Werte sind Fehler mit Datei und Punkt.
 - **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. In der Ferne flimmern sie, bis es
   Kantenglättung gibt.
+
+### Gelände: Höhenraster
+- **Kollision:** Die Dreiecke entstehen bei jeder Abfrage direkt aus den Höhen, samt Kanteninformation wie bei den
+  Netzen. Als fertiges Netz bräuchten 2 × 2 km über 100 MB, das Raster braucht 4 MB.
+- **Anpassung an die Straße:** Unter der Straße und knapp daneben liegt das Gelände 12 cm unter der Fahrbahn, danach
+  geht es über die Böschungsbreite in die ursprüngliche Form über. Zwischen zwei Kehren zählen beide Straßenstücke
+  nach Abstand, damit keine Stufe entsteht.
+- **Straßenrand:** Die Seiten der Fahrbahn sind abgeschrägt. So kommt ein Auto vom Gelände wieder hinauf, statt an
+  einer Stufe hängen zu bleiben.
+- **Nicht möglich:** Straßen, die sich über- oder unterqueren. Das Raster kennt an jeder Stelle nur eine Höhe.
+- **Datei:** binär mit Version im Kopf, siehe `TerrainFile`. Zerstörte Dateien werden beim Laden abgelehnt.
+- **Zeichnen:** Kacheln aus 128 × 128 Zellen, noch ohne Aussortieren unsichtbarer Kacheln und ohne Detailstufen.
+  Ob das nötig ist, zeigt die Messung am Canyon in Schritt 5.
+- Der endlose Boden auf Höhe 0 bleibt darunter bestehen.
 
 ### Fahrmodell: Zielwerte statt Motordaten
 - Eingestellt werden Zeit auf 100 km/h, Höchsttempo und Bremsweg. Daraus folgen eine konstante Antriebskraft, der
