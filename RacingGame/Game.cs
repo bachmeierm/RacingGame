@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
-using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
 using Silk.NET.Input;
 using Silk.NET.Maths;
@@ -22,11 +21,15 @@ internal sealed class Game : IDisposable
     private readonly VulkanDevice device;
     private readonly Renderer renderer;
 
-    private readonly FreeCamera camera = new(new WorldPosition(0, 3, 0));
-    private readonly FreeCameraControls cameraControls;
+    private readonly VehicleControls vehicleControls;
+    private readonly FixedCamera fixedCamera = new();
+    private readonly FreeCamera freeCamera = new(default);
+    private readonly FreeCameraControls freeCameraControls;
     private readonly TestScene scene = new();
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
+    private bool usesFreeCamera;
+    private Pose cameraPose;
     private long allocatedBytes;
 
     /// <param name="onValidationMessage">Receives messages of the Vulkan validation, which is off if this is null.</param>
@@ -43,7 +46,8 @@ internal sealed class Game : IDisposable
         var keyboard = input.Keyboards[0];
         var mouse = input.Mice[0];
 
-        cameraControls = new FreeCameraControls(keyboard, mouse);
+        vehicleControls = new VehicleControls(keyboard);
+        freeCameraControls = new FreeCameraControls(keyboard, mouse);
         debugOverlay = new DebugOverlay(keyboard, mouse, WindowScale.Get(window));
         keyboard.KeyDown += OnKeyDown;
 
@@ -82,9 +86,10 @@ internal sealed class Game : IDisposable
 
     private void OnKeyDown(IKeyboard source, Key key, int scancode)
     {
-        if (key == Key.R)
+        if (key == Key.F2)
         {
-            scene.Reset();
+            usesFreeCamera = !usesFreeCamera;
+            freeCamera.Place(cameraPose);
         }
     }
 
@@ -94,24 +99,50 @@ internal sealed class Game : IDisposable
         var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
 
         window.DoEvents();
-        camera.Update(cameraControls.Read(), deltaTime);
+        Simulate(deltaTime);
+        UpdateCamera(deltaTime);
 
-        for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
-        {
-            scene.World.Step();
-        }
-
-        var view = camera.CreateView();
-        var boxes = scene.CreateInstances(camera.Position, simulationTime.InterpolationAmount);
+        var view = SceneCamera.CreateView(cameraPose);
+        var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);
         var size = window.FramebufferSize;
 
         var overlayBefore = GC.GetAllocatedBytesForCurrentThread();
-        var userInterface = debugOverlay.Update(new Vector2(size.X, size.Y), deltaTime, camera.Position, allocatedBytes);
+        var userInterface = debugOverlay.Update(
+            new Vector2(size.X, size.Y), deltaTime, scene.Player.ForwardSpeed, allocatedBytes);
         var overlayBytes = GC.GetAllocatedBytesForCurrentThread() - overlayBefore;
 
         var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, view, boxes, userInterface);
         allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore - overlayBytes;
 
         return hasRendered;
+    }
+
+    private void Simulate(float deltaTime)
+    {
+        vehicleControls.Update(usesKeyboard: !usesFreeCamera);
+        scene.Player.Input = vehicleControls.Input;
+
+        if (vehicleControls.WantsRecovery)
+        {
+            scene.Player.Recover();
+        }
+
+        for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
+        {
+            scene.World.Step();
+        }
+    }
+
+    private void UpdateCamera(float deltaTime)
+    {
+        if (usesFreeCamera)
+        {
+            freeCamera.Update(freeCameraControls.Read(), deltaTime);
+            cameraPose = freeCamera.Pose;
+        }
+        else
+        {
+            cameraPose = fixedCamera.GetPose(scene.Player.GetInterpolatedPose(simulationTime.InterpolationAmount));
+        }
     }
 }

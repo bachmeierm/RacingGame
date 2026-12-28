@@ -1,6 +1,6 @@
 using System.Numerics;
-using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Physics;
 
 namespace RacingGame;
 
@@ -12,7 +12,6 @@ internal readonly record struct FreeCameraInput(Vector3 Movement, Vector2 Turn, 
 /// <summary>A camera that flies freely through the world.</summary>
 internal sealed class FreeCamera(WorldPosition position)
 {
-    private const float VerticalFieldOfView = 60f * MathF.PI / 180f;
     private const float MaxPitch = 89f * MathF.PI / 180f;
     private const float Speed = 10f;
     private const float FastSpeed = 60f;
@@ -24,6 +23,8 @@ internal sealed class FreeCamera(WorldPosition position)
 
     public Quaternion Orientation => Quaternion.CreateFromYawPitchRoll(yaw, pitch, roll: 0f);
 
+    public Pose Pose => new(Position, Orientation);
+
     public void Update(in FreeCameraInput input, float deltaTime)
     {
         yaw = MathF.IEEERemainder(yaw + input.Turn.X, MathF.Tau);
@@ -33,11 +34,13 @@ internal sealed class FreeCamera(WorldPosition position)
         Position += Vector3.Transform(input.Movement, Orientation) * (speed * deltaTime);
     }
 
-    public CameraView CreateView() => new(
-        Orientation,
-        VerticalFieldOfView,
-        new Vector3(WrapToGroundPattern(Position.X), (float)Position.Y, WrapToGroundPattern(Position.Z)));
+    /// <summary>Continues from another camera.</summary>
+    public void Place(in Pose pose)
+    {
+        var forward = Vector3.Transform(-Vector3.UnitZ, pose.Orientation);
 
-    private static float WrapToGroundPattern(double value) =>
-        (float)Math.IEEERemainder(value, CameraView.GroundPatternSize);
+        Position = pose.Position;
+        yaw = MathF.Atan2(-forward.X, -forward.Z);
+        pitch = Math.Clamp(MathF.Asin(Math.Clamp(forward.Y, -1f, 1f)), -MaxPitch, MaxPitch);
+    }
 }

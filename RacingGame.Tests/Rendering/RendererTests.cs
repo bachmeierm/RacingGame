@@ -94,7 +94,9 @@ public sealed class RendererTests : GpuFixture
             var size = Window.FramebufferSize;
             var boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f);
 
-            if (renderer.Render((uint)size.X, (uint)size.Y, camera.CreateView(), boxes, userInterface))
+            var view = SceneCamera.CreateView(camera.Pose);
+
+            if (renderer.Render((uint)size.X, (uint)size.Y, view, boxes, userInterface))
             {
                 rendered++;
             }

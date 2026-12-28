@@ -12,12 +12,14 @@ internal static class TestCar
     // A tire is a prism with twice as many sides as boxes: each box contributes two opposite sides.
     private const int BoxesPerTire = 6;
     private const float TireWidth = 0.24f;
+    private const int BoxesPerWheel = BoxesPerTire + 1;
 
     /// <summary>The number of instances that <see cref="WriteInstances"/> writes.</summary>
-    public const int InstanceCount = 2 + Vehicle.WheelCount * BoxesPerTire;
+    public const int InstanceCount = 2 + Vehicle.WheelCount * BoxesPerWheel;
 
     private static readonly Vector3 CabinColor = new(0.05f, 0.06f, 0.08f);
     private static readonly Vector3 TireColor = new(0.09f, 0.09f, 0.1f);
+    private static readonly Vector3 RimColor = new(0.6f, 0.62f, 0.65f);
     private static readonly Vector3 CabinSize = new(1.4f, 0.45f, 1.9f);
 
     /// <summary>The start values from docs/milestones/M1-testfahrt.md.</summary>
@@ -32,7 +34,20 @@ internal static class TestCar
         SuspensionMountHeight = 0.07f,
         SuspensionLength = 0.3f,
         SpringStiffness = 51_000f,
-        SpringDamping = 4_900f
+        SpringDamping = 4_900f,
+        AccelerationTime = 4f,
+        TopSpeedKmh = 250f,
+        ReverseTopSpeedKmh = 50f,
+        BrakingDistance = 35f,
+        CoastingDeceleration = 1f,
+        FrontDriveShare = 0f,
+        FrontGrip = 1.4f,
+        RearGrip = 1.55f,
+        PeakSlipAngleDegrees = 8f,
+        SlidingGrip = 0.8f,
+        LateralForceHeight = 0.5f,
+        MaxSteeringAngleDegrees = 35f,
+        SteeringRate = 5f
     };
 
     /// <param name="vehicle">The vehicle to draw.</param>
@@ -62,12 +77,12 @@ internal static class TestCar
         for (var i = 0; i < Vehicle.WheelCount; i++)
         {
             var wheel = vehicle.GetInterpolatedWheelPose(i, interpolationAmount);
-            var tire = instances.Slice(2 + i * BoxesPerTire, BoxesPerTire);
-            WriteTire(wheel, vehicle.Settings.WheelRadius, cameraPosition, tire);
+            var boxes = instances.Slice(2 + i * BoxesPerWheel, BoxesPerWheel);
+            WriteWheel(wheel, vehicle.Settings.WheelRadius, cameraPosition, boxes);
         }
     }
 
-    private static void WriteTire(
+    private static void WriteWheel(
         in Pose wheel,
         float radius,
         WorldPosition cameraPosition,
@@ -76,10 +91,16 @@ internal static class TestCar
         const float angle = MathF.PI / BoxesPerTire;
         var halfSize = new Vector3(TireWidth / 2f, radius, radius * MathF.Tan(angle / 2f));
 
-        for (var i = 0; i < instances.Length; i++)
+        var position = wheel.Position - cameraPosition;
+
+        for (var i = 0; i < BoxesPerTire; i++)
         {
             var rotation = wheel.Orientation * Quaternion.CreateFromAxisAngle(Vector3.UnitX, i * angle);
-            instances[i] = new BoxInstance(wheel.Position - cameraPosition, rotation, halfSize, TireColor);
+            instances[i] = new BoxInstance(position, rotation, halfSize, TireColor);
         }
+
+        // A bar across the tire shows how fast it rolls.
+        var rimHalfSize = new Vector3(TireWidth / 2f + 0.01f, radius * 0.65f, radius * 0.15f);
+        instances[BoxesPerTire] = new BoxInstance(position, wheel.Orientation, rimHalfSize, RimColor);
     }
 }

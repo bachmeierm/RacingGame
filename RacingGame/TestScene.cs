@@ -6,21 +6,19 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
 
-/// <summary>
-/// The test area: ramps, bumps, walls, pylons and cars. One car falls and stands, the other rolls over the bumps to a
-/// ramp.
-/// </summary>
+/// <summary>The test area: ramps, bumps, walls, loose pylons, the car of the player and a parked car.</summary>
 internal sealed class TestScene
 {
     private static readonly Vector3 RampColor = new(0.85f, 0.35f, 0.05f);
     private static readonly Vector3 WallColor = new(0.35f, 0.38f, 0.45f);
     private static readonly Vector3 PylonColor = new(0.9f, 0.08f, 0.25f);
     private static readonly Vector3 BumpColor = new(0.75f, 0.6f, 0.05f);
-    private static readonly Vector3 CarColor = new(0.05f, 0.25f, 0.8f);
+    private static readonly Vector3 PlayerColor = new(0.05f, 0.25f, 0.8f);
+    private static readonly Vector3 ParkedCarColor = new(0.45f, 0.45f, 0.5f);
+    private static readonly Vector3 PylonHalfSize = new(0.15f, 0.375f, 0.15f);
 
     private readonly StaticBox[] staticBoxes;
     private readonly Vector3[] staticColors;
-    private readonly VehicleStart[] cars;
     private readonly BoxInstance[] instances;
 
     public TestScene()
@@ -44,35 +42,29 @@ internal sealed class TestScene
             boxes.Add((CreateRamp(end, width: 5f, length, angle: 5f, turn: 180f), BumpColor));
         }
 
-        for (var i = 0; i < 10; i++)
-        {
-            var position = new WorldPosition(-8, 0, -20 - 8 * i);
-            boxes.Add((CreateUpright(position, new Vector3(0.3f, 0.75f, 0.3f)), PylonColor));
-        }
-
         staticBoxes = [.. boxes.Select(item => item.Box)];
         staticColors = [.. boxes.Select(item => item.Color)];
 
-        cars =
+        VehicleStart[] cars =
         [
-            new VehicleStart(TestCar.Settings, CreateCarPose(5, 1.55, -12), Vector3.Zero),
-            new VehicleStart(TestCar.Settings, CreateCarPose(0, 0.5, -8), new Vector3(0f, 0f, -12f))
+            new VehicleStart(TestCar.Settings, CreateCarPose(0, 0.5, 0), Vector3.Zero),
+            new VehicleStart(TestCar.Settings, CreateCarPose(5, 1.5, -12), Vector3.Zero)
         ];
 
-        World = new GameWorld(staticBoxes, cars);
-        instances = new BoxInstance[staticBoxes.Length + cars.Length * TestCar.InstanceCount];
+        var pylons = new RigidBody[10];
+
+        for (var i = 0; i < pylons.Length; i++)
+        {
+            pylons[i] = CreatePylon(new WorldPosition(-8, 0, -20 - 8 * i));
+        }
+
+        World = new GameWorld(staticBoxes, cars, pylons);
+        instances = new BoxInstance[staticBoxes.Length + cars.Length * TestCar.InstanceCount + pylons.Length];
     }
 
     public GameWorld World { get; }
 
-    /// <summary>Puts the cars back to their start.</summary>
-    public void Reset()
-    {
-        for (var i = 0; i < cars.Length; i++)
-        {
-            World.Vehicles[i].Reset(cars[i].Pose, cars[i].Velocity);
-        }
-    }
+    public Vehicle Player => World.Vehicles[0];
 
     /// <param name="cameraPosition">The origin of the result.</param>
     /// <param name="interpolationAmount">The time between the last two steps of the simulation, from 0 to 1.</param>
@@ -85,11 +77,20 @@ internal sealed class TestScene
             instances[i] = CreateInstance(box.Pose, box.HalfSize, staticColors[i], cameraPosition);
         }
 
-        for (var i = 0; i < cars.Length; i++)
+        var next = staticBoxes.Length;
+
+        for (var i = 0; i < World.Vehicles.Length; i++)
         {
-            var start = staticBoxes.Length + i * TestCar.InstanceCount;
-            TestCar.WriteInstances(
-                World.Vehicles[i], CarColor, cameraPosition, interpolationAmount, instances.AsSpan(start));
+            var color = i == 0 ? PlayerColor : ParkedCarColor;
+            var car = instances.AsSpan(next, TestCar.InstanceCount);
+            TestCar.WriteInstances(World.Vehicles[i], color, cameraPosition, interpolationAmount, car);
+            next += TestCar.InstanceCount;
+        }
+
+        for (var i = 0; i < World.Props.Length; i++)
+        {
+            var pose = World.GetInterpolatedPropPose(i, interpolationAmount);
+            instances[next++] = CreateInstance(pose, PylonHalfSize, PylonColor, cameraPosition);
         }
 
         return instances;
@@ -119,6 +120,12 @@ internal sealed class TestScene
     /// <summary>Creates a box that stands on the ground at the given position.</summary>
     private static StaticBox CreateUpright(WorldPosition position, Vector3 size) =>
         new(new Pose(position + new Vector3(0f, size.Y / 2f, 0f), Quaternion.Identity), size / 2f);
+
+    private static RigidBody CreatePylon(WorldPosition position)
+    {
+        var center = position + new Vector3(0f, PylonHalfSize.Y, 0f);
+        return new RigidBody(new Pose(center, Quaternion.Identity), PylonHalfSize, mass: 5f, friction: 0.6f);
+    }
 
     private static Pose CreateCarPose(double x, double y, double z) =>
         new(new WorldPosition(x, y, z), Quaternion.Identity);

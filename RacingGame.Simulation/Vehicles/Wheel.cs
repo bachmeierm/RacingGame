@@ -9,6 +9,8 @@ internal struct Wheel
     /// <summary>The upper end of the spring relative to the center of mass, in the space of the vehicle.</summary>
     public required Vector3 Mount { get; init; }
 
+    public required bool IsFront { get; init; }
+
     public bool IsGrounded { get; set; }
 
     /// <summary>The surface below the mount. Only valid while the wheel is grounded.</summary>
@@ -19,4 +21,13 @@ internal struct Wheel
 
     /// <summary>The value of <see cref="SuspensionLength"/> before the last step.</summary>
     public float PreviousSuspensionLength { get; set; }
+
+    /// <summary>The force between the wheel and the surface in N.</summary>
+    public float Load { get; set; }
+
+    /// <summary>The speed of the rolling wheel in rad/s, positive forwards.</summary>
+    public float RollSpeed { get; set; }
+
+    /// <summary>The angle of the rolling wheel in radians, positive forwards.</summary>
+    public float RollAngle { get; set; }
 }

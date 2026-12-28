@@ -1,0 +1,58 @@
+namespace RacingGame.Simulation.Vehicles;
+
+/// <summary>Derives engine, brakes and air drag from the performance that the settings ask for.</summary>
+internal sealed class Drivetrain
+{
+    private const float MetersPerSecondPerKmh = 1f / 3.6f;
+
+    // Acceleration and braking distance refer to 100 km/h.
+    private const float ReferenceSpeed = 100f * MetersPerSecondPerKmh;
+
+    // Below this speed the brake pedal drives backwards, and the throttle forwards again.
+    private const float DirectionChangeSpeed = 0.5f;
+
+    private readonly float engineForce;
+    private readonly float brakeForce;
+    private readonly float coastingForce;
+    private readonly float dragCoefficient;
+    private readonly float reverseTopSpeed;
+
+    public Drivetrain(VehicleSettings settings)
+    {
+        // A constant force F against the drag c * v² gives v(t) = top * tanh(F / (m * top) * t) with c = F / top².
+        var topSpeed = settings.TopSpeedKmh * MetersPerSecondPerKmh;
+        var acceleration = topSpeed * MathF.Atanh(ReferenceSpeed / topSpeed) / settings.AccelerationTime;
+
+        engineForce = settings.Mass * acceleration;
+        dragCoefficient = engineForce / (topSpeed * topSpeed);
+        brakeForce = settings.Mass * ReferenceSpeed * ReferenceSpeed / (2f * settings.BrakingDistance);
+        coastingForce = settings.Mass * settings.CoastingDeceleration;
+        reverseTopSpeed = settings.ReverseTopSpeedKmh * MetersPerSecondPerKmh;
+    }
+
+    /// <param name="input">The pedals.</param>
+    /// <param name="forwardSpeed">The speed in m/s, negative while driving backwards.</param>
+    /// <returns>The force that all wheels together should transfer to the ground.</returns>
+    public WheelDemand GetDemand(in VehicleInput input, float forwardSpeed)
+    {
+        var pedals = input.Throttle - input.Brake;
+
+        if (pedals * forwardSpeed < 0f && MathF.Abs(forwardSpeed) > DirectionChangeSpeed)
+        {
+            return new WheelDemand(Drive: 0f, Brake: MathF.Abs(pedals) * brakeForce);
+        }
+
+        var drive = pedals * engineForce;
+
+        if (pedals < 0f)
+        {
+            var share = forwardSpeed / reverseTopSpeed;
+            drive *= MathF.Max(1f - share * share, 0f);
+        }
+
+        return new WheelDemand(drive, Brake: coastingForce * (1f - MathF.Abs(pedals)));
+    }
+
+    /// <returns>The force of the air against the movement.</returns>
+    public float GetDrag(float speed) => dragCoefficient * speed * speed;
+}

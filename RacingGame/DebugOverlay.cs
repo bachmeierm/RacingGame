@@ -1,6 +1,5 @@
 using System.Numerics;
 using ImGuiNET;
-using RacingGame.Simulation;
 using Silk.NET.Input;
 
 namespace RacingGame;
@@ -39,8 +38,12 @@ internal sealed class DebugOverlay : IDisposable
 
     public ImFontAtlasPtr Fonts => ImGui.GetIO().Fonts;
 
+    /// <param name="windowSize">The size of the window in pixels.</param>
+    /// <param name="deltaTime">The time since the last frame in seconds.</param>
+    /// <param name="speed">The speed of the player in m/s.</param>
+    /// <param name="allocatedBytes">The bytes that the last frame allocated.</param>
     /// <returns>The data to draw, or default while the overlay is closed.</returns>
-    public ImDrawDataPtr Update(Vector2 windowSize, float deltaTime, WorldPosition cameraPosition, long allocatedBytes)
+    public ImDrawDataPtr Update(Vector2 windowSize, float deltaTime, float speed, long allocatedBytes)
     {
         if (!isOpen)
         {
@@ -59,9 +62,10 @@ internal sealed class DebugOverlay : IDisposable
         ImGui.Begin("Debug (F1)", ImGuiWindowFlags.AlwaysAutoResize);
         ImGui.Text($"{io.Framerate:F0} FPS, {1000f / io.Framerate:F2} ms");
         ImGui.Text($"Allocated per frame without this window: {allocatedBytes} B");
-        ImGui.Text($"Camera: {cameraPosition.X:F1}, {cameraPosition.Y:F1}, {cameraPosition.Z:F1}");
+        ImGui.Text($"Speed: {speed * 3.6f:F0} km/h");
         ImGui.Separator();
-        ImGui.Text("Move: WASD, Q/E, Shift. Look: right mouse button. Restart: R");
+        ImGui.Text("Drive: gamepad or WASD. Back on the wheels: Y or R");
+        ImGui.Text("Free camera: F2, then WASD, Q/E, Shift and right mouse button");
         ImGui.End();
 
         ImGui.Render();
