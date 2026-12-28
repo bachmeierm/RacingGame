@@ -52,7 +52,7 @@ public sealed class GameSceneTests
         Assert.That(scene.World.FragmentCount, Is.Positive);
         Assert.That(scene.Player.Body.Pose.Position.X, Is.GreaterThan(10));
 
-        scene.RecoverPlayer();
+        scene.TryRecoverPlayer();
 
         var position = scene.Player.Body.Pose.Position;
         Assert.That(position.X, Is.Zero.Within(0.001));
@@ -69,7 +69,7 @@ public sealed class GameSceneTests
         var upsideDown = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI);
         scene.Player.Reset(new Pose(new WorldPosition(60, 25, -50), upsideDown), Vector3.Zero);
 
-        scene.RecoverPlayer();
+        scene.TryRecoverPlayer();
 
         var pose = scene.Player.Body.Pose;
         Assert.That(pose.Position.X, Is.EqualTo(60).Within(0.001));
@@ -93,7 +93,7 @@ public sealed class GameSceneTests
         Assert.That(opponent.ForwardSpeed, Is.GreaterThan(3f));
 
         scene.Player.Input = default;
-        scene.RecoverPlayer();
+        scene.TryRecoverPlayer();
         var recovered = opponent.Body.Pose.Position;
         Assert.That(recovered.Z, Is.EqualTo(scene.Player.Body.Pose.Position.Z - 25).Within(0.1));
 
@@ -108,10 +108,12 @@ public sealed class GameSceneTests
         var scene = CreateScene(road, TestData.DriverSettings);
         scene.Player.Reset(road.Samples[50].GetPose(height: 0.5f), Vector3.Zero);
 
-        scene.SwitchOrder();
+        scene.Race!.SwitchOrder();
+        scene.TryRecoverPlayer();
         Assert.That(GetLead(), Is.EqualTo(-25).Within(0.1));
 
-        scene.SwitchOrder();
+        scene.Race!.SwitchOrder();
+        scene.TryRecoverPlayer();
         Assert.That(GetLead(), Is.EqualTo(25).Within(0.1));
 
         double GetLead() =>
@@ -125,7 +127,7 @@ public sealed class GameSceneTests
         var scene = CreateScene(road, TestData.DriverSettings);
         scene.Player.Reset(road.Samples[95].GetPose(height: 0.5f), Vector3.Zero);
 
-        scene.RecoverPlayer();
+        scene.TryRecoverPlayer();
 
         Assert.That(
             scene.World.Vehicles[1].Body.Pose.Position.Z,
@@ -166,5 +168,6 @@ public sealed class GameSceneTests
         TestData.Terrain,
         new SceneObjects(),
         road.Samples[5].GetPose(height: 0.5f),
-        opponentSettings);
+        opponentSettings,
+        TestData.DuelSettings);
 }

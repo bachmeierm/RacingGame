@@ -1,0 +1,9 @@
+{
+  "pointsPerSecond": 100,
+  "scoringDistance": 100,
+  "passingTime": 10,
+  "maxDistance": 200,
+  "leftBehindTime": 10,
+  "countdownTime": 3,
+  "finishBeforeEnd": 150
+}

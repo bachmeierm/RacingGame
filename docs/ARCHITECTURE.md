@@ -21,7 +21,7 @@
 ## Projekte
 ```
 RacingGame              Programm: Fenster, Eingabe, Kamera, UI, Spielablauf
-RacingGame.Simulation   Physik, Fahrmodell, später KI und Polizei
+RacingGame.Simulation   Physik, Fahrmodell, KI-Fahrer, Duell, später Polizei
 RacingGame.Rendering    Renderer, Shader, ImGui-Ausgabe
 RacingGame.RHI          Grafik-Abstraktion
 RacingGame.RHI.Vulkan   Vulkan-Backend
@@ -42,7 +42,7 @@ RacingGame ──> Simulation
 |---|---|---|
 | Silk.NET.Windowing, Silk.NET.Input | Fenster und Eingabe über GLFW, direkte GLFW-Aufrufe für die Anzeigeskalierung | MIT |
 | Silk.NET.Vulkan mit den Erweiterungen KHR und EXT | Vulkan-Aufrufe, Swapchain, Debug-Meldungen | MIT |
-| ImGui.NET | Dear ImGui für Debug-Fenster und Editor | MIT |
+| ImGui.NET | Dear ImGui für Debug-Fenster, Editor und Duell-Anzeige | MIT |
 | NUnit, NUnit3TestAdapter, Microsoft.NET.Test.Sdk | nur Tests | MIT |
 
 ## Entscheidungen mit Begründung
@@ -208,6 +208,14 @@ dient der Render Graph aus PlanetEngine als Vorlage.
 - **Gemessen** im Canyon mit zwei Autos samt Taktik (Release): im Schnitt 30 µs pro Schritt, höchstens 0,25 ms. Nur in
   der ersten Fahrt nach dem Start übersetzt .NET noch Code: Einzelne Schritte dauern dann einmalig bis zu 5 ms, der
   allererste bis zu 14 ms.
+
+### Duell: Regeln getrennt vom Ablauf
+- `Duel` kennt nur die Regeln. Es bekommt pro Schritt Abstand, Ziel und Abstürze und braucht weder Autos noch Straße,
+  deshalb lässt sich jede Regel einzeln testen. `Race` stellt die Autos auf, misst die Lage und sperrt die Eingabe.
+- **Abstand** ist der Weg entlang der Strecke ohne die Autolängen, nicht die Luftlinie. In Serpentinen läge der Gegner
+  sonst scheinbar nah, obwohl er eine Kehre voraus ist.
+- **Anzeige:** Sie zeichnet mit Dear ImGui direkt ins Bild, das Paket ist ohnehin dabei. Für die endgültige Optik wird
+  sie neu entschieden.
 
 ### Einstellungen: JSON im Ordner `Data`
 - Jeder Wert trägt an seiner Definition den gültigen Bereich und die Einheit. Daraus entstehen der Schieberegler im

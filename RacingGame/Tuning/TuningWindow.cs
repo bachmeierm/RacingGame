@@ -2,6 +2,7 @@ using System.Numerics;
 using ImGuiNET;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
+using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Tuning;
@@ -12,6 +13,7 @@ internal sealed class TuningWindow(
     TuningPanel<ChaseCameraSettings> camera,
     TuningPanel<BarrierSettings> barriers,
     TuningPanel<DriverSettings> opponent,
+    TuningPanel<DuelSettings> duel,
     TuningPanel<SlowMotionSettings> slowMotion)
 {
     private static readonly Vector2 Position = new(16f, 250f);
@@ -29,6 +31,7 @@ internal sealed class TuningWindow(
             camera.Draw();
             barriers.Draw();
             opponent.Draw();
+            duel.Draw();
             slowMotion.Draw();
             ImGui.EndTabBar();
         }

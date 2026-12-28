@@ -8,16 +8,17 @@ using Silk.NET.Input;
 namespace RacingGame;
 
 /// <summary>
-/// Shows debug information and the editor with Dear ImGui. F1 opens and closes the debug information. While nothing is
-/// visible it does not cost anything, otherwise it may allocate.
+/// Shows the duel, debug information and the editor with Dear ImGui. F1 opens and closes the debug information. While
+/// nothing is visible it does not cost anything. Debug information and editor may allocate.
 /// </summary>
-internal sealed class DebugOverlay : IDisposable
+internal sealed class UserInterface : IDisposable
 {
     private const float FontSize = 13f;
     private const float WindowMargin = 16f;
 
     private readonly IMouse mouse;
     private readonly TuningWindow tuningWindow;
+    private readonly DuelDisplay duelDisplay;
     private readonly float scale;
     private bool isOpen = true;
     private EditorWindow? editorWindow;
@@ -26,7 +27,7 @@ internal sealed class DebugOverlay : IDisposable
     /// <param name="mouse">Controls the overlay.</param>
     /// <param name="scale">Enlarges everything on displays with a high resolution.</param>
     /// <param name="tuningWindow">Opens together with the overlay.</param>
-    public DebugOverlay(IKeyboard keyboard, IMouse mouse, float scale, TuningWindow tuningWindow)
+    public UserInterface(IKeyboard keyboard, IMouse mouse, float scale, TuningWindow tuningWindow)
     {
         this.mouse = mouse;
         this.tuningWindow = tuningWindow;
@@ -37,6 +38,7 @@ internal sealed class DebugOverlay : IDisposable
         io.BackendFlags |= ImGuiBackendFlags.RendererHasVtxOffset;
         DisableSettingsFile(io);
         AddFont(io.Fonts, MathF.Round(FontSize * scale));
+        duelDisplay = new DuelDisplay(scale, size => AddFont(io.Fonts, size));
         ImGui.GetStyle().ScaleAllSizes(scale);
 
         ImGuiKeyboard.Connect(keyboard, isActive: () => IsVisible);
@@ -65,12 +67,14 @@ internal sealed class DebugOverlay : IDisposable
 
     /// <param name="windowSize">The size of the window in pixels.</param>
     /// <param name="deltaTime">The time since the last frame in seconds.</param>
-    /// <param name="player">The vehicle to show.</param>
+    /// <param name="scene">What to show.</param>
     /// <param name="statistics">The cost of the last frames.</param>
-    /// <returns>The data to draw, or default while the overlay is closed.</returns>
-    public ImDrawDataPtr Update(Vector2 windowSize, float deltaTime, Vehicle player, in FrameStatistics statistics)
+    /// <returns>The data to draw, or default while nothing is visible.</returns>
+    public ImDrawDataPtr Update(Vector2 windowSize, float deltaTime, GameScene scene, in FrameStatistics statistics)
     {
-        if (!IsVisible)
+        var duel = editorWindow == null ? scene.Race?.Duel : null;
+
+        if (!IsVisible && duel == null)
         {
             return default;
         }
@@ -83,14 +87,19 @@ internal sealed class DebugOverlay : IDisposable
 
         ImGui.NewFrame();
 
+        if (duel != null)
+        {
+            duelDisplay.Draw(windowSize, duel, scene.Race!.RemainingDistance);
+        }
+
         // The editor needs the space.
         if (editorWindow != null)
         {
             editorWindow.Draw(scale);
         }
-        else
+        else if (isOpen)
         {
-            DrawDebugWindow(io, player, statistics);
+            DrawDebugWindow(io, scene.Player, statistics);
             tuningWindow.Draw(scale);
         }
 
@@ -120,7 +129,7 @@ internal sealed class DebugOverlay : IDisposable
         ImGui.Text("Drive: gamepad or WASD. Back on the road: Y or R");
         ImGui.Text("Handbrake: A or Space. Boost: B or left Shift");
         ImGui.Text("Free camera: F2, then WASD, Q/E, Shift and right mouse button");
-        ImGui.Text("Opponent ahead or behind: F4");
+        ImGui.Text("Duel: Enter or Start. Opponent ahead or behind: F4");
         ImGui.Text("Editor: F3. Fullscreen: F11");
         ImGui.End();
     }
@@ -133,12 +142,14 @@ internal sealed class DebugOverlay : IDisposable
         io.NativePtr->IniFilename = null;
     }
 
-    private static unsafe void AddFont(ImFontAtlasPtr fonts, float size)
+    private static unsafe ImFontPtr AddFont(ImFontAtlasPtr fonts, float size)
     {
         var configuration = new ImFontConfigPtr(ImGuiNative.ImFontConfig_ImFontConfig());
         configuration.SizePixels = size;
-        fonts.AddFontDefault(configuration);
+        var font = fonts.AddFontDefault(configuration);
         configuration.Destroy();
+
+        return font;
     }
 
     private void OnScroll(IMouse source, ScrollWheel wheel)
