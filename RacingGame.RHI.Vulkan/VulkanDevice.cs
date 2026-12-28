@@ -10,6 +10,10 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
     private const int FramesInFlight = 2;
     private const ulong FrameDataCapacity = 16 * 1024 * 1024;
 
+    // Every buffer can hold vertices and indices, which costs nothing and keeps the API simple.
+    private const BufferUsageFlags ShaderBufferUsage =
+        BufferUsageFlags.StorageBufferBit | BufferUsageFlags.IndexBufferBit;
+
     private const int BufferCapacity = 4096;
     private const int TextureCapacity = 4096;
     private const int SamplerCapacity = 64;
@@ -116,32 +120,25 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             throw new ArgumentException($"'{name}' needs {expectedSize} bytes, but got {pixels.Length}.");
         }
 
-        var extent = new Extent2D(description.Width, description.Height);
-        var format = description.Format.ToVulkan();
 
-        var imageInfo = new ImageCreateInfo
-        {
-            SType = StructureType.ImageCreateInfo,
-            ImageType = ImageType.Type2D,
-            Format = format,
-            Extent = new Extent3D(extent.Width, extent.Height, 1),
-            MipLevels = 1,
-            ArrayLayers = 1,
-            Samples = SampleCountFlags.Count1Bit,
-            Tiling = ImageTiling.Optimal,
-            Usage = ImageUsageFlags.SampledBit | ImageUsageFlags.TransferDstBit
-        };
+        var handle = CreateImage(
+            description,
+            ImageUsageFlags.SampledBit | ImageUsageFlags.TransferDstBit,
+            ImageAspectFlags.ColorBit,
+            name);
 
-        var image = memory.CreateImage(in imageInfo, out var allocation);
-        SetName(ObjectType.Image, image.Handle, name);
-        BeginUploads().Upload(pixels, image, extent);
+        ref readonly var texture = ref Textures.Get(handle.Index, handle.Generation);
+        BeginUploads().Upload(pixels, texture.Image, texture.Extent);
+        descriptors.SetTexture(handle.Index, texture.View);
 
-        var view = CreateImageView(image, format);
-        var (index, generation) = Textures.Add(new VulkanTexture(image, view, extent, allocation));
-        descriptors.SetTexture(index, view);
-
-        return new TextureHandle(index, generation);
+        return handle;
     }
+
+    public override TextureHandle CreateDepthTarget(uint width, uint height, string name) => CreateImage(
+        new TextureDescription(width, height, PixelFormat.Depth32Float),
+        ImageUsageFlags.DepthStencilAttachmentBit,
+        ImageAspectFlags.DepthBit,
+        name);
 
     public override SamplerHandle CreateSampler(in SamplerDescription description, string name)
     {
@@ -197,7 +194,7 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             descriptors.PipelineLayout,
             shaders.Get(description.VertexShader.Index, description.VertexShader.Generation),
             shaders.Get(description.FragmentShader.Index, description.FragmentShader.Generation),
-            description.ColorFormat.ToVulkan());
+            description);
 
         SetName(ObjectType.Pipeline, pipeline.Handle, name);
 
@@ -324,7 +321,7 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
 
     internal Semaphore CreateBinarySemaphore(string name) => CreateSemaphore(SemaphoreType.Binary, name);
 
-    internal ImageView CreateImageView(Image image, Format format)
+    internal ImageView CreateImageView(Image image, Format format, ImageAspectFlags aspect)
     {
         var createInfo = new ImageViewCreateInfo
         {
@@ -334,7 +331,7 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             Format = format,
             SubresourceRange = new ImageSubresourceRange
             {
-                AspectMask = ImageAspectFlags.ColorBit,
+                AspectMask = aspect,
                 LevelCount = 1,
                 LayerCount = 1
             }
@@ -356,7 +353,7 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
 
         var buffer = memory.CreateBuffer(
             (ulong)data.Length,
-            BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferDstBit,
+            ShaderBufferUsage | BufferUsageFlags.TransferDstBit,
             MemoryPropertyFlags.DeviceLocalBit);
 
         SetName(ObjectType.Buffer, buffer.Handle.Handle, name);
@@ -386,6 +383,37 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         return bytes;
     }
 
+    private TextureHandle CreateImage(
+        in TextureDescription description,
+        ImageUsageFlags usage,
+        ImageAspectFlags aspect,
+        string name)
+    {
+        var extent = new Extent2D(description.Width, description.Height);
+        var format = description.Format.ToVulkan();
+
+        var imageInfo = new ImageCreateInfo
+        {
+            SType = StructureType.ImageCreateInfo,
+            ImageType = ImageType.Type2D,
+            Format = format,
+            Extent = new Extent3D(extent.Width, extent.Height, 1),
+            MipLevels = 1,
+            ArrayLayers = 1,
+            Samples = SampleCountFlags.Count1Bit,
+            Tiling = ImageTiling.Optimal,
+            Usage = usage
+        };
+
+        var image = memory.CreateImage(in imageInfo, out var allocation);
+        SetName(ObjectType.Image, image.Handle, name);
+
+        var view = CreateImageView(image, format, aspect);
+        var (index, generation) = Textures.Add(new VulkanTexture(image, view, extent, aspect, allocation));
+
+        return new TextureHandle(index, generation);
+    }
+
     private FrameContext CreateFrameContext(int index)
     {
         var commands = new TransientCommandBuffer(Api, Handle, queueFamily);
@@ -395,12 +423,12 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         SetName(ObjectType.CommandBuffer, (ulong)uploader.CommandBuffer.Handle, $"Upload commands {index}");
 
         var frameData = new MappedBuffer(
-            memory, FrameDataCapacity, BufferUsageFlags.StorageBufferBit, MemoryPropertyFlags.DeviceLocalBit);
+            memory, FrameDataCapacity, ShaderBufferUsage, MemoryPropertyFlags.DeviceLocalBit);
         SetName(ObjectType.Buffer, frameData.Buffer.Handle.Handle, $"Frame data {index}");
 
         return new FrameContext(
             commands,
-            new VulkanCommandList(Api, commands.Handle, descriptors, Textures, pipelines),
+            new VulkanCommandList(Api, commands.Handle, descriptors, buffers, Textures, pipelines),
             CreateBinarySemaphore($"Image available {index}"),
             uploader,
             frameData,

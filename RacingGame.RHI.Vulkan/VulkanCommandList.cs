@@ -6,19 +6,20 @@ internal sealed unsafe class VulkanCommandList(
     Vk api,
     CommandBuffer buffer,
     BindlessDescriptors descriptors,
+    HandlePool<VulkanBuffer> buffers,
     HandlePool<VulkanTexture> textures,
     HandlePool<Pipeline> pipelines) : CommandList
 {
     public override void Transition(TextureHandle texture, ResourceState before, ResourceState after)
     {
-        var image = textures.Get(texture.Index, texture.Generation).Image;
-        api.TransitionImage(buffer, image, before.ToImageSync(), after.ToImageSync());
+        ref readonly var target = ref textures.Get(texture.Index, texture.Generation);
+        api.TransitionImage(buffer, target.Image, target.Aspect, before.ToImageSync(), after.ToImageSync());
     }
 
-    public override void BeginRendering(in ColorAttachment colorAttachment)
+    public override void BeginRendering(in ColorAttachment colorAttachment, TextureHandle? depthTarget)
     {
         ref readonly var texture = ref textures.Get(colorAttachment.Texture.Index, colorAttachment.Texture.Generation);
-        var clearColor = colorAttachment.ClearColor;
+        var clearColor = colorAttachment.ClearColor ?? default;
         var area = new Rect2D(extent: texture.Extent);
 
         var attachmentInfo = new RenderingAttachmentInfo
@@ -26,10 +27,23 @@ internal sealed unsafe class VulkanCommandList(
             SType = StructureType.RenderingAttachmentInfo,
             ImageView = texture.View,
             ImageLayout = ImageLayout.ColorAttachmentOptimal,
-            LoadOp = AttachmentLoadOp.Clear,
+            LoadOp = colorAttachment.ClearColor.HasValue ? AttachmentLoadOp.Clear : AttachmentLoadOp.Load,
             StoreOp = AttachmentStoreOp.Store,
             ClearValue = new ClearValue(new ClearColorValue(clearColor.X, clearColor.Y, clearColor.Z, clearColor.W))
         };
+
+        var depthInfo = new RenderingAttachmentInfo
+        {
+            SType = StructureType.RenderingAttachmentInfo,
+            ImageLayout = ImageLayout.DepthAttachmentOptimal,
+            LoadOp = AttachmentLoadOp.Clear,
+            StoreOp = AttachmentStoreOp.DontCare
+        };
+
+        if (depthTarget is { } depth)
+        {
+            depthInfo.ImageView = textures.Get(depth.Index, depth.Generation).View;
+        }
 
         var renderingInfo = new RenderingInfo
         {
@@ -37,7 +51,8 @@ internal sealed unsafe class VulkanCommandList(
             RenderArea = area,
             LayerCount = 1,
             ColorAttachmentCount = 1,
-            PColorAttachments = &attachmentInfo
+            PColorAttachments = &attachmentInfo,
+            PDepthAttachment = depthTarget.HasValue ? &depthInfo : null
         };
 
         api.CmdBeginRendering(buffer, in renderingInfo);
@@ -64,9 +79,26 @@ internal sealed unsafe class VulkanCommandList(
             buffer, PipelineBindPoint.Graphics, pipelines.Get(pipeline.Index, pipeline.Generation));
     }
 
+    public override void BindIndexBuffer(BufferHandle indexBuffer)
+    {
+        var handle = buffers.Get(indexBuffer.Index, indexBuffer.Generation).Handle;
+        api.CmdBindIndexBuffer(buffer, handle, 0, IndexType.Uint16);
+    }
+
+    public override void SetScissor(int x, int y, uint width, uint height)
+    {
+        var scissor = new Rect2D(new Offset2D(x, y), new Extent2D(width, height));
+        api.CmdSetScissor(buffer, 0, 1, in scissor);
+    }
+
     public override void Draw(uint vertexCount)
     {
         api.CmdDraw(buffer, vertexCount, 1, 0, 0);
+    }
+
+    public override void DrawIndexed(uint indexCount, uint instanceCount, uint firstIndex, int vertexOffset)
+    {
+        api.CmdDrawIndexed(buffer, indexCount, instanceCount, firstIndex, vertexOffset, 0);
     }
 
     protected override void SetConstants(ReadOnlySpan<byte> constants)

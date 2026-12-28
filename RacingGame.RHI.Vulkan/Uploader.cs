@@ -61,7 +61,7 @@ internal sealed unsafe class Uploader : IDisposable
             SrcStageMask = PipelineStageFlags2.CopyBit,
             SrcAccessMask = AccessFlags2.TransferWriteBit,
             DstStageMask = PipelineStageFlags2.AllCommandsBit,
-            DstAccessMask = AccessFlags2.ShaderReadBit,
+            DstAccessMask = AccessFlags2.ShaderReadBit | AccessFlags2.IndexReadBit,
             SrcQueueFamilyIndex = Vk.QueueFamilyIgnored,
             DstQueueFamilyIndex = Vk.QueueFamilyIgnored,
             Buffer = destination,
@@ -86,6 +86,7 @@ internal sealed unsafe class Uploader : IDisposable
         api.TransitionImage(
             CommandBuffer,
             destination,
+            ImageAspectFlags.ColorBit,
             new ImageSync(PipelineStageFlags2.None, AccessFlags2.None, ImageLayout.Undefined),
             new ImageSync(
                 PipelineStageFlags2.CopyBit,
@@ -109,6 +110,7 @@ internal sealed unsafe class Uploader : IDisposable
         api.TransitionImage(
             CommandBuffer,
             destination,
+            ImageAspectFlags.ColorBit,
             new ImageSync(
                 PipelineStageFlags2.CopyBit,
                 AccessFlags2.TransferWriteBit,

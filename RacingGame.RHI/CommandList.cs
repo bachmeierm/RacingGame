@@ -9,21 +9,47 @@ public abstract class CommandList
 
     public abstract void Transition(TextureHandle texture, ResourceState before, ResourceState after);
 
-    /// <summary>Clears the attachment and draws to its full size. Y points up in clip space.</summary>
-    public abstract void BeginRendering(in ColorAttachment colorAttachment);
+    /// <summary>
+    /// Starts drawing to the full size of the attachment. Y points up in clip space. Depth is reversed: it is cleared
+    /// to 0, which is infinitely far away, and closer fragments have greater values.
+    /// </summary>
+    /// <param name="colorAttachment">The render target.</param>
+    /// <param name="depthTarget">
+    /// A texture of the same size in <see cref="ResourceState.DepthTarget"/>. Its contents are lost afterwards.
+    /// </param>
+    public abstract void BeginRendering(in ColorAttachment colorAttachment, TextureHandle? depthTarget = null);
 
     public abstract void EndRendering();
 
     public abstract void BindPipeline(PipelineHandle pipeline);
 
+    /// <summary>Binds a buffer of 16 bit indices.</summary>
+    public abstract void BindIndexBuffer(BufferHandle buffer);
+
+    /// <summary>
+    /// Limits drawing to a rectangle in pixels from the top left corner, until <see cref="EndRendering"/>.
+    /// </summary>
+    public abstract void SetScissor(int x, int y, uint width, uint height);
+
     /// <summary>Sets the push constants for the following draws.</summary>
     public void SetConstants<T>(in T constants)
         where T : unmanaged
     {
+        GpuLayout.ThrowIfUnpredictable<T>();
         SetConstants(MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in constants)));
     }
 
     public abstract void Draw(uint vertexCount);
+
+    /// <param name="indexCount">The number of indices per instance.</param>
+    /// <param name="instanceCount">The number of instances.</param>
+    /// <param name="firstIndex">The position of the first index in the index buffer.</param>
+    /// <param name="vertexOffset">Added to every index before the shader receives it as the vertex id.</param>
+    public abstract void DrawIndexed(
+        uint indexCount,
+        uint instanceCount = 1,
+        uint firstIndex = 0,
+        int vertexOffset = 0);
 
     protected abstract void SetConstants(ReadOnlySpan<byte> constants);
 }

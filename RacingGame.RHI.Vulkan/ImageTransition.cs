@@ -8,6 +8,7 @@ internal static class ImageTransition
         this Vk api,
         CommandBuffer commandBuffer,
         Image image,
+        ImageAspectFlags aspect,
         ImageSync source,
         ImageSync destination)
     {
@@ -25,7 +26,7 @@ internal static class ImageTransition
             Image = image,
             SubresourceRange = new ImageSubresourceRange
             {
-                AspectMask = ImageAspectFlags.ColorBit,
+                AspectMask = aspect,
                 LevelCount = Vk.RemainingMipLevels,
                 LayerCount = Vk.RemainingArrayLayers
             }

@@ -18,6 +18,8 @@ public abstract class GraphicsDevice : IDisposable
     public BufferHandle CreateBuffer<T>(ReadOnlySpan<T> data, string name)
         where T : unmanaged
     {
+        GpuLayout.ThrowIfUnpredictable<T>();
+
         return CreateBuffer(MemoryMarshal.AsBytes(data), name);
     }
 
@@ -29,6 +31,9 @@ public abstract class GraphicsDevice : IDisposable
         in TextureDescription description,
         ReadOnlySpan<byte> pixels,
         string name);
+
+    /// <summary>Creates a depth buffer for rendering. Starts in <see cref="ResourceState.Undefined"/>.</summary>
+    public abstract TextureHandle CreateDepthTarget(uint width, uint height, string name);
 
     public abstract SamplerHandle CreateSampler(in SamplerDescription description, string name);
 
@@ -59,6 +64,8 @@ public abstract class GraphicsDevice : IDisposable
     public FrameData<T> AllocateFrameData<T>(int count)
         where T : unmanaged
     {
+        GpuLayout.ThrowIfUnpredictable<T>();
+
         var stride = (uint)Unsafe.SizeOf<T>();
         var bytes = AllocateFrameMemory((ulong)count * stride, stride, out var buffer, out var offset);
 

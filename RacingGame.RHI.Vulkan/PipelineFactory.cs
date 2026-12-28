@@ -5,14 +5,17 @@ namespace RacingGame.RHI.Vulkan;
 
 internal static unsafe class PipelineFactory
 {
+    private static readonly Format VulkanDepthFormat = PixelFormat.Depth32Float.ToVulkan();
+
     public static Pipeline CreateGraphicsPipeline(
         Vk api,
         Device device,
         PipelineLayout layout,
         ShaderModule vertexShader,
         ShaderModule fragmentShader,
-        Format colorFormat)
+        in GraphicsPipelineDescription description)
     {
+        var colorFormat = description.ColorFormat.ToVulkan();
         var vertexEntryPoint = (byte*)SilkMarshal.StringToPtr("VertexMain");
         var fragmentEntryPoint = (byte*)SilkMarshal.StringToPtr("FragmentMain");
 
@@ -57,7 +60,7 @@ internal static unsafe class PipelineFactory
         {
             SType = StructureType.PipelineRasterizationStateCreateInfo,
             PolygonMode = PolygonMode.Fill,
-            CullMode = CullModeFlags.BackBit,
+            CullMode = description.IsDoubleSided ? CullModeFlags.None : CullModeFlags.BackBit,
             FrontFace = FrontFace.CounterClockwise,
             LineWidth = 1f
         };
@@ -68,8 +71,24 @@ internal static unsafe class PipelineFactory
             RasterizationSamples = SampleCountFlags.Count1Bit
         };
 
+        // Depth is reversed, so closer fragments have greater values.
+        var depthStencil = new PipelineDepthStencilStateCreateInfo
+        {
+            SType = StructureType.PipelineDepthStencilStateCreateInfo,
+            DepthTestEnable = description.UsesDepth,
+            DepthWriteEnable = description.UsesDepth,
+            DepthCompareOp = CompareOp.Greater
+        };
+
         var blendAttachment = new PipelineColorBlendAttachmentState
         {
+            BlendEnable = description.UsesAlphaBlending,
+            SrcColorBlendFactor = BlendFactor.SrcAlpha,
+            DstColorBlendFactor = BlendFactor.OneMinusSrcAlpha,
+            ColorBlendOp = BlendOp.Add,
+            SrcAlphaBlendFactor = BlendFactor.One,
+            DstAlphaBlendFactor = BlendFactor.OneMinusSrcAlpha,
+            AlphaBlendOp = BlendOp.Add,
             ColorWriteMask = ColorComponentFlags.RBit | ColorComponentFlags.GBit |
                              ColorComponentFlags.BBit | ColorComponentFlags.ABit
         };
@@ -94,7 +113,8 @@ internal static unsafe class PipelineFactory
         {
             SType = StructureType.PipelineRenderingCreateInfo,
             ColorAttachmentCount = 1,
-            PColorAttachmentFormats = &colorFormat
+            PColorAttachmentFormats = &colorFormat,
+            DepthAttachmentFormat = description.UsesDepth ? VulkanDepthFormat : Format.Undefined
         };
 
         var createInfo = new GraphicsPipelineCreateInfo
@@ -108,6 +128,7 @@ internal static unsafe class PipelineFactory
             PViewportState = &viewport,
             PRasterizationState = &rasterization,
             PMultisampleState = &multisample,
+            PDepthStencilState = &depthStencil,
             PColorBlendState = &blend,
             PDynamicState = &dynamic,
             Layout = layout

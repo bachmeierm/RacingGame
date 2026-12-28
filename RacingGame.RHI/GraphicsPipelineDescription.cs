@@ -1,12 +1,20 @@
 namespace RacingGame.RHI;
 
-/// <summary>
-/// A pipeline that draws triangles. Counterclockwise triangles face the viewer, the others are culled.
-/// </summary>
+/// <summary>Describes a pipeline that draws triangles.</summary>
 /// <param name="VertexShader">A shader with the entry point <c>VertexMain</c>.</param>
 /// <param name="FragmentShader">A shader with the entry point <c>FragmentMain</c>.</param>
-/// <param name="ColorFormat">The format of the render target.</param>
+/// <param name="ColorFormat">The format of the color attachment.</param>
 public readonly record struct GraphicsPipelineDescription(
     ShaderHandle VertexShader,
     ShaderHandle FragmentShader,
-    PixelFormat ColorFormat);
+    PixelFormat ColorFormat)
+{
+    /// <summary>Tests and writes depth. Must match whether rendering has a depth target.</summary>
+    public bool UsesDepth { get; init; }
+
+    /// <summary>Blends with the existing color by the alpha of the fragment instead of replacing it.</summary>
+    public bool UsesAlphaBlending { get; init; }
+
+    /// <summary>Also draws triangles that face away, which are the clockwise ones.</summary>
+    public bool IsDoubleSided { get; init; }
+}

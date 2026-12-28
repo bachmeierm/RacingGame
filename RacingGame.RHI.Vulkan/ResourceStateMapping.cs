@@ -8,16 +8,22 @@ internal static class ResourceStateMapping
 {
     public static ImageSync ToImageSync(this ResourceState state) => state switch
     {
-        // Waits for all earlier work, which includes the semaphore wait for an acquired swapchain image.
+        // Waits for all earlier work. That includes the semaphore wait for an acquired swapchain image and the
+        // previous frame, which may have written to the same render target.
         ResourceState.Undefined => new ImageSync(
             PipelineStageFlags2.AllCommandsBit,
-            AccessFlags2.None,
+            AccessFlags2.MemoryWriteBit,
             ImageLayout.Undefined),
 
         ResourceState.ColorTarget => new ImageSync(
             PipelineStageFlags2.ColorAttachmentOutputBit,
             AccessFlags2.ColorAttachmentReadBit | AccessFlags2.ColorAttachmentWriteBit,
             ImageLayout.ColorAttachmentOptimal),
+
+        ResourceState.DepthTarget => new ImageSync(
+            PipelineStageFlags2.EarlyFragmentTestsBit | PipelineStageFlags2.LateFragmentTestsBit,
+            AccessFlags2.DepthStencilAttachmentReadBit | AccessFlags2.DepthStencilAttachmentWriteBit,
+            ImageLayout.DepthAttachmentOptimal),
 
         // The semaphore that is signaled for the present makes the image available, no access is needed here.
         ResourceState.Present => new ImageSync(
