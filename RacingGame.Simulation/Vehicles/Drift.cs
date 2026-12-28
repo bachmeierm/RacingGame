@@ -3,8 +3,8 @@ using RacingGame.Simulation.Physics;
 namespace RacingGame.Simulation.Vehicles;
 
 /// <summary>
-/// Decides when a vehicle drifts and which angle the driver wants. The throttle keeps the drift, steering into the
-/// curve widens the angle and steering against it ends the drift.
+/// Decides when a vehicle drifts and which angle the driver wants. A drift needs throttle and steering into the curve: the
+/// more steering, the wider the angle. With throttle alone it fades out.
 /// </summary>
 /// <remarks>
 /// The slide angle is the angle from the movement to the direction of the vehicle, positive if it points to the left of
@@ -21,9 +21,6 @@ internal sealed class Drift
 
     private const float MinStartSteering = 0.2f;
 
-    // The share of the full angle without steering.
-    private const float NeutralShare = 0.75f;
-
     // How quickly the front wheels change between the driver and the drift, in 1/s.
     private const float BlendRate = 5f;
 
@@ -34,6 +31,9 @@ internal sealed class Drift
 
     /// <summary>The desired slide angle in radians.</summary>
     public float TargetAngle { get; private set; }
+
+    /// <summary>How quickly the vehicle turns to the desired angle, in 1/s.</summary>
+    public float Rate { get; private set; }
 
     /// <summary>The share of the front wheel angle that the drift controls, from 0 to 1.</summary>
     public float SteeringShare { get; private set; }
@@ -57,8 +57,11 @@ internal sealed class Drift
         if (IsActive)
         {
             var throttle = input.Handbrake ? 1f : Math.Clamp(input.Throttle - input.Brake, 0f, 1f);
-            var steering = Math.Clamp(NeutralShare * (1f + GetInwardSteering(input.Steering)), 0f, 1f);
-            TargetAngle = direction * float.DegreesToRadians(settings.DriftAngleDegrees) * throttle * steering;
+            var steering = GetInwardSteering(input.Steering);
+            TargetAngle = direction * float.DegreesToRadians(settings.DriftAngleDegrees) * throttle * MathF.Max(steering, 0f);
+
+            // Only a drift that the driver neither steers nor brakes fades slowly.
+            Rate = float.Lerp(settings.DriftRate, settings.DriftFadeRate, throttle * (1f - MathF.Abs(steering)));
 
             var isStraight = MathF.Abs(slideAngle) < EndAngle && MathF.Abs(TargetAngle) < EndAngle;
 
@@ -78,7 +81,7 @@ internal sealed class Drift
     /// curve as far as the driver steers.
     /// </returns>
     public float GetWheelAngle(float steering, float movementAngle, float peakSlipAngle) =>
-        movementAngle - direction * peakSlipAngle * (0.5f + 0.5f * GetInwardSteering(steering));
+        movementAngle - direction * peakSlipAngle * MathF.Max(GetInwardSteering(steering), 0f);
 
     /// <returns>1 for steering fully into the curve, -1 for steering fully against it.</returns>
     private float GetInwardSteering(float steering) => -steering * direction;

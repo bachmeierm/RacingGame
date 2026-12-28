@@ -28,6 +28,7 @@
   "driftAngleDegrees": 38,
   "driftAssist": 1,
   "driftRate": 3,
+  "driftFadeRate": 1.5,
   "boostTopSpeedKmh": 300,
   "boostAcceleration": 6,
   "boostDuration": 4,

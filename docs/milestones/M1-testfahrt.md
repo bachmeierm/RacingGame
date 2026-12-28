@@ -21,8 +21,8 @@ Vorbild laut Design: Forza Horizon, griffig und verzeihend.
 
 - **Lenkung:** direkt bei niedrigem Tempo, ruhiger bei hohem. Der Lenkeinschlag nimmt mit dem Tempo ab.
 - **Grip:** Das Auto rutscht mit Ansage und fängt sich wieder, sobald man vom Gas geht oder gegenlenkt.
-- **Drift:** wird mit der Handbremse eingeleitet und mit Gas und Lenkung gehalten. Einlenken vergrößert den Winkel,
-  Gegenlenken oder Gas wegnehmen beendet den Drift. Eine Hilfe mit einstellbarer Stärke verhindert ungewollte Dreher.
+- **Drift:** wird mit der Handbremse eingeleitet und mit Gas und Einlenken gehalten. Je stärker die Lenkung,
+  desto größer der Winkel. Mit Gas allein läuft der Drift aus, Gegenlenken oder Gas wegnehmen beendet ihn schneller. Eine Hilfe mit einstellbarer Stärke verhindert ungewollte Dreher.
 - **Boost:** spürbarer Schub, begrenzter Vorrat. Er füllt sich durch riskantes Fahren, siehe `GAME_DESIGN.md`. In
   diesem Meilenstein zählen Drift und hohes Tempo, die übrigen Quellen brauchen Verkehr.
 - **Luft:** Das Auto bleibt in Sprüngen stabil und lässt sich leicht ausrichten.
@@ -51,6 +51,7 @@ Ausgangspunkt zum Abstimmen, keine Vorgaben. Die aktuellen Werte stehen in `Data
 | Boost | B | Shift links |
 | Kamera | rechter Stick | – |
 | Reset | Y | R |
+| Vollbild ein und aus | – | F11 |
 | Debug- und Tuning-Fenster | – | F1 |
 | Freie Kamera ein und aus | – | F2 |
 
