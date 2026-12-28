@@ -1,0 +1,22 @@
+using System.Numerics;
+using RacingGame.Simulation.Physics;
+
+namespace RacingGame.Simulation.Vehicles;
+
+/// <summary>A wheel without mass that hangs on a spring and finds the surface with a ray.</summary>
+internal struct Wheel
+{
+    /// <summary>The upper end of the spring relative to the center of mass, in the space of the vehicle.</summary>
+    public required Vector3 Mount { get; init; }
+
+    public bool IsGrounded { get; set; }
+
+    /// <summary>The surface below the mount. Only valid while the wheel is grounded.</summary>
+    public RayHit Ground { get; set; }
+
+    /// <summary>The distance from the mount to the center of the wheel.</summary>
+    public float SuspensionLength { get; set; }
+
+    /// <summary>The value of <see cref="SuspensionLength"/> before the last step.</summary>
+    public float PreviousSuspensionLength { get; set; }
+}

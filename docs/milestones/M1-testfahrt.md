@@ -55,7 +55,7 @@ Ausgangspunkt zum Abstimmen, keine Vorgaben.
 Die Schaltung ist automatisch.
 
 Die freie Kamera zum Entwickeln fliegt mit W, A, S, D, Q und E, schneller mit Shift links. Die rechte Maustaste dreht
-den Blick. Bis es ein Auto gibt, lässt R die Testkästen neu fallen.
+den Blick. R setzt die Testautos an den Start zurück.
 
 ## Kamera
 - folgt der Fahrtrichtung, nicht starr der Karosserie, damit Drifts sichtbar sind
@@ -70,7 +70,7 @@ Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig.
 3. ✔ **RHI-Ressourcen:** Speicher, Buffer, Texturen, Bindless, Frame-Allocator, Pipelines, erstes Dreieck
 4. ✔ **Szene:** Bodenraster, Kästen, freie Kamera, ImGui
 5. ✔ **Physik:** starrer Körper, Kontakte, fester Zeitschritt, Interpolation, Kasten fällt auf den Boden
-6. **Federung:** vier Raycast-Räder, Auto steht ruhig und federt über Unebenheiten
+6. ✔ **Federung:** vier Raycast-Räder, Auto steht ruhig und federt über Unebenheiten
 7. **Antrieb und Reifen:** Eingabe, Gas, Bremse, Lenkung, Grip
 8. **Verfolgerkamera**
 9. **Tuning-Fenster:** Werte live ändern, als JSON speichern und laden
