@@ -43,13 +43,14 @@ Anders machen:
 ## Entwurf
 
 ### Frames
-- Zwei Frames sind gleichzeitig unterwegs. **(Vorschlag)**
+- Zwei Frames sind gleichzeitig unterwegs. Drei würden Lastspitzen besser ausgleichen, erhöhen aber die
+  Eingabeverzögerung.
 - Ein Timeline-Semaphor zählt die fertigen Frames. Darauf bauen Warten, Frame-Allocator und Löschen auf.
 - `BeginFrame` wartet nur, wenn die GPU mehr als zwei Frames zurückliegt. `vkDeviceWaitIdle` gibt es nur beim
   Beenden und beim Neuerstellen der Swapchain.
 - Command Pools werden pro Frame als Ganzes zurückgesetzt, Command Buffer wiederverwendet.
 
-### Handles (Vorschlag)
+### Handles
 Buffer, Texturen, Sampler, Shader und Pipelines sind keine Objekte, sondern typisierte Handles:
 ```csharp
 public readonly record struct BufferHandle(uint Index, uint Generation);
@@ -63,7 +64,7 @@ public readonly record struct BufferHandle(uint Index, uint Generation);
   Standardwert `default` ist immer ungültig.
 - **Nachteil:** Handles haben kein `Dispose`. Wer eine Ressource erstellt, besitzt sie und löscht sie über das Device.
 
-### Bindless (Vorschlag)
+### Bindless
 Es gibt einen einzigen Descriptor Set mit Arrays für Texturen, Sampler und Storage Buffer und ein einziges
 Pipeline-Layout. Jede Ressource bekommt beim Erstellen einen Index. Shader erhalten die Indizes über Push Constants
 oder aus Buffern.

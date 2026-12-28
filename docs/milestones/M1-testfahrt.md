@@ -22,7 +22,8 @@ Vorbild laut Design: Forza Horizon, griffig und verzeihend.
 - **Lenkung:** direkt bei niedrigem Tempo, ruhiger bei hohem. Der Lenkeinschlag nimmt mit dem Tempo ab.
 - **Grip:** Das Auto rutscht mit Ansage und fängt sich wieder, sobald man vom Gas geht oder gegenlenkt.
 - **Drift:** wird mit der Handbremse eingeleitet und mit Gas und Lenkung gehalten. Eine Hilfe verhindert ungewollte Dreher.
-- **Boost:** spürbarer Schub, begrenzter Vorrat. **(Vorschlag)** Er füllt sich durch Drift und Tempo, passend zu „Risiko ist deine Wahl“.
+- **Boost:** spürbarer Schub, begrenzter Vorrat. Er füllt sich durch riskantes Fahren, siehe `GAME_DESIGN.md`. In
+  diesem Meilenstein zählen Drift und hohes Tempo, die übrigen Quellen brauchen Verkehr.
 - **Luft:** Das Auto bleibt in Sprüngen stabil und lässt sich leicht ausrichten.
 - **Reset:** Ein Knopf stellt das Auto wieder auf die Räder.
 
@@ -32,7 +33,7 @@ Ausgangspunkt zum Abstimmen, keine Vorgaben.
 | Wert | Start |
 |---|---|
 | Masse | 1300 kg |
-| Antrieb | Heck |
+| Antrieb | Kraftverteilung vorne/hinten einstellbar, Start: nur hinten |
 | 0–100 km/h | 4 s |
 | Höchsttempo | 250 km/h, mit Boost 300 km/h |
 | Bremsweg aus 100 km/h | 35 m |
@@ -84,7 +85,7 @@ Automatisch getestet:
 - Bei extremen Eingaben entstehen keine ungültigen Zahlen (NaN).
 
 Gemessen:
-- 1440p mit mindestens 144 Bildern pro Sekunde auf der RTX 2070 **(Vorschlag)**
+- 1440p mit mindestens 144 Bildern pro Sekunde auf der RTX 2070
 - keine Meldungen der Vulkan-Validierung
 - 0 Byte verwaltete Allokationen pro Frame im laufenden Spiel, solange das Tuning-Fenster zu ist
 

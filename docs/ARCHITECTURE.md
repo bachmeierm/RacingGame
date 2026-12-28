@@ -9,6 +9,14 @@
 - Fester Physik-Zeitschritt, datengetriebene Inhalte
 - Keine verwalteten Allokationen zur Laufzeit, durch Tests abgesichert
 - Editor im Spiel mit Dear ImGui, Daten als JSON
+- Grafikeinstellungen mit den Stufen Low, Medium, High und Ultra. Ziel bei 1440p auf der RTX 2070:
+
+  | Stufe | Bildrate | Zeit pro Frame |
+  |---|---|---|
+  | Low, Medium | 144 FPS | 6,9 ms |
+  | High, Ultra | mindestens 60 FPS | 16,7 ms |
+
+  Die Einstellungen entstehen mit den ersten Effekten, die sich abstufen lassen, also mit der Nachtgrafik.
 
 ## Projekte (Vorschlag)
 ```

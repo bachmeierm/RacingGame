@@ -69,6 +69,13 @@ Regeln: nichts erscheint im Sichtfeld, Sperren werden per Funk angekündigt, Ent
 ## Fahrphysik
 Arcade mit Gewicht, Drift, Boost. Controller zuerst.
 
+Der Boost lädt sich durch riskantes Fahren auf, wie in Burnout Paradise und NFS Hot Pursuit:
+- sehr hohes Tempo
+- Drift
+- Fahren im Gegenverkehr
+- Beinahe-Unfälle
+- Windschatten
+
 ## Tuning
 Zuerst Farbe, Felgen, Leistung. Später Bodykits und Vinyls.
 
@@ -93,5 +100,6 @@ Multiplayer, Filmsequenzen, Tag-Nacht-Wechsel, echte Fahrzeugmarken.
 
 ## Offene Fragen
 - Nur für dich oder später veröffentlichen? (Vorschlag: für dich, lizenzsauber)
+- Zivilverkehr: Gegenverkehr und Beinahe-Unfälle setzen ihn voraus. Wie dicht, und ab welchem Meilenstein?
 - Multiplayer irgendwann? (Vorschlag: nein)
 - Endgültiger Titel
