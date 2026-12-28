@@ -2,6 +2,7 @@ using System.Numerics;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
+using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
@@ -16,23 +17,13 @@ internal sealed class GameScene
 
     private const int OpponentIndex = 1;
 
-    // The distance between the player and the waiting opponent in samples of the road, less at its ends.
-    private const int OpponentDistance = 25;
-    private const int MinOpponentDistance = 8;
-
     private static readonly Vector3 PylonColor = new(0.9f, 0.08f, 0.25f);
     private static readonly Vector3 PlayerColor = new(0.05f, 0.25f, 0.8f);
     private static readonly Vector3 OpponentColor = new(0.55f, 0.03f, 0.04f);
     private static readonly Vector3 ParkedCarColor = new(0.45f, 0.45f, 0.5f);
 
-    // The car drops a little, so that it never starts inside of the ground.
-    private const float RecoveryHeight = 0.5f;
-
     private readonly Road road;
     private readonly SceneObjects objects;
-    private readonly Opponent? opponent;
-    private bool startsBehind;
-    private bool hasStarted;
     private BoxInstance[] instances = [];
 
     // The guardrails of an edited road that is not part of the world yet.
@@ -45,6 +36,7 @@ internal sealed class GameScene
     /// <param name="objects">What else there is.</param>
     /// <param name="playerStart">Where the player starts.</param>
     /// <param name="opponentSettings">How the opponent drives, or null if there is none.</param>
+    /// <param name="duelSettings">The rules of a duel, only needed with an opponent.</param>
     public GameScene(
         VehicleSettings carSettings,
         BarrierSettings barrierSettings,
@@ -52,7 +44,8 @@ internal sealed class GameScene
         HeightField terrain,
         SceneObjects objects,
         Pose playerStart,
-        DriverSettings? opponentSettings = null)
+        DriverSettings? opponentSettings = null,
+        DuelSettings? duelSettings = null)
     {
         this.road = road;
         this.objects = objects;
@@ -76,83 +69,61 @@ internal sealed class GameScene
 
         if (opponentSettings != null)
         {
-            opponent = new Opponent(
-                World.Vehicles[OpponentIndex],
-                Player,
-                new RacingLine(road, carSettings, opponentSettings),
-                opponentSettings);
+            ArgumentNullException.ThrowIfNull(duelSettings);
+            Race = new Race(road, World, Player, World.Vehicles[OpponentIndex], opponentSettings, duelSettings);
         }
     }
 
     public GameWorld World { get; }
 
+    /// <summary>The race against the opponent, or null if there is none.</summary>
+    public Race? Race { get; }
+
     public Vehicle Player => World.Vehicles[PlayerIndex];
 
-    /// <summary>Changes how the opponent drives, if there is one. Allocates memory.</summary>
-    public void ApplyOpponentSettings(DriverSettings settings)
-    {
-        if (opponent != null)
-        {
-            opponent.Apply(new RacingLine(road, World.Vehicles[OpponentIndex].Settings, settings), settings);
-        }
-    }
-
-    /// <summary>
-    /// Changes whether the opponent starts ahead of the player or behind, and lets both start again from here.
-    /// </summary>
-    public void SwitchOrder()
-    {
-        startsBehind = !startsBehind;
-        RecoverPlayer();
-    }
-
-    /// <summary>Advances the world by one step. The opponent waits until the player drives off.</summary>
+    /// <summary>Advances the world by one step.</summary>
     public void Step()
     {
-        if (opponent != null)
-        {
-            hasStarted |= Player.Input.Throttle > 0f || Player.Input.Boost;
-
-            if (hasStarted)
-            {
-                opponent.Update();
-            }
-            else
-            {
-                World.Vehicles[OpponentIndex].Input = Driver.Waiting;
-            }
-        }
-
+        Race?.Update();
         World.Step();
     }
 
     /// <summary>
-    /// Puts the player back on the road where they left it, facing its end, and repairs all guardrails. Away from the
-    /// road, the car only gets back on its wheels. The opponent waits next to this place again.
+    /// Puts the player back on the road where they left it, facing its end. Away from the road, the car only gets back
+    /// on its wheels. The opponent waits next to this place again and all guardrails are repaired, except in a round of
+    /// a duel.
     /// </summary>
-    public void RecoverPlayer()
+    /// <returns>False if the player must not recover now.</returns>
+    public bool TryRecoverPlayer()
     {
+        if (Race is { CanRecover: false })
+        {
+            return false;
+        }
+
         var position = Player.LastFirmPosition;
         var closestIndex = road.FindClosestSample(position);
         ref readonly var closest = ref road.Samples[closestIndex];
 
         if (closest.IsOnSurface(position))
         {
-            Player.Reset(closest.GetPose(RecoveryHeight), Vector3.Zero);
+            Player.Reset(closest.GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
         }
         else
         {
             Player.Recover();
         }
 
-        if (opponent != null)
+        if (Race != null)
         {
-            World.Vehicles[OpponentIndex].Reset(GetOpponentPose(road, closestIndex, startsBehind), Vector3.Zero);
-            opponent.Reset();
-            hasStarted = false;
+            Race.OnPlayerRecovered(closestIndex);
+        }
+        else
+        {
+            World.RestoreGuardrails();
         }
 
-        World.RestoreGuardrails();
+        return true;
     }
 
     /// <summary>Shows the intact guardrails of another road instead of those in the world. Allocates memory.</summary>
@@ -208,22 +179,9 @@ internal sealed class GameScene
         [
             new VehicleStart(
                 settings,
-                GetOpponentPose(road, road.FindClosestSample(player.Position), isBehind: false),
+                Race.GetOpponentPose(road, road.FindClosestSample(player.Position), isBehind: false),
                 Vector3.Zero)
         ];
-
-    /// <param name="road">The road.</param>
-    /// <param name="playerSample">The sample of the road where the player stands.</param>
-    /// <param name="isBehind">The preferred side of the player. Without enough room, it is the other one.</param>
-    private static Pose GetOpponentPose(Road road, int playerSample, bool isBehind)
-    {
-        var last = road.Samples.Length - 1;
-        var hasRoom = (isBehind ? playerSample : last - playerSample) >= MinOpponentDistance;
-        var distance = isBehind == hasRoom ? -OpponentDistance : OpponentDistance;
-        var index = Math.Clamp(playerSample + distance, 0, last);
-
-        return road.Samples[index].GetPose(RecoveryHeight);
-    }
 
     private Vector3 GetCarColor(int index)
     {
@@ -232,7 +190,7 @@ internal sealed class GameScene
             return PlayerColor;
         }
 
-        return index == OpponentIndex && opponent != null ? OpponentColor : ParkedCarColor;
+        return index == OpponentIndex && Race != null ? OpponentColor : ParkedCarColor;
     }
 
     private void AddGuardrails(WorldPosition cameraPosition, float interpolationAmount, ref int next)

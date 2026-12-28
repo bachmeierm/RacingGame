@@ -67,6 +67,9 @@ public sealed class Opponent
     /// <summary>The number of mistakes under pressure so far.</summary>
     public int MistakeCount => mistakes.Count;
 
+    /// <summary>Where the opponent is.</summary>
+    internal LineTracker Tracker => own;
+
     /// <param name="line">Another line along the same road.</param>
     /// <param name="settings">How to drive from now on.</param>
     public void Apply(RacingLine line, DriverSettings settings)
@@ -84,6 +87,27 @@ public sealed class Opponent
         recovery.Reset();
         mistakes.Reset();
         offset = 0f;
+    }
+
+    /// <summary>Must be called after only the rival was moved.</summary>
+    public void OnRivalMoved()
+    {
+        rival.Find();
+    }
+
+    /// <summary>Brakes on the line until the vehicle stands, instead of racing.</summary>
+    public void Stop()
+    {
+        own.Follow();
+
+        if (recovery.IsLost)
+        {
+            own.Vehicle.Input = Driver.Waiting;
+        }
+        else
+        {
+            driver.Update(DriverOrder.FollowLine with { MaxSpeed = 0f });
+        }
     }
 
     /// <summary>Sets the input of the vehicle for the next step.</summary>

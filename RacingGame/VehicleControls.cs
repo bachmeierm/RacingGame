@@ -16,7 +16,8 @@ internal sealed class VehicleControls(IKeyboard keyboard)
     private const float StickDeadZone = 0.12f;
 
     private readonly Glfw glfw = GlfwProvider.GLFW.Value;
-    private bool isRecoverHeld;
+    private ButtonPress recoverButton;
+    private ButtonPress startButton;
 
     public VehicleInput Input { get; private set; }
 
@@ -26,30 +27,36 @@ internal sealed class VehicleControls(IKeyboard keyboard)
     /// <summary>True for one update after the button to recover the vehicle was pressed.</summary>
     public bool WantsRecovery { get; private set; }
 
+    /// <summary>True for one update after the button to start or continue a duel was pressed.</summary>
+    public bool WantsDuel { get; private set; }
+
     /// <param name="usesKeyboard">False while the keyboard controls something else.</param>
     public void Update(bool usesKeyboard)
     {
         var input = default(VehicleInput);
         var look = Vector2.Zero;
-        var isRecoverPressed = false;
+        var isRecoverDown = false;
+        var isStartDown = false;
 
         if (TryGetGamepad(out var gamepad))
         {
             input = ReadGamepad(gamepad);
             look = ReadLook(gamepad);
-            isRecoverPressed = IsPressed(gamepad, GamepadButton.Y);
+            isRecoverDown = IsPressed(gamepad, GamepadButton.Y);
+            isStartDown = IsPressed(gamepad, GamepadButton.Start);
         }
 
         if (usesKeyboard)
         {
             input = AddKeyboard(input);
-            isRecoverPressed |= keyboard.IsKeyPressed(Key.R);
+            isRecoverDown |= keyboard.IsKeyPressed(Key.R);
+            isStartDown |= keyboard.IsKeyPressed(Key.Enter);
         }
 
         Input = input;
         Look = look;
-        WantsRecovery = isRecoverPressed && !isRecoverHeld;
-        isRecoverHeld = isRecoverPressed;
+        WantsRecovery = recoverButton.Update(isRecoverDown);
+        WantsDuel = startButton.Update(isStartDown);
     }
 
     internal static unsafe VehicleInput ReadGamepad(in GamepadState state) => new(
@@ -116,6 +123,7 @@ internal sealed class VehicleControls(IKeyboard keyboard)
     {
         A = 0,
         B = 1,
-        Y = 3
+        Y = 3,
+        Start = 7
     }
 }

@@ -7,6 +7,7 @@ using RacingGame.RHI.Vulkan;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
@@ -30,7 +31,7 @@ internal sealed class Game : IDisposable
     private readonly bool hasOpponent;
     private readonly IWindow window;
     private readonly IInputContext input;
-    private readonly DebugOverlay debugOverlay;
+    private readonly UserInterface userInterface;
     private readonly VulkanDevice device;
     private readonly Renderer renderer;
 
@@ -50,6 +51,7 @@ internal sealed class Game : IDisposable
     private GameScene scene;
     private BarrierSettings barrierSettings;
     private DriverSettings opponentSettings;
+    private DuelSettings duelSettings;
     private Road? previewedRoad;
     private bool usesFreeCamera;
     private bool isEditing;
@@ -65,11 +67,13 @@ internal sealed class Game : IDisposable
         var cameraFile = new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json"));
         var barrierFile = new SettingsFile<BarrierSettings>(DataFolder.GetPath("barriers.json"));
         var opponentFile = new SettingsFile<DriverSettings>(DataFolder.GetPath("driver.json"));
+        var duelFile = new SettingsFile<DuelSettings>(DataFolder.GetPath("duel.json"));
         var slowMotionFile = new SettingsFile<SlowMotionSettings>(DataFolder.GetPath("slow-motion.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
         barrierSettings = barrierFile.Load();
         opponentSettings = opponentFile.Load();
+        duelSettings = duelFile.Load();
 
         var trackData = track.Files.Load();
         objects = track.Objects;
@@ -117,18 +121,24 @@ internal sealed class Game : IDisposable
                 opponentSettings,
                 copy: values => values with { },
                 ApplyOpponentSettings),
+            new TuningPanel<DuelSettings>(
+                "Duel",
+                duelFile,
+                duelSettings,
+                copy: values => values with { },
+                ApplyDuelSettings),
             new TuningPanel<SlowMotionSettings>(
                 "Slow motion",
                 slowMotionFile,
                 slowMotion.Settings,
                 copy: values => values with { },
                 values => slowMotion.Settings = values));
-        debugOverlay = new DebugOverlay(keyboard, mouse, WindowScale.Get(window), tuningWindow);
+        userInterface = new UserInterface(keyboard, mouse, WindowScale.Get(window), tuningWindow);
         keyboard.KeyDown += OnKeyDown;
 
         var size = window.FramebufferSize;
         device = new VulkanDevice(window.VkSurface!, onValidationMessage);
-        renderer = new Renderer(device, (uint)size.X, (uint)size.Y, debugOverlay.Fonts);
+        renderer = new Renderer(device, (uint)size.X, (uint)size.Y, userInterface.Fonts);
 
         meshes = new SceneMeshes(renderer);
         editor = new TrackEditor(track.Files, trackData, meshes);
@@ -166,7 +176,7 @@ internal sealed class Game : IDisposable
     {
         renderer.Dispose();
         device.Dispose();
-        debugOverlay.Dispose();
+        userInterface.Dispose();
         input.Dispose();
         window.Dispose();
     }
@@ -189,10 +199,9 @@ internal sealed class Game : IDisposable
                 OpenEditor();
                 break;
 
-            case Key.F4 when !isEditing && hasOpponent:
-                scene.SwitchOrder();
-                chaseCamera.Reset();
-                slowMotion.Stop();
+            case Key.F4 when !isEditing && scene.Race is { Duel: null } race:
+                race.SwitchOrder();
+                RecoverPlayer();
                 break;
 
             case Key.F11:
@@ -202,7 +211,7 @@ internal sealed class Game : IDisposable
                 break;
 
             default:
-                if (isEditing && !debugOverlay.UsesKeyboard)
+                if (isEditing && !userInterface.UsesKeyboard)
                 {
                     editorControls.OnKeyDown(key, scancode);
                 }
@@ -220,7 +229,13 @@ internal sealed class Game : IDisposable
     private void ApplyOpponentSettings(DriverSettings values)
     {
         opponentSettings = values;
-        scene.ApplyOpponentSettings(values);
+        scene.Race?.Apply(values);
+    }
+
+    private void ApplyDuelSettings(DuelSettings values)
+    {
+        duelSettings = values;
+        scene.Race?.Apply(values);
     }
 
     private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(
@@ -230,7 +245,8 @@ internal sealed class Game : IDisposable
         editor.Terrain,
         objects,
         editor.Road.Samples[startSample].GetPose(height: 0.5f),
-        hasOpponent ? opponentSettings : null);
+        hasOpponent ? opponentSettings : null,
+        duelSettings);
 
     private bool ShouldClose()
     {
@@ -252,7 +268,7 @@ internal sealed class Game : IDisposable
         isEditing = true;
         usesFreeCamera = true;
         freeCamera.Place(cameraPose);
-        debugOverlay.ShowEditor(editorWindow);
+        userInterface.ShowEditor(editorWindow);
         previewedRoad = null;
         particles.Clear();
     }
@@ -282,7 +298,7 @@ internal sealed class Game : IDisposable
         usesFreeCamera = false;
         slowMotion.Stop();
         chaseCamera.Reset();
-        debugOverlay.ShowEditor(null);
+        userInterface.ShowEditor(null);
     }
 
     /// <returns>False if nothing was drawn.</returns>
@@ -328,12 +344,12 @@ internal sealed class Game : IDisposable
             renderer.GetGpuTime(RenderPass.UserInterface));
 
         var overlayBefore = GC.GetAllocatedBytesForCurrentThread();
-        var userInterface = debugOverlay.Update(
-            new Vector2(size.X, size.Y), deltaTime, scene.Player, statistics);
+        var drawData = userInterface.Update(
+            new Vector2(size.X, size.Y), deltaTime, scene, statistics);
         var overlayBytes = GC.GetAllocatedBytesForCurrentThread() - overlayBefore;
 
         var hasRendered = renderer.Render(
-            (uint)size.X, (uint)size.Y, view, boxes, meshInstances, particleInstances, userInterface);
+            (uint)size.X, (uint)size.Y, view, boxes, meshInstances, particleInstances, drawData);
         allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore - overlayBytes;
 
         return hasRendered;
@@ -349,21 +365,24 @@ internal sealed class Game : IDisposable
         ReadOnlySpan<BoxInstance> boxes)
     {
         editor.Update(
-            editorControls.Read(cameraPose, cameraFieldOfView, windowSize, debugOverlay.UsesMouse), deltaTime);
+            editorControls.Read(cameraPose, cameraFieldOfView, windowSize, userInterface.UsesMouse), deltaTime);
 
         return [.. boxes, .. editor.CreateMarkers(cameraPose.Position)];
     }
 
     private void Simulate(float deltaTime)
     {
-        vehicleControls.Update(usesKeyboard: !usesFreeCamera && !debugOverlay.UsesKeyboard);
+        vehicleControls.Update(usesKeyboard: !usesFreeCamera && !userInterface.UsesKeyboard);
         scene.Player.Input = vehicleControls.Input;
 
         if (vehicleControls.WantsRecovery)
         {
-            scene.RecoverPlayer();
-            chaseCamera.Reset();
-            slowMotion.Stop();
+            RecoverPlayer();
+        }
+
+        if (vehicleControls.WantsDuel && scene.Race?.Continue() == true)
+        {
+            OnPlayerMoved();
         }
 
         for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
@@ -381,13 +400,27 @@ internal sealed class Game : IDisposable
         }
     }
 
+    private void RecoverPlayer()
+    {
+        if (scene.TryRecoverPlayer())
+        {
+            OnPlayerMoved();
+        }
+    }
+
+    private void OnPlayerMoved()
+    {
+        chaseCamera.Reset();
+        slowMotion.Stop();
+    }
+
     /// <param name="realTime">The time since the last frame, which moves the free camera.</param>
     /// <param name="gameTime">The time that has passed in the game.</param>
     private void UpdateCamera(float realTime, float gameTime)
     {
         if (usesFreeCamera)
         {
-            freeCamera.Update(freeCameraControls.Read(canMove: !debugOverlay.UsesKeyboard), realTime);
+            freeCamera.Update(freeCameraControls.Read(canMove: !userInterface.UsesKeyboard), realTime);
             cameraPose = freeCamera.Pose;
             cameraFieldOfView = FreeCamera.FieldOfView;
         }

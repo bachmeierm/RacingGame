@@ -27,7 +27,6 @@ internal sealed class SelfRecovery(LineTracker tracker)
     private const float SteeringGain = 2f;
 
     // Further away from the road in meters, there is no way back.
-    private const float MaxHeight = 4f;
     private const float MaxDistance = 15f;
 
     // The share of the up direction that a vehicle on its wheels has at least.
@@ -46,7 +45,7 @@ internal sealed class SelfRecovery(LineTracker tracker)
             var pose = tracker.Vehicle.Body.Pose;
             var offset = pose.Position - tracker.Point.Position;
 
-            return MathF.Abs(offset.Y) > MaxHeight ||
+            return MathF.Abs(offset.Y) > LineTracker.MaxHeightDifference ||
                    offset.Length() > MaxDistance ||
                    Vector3.Transform(Vector3.UnitY, pose.Orientation).Y < MinUpright;
         }

@@ -100,7 +100,7 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
   verliert, wer abstürzt, siehe unten.
 
 ## Duell
-Die Regeln orientieren sich an Carbon. Die Zahlen werden einstellbar.
+Die Regeln orientieren sich an Carbon. Die Zahlen stehen in `Data/duel.json` und im Tuning-Fenster unter „Duel“.
 
 - **Runde 1, verfolgen:** Der Gegner fährt voraus. Je näher du dran bist, desto schneller steigen deine Punkte.
 - **Runde 2, führen:** Du fährst voraus. Je näher der Gegner ist, desto schneller fallen die Punkte aus Runde 1.
@@ -108,7 +108,18 @@ Die Regeln orientieren sich an Carbon. Die Zahlen werden einstellbar.
 - **Überholen:** Wer als Verfolger 10 Sekunden lang vorne bleibt, gewinnt das Duell sofort.
 - **Absturz:** Wer in den Abgrund fällt, verliert sofort. Das gilt auch für den Gegner.
 - **Abgehängt:** Wer als Verfolger 10 Sekunden lang mehr als 200 m zurückliegt, verliert.
-- Danach startet das Duell auf Knopfdruck neu. Punkte und Abstand stehen gut sichtbar im Bild.
+- **Punkte:** Stoßstange an Stoßstange sind es 100 pro Sekunde, ab 100 m Abstand keine mehr. Dazwischen zählt die Nähe
+  quadratisch, also lohnt sich dichtes Auffahren besonders. Wer als Verfolger vorne liegt, gilt als ganz nah. Gehen
+  die Punkte in Runde 2 aus, ist das Duell sofort verloren.
+- **Ablauf:** Das Spiel beginnt mit freier Fahrt. **Enter** oder **Start** beginnt das Duell oben am Berg mit einem
+  Countdown. Eine Runde endet, sobald das erste Auto 150 m vor dem Ende der Strecke ist, dann halten beide von selbst
+  an. Nach dem Zwischenstand startet Runde 2 auf Knopfdruck, nach dem Ergebnis ein neues Duell. Während einer Runde
+  gibt dieselbe Taste das Duell auf.
+- **R** oder **Y** stellt dich in einer Runde auf die Straße zurück, der Gegner fährt weiter. Die verlorene Zeit ist die
+  Strafe. Kaputte Leitplanken bleiben bis zur nächsten Runde kaputt.
+- **Abgestürzt** ist, wer mehr als 4 m unter der Straße liegt.
+- **Anzeige:** Punkte groß oben in der Mitte, darunter ein Balken für die Richtung der Punkte, der Abstand und der Weg
+  bis zum Ziel. Läuft eine Frist für Überholen oder Abhängen, steht sie darunter.
 
 ## Gegner
 - Er fährt über `VehicleInput` mit demselben Fahrmodell und eigenen Fahrwerten.
@@ -123,7 +134,7 @@ Die Regeln orientieren sich an Carbon. Die Zahlen werden einstellbar.
 - **Ohne Bedrängnis fährt er sauber:** Er bleibt auf der Fahrbahn, berührt nichts und hält am Ende der Strecke. Den
   Boost nutzt er nicht. Er plant mit 87 % von Grip und Bremsen, das ist zügig, aber schlagbar. Das Tempo, der Abstand
   zum Rand und ab welcher Kurve er driftet, stehen im Tuning-Fenster unter „Opponent“.
-- **Bis es die Duell-Regeln gibt:** Im Canyon wartet er etwa 25 m vor dem Spieler und fährt los, sobald der Spieler
+- **In freier Fahrt** wartet er im Canyon etwa 25 m vor dem Spieler und fährt los, sobald der Spieler
   Gas gibt. **R** oder **Y** stellt auch ihn zurück. **F4** wechselt, ob er vor oder hinter dem Spieler startet.
 - **Fehler unter Druck:** Bleibst du dicht hinter ihm, bremst er ab und zu für eine Kurve zu spät, im Schnitt etwa
   einmal pro Fahrt. Meist kostet ihn das nur Tempo, selten bricht er durch eine Leitplanke. Die Häufigkeit ist
@@ -154,7 +165,7 @@ Richtung stimmt.
 6. ✔ **Brechende Leitplanken:** Bruch, Trümmer, Funken, Staub, Zeitlupe, Absturz und Zurücksetzen
 7. ✔ **Fahrer-KI:** fährt die Strecke selbstständig und sauber
 8. ✔ **Gegner:** verfolgen, verteidigen, Fehler, Gummiband
-9. **Regeln:** zwei Runden, Punkte, Sieg und Niederlage, Anzeige
+9. ✔ **Regeln:** zwei Runden, Punkte, Sieg und Niederlage, Anzeige
 
 **Block C: Atmosphäre**
 

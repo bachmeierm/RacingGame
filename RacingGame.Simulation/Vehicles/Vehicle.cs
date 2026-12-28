@@ -18,7 +18,11 @@ public sealed class Vehicle
     // Limits the forces on surfaces that are nearly parallel to the spring, for example while the vehicle tips over.
     private const float MinAlignment = 0.5f;
 
-    private const float RecoveryHeight = 0.5f;
+    /// <summary>
+    /// The height of the center of mass above the ground after a reset. The vehicle drops a little, so that it never
+    /// starts inside of the ground.
+    /// </summary>
+    public const float RecoveryHeight = 0.5f;
 
     // How quickly the drift assist reaches the desired rotation in 1/s, and its limit in rad/s.
     private const float DriftYawRate = 12f;
