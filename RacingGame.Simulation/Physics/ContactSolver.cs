@@ -91,6 +91,21 @@ internal sealed class ContactSolver(int capacity)
         }
     }
 
+    /// <returns>True if something pushed against the body in the last step.</returns>
+    public bool HasContact(int bodyIndex)
+    {
+        foreach (ref readonly var constraint in constraints.AsSpan(0, count))
+        {
+            if (constraint.NormalImpulse > 0f &&
+                (constraint.BodyIndex == bodyIndex || constraint.ObstacleIndex == bodyIndex))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static void SolveNormal(Span<RigidBody> bodies, ref Constraint constraint, float timeStep, bool pushesOut)
     {
         // The slowest allowed speed along the normal.

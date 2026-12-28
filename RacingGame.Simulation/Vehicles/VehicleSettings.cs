@@ -127,6 +127,18 @@ public sealed record VehicleSettings
     [ValueRange(0.2f, 8f, "1/s")]
     public required float DriftFadeRate { get; init; }
 
+    /// <summary>How quickly the vehicle follows the driver in the air. 0 turns the control off.</summary>
+    [ValueRange(0f, 8f, "1/s")]
+    public required float AirControl { get; init; }
+
+    /// <summary>How far throttle and brake tilt the vehicle in the air.</summary>
+    [ValueRange(0f, 45f, "°")]
+    public required float AirPitchDegrees { get; init; }
+
+    /// <summary>How quickly full steering turns the vehicle in the air.</summary>
+    [ValueRange(0f, 180f, "°/s")]
+    public required float AirTurnSpeedDegrees { get; init; }
+
     [ValueRange(120f, 450f, "km/h")]
     public required float BoostTopSpeedKmh { get; init; }
 
