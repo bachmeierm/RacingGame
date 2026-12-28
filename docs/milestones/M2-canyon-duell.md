@@ -67,7 +67,8 @@ Die Regeln orientieren sich an Carbon. Die Zahlen werden einstellbar.
 - Die Grafikstufen Low bis Ultra beginnen hier mit den ersten Effekten, die sich abstufen lassen.
 
 ## Schritte
-Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig. Nach jedem Block entscheidet der Fahrer, ob die Richtung stimmt.
+Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig. Nach jedem Block entscheidet der Fahrer, ob die
+Richtung stimmt.
 
 **Block A: eine Straße, die Spaß macht**
 1. ✔ **Dreieckskollision:** Räder und Karosserie auf Dreiecksnetzen, ohne Hängenbleiben an Kanten
