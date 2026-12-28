@@ -9,7 +9,7 @@ namespace RacingGame.Tests.Rendering;
 
 public sealed class RendererTests : GpuFixture
 {
-    private readonly TestScene scene = new();
+    private readonly TestScene scene = new(TestData.CarSettings);
     private readonly FreeCamera camera = new(new WorldPosition(0, 3, 0));
 
     private Renderer renderer = null!;

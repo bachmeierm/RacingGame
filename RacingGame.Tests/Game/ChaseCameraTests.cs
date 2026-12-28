@@ -10,7 +10,7 @@ public sealed class ChaseCameraTests
 {
     private const float QuarterTurn = MathF.PI / 2f;
 
-    private static readonly ChaseCameraSettings Settings = ChaseCameraSettings.Default;
+    private static readonly ChaseCameraSettings Settings = TestData.CameraSettings;
 
     [Test]
     public void CameraStaysBehindTheHeadingAtLowAndReverseSpeed([Values(0f, 1f, -10f)] float speed)
@@ -114,7 +114,7 @@ public sealed class ChaseCameraTests
     public void CarDoesNotJitterWithIrregularFrameTimes()
     {
         var pose = new Pose(new WorldPosition(0, 0.4975, 0), Quaternion.Identity);
-        var start = new VehicleStart(TestCar.Settings, pose, new Vector3(0f, 0f, -55f));
+        var start = new VehicleStart(TestData.CarSettings, pose, new Vector3(0f, 0f, -55f));
         var world = new GameWorld([], [start], props: []);
         var car = world.Vehicles[0];
         car.Input = new VehicleInput(Throttle: 0.7f, Brake: 0f, Steering: 0.3f);

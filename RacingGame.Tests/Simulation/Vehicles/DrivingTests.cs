@@ -3,6 +3,7 @@ using NUnit.Framework;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Vehicles;
+using RacingGame.Tuning;
 
 namespace RacingGame.Tests.Simulation.Vehicles;
 
@@ -11,7 +12,7 @@ public sealed class DrivingTests
     private const int StepsPerSecond = 240;
     private const float DegreesPerRadian = 180f / MathF.PI;
 
-    private static readonly VehicleSettings Settings = TestCar.Settings;
+    private static readonly VehicleSettings Settings = TestData.CarSettings;
 
     [Test]
     public void AccelerationMatchesTheSettings()
@@ -181,7 +182,7 @@ public sealed class DrivingTests
     [Test]
     public void ExtremeInputsStayValidAndDoNotAllocate()
     {
-        var scene = new TestScene();
+        var scene = new TestScene(TestData.CarSettings);
         var random = new Random(1);
         scene.World.Step();
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -203,6 +204,74 @@ public sealed class DrivingTests
 
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
         Assert.That(isValid, Is.True);
+    }
+
+    [Test]
+    public void AccelerationDoesNotDependOnTheDrivenAxle([Values(0f, 0.5f)] float frontDriveShare)
+    {
+        var (world, car) = CreateWorld(speedKmh: 0f);
+        car.ApplySettings(Settings with { FrontDriveShare = frontDriveShare });
+        car.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f);
+        Simulate(world, Settings.AccelerationTime);
+
+        Assert.That(car.ForwardSpeed * 3.6f, Is.EqualTo(100f).Within(10).Percent);
+    }
+
+    [Test]
+    public void NewSettingsApplyWithoutInterruptingTheMovement()
+    {
+        var (world, car) = CreateWorld(speedKmh: 100f);
+        car.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0.5f);
+        Simulate(world, seconds: 0.5f);
+        var before = car.Body;
+
+        car.ApplySettings(Settings with { TopSpeedKmh = 150f, Mass = 2000f });
+
+        Assert.That(car.Body.Pose, Is.EqualTo(before.Pose));
+        Assert.That(car.Body.LinearVelocity, Is.EqualTo(before.LinearVelocity));
+        Assert.That(car.Body.AngularVelocity, Is.EqualTo(before.AngularVelocity));
+
+        car.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f);
+        Simulate(world, seconds: 40f);
+
+        Assert.That(car.ForwardSpeed * 3.6f, Is.EqualTo(150f).Within(5).Percent);
+    }
+
+    [Test]
+    public void EveryAllowedCombinationOfSettingsStaysStable([Range(0, 59)] int seed)
+    {
+        var random = new Random(seed);
+        var settings = Settings with { };
+
+        foreach (var setting in Setting.GetAll(typeof(VehicleSettings)))
+        {
+            // Prefers the ends of the range.
+            var share = Math.Clamp(random.NextSingle() * 2f - 0.5f, 0f, 1f);
+            setting.SetValue(settings, float.Lerp(setting.Range.Minimum, setting.Range.Maximum, share));
+        }
+
+        var (world, car) = CreateWorld(speedKmh: 100f);
+        car.ApplySettings(settings);
+
+        for (var i = 0; i < 20 * StepsPerSecond; i++)
+        {
+            if (i % 60 == 0)
+            {
+                car.Input = new VehicleInput(random.NextSingle(), random.NextSingle() * 0.7f, random.Next(-1, 2));
+            }
+
+            world.Step();
+            Assert.That(car.Body.LinearVelocity.Length() * 3.6f, Is.LessThan(500f));
+            Assert.That(car.Body.Pose.Position.Y, Is.LessThan(20));
+        }
+
+        // Left alone, the car has to calm down.
+        car.Input = default;
+        car.Reset(new Pose(new WorldPosition(0, 2, 0), Quaternion.Identity), Vector3.Zero);
+        Simulate(world, seconds: 15f);
+
+        Assert.That(car.Body.LinearVelocity.Length(), Is.LessThan(0.05f));
+        Assert.That(car.Body.AngularVelocity.Length(), Is.LessThan(0.05f));
     }
 
     private static (GameWorld World, Vehicle Car) CreateWorld(float speedKmh, params RigidBody[] props)

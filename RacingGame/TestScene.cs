@@ -21,7 +21,8 @@ internal sealed class TestScene
     private readonly Vector3[] staticColors;
     private readonly BoxInstance[] instances;
 
-    public TestScene()
+    /// <param name="carSettings">How both cars drive.</param>
+    public TestScene(VehicleSettings carSettings)
     {
         var boxes = new List<(StaticBox Box, Vector3 Color)>
         {
@@ -47,8 +48,8 @@ internal sealed class TestScene
 
         VehicleStart[] cars =
         [
-            new VehicleStart(TestCar.Settings, CreateCarPose(0, 0.5, 0), Vector3.Zero),
-            new VehicleStart(TestCar.Settings, CreateCarPose(5, 1.5, -12), Vector3.Zero)
+            new VehicleStart(carSettings, CreateCarPose(0, 0.5, 0), Vector3.Zero),
+            new VehicleStart(carSettings, CreateCarPose(5, 1.5, -12), Vector3.Zero)
         ];
 
         var pylons = new RigidBody[10];

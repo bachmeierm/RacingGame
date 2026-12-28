@@ -6,7 +6,7 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
 
-/// <summary>The settings of the test car and its look, assembled from boxes.</summary>
+/// <summary>The look of the test car, assembled from boxes.</summary>
 internal static class TestCar
 {
     // A tire is a prism with twice as many sides as boxes: each box contributes two opposite sides.
@@ -21,34 +21,6 @@ internal static class TestCar
     private static readonly Vector3 TireColor = new(0.09f, 0.09f, 0.1f);
     private static readonly Vector3 RimColor = new(0.6f, 0.62f, 0.65f);
     private static readonly Vector3 CabinSize = new(1.4f, 0.45f, 1.9f);
-
-    /// <summary>The start values from docs/milestones/M1-testfahrt.md.</summary>
-    public static VehicleSettings Settings { get; } = new()
-    {
-        Mass = 1300f,
-        BodySize = new Vector3(1.8f, 0.7f, 4.2f),
-        BodyFriction = 0.4f,
-        Wheelbase = 2.6f,
-        TrackWidth = 1.6f,
-        WheelRadius = 0.33f,
-        SuspensionMountHeight = 0.07f,
-        SuspensionLength = 0.3f,
-        SpringStiffness = 51_000f,
-        SpringDamping = 4_900f,
-        AccelerationTime = 4f,
-        TopSpeedKmh = 250f,
-        ReverseTopSpeedKmh = 50f,
-        BrakingDistance = 35f,
-        CoastingDeceleration = 1f,
-        FrontDriveShare = 0f,
-        FrontGrip = 1.4f,
-        RearGrip = 1.55f,
-        PeakSlipAngleDegrees = 8f,
-        SlidingGrip = 0.8f,
-        LateralForceHeight = 0.5f,
-        MaxSteeringAngleDegrees = 35f,
-        SteeringRate = 5f
-    };
 
     /// <param name="vehicle">The vehicle to draw.</param>
     /// <param name="color">The color of the body.</param>

@@ -103,6 +103,15 @@ bewusst eng:
 Meilenstein 1 braucht nur einen Farb- und Tiefenpass. Sobald Bloom, Spiegelungen und Schatten dazukommen,
 dient der Render Graph aus PlanetEngine als Vorlage.
 
+### Einstellungen: JSON im Ordner `Data`
+- Jeder Wert trägt an seiner Definition den gültigen Bereich und die Einheit. Daraus entstehen der Schieberegler im
+  Tuning-Fenster und die Prüfung beim Laden. Alle erlaubten Kombinationen müssen stabil fahren, das prüft ein Test mit
+  zufälligen Werten.
+- Fehlende, unbekannte und ungültige Werte sind Fehler mit Dateinamen, statt still zu Standardwerten zu werden.
+- Beim Entwickeln liest und schreibt das Spiel den Ordner im Repo, damit gute Werte committet werden können. Ein
+  installiertes Spiel nutzt die Kopie neben dem Programm.
+- Die Tests verwenden dieselben Dateien. Macht eine Abstimmung das Auto unfahrbar, schlagen sie an.
+
 ## Ablauf eines Frames
 1. Eingabe lesen und in `VehicleInput` übersetzen
 2. Simulation in festen Schritten nachholen, mit Obergrenze pro Frame

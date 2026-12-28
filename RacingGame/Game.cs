@@ -3,6 +3,8 @@ using System.Numerics;
 using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Vehicles;
+using RacingGame.Tuning;
 using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
@@ -22,10 +24,10 @@ internal sealed class Game : IDisposable
     private readonly Renderer renderer;
 
     private readonly VehicleControls vehicleControls;
-    private readonly ChaseCamera chaseCamera = new(ChaseCameraSettings.Default);
+    private readonly ChaseCamera chaseCamera;
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
-    private readonly TestScene scene = new();
+    private readonly TestScene scene;
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
     private bool usesFreeCamera;
@@ -36,6 +38,14 @@ internal sealed class Game : IDisposable
     /// <param name="onValidationMessage">Receives messages of the Vulkan validation, which is off if this is null.</param>
     public Game(Action<string>? onValidationMessage)
     {
+        var carFile = new SettingsFile<VehicleSettings>(DataFolder.GetPath("test-car.json"));
+        var cameraFile = new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json"));
+        var carSettings = carFile.Load();
+        var cameraSettings = cameraFile.Load();
+
+        scene = new TestScene(carSettings);
+        chaseCamera = new ChaseCamera(cameraSettings);
+
         window = Window.Create(WindowOptions.DefaultVulkan with
         {
             Title = "Nightshift",
@@ -49,7 +59,16 @@ internal sealed class Game : IDisposable
 
         vehicleControls = new VehicleControls(keyboard);
         freeCameraControls = new FreeCameraControls(keyboard, mouse);
-        debugOverlay = new DebugOverlay(keyboard, mouse, WindowScale.Get(window));
+        var tuningWindow = new TuningWindow(
+            new TuningPanel<VehicleSettings>(
+                "Car", carFile, carSettings, copy: values => values with { }, scene.Player.ApplySettings),
+            new TuningPanel<ChaseCameraSettings>(
+                "Camera",
+                cameraFile,
+                cameraSettings,
+                copy: values => values with { },
+                values => chaseCamera.Settings = values));
+        debugOverlay = new DebugOverlay(keyboard, mouse, WindowScale.Get(window), tuningWindow);
         keyboard.KeyDown += OnKeyDown;
 
         var size = window.FramebufferSize;
@@ -121,7 +140,7 @@ internal sealed class Game : IDisposable
 
     private void Simulate(float deltaTime)
     {
-        vehicleControls.Update(usesKeyboard: !usesFreeCamera);
+        vehicleControls.Update(usesKeyboard: !usesFreeCamera && !debugOverlay.UsesKeyboard);
         scene.Player.Input = vehicleControls.Input;
 
         if (vehicleControls.WantsRecovery)

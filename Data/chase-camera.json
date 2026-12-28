@@ -1,0 +1,13 @@
+{
+  "distance": 6.2,
+  "extraDistance": 1.3,
+  "fieldOfViewDegrees": 60,
+  "extraFieldOfViewDegrees": 16,
+  "fullSpeedKmh": 250,
+  "targetHeight": 1.2,
+  "pitchDegrees": 9,
+  "turnRate": 6,
+  "heightRate": 8,
+  "speedRate": 3,
+  "lookRate": 10
+}
