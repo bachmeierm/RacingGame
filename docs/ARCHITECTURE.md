@@ -129,7 +129,6 @@ dient der Render Graph aus PlanetEngine als Vorlage.
 ## Später zu klären
 | Frage | Spätestens |
 |---|---|
-| Dateiformat für Straßen und Gelände, Vorschlag in `milestones/M2-canyon-duell.md` | Meilenstein 2 |
 | Woher kommen Automodelle, welches Format (glTF?) | Meilenstein 3 |
 | Licht im Canyon: Mond, Scheinwerfer und Fackeln, Verfahren für den Nebel | Meilenstein 2 |
 | Licht in der Stadt: viele Lichter, Spiegelungen | Meilenstein 3 |
