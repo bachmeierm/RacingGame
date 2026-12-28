@@ -34,96 +34,76 @@ public sealed class Driver
 
     private const float MinSpeed = 1f;
 
-    private readonly Vehicle vehicle;
+    // A drift needs at least this share of the planned speed. A slower car drives through the curve normally.
+    private const float MinDriftSpeedShare = 0.8f;
+
+    // The driver counts as braking from this pedal travel on.
+    private const float MinBraking = 0.3f;
+
+    private readonly LineTracker tracker;
 
     /// <param name="vehicle">The car to drive.</param>
     /// <param name="line">The line to follow.</param>
     public Driver(Vehicle vehicle, RacingLine line)
     {
-        this.vehicle = vehicle;
-        Line = line;
-        FindLine();
+        tracker = new LineTracker(vehicle, line);
     }
 
     /// <summary>The input that keeps a vehicle in its place.</summary>
     public static VehicleInput Waiting { get; } = new(Throttle: 0f, Brake: 0f, Steering: 0f, Handbrake: true);
 
-    /// <summary>Can be replaced at any time by another line along the same road.</summary>
-    public RacingLine Line { get; set; }
-
     /// <summary>The index of the point of the line next to the car.</summary>
-    public int Closest { get; private set; }
+    public int Closest => tracker.Closest;
 
-    /// <summary>Finds the place on the line again after the vehicle was moved. Checks all points.</summary>
-    public void FindLine()
-    {
-        Closest = 0;
+    /// <summary>Whether the planned speed falls here.</summary>
+    internal bool IsBraking => tracker.Point.Speed > 0f && GetPlannedBraking() < -MinBraking;
 
-        for (var i = 1; i < Line.Points.Length; i++)
-        {
-            if (GetDistanceSquared(i) < GetDistanceSquared(Closest))
-            {
-                Closest = i;
-            }
-        }
-    }
+    /// <summary>Where the vehicle is.</summary>
+    internal LineTracker Tracker => tracker;
+
+    private Vehicle Vehicle => tracker.Vehicle;
 
     /// <summary>Sets the input of the vehicle for the next step. At the end of the line, the vehicle stops.</summary>
-    public void Update()
+    public void Update(in DriverOrder order)
     {
-        FollowLine();
+        tracker.Follow();
 
-        if (Line.Points[Closest].Speed == 0f)
+        if (tracker.Point.Speed == 0f)
         {
-            vehicle.Input = Waiting;
+            Vehicle.Input = Waiting;
             return;
         }
 
-        var body = vehicle.Body;
+        var body = Vehicle.Body;
         var forward = Vector3.Transform(-Vector3.UnitZ, body.Pose.Orientation);
         var right = Vector3.Transform(Vector3.UnitX, body.Pose.Orientation);
         var speed = body.LinearVelocity.Length();
-        var sideAcceleration = GetSideAcceleration(body, forward, right, speed);
+        var sideAcceleration = GetSideAcceleration(body, forward, right, speed, order.Offset);
+        var plannedSpeed = GetPlannedSpeed(order);
 
-        var drift = Line.Points[GetIndexAhead(speed * DriftLeadTime)].Drift;
-        vehicle.Input = drift != 0
-            ? GetDriftInput(drift, sideAcceleration)
-            : GetGripInput(body, forward, right, sideAcceleration);
+        var drift = tracker.GetPointAhead(speed * DriftLeadTime).Drift;
+        var canDrift = Vehicle.IsDrifting || MathF.Min(speed, order.MaxSpeed) >= plannedSpeed * MinDriftSpeedShare;
+
+        Vehicle.Input = drift != 0 && canDrift
+            ? GetDriftInput(drift, sideAcceleration, MathF.Min(plannedSpeed, order.MaxSpeed))
+            : GetGripInput(body, forward, right, sideAcceleration, plannedSpeed, order.MaxSpeed);
     }
 
-    private void FollowLine()
+    /// <returns>The speed of the line, less on the inside of a curve because it is tighter there.</returns>
+    private float GetPlannedSpeed(in DriverOrder order)
     {
-        while (Closest < Line.Points.Length - 1 && GetDistanceSquared(Closest + 1) <= GetDistanceSquared(Closest))
-        {
-            Closest++;
-        }
+        ref readonly var point = ref tracker.Point;
+        var inside = Vector3.Dot(point.Curvature, point.Right) * order.Offset;
 
-        while (Closest > 0 && GetDistanceSquared(Closest - 1) < GetDistanceSquared(Closest))
-        {
-            Closest--;
-        }
-    }
-
-    private float GetDistanceSquared(int index) =>
-        (Line.Points[index].Position - vehicle.Body.Pose.Position).LengthSquared();
-
-    private int GetIndexAhead(float distance)
-    {
-        var index = Closest;
-
-        while (distance > 0f && index < Line.Points.Length - 1)
-        {
-            distance -= Line.Points[index].Step;
-            index++;
-        }
-
-        return index;
+        return point.Speed * order.SpeedScale * MathF.Sqrt(Math.Clamp(1f - inside, 0f, 1f));
     }
 
     /// <returns>The acceleration to the right that leads on an arc to the line ahead.</returns>
-    private float GetSideAcceleration(in RigidBody body, Vector3 forward, Vector3 right, float speed)
+    private float GetSideAcceleration(
+        in RigidBody body, Vector3 forward, Vector3 right, float speed, float offset)
     {
-        var aim = Line.Points[GetIndexAhead(AimDistance + speed * AimTime)].Position - body.Pose.Position;
+        ref readonly var target = ref tracker.GetPointAhead(AimDistance + speed * AimTime);
+        var aim = target.Position + target.Right * offset - body.Pose.Position;
         var direction = speed > MinSpeed ? body.LinearVelocity / speed : forward;
         var side = Vector3.Normalize(Vector3.Cross(direction, Vector3.Cross(right, forward)));
         var across = Vector3.Dot(aim, side);
@@ -131,9 +111,15 @@ public sealed class Driver
         return 2f * across / aim.LengthSquared() * MathF.Max(speed * speed, MinSpeed);
     }
 
-    private VehicleInput GetGripInput(in RigidBody body, Vector3 forward, Vector3 right, float sideAcceleration)
+    private VehicleInput GetGripInput(
+        in RigidBody body,
+        Vector3 forward,
+        Vector3 right,
+        float sideAcceleration,
+        float plannedSpeed,
+        float maxSpeed)
     {
-        var settings = vehicle.Settings;
+        var settings = Vehicle.Settings;
         var frontVelocity = body.GetVelocityAt(forward * (settings.Wheelbase / 2f));
         var forwardSpeed = Vector3.Dot(frontVelocity, forward);
         var sideSpeed = Vector3.Dot(frontVelocity, right);
@@ -146,7 +132,8 @@ public sealed class Driver
         var steering = Math.Clamp(
             wheelAngle / Steering.GetLimit(settings, forwardSpeed, sideSpeed, wheelAngle), -1f, 1f);
 
-        var pedals = GetPlannedBraking() + (Line.Points[Closest].Speed - forwardSpeed) * PedalGain;
+        var pedals = MathF.Min(
+            GetPlannedBraking() + (plannedSpeed - forwardSpeed) * PedalGain, (maxSpeed - forwardSpeed) * PedalGain);
 
         return new VehicleInput(Math.Clamp(pedals, 0f, 1f), Math.Clamp(-pedals, 0f, 1f), steering);
     }
@@ -154,28 +141,32 @@ public sealed class Driver
     /// <returns>The pedal travel that follows the falling speed of the line, from -1 to 0.</returns>
     private float GetPlannedBraking()
     {
-        var here = Line.Points[Closest];
-        var next = Line.Points[Math.Min(Closest + 1, Line.Points.Length - 1)];
-        var acceleration = (next.Speed * next.Speed - here.Speed * here.Speed) / (2f * here.Step);
+        ref readonly var here = ref tracker.Point;
+        ref readonly var next = ref tracker.Line.Points[tracker.Closest + 1];
+        var acceleration = (next.Speed * next.Speed - here.Speed * here.Speed) / (2f * (next.Distance - here.Distance));
 
-        return Math.Clamp(acceleration / vehicle.Settings.BrakingDeceleration, -1f, 0f);
+        return Math.Clamp(acceleration / Vehicle.Settings.BrakingDeceleration, -1f, 0f);
     }
 
     /// <summary>
     /// The throttle holds the angle, the steering holds the line: with more of it the car turns tighter and slows down.
     /// </summary>
-    private VehicleInput GetDriftInput(int drift, float sideAcceleration)
+    private VehicleInput GetDriftInput(int drift, float sideAcceleration, float plannedSpeed)
     {
-        var planned = Line.Points[Closest];
-        var missing = -drift * sideAcceleration - planned.Curvature.Length() * planned.Speed * planned.Speed;
+        var planned = tracker.Point.Curvature.Length() * plannedSpeed * plannedSpeed;
+        var missing = -drift * sideAcceleration - planned;
         var steering = Math.Clamp(DriftSteering + missing * DriftSteeringGain, 0f, 1f);
 
-        var pedals = DriftThrottle + (planned.Speed - vehicle.Body.LinearVelocity.Length()) * DriftPedalGain;
+        var speed = Vehicle.Body.LinearVelocity.Length();
+        var pedals = DriftThrottle + (plannedSpeed - speed) * DriftPedalGain;
+
+        // The handbrake costs speed, so a car that already drifts only uses it as long as it is too fast.
+        var needsHandbrake = !Vehicle.IsDrifting || speed > plannedSpeed;
 
         return new VehicleInput(
             Throttle: Math.Clamp(pedals, 0f, 1f),
             Brake: Math.Clamp(-pedals, 0f, 1f),
             Steering: -drift * steering,
-            Handbrake: vehicle.SlideAngle * drift < HandbrakeAngle);
+            Handbrake: needsHandbrake && Vehicle.SlideAngle * drift < HandbrakeAngle);
     }
 }

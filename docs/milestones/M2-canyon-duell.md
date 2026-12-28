@@ -112,15 +112,23 @@ Die Regeln orientieren sich an Carbon. Die Zahlen werden einstellbar.
 
 ## Gegner
 - Er fährt über `VehicleInput` mit demselben Fahrmodell und eigenen Fahrwerten.
-- **Leichter Gummiband-Effekt:** Weit entfernt hat er etwas mehr Leistung, sehr nah etwas weniger. Grip und Bremsen
-  bleiben unverändert, die Stärke ist einstellbar und lässt sich abschalten.
+- **Leichter Gummiband-Effekt:** Liegt er zurück, hat er etwas mehr Leistung, liegt er vorne, etwas weniger, je 100 m
+  Abstand bis zu 15 %. Dicht beieinander fahren beide gleich. Grip und Bremsen bleiben unverändert, die Stärke ist
+  einstellbar und lässt sich abschalten.
+- **Vorne** zieht er auf deine Seite, sobald du bis auf 25 m heran bist. **Hinten** hängt er sich an dich und schiebt
+  dich auf Geraden mit leichten Remplern an.
+- **Hart, aber fair:** In Kurven hält er Abstand und fährt seine Linie, neben dir lässt er dir Platz. Bist du viel zu
+  langsam oder stehst, fährt er vorbei. Die Aggressivität ist einstellbar.
 - Er folgt einer Ideallinie, bremst vor Kurven, driftet durch Haarnadeln, verteidigt vorne und drängt von hinten.
 - **Ohne Bedrängnis fährt er sauber:** Er bleibt auf der Fahrbahn, berührt nichts und hält am Ende der Strecke. Den
   Boost nutzt er nicht. Er plant mit 87 % von Grip und Bremsen, das ist zügig, aber schlagbar. Das Tempo, der Abstand
   zum Rand und ab welcher Kurve er driftet, stehen im Tuning-Fenster unter „Opponent“.
 - **Bis es die Duell-Regeln gibt:** Im Canyon wartet er etwa 25 m vor dem Spieler und fährt los, sobald der Spieler
-  Gas gibt. **R** oder **Y** stellt auch ihn zurück, wieder ein Stück vor den Spieler.
-- Er macht unter Druck Fehler und kann selbst durch eine Leitplanke brechen.
+  Gas gibt. **R** oder **Y** stellt auch ihn zurück. **F4** wechselt, ob er vor oder hinter dem Spieler startet.
+- **Fehler unter Druck:** Bleibst du dicht hinter ihm, bremst er ab und zu für eine Kurve zu spät, im Schnitt etwa
+  einmal pro Fahrt. Meist kostet ihn das nur Tempo, selten bricht er durch eine Leitplanke. Die Häufigkeit ist
+  einstellbar.
+- **Gerät er von der Strecke,** setzt er zurück und fährt selbst weiter. Im Abgrund oder auf dem Dach bleibt er liegen.
 
 ## Atmosphäre
 - **Licht:** schwacher, kühler Mond, Scheinwerfer und Rücklichter, warme Fackeln am Start und Ziel
@@ -145,7 +153,7 @@ Richtung stimmt.
 
 6. ✔ **Brechende Leitplanken:** Bruch, Trümmer, Funken, Staub, Zeitlupe, Absturz und Zurücksetzen
 7. ✔ **Fahrer-KI:** fährt die Strecke selbstständig und sauber
-8. **Gegner:** verfolgen, verteidigen, Fehler, Gummiband
+8. ✔ **Gegner:** verfolgen, verteidigen, Fehler, Gummiband
 9. **Regeln:** zwei Runden, Punkte, Sieg und Niederlage, Anzeige
 
 **Block C: Atmosphäre**

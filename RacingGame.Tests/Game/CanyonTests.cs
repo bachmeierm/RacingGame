@@ -29,6 +29,83 @@ public sealed class CanyonTests
     }
 
     [Test]
+    public void AnOpponentChasesASlowerRivalToTheEndWithoutPushingItOffTheRoad()
+    {
+        var settings = TestData.DriverSettings with { MistakesPerMinute = 0f };
+        var world = new GameWorld(
+            [],
+            [
+                new VehicleStart(TestData.CarSettings, road.Samples[10].GetPose(height: 0.5f), Vector3.Zero),
+                new VehicleStart(TestData.CarSettings, road.Samples[35].GetPose(height: 0.5f), Vector3.Zero)
+            ],
+            [],
+            [RoadProfile.CreateCollision(road)],
+            terrain,
+            BreakableRails.CreateParts(road),
+            TestData.BarrierSettings);
+        var line = new RacingLine(road, TestData.CarSettings, settings);
+        var opponent = new Opponent(world.Vehicles[0], world.Vehicles[1], line, settings);
+        var rival = new Driver(
+            world.Vehicles[1], new RacingLine(road, TestData.CarSettings, settings with { GripUse = 0.7f }));
+        var steps = 0;
+
+        while (rival.Closest < road.Samples.Length - 10)
+        {
+            opponent.Update();
+            rival.Update(DriverOrder.FollowLine);
+            world.Step();
+
+            var gap = (world.Vehicles[0].Body.Pose.Position - world.Vehicles[1].Body.Pose.Position).Length();
+            var place = $"At {road.Samples[rival.Closest].Distance:F0} m.";
+            Assert.That(steps++, Is.LessThan(200 * StepsPerSecond), place);
+            Assert.That(gap, Is.LessThan(60f), place);
+            Assert.That(world.Breaks.Length, Is.Zero, place);
+        }
+    }
+
+    [Test]
+    public void ADriverWhoWasHeldUpBeforeAHairpinDoesNotGetStuckInTheDrift()
+    {
+        var line = new RacingLine(road, TestData.CarSettings, TestData.DriverSettings);
+        var hairpins = 0;
+
+        for (var start = 100; start < line.Points.Length; start++)
+        {
+            if (line.Points[start].Drift == 0 || line.Points[start - 1].Drift != 0)
+            {
+                continue;
+            }
+
+            hairpins++;
+            var pose = road.Samples[start - 90].GetPose(height: 0.5f);
+            var world = new GameWorld(
+                [],
+                [new VehicleStart(TestData.CarSettings, pose, Vector3.Zero)],
+                [],
+                [RoadProfile.CreateCollision(road)],
+                terrain);
+            var driver = new Driver(world.Vehicles[0], line);
+
+            while (driver.Closest < start + 20 || line.Points[driver.Closest].Drift != 0)
+            {
+                // Just fast enough to drift.
+                var planned = line.Points[driver.Closest].Speed;
+                var isHeldUp = driver.Closest < start + 20;
+                driver.Update(isHeldUp
+                    ? DriverOrder.FollowLine with { MaxSpeed = planned * 0.82f }
+                    : DriverOrder.FollowLine);
+                world.Step();
+
+                var speed = world.Vehicles[0].Body.LinearVelocity.Length();
+                Assert.That(
+                    isHeldUp || speed > planned * 0.83f, $"At {road.Samples[driver.Closest].Distance:F0} m.");
+            }
+        }
+
+        Assert.That(hairpins, Is.Positive);
+    }
+
+    [Test]
     public void TheWholeRoadLiesOnTheTerrain()
     {
         foreach (ref readonly var sample in road.Samples)
@@ -99,7 +176,7 @@ public sealed class CanyonTests
         while (driver.Closest < last - 10)
         {
             var before = line.Points[driver.Closest].Drift;
-            driver.Update();
+            driver.Update(DriverOrder.FollowLine);
             world.Step();
 
             ref readonly var sample = ref road.Samples[driver.Closest];
