@@ -35,6 +35,13 @@ RacingGame ──> Simulation
 ```
 - `Simulation` und `Rendering` kennen sich nicht. `RacingGame` überträgt den Zustand in Renderdaten.
 - `Rendering` kennt nur die RHI. Das Backend wählt allein der Einstiegspunkt.
+- `ProjectDependencyTests` prüft diese Regeln für `Simulation`, `Rendering` und `RHI`.
+
+## Abhängigkeiten von außen
+| Paket | Zweck | Lizenz |
+|---|---|---|
+| Silk.NET.Windowing | Fenster über GLFW | MIT |
+| NUnit, NUnit3TestAdapter, Microsoft.NET.Test.Sdk | nur Tests | MIT |
 
 ## Entscheidungen mit Begründung
 
@@ -51,8 +58,6 @@ RacingGame ──> Simulation
 - Mit `double` hängt die Technik nicht mehr von der Kartengröße ab, die noch offen ist.
 - `double` sind nur Weltpositionen. Geschwindigkeiten, Kräfte und Kontakte rechnen in `float` relativ zum Körper.
 - Die GPU bekommt nur `float` relativ zur Kamera. Statische Geometrie liegt relativ zum Ursprung ihrer Kachel.
-
-## Vorschläge mit Begründung
 
 ### Physik: eigene, auf Autos zugeschnittene Lösung
 Wenig Abhängigkeiten sind ausdrücklich gewünscht. Eine allgemeine Physik-Engine ist nicht nötig, der Umfang bleibt
@@ -73,7 +78,7 @@ bewusst eng:
   nicht robust, wird BepuPhysics 2 (Apache 2.0) neu bewertet. Bepu rechnet Positionen in `float`, das wäre dann zu lösen.
 - Räder sind Raycasts, keine eigenen Körper: stabiler bei hohem Tempo und leichter abzustimmen.
 
-### Render Graph: erst zur Nachtgrafik
+### Render Graph: erst zur Nachtgrafik (Vorschlag)
 Meilenstein 1 braucht nur einen Farb- und Tiefenpass. Sobald Bloom, Spiegelungen und Schatten dazukommen,
 dient der Render Graph aus PlanetEngine als Vorlage.
 

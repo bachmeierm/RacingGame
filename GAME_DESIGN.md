@@ -43,7 +43,11 @@ Garage → freie Fahrt → Events (Geld, Respekt) → Heat steigt → weiterfahr
   150 km/h dauert die Durchquerung rund fünf Minuten. Gebaut wird von innen nach außen, die Technik erlaubt mehr.
 - Keine Ladebildschirme, Laden in Kacheln
 
-## Reviere und Bosse (Vorschlag)
+## Reviere und Bosse
+Wie in NFS Carbon besitzen die Bosse Stadtviertel. Vororte und Canyons gehören niemandem. Jeder Boss trägt seine
+Duelle in einem Canyon nahe seinem Viertel aus.
+
+Besetzung **(Vorschlag)**, die Reviere sind die Viertel in der jeweiligen Himmelsrichtung:
 | Revier | Boss | Stil |
 |---|---|---|
 | Hafen | Rosa „Anvil“ Brandt | rammt, schweres Muscle Car |
@@ -87,7 +91,7 @@ Zuerst Kratzer, Funken, Crash-Kamera. Später Verformung und abfallende Teile.
 
 ## Technik
 - C#, Vulkan über Silk.NET, eigener Code in diesem Repo (PlanetEngine nur als Referenz), eigene RHI
-- Physik: eigene Lösung (Vorschlag), eigenes Fahrmodell
+- Physik: eigene Lösung, zugeschnitten auf Autos
 - Audio: OpenAL oder FMOD
 - Editor im Spiel (Dear ImGui): Straßen-Splines, Events, Speichern als JSON
 - Fester Physik-Zeitschritt, datengetriebene Inhalte, keine Allokationen im Frame-Loop
@@ -103,7 +107,7 @@ Multiplayer, Filmsequenzen, Tag-Nacht-Wechsel, echte Fahrzeugmarken.
 
 ## Offene Fragen
 - Nur für dich oder später veröffentlichen? (Vorschlag: für dich, lizenzsauber)
-- Reviere: Herrschen die Bosse über Stadtviertel, mit Duellen in den Canyons, oder wie in der Tabelle auch über die Canyons?
+- Reviere: In welchen Canyons finden die Duelle für Hafen und City statt? Beide grenzen an keinen eigenen Canyon.
 - Zivilverkehr: Gegenverkehr und Beinahe-Unfälle setzen ihn voraus. Wie dicht, und ab welchem Meilenstein?
 - Multiplayer irgendwann? (Vorschlag: nein)
 - Endgültiger Titel

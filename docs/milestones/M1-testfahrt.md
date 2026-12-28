@@ -1,6 +1,6 @@
 # Meilenstein 1: Testfahrt
 
-Status: Entwurf, noch nicht freigegeben.
+Status: freigegeben.
 
 ## Ziel
 Ein Kasten auf vier Rädern fährt sich auf leerer Fläche so gut, dass man zehn Minuten lang freiwillig weiterfährt.
@@ -27,7 +27,7 @@ Vorbild laut Design: Forza Horizon, griffig und verzeihend.
 - **Luft:** Das Auto bleibt in Sprüngen stabil und lässt sich leicht ausrichten.
 - **Reset:** Ein Knopf stellt das Auto wieder auf die Räder.
 
-## Startwerte (Vorschlag)
+## Startwerte
 Ausgangspunkt zum Abstimmen, keine Vorgaben.
 
 | Wert | Start |
@@ -41,7 +41,7 @@ Ausgangspunkt zum Abstimmen, keine Vorgaben.
 | Dämpfung je Rad | 4 900 Ns/m (etwa 60 % der kritischen) |
 | Einfederung im Stand | etwa 6 cm |
 
-## Steuerung (Vorschlag)
+## Steuerung
 | Aktion | Controller | Tastatur |
 |---|---|---|
 | Gas / Bremse, rückwärts | RT / LT | W / S |
@@ -60,9 +60,9 @@ Die Schaltung ist automatisch.
 - leichtes Nachziehen, kein Zittern
 
 ## Schritte
-Jeder Schritt wird einzeln geprüft und committet.
+Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig.
 
-1. **Grundgerüst:** Solution, Projekte, Build-Regeln, Fenster
+1. ✔ **Grundgerüst:** Solution, Projekte, Build-Regeln, Fenster
 2. **RHI-Kern:** Device, Swapchain, Frames, Command List, leeres Bild ohne Meldung der Validierung
 3. **RHI-Ressourcen:** Speicher, Buffer, Texturen, Bindless, Frame-Allocator, Pipelines, erstes Dreieck
 4. **Szene:** Bodenraster, Kästen, freie Kamera, ImGui

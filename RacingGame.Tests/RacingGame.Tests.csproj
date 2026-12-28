@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../RacingGame.Rendering/RacingGame.Rendering.csproj" />
+    <ProjectReference Include="../RacingGame.RHI.Vulkan/RacingGame.RHI.Vulkan.csproj" />
+    <ProjectReference Include="../RacingGame.Simulation/RacingGame.Simulation.csproj" />
+  </ItemGroup>
+
+</Project>

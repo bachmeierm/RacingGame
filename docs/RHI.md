@@ -1,6 +1,6 @@
 # RHI
 
-Status: Entwurf, noch nicht freigegeben. **(Vorschlag)** = noch nicht entschieden.
+Status: freigegeben. **(Vorschlag)** = noch nicht entschieden.
 
 ## Zweck
 Die RHI trennt den Renderer von Vulkan. Der Renderer beschreibt, was gezeichnet wird. Das Backend kümmert sich um

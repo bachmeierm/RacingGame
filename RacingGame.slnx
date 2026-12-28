@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="RacingGame/RacingGame.csproj" />
+  <Project Path="RacingGame.Rendering/RacingGame.Rendering.csproj" />
+  <Project Path="RacingGame.RHI/RacingGame.RHI.csproj" />
+  <Project Path="RacingGame.RHI.Vulkan/RacingGame.RHI.Vulkan.csproj" />
+  <Project Path="RacingGame.Simulation/RacingGame.Simulation.csproj" />
+  <Project Path="RacingGame.Tests/RacingGame.Tests.csproj" />
+</Solution>
