@@ -352,6 +352,14 @@ public sealed class Vehicle
         // More force than this would not stop the movement but reverse it.
         var stoppingForce = Settings.Mass * loadShare / PhysicsWorld.TimeStep;
         var grip = (wheel.IsFront ? Settings.FrontGrip : Settings.RearGrip) * wheel.Load;
+        var resistance = 0f;
+
+        if (wheel.Ground.IsLoose)
+        {
+            grip *= Settings.LooseGrip;
+            resistance = Settings.LooseResistance * wheel.Load;
+        }
+
         var isHandbraked = Input.Handbrake && !wheel.IsFront;
 
         if (isHandbraked)
@@ -361,7 +369,7 @@ public sealed class Vehicle
 
         var axleShare = wheel.IsFront ? Settings.FrontDriveShare : 1f - Settings.FrontDriveShare;
         var brake = MathF.Min(
-            isHandbraked ? grip : demand.Brake * loadShare, MathF.Abs(forwardSpeed) * stoppingForce);
+            (isHandbraked ? grip : demand.Brake * loadShare) + resistance, MathF.Abs(forwardSpeed) * stoppingForce);
         var drive = isHandbraked ? 0f : demand.Drive * axleShare / 2f;
         var forwardForce = drive - MathF.CopySign(brake, forwardSpeed);
 

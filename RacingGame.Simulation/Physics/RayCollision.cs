@@ -34,7 +34,7 @@ internal static class RayCollision
             return false;
         }
 
-        hit = new RayHit(height / approach, triangle.Normal);
+        hit = new RayHit(height / approach, triangle.Normal, triangle.IsLoose);
         return true;
     }
 

@@ -92,6 +92,14 @@ public sealed record VehicleSettings
     [ValueRange(0.3f, 1f)]
     public required float SlidingGrip { get; init; }
 
+    /// <summary>The share of the grip that remains on loose ground.</summary>
+    [ValueRange(0.2f, 1f)]
+    public required float LooseGrip { get; init; }
+
+    /// <summary>The force with which loose ground slows a wheel down as a share of its load.</summary>
+    [ValueRange(0f, 0.5f)]
+    public required float LooseResistance { get; init; }
+
     /// <summary>
     /// The height at which lateral forces act, from 0 (ground, realistic) to 1 (center of mass, no roll). Keeps
     /// vehicles with a lot of grip from tipping over.

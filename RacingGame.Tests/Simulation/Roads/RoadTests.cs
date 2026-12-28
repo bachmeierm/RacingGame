@@ -43,7 +43,7 @@ public sealed class RoadTests
         RoadPoint[] points =
         [
             CreatePoint(1000, 5, -2000, width: 8f),
-            CreatePoint(1010, 7, -2050) with { LeftBarrier = RoadBarrier.Guardrail, BankDegrees = 10f },
+            CreatePoint(1010, 7, -2050) with { Left = CreateSide(RoadBarrier.Guardrail), BankDegrees = 10f },
             CreatePoint(1060, 4, -2080, width: 12f)
         ];
         var samples = new Road(points).Samples;
@@ -54,8 +54,8 @@ public sealed class RoadTests
         Assert.That((samples[middle].Center - points[1].GetPosition()).Length(), Is.LessThan(0.001f));
         Assert.That(samples[0].Width, Is.EqualTo(8f));
         Assert.That(samples[^1].Width, Is.EqualTo(12f));
-        Assert.That(samples[middle - 1].LeftBarrier, Is.EqualTo(RoadBarrier.None));
-        Assert.That(samples[middle].LeftBarrier, Is.EqualTo(RoadBarrier.Guardrail));
+        Assert.That(samples[middle - 1].LeftSide.Barrier, Is.EqualTo(RoadBarrier.None));
+        Assert.That(samples[middle].LeftSide.Barrier, Is.EqualTo(RoadBarrier.Guardrail));
 
         // Positive banking lifts the left edge.
         Assert.That(MathF.Asin(-samples[middle].Right.Y) * 180f / MathF.PI, Is.EqualTo(10f).Within(0.01f));
@@ -71,9 +71,50 @@ public sealed class RoadTests
         AssertRejected("width of point 1", start, CreatePoint(0, 0, -50, width: 0f));
         AssertRejected("width of point 1", start, CreatePoint(0, 0, -50, width: float.NaN));
         AssertRejected("banking", start, CreatePoint(0, 0, -50) with { BankDegrees = 80f });
-        AssertRejected("slope widths", start, CreatePoint(0, 0, -50) with { LeftSlopeWidth = 0f });
+        AssertRejected("slope widths", start, CreatePoint(0, 0, -50) with { Left = CreateSide(slopeWidth: 0f) });
+        AssertRejected(
+            "shoulder widths", start, CreatePoint(0, 0, -50) with { Right = CreateSide(shoulderWidth: -1f) });
         AssertRejected("too steep", start, CreatePoint(0, 50, -50));
         AssertRejected("too tight", start, CreatePoint(0, 0, -30), CreatePoint(3, 0, -32), CreatePoint(3, 0, 0));
+    }
+
+    [Test]
+    public void BarriersStandBehindTheShoulders([Values(-1f, 1f)] float side)
+    {
+        var left = CreateSide(RoadBarrier.Guardrail, shoulderWidth: 2f);
+        var right = CreateSide(RoadBarrier.Guardrail, shoulderWidth: 5f);
+        var start = CreatePoint(0, 20, 0) with { Left = left, Right = right };
+        var road = new Road([start, start with { Z = -50 }]);
+        var world = new PhysicsWorld([], [], [RoadProfile.CreateCollision(road)]);
+        var origin = new WorldPosition(0, 20.5, -25);
+
+        Assert.That(world.TryCastRay(origin, Vector3.UnitX * side, 50f, out var hit));
+        Assert.That(hit.Distance, Is.EqualTo(side < 0f ? 6f : 9f).Within(0.001f));
+
+        var aboveTheShoulder = origin + new Vector3((hit.Distance - 0.1f) * side, 0f, 0f);
+        Assert.That(world.TryCastRay(aboveTheShoulder, -Vector3.UnitY, 50f, out hit));
+        Assert.That(hit.Distance, Is.EqualTo(0.5f).Within(0.001f));
+    }
+
+    [TestCase(RoadShoulder.Hatched, 3f, false)]
+    [TestCase(RoadShoulder.Gravel, 3f, true)]
+    [TestCase(RoadShoulder.Dirt, 3f, true)]
+    [TestCase(RoadShoulder.Gravel, 0f, false)]
+    public void OnlyTheShouldersAreLoose(RoadShoulder shoulder, float width, bool isLoose)
+    {
+        // Only on the right.
+        var start = CreatePoint(0, 20, 0) with
+        {
+            Right = new RoadSide(shoulder, width, RoadBarrier.None, SlopeWidth: 10f)
+        };
+        var world = new PhysicsWorld(
+            [], [], [RoadProfile.CreateCollision(new Road([start, start with { Z = -50 }]))]);
+
+        foreach (var across in (float[])[-4.2f, -3.9f, 0f, 3.9f, 4.2f, 4.2f + width])
+        {
+            Assert.That(world.TryCastRay(new WorldPosition(across, 21, -25.3), -Vector3.UnitY, 5f, out var hit));
+            Assert.That(hit.IsLoose, Is.EqualTo(isLoose && across > 4f), $"{across} m across.");
+        }
     }
 
     [Test]
@@ -83,7 +124,7 @@ public sealed class RoadTests
         RoadPoint[] CreateTurn(RoadBarrier inside) =>
         [
             .. Enumerable.Range(0, 7).Select(i => i * MathF.PI / 6f).Select(angle =>
-                CreatePoint(13f * MathF.Cos(angle), 0, -13f * MathF.Sin(angle)) with { LeftBarrier = inside })
+                CreatePoint(13f * MathF.Cos(angle), 0, -13f * MathF.Sin(angle)) with { Left = CreateSide(inside) })
         ];
 
         Assert.That(() => new Road(CreateTurn(RoadBarrier.Guardrail)), Throws.Nothing);
@@ -194,7 +235,7 @@ public sealed class RoadTests
         for (var i = 0; i < points.Length; i++)
         {
             var barrier = i % 2 == 0 ? RoadBarrier.Guardrail : RoadBarrier.Rock;
-            points[i] = CreatePoint(0, 20, -20 * i) with { LeftBarrier = barrier, RightBarrier = barrier };
+            points[i] = CreatePoint(0, 20, -20 * i) with { Left = CreateSide(barrier), Right = CreateSide(barrier) };
         }
 
         var road = new Road(points);
@@ -228,11 +269,16 @@ public sealed class RoadTests
     }
 
     private static RoadPoint CreatePoint(double x, double y, double z, float width = 8f) =>
-        new(x, y, z, width, 0f, RoadBarrier.None, RoadBarrier.None, LeftSlopeWidth: 10f, RightSlopeWidth: 10f);
+        new(x, y, z, width, 0f, CreateSide(), CreateSide());
+
+    private static RoadSide CreateSide(
+        RoadBarrier barrier = RoadBarrier.None,
+        float shoulderWidth = 0f,
+        float slopeWidth = 10f) => new(RoadShoulder.Hatched, shoulderWidth, barrier, slopeWidth);
 
     private static Road CreateStraight(RoadBarrier barrier)
     {
-        var point = CreatePoint(0, 20, 0) with { LeftBarrier = barrier, RightBarrier = barrier };
+        var point = CreatePoint(0, 20, 0) with { Left = CreateSide(barrier), Right = CreateSide(barrier) };
         return new Road([point, point with { Z = -300 }]);
     }
 
@@ -247,8 +293,8 @@ public sealed class RoadTests
             points[i] = CreatePoint(80 * Math.Cos(angle), 40 - 2 * i, -80 * Math.Sin(angle), width: 9f) with
             {
                 BankDegrees = -4f,
-                LeftBarrier = barrier,
-                RightBarrier = barrier
+                Left = CreateSide(barrier),
+                Right = CreateSide(barrier)
             };
         }
 

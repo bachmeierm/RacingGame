@@ -127,6 +127,32 @@ public sealed class DrivingTests
     }
 
     [Test]
+    public void LooseGroundSlowsTheCarDownButLetsItDrive()
+    {
+        var firm = Drive(CreateWorld(speedKmh: 80f), default, seconds: 2f);
+        var loose = Drive(CreateWorldOnLooseGround(speedKmh: 80f), default, seconds: 2f);
+        Assert.That(firm.ForwardSpeed - loose.ForwardSpeed, Is.InRange(2f, 4f));
+
+        var throttle = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f);
+        var start = Drive(CreateWorldOnLooseGround(speedKmh: 0f), throttle, seconds: 4f);
+        Assert.That(start.ForwardSpeed * 3.6f, Is.InRange(30f, 80f));
+
+        var end = Drive(CreateWorldOnLooseGround(speedKmh: 30f), default, seconds: 15f);
+        Assert.That(end.Body.LinearVelocity.Length(), Is.LessThan(0.001f));
+    }
+
+    [Test]
+    public void CurvesAreWiderOnLooseGroundWithoutSpinning([Values(60f, 100f)] float speedKmh)
+    {
+        var input = new VehicleInput(Throttle: 0.3f, Brake: 0f, Steering: 1f);
+        var firm = Drive(CreateWorld(speedKmh), input, seconds: 1.5f);
+        var loose = Drive(CreateWorldOnLooseGround(speedKmh), input, seconds: 1.5f);
+
+        Assert.That(loose.Body.Pose.Position.X, Is.InRange(1.0, firm.Body.Pose.Position.X * 0.8));
+        Assert.That(MathF.Abs(GetSlideAngle(loose.Body)), Is.LessThan(25f));
+    }
+
+    [Test]
     public void ParkedCarDoesNotCreepSidewaysOnASlope()
     {
         // The slope descends to the side of the car.
@@ -286,6 +312,26 @@ public sealed class DrivingTests
         var world = new GameWorld([], [start], props);
 
         return (world, world.Vehicles[0]);
+    }
+
+    private static (GameWorld World, Vehicle Car) CreateWorldOnLooseGround(float speedKmh)
+    {
+        var heights = new float[201 * 201];
+        Array.Fill(heights, 1f);
+
+        var pose = new Pose(new WorldPosition(0, 1.4975, 0), Quaternion.Identity);
+        var start = new VehicleStart(Settings, pose, new Vector3(0f, 0f, -speedKmh / 3.6f));
+        var world = new GameWorld([], [start], [], terrain: new HeightField(-200, -200, 201, 201, heights));
+
+        return (world, world.Vehicles[0]);
+    }
+
+    private static Vehicle Drive((GameWorld World, Vehicle Car) scene, VehicleInput input, float seconds)
+    {
+        scene.Car.Input = input;
+        Simulate(scene.World, seconds);
+
+        return scene.Car;
     }
 
     private static void Simulate(GameWorld world, float seconds)

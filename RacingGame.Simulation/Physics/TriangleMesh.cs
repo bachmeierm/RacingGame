@@ -33,15 +33,25 @@ public sealed class TriangleMesh
     /// Three corners for each triangle, counterclockwise when seen from the solid side. At most two triangles share an
     /// edge.
     /// </param>
-    public TriangleMesh(WorldPosition origin, ReadOnlySpan<Vector3> vertices, ReadOnlySpan<int> indices)
+    /// <param name="isLoose">One value for each triangle, see <see cref="RayHit"/>. Empty for a firm mesh.</param>
+    public TriangleMesh(
+        WorldPosition origin,
+        ReadOnlySpan<Vector3> vertices,
+        ReadOnlySpan<int> indices,
+        ReadOnlySpan<bool> isLoose = default)
     {
         if (indices.Length == 0 || indices.Length % 3 != 0)
         {
             throw new ArgumentException("A mesh needs three indices per triangle.");
         }
 
+        if (!isLoose.IsEmpty && isLoose.Length != indices.Length / 3)
+        {
+            throw new ArgumentException("A mesh needs one ground value per triangle.");
+        }
+
         this.origin = origin;
-        triangles = CreateTriangles(vertices, indices);
+        triangles = CreateTriangles(vertices, indices, isLoose);
         lastVisits = new uint[triangles.Length];
 
         minimum = new Vector3(float.PositiveInfinity);
@@ -63,7 +73,10 @@ public sealed class TriangleMesh
     /// <param name="halfSize">Half of the edge lengths of the box.</param>
     internal Query FindNear(WorldPosition center, Vector3 halfSize) => new(this, center, halfSize);
 
-    private static Triangle[] CreateTriangles(ReadOnlySpan<Vector3> vertices, ReadOnlySpan<int> indices)
+    private static Triangle[] CreateTriangles(
+        ReadOnlySpan<Vector3> vertices,
+        ReadOnlySpan<int> indices,
+        ReadOnlySpan<bool> isLoose)
     {
         var corners = MergeCorners(vertices, indices);
         var normals = new Vector3[indices.Length / 3];
@@ -112,7 +125,12 @@ public sealed class TriangleMesh
             }
 
             result[i] = new Triangle(
-                a, vertices[indices[i * 3 + 1]], vertices[indices[i * 3 + 2]], normals[i], maxLeans);
+                a,
+                vertices[indices[i * 3 + 1]],
+                vertices[indices[i * 3 + 2]],
+                normals[i],
+                maxLeans,
+                !isLoose.IsEmpty && isLoose[i]);
         }
 
         return result;

@@ -7,26 +7,22 @@ namespace RacingGame.Simulation.Roads;
 /// <param name="Center">The middle of the surface.</param>
 /// <param name="Forward">The direction of the road.</param>
 /// <param name="Right">The direction across the surface, including the banking.</param>
-/// <param name="Width">The distance between the barriers in meters.</param>
+/// <param name="Width">The width of all lanes in meters, without the shoulders.</param>
 /// <param name="Distance">The distance from the start along the center line in meters.</param>
-/// <param name="LeftBarrier">The barrier on the left up to the next sample.</param>
-/// <param name="RightBarrier">The barrier on the right up to the next sample.</param>
-/// <param name="LeftSlopeWidth">The distance in meters over which the terrain on the left blends into the road.</param>
-/// <param name="RightSlopeWidth">The same distance on the right.</param>
+/// <param name="LeftSide">What lies on the left of the lanes.</param>
+/// <param name="RightSide">What lies on the right of the lanes.</param>
 public readonly record struct RoadSample(
     WorldPosition Center,
     Vector3 Forward,
     Vector3 Right,
     float Width,
     float Distance,
-    RoadBarrier LeftBarrier,
-    RoadBarrier RightBarrier,
-    float LeftSlopeWidth,
-    float RightSlopeWidth)
+    RoadSide LeftSide,
+    RoadSide RightSide)
 {
     public Vector3 Up => Vector3.Cross(Right, Forward);
 
-    public RoadBarrier GetBarrier(bool isLeft) => isLeft ? LeftBarrier : RightBarrier;
+    public RoadSide GetSide(bool isLeft) => isLeft ? LeftSide : RightSide;
 
     /// <returns>The pose of something that stands on the center line and looks along the road.</returns>
     public Pose GetPose(float height)
