@@ -5,13 +5,19 @@ namespace RacingGame.Rendering;
 /// <summary>Creates pipelines from the shaders that Shaders.targets embeds into this assembly.</summary>
 internal static class ShaderLibrary
 {
-    public static PipelineHandle CreateGraphicsPipeline(GraphicsDevice device, string shaderName, PixelFormat colorFormat)
+    /// <param name="device">Creates the pipeline.</param>
+    /// <param name="shaderName">The name of the .hlsl file without its extension.</param>
+    /// <param name="description">The remaining settings. Its shaders are replaced.</param>
+    public static PipelineHandle CreateGraphicsPipeline(
+        GraphicsDevice device,
+        string shaderName,
+        in GraphicsPipelineDescription description)
     {
         var vertexShader = CreateShader(device, $"{shaderName}.vertex.spv");
         var fragmentShader = CreateShader(device, $"{shaderName}.fragment.spv");
 
         var pipeline = device.CreateGraphicsPipeline(
-            new GraphicsPipelineDescription(vertexShader, fragmentShader, colorFormat), shaderName);
+            description with { VertexShader = vertexShader, FragmentShader = fragmentShader }, shaderName);
 
         device.Destroy(vertexShader);
         device.Destroy(fragmentShader);

@@ -1,35 +1,46 @@
+using System.Numerics;
+using ImGuiNET;
 using NUnit.Framework;
 using RacingGame.Rendering;
+using RacingGame.Simulation;
 using Silk.NET.Maths;
 
 namespace RacingGame.Tests.Rendering;
 
 public sealed class RendererTests : GpuFixture
 {
+    private readonly TestScene scene = new();
+    private readonly FreeCamera camera = new(new WorldPosition(0, 3, 0));
+
     private Renderer renderer = null!;
 
     [SetUp]
     public void SetUp()
     {
-        renderer = new Renderer(Device, (uint)Window.FramebufferSize.X, (uint)Window.FramebufferSize.Y);
+        ImGui.CreateContext();
+        renderer = new Renderer(
+            Device, (uint)Window.FramebufferSize.X, (uint)Window.FramebufferSize.Y, ImGui.GetIO().Fonts);
     }
 
     [TearDown]
     public void TearDown()
     {
         renderer.Dispose();
+        ImGui.DestroyContext();
     }
 
-    [Test]
-    public void FramesDoNotAllocate()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FramesDoNotAllocate(bool hasUserInterface)
     {
         const int warmUpFrames = 10;
         const int measuredFrames = 100;
 
-        RenderFrames(warmUpFrames);
+        var userInterface = hasUserInterface ? CreateUserInterface() : default;
+        RenderFrames(warmUpFrames, userInterface);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
-        var renderedFrames = RenderFrames(measuredFrames);
+        var renderedFrames = RenderFrames(measuredFrames, userInterface);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
         Assert.That(renderedFrames, Is.EqualTo(measuredFrames));
@@ -50,16 +61,40 @@ public sealed class RendererTests : GpuFixture
         }
     }
 
-    private int RenderFrames(int count)
+    private static ImDrawDataPtr CreateUserInterface()
+    {
+        ImGui.GetIO().DisplaySize = new Vector2(320f, 180f);
+
+        // ImGui measures a new window in its first frame and shows it in the second.
+        for (var i = 0; i < 2; i++)
+        {
+            ImGui.NewFrame();
+            ImGui.SetNextWindowPos(Vector2.Zero);
+            ImGui.Begin("Test");
+            ImGui.Text("Text");
+            ImGui.End();
+            ImGui.Render();
+        }
+
+        var drawData = ImGui.GetDrawData();
+        Assert.That(drawData.TotalVtxCount, Is.Positive);
+
+        return drawData;
+    }
+
+    private int RenderFrames(int count, ImDrawDataPtr userInterface = default)
     {
         var rendered = 0;
 
         for (var i = 0; i < count; i++)
         {
             Window.DoEvents();
-            var size = Window.FramebufferSize;
+            camera.Update(new FreeCameraInput(-Vector3.UnitZ, Vector2.Zero, IsFast: false), deltaTime: 0.01f);
 
-            if (renderer.Render((uint)size.X, (uint)size.Y))
+            var size = Window.FramebufferSize;
+            var boxes = scene.CreateInstances(camera.Position);
+
+            if (renderer.Render((uint)size.X, (uint)size.Y, camera.CreateView(), boxes, userInterface))
             {
                 rendered++;
             }

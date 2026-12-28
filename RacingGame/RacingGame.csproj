@@ -2,9 +2,12 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="ImGui.NET" />
+    <PackageReference Include="Silk.NET.Input" />
     <PackageReference Include="Silk.NET.Windowing" />
   </ItemGroup>
 
@@ -12,6 +15,10 @@
     <ProjectReference Include="../RacingGame.Rendering/RacingGame.Rendering.csproj" />
     <ProjectReference Include="../RacingGame.RHI.Vulkan/RacingGame.RHI.Vulkan.csproj" />
     <ProjectReference Include="../RacingGame.Simulation/RacingGame.Simulation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RacingGame.Tests" />
   </ItemGroup>
 
 </Project>
