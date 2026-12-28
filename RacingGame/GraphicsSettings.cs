@@ -3,9 +3,12 @@ using RacingGame.Simulation;
 
 namespace RacingGame;
 
-/// <summary>The look of the picture.</summary>
+/// <summary>The quality and the look of the picture.</summary>
 internal sealed record GraphicsSettings
 {
+    /// <summary>Lower quality is faster.</summary>
+    public required GraphicsQuality Quality { get; init; }
+
     /// <summary>Makes the whole picture brighter or darker.</summary>
     [ValueRange(0.2f, 8f)]
     public required float Exposure { get; init; }

@@ -6,7 +6,7 @@ namespace RacingGame.Rendering;
 /// <summary>Draws surfaces of triangles.</summary>
 internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorFormat) : IDisposable
 {
-    private readonly PipelineHandle pipeline = ShaderLibrary.CreateGraphicsPipeline(
+    private readonly ScenePipeline pipeline = new(
         device,
         "Mesh",
         new GraphicsPipelineDescription { ColorFormat = colorFormat, UsesDepth = true });
@@ -41,9 +41,12 @@ internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorForma
         freePlaces.Push(place);
     }
 
+    /// <summary>Must be called before drawing and whenever the number of samples changes.</summary>
+    public void CreatePipeline(SampleCount sampleCount) => pipeline.Create(sampleCount);
+
     public void Draw(CommandList commands, in FrameData<ViewConstants> view, ReadOnlySpan<MeshInstance> instances)
     {
-        commands.BindPipeline(pipeline);
+        commands.BindPipeline(pipeline.Handle);
 
         foreach (ref readonly var instance in instances)
         {
@@ -70,7 +73,7 @@ internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorForma
             }
         }
 
-        device.Destroy(pipeline);
+        pipeline.Dispose();
     }
 
     private void Destroy(in Mesh mesh)

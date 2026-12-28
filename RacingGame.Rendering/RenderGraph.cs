@@ -23,9 +23,14 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
     /// <param name="name">Shown in validation messages and graphics debuggers.</param>
     /// <param name="format">The format of the pixels.</param>
     /// <param name="level">How often the size of the window is halved.</param>
-    public GraphTexture AddTexture(string name, PixelFormat format, int level = 0)
+    /// <param name="sampleCount">With more than one sample, passes cannot read the texture.</param>
+    public GraphTexture AddTexture(
+        string name,
+        PixelFormat format,
+        int level = 0,
+        SampleCount sampleCount = SampleCount.One)
     {
-        descriptions.Add(new TextureInfo(name, format, level));
+        descriptions.Add(new TextureInfo(name, format, level, sampleCount));
 
         return new GraphTexture(descriptions.Count - 1);
     }
@@ -81,7 +86,10 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
             }
 
             commands.BeginRendering(
-                new ColorAttachment(GetTexture(pass.ColorTarget), pass.ClearColor),
+                new ColorAttachment(GetTexture(pass.ColorTarget), pass.ClearColor)
+                {
+                    ResolveTarget = pass.ResolveTarget is { } resolveTarget ? GetTexture(resolveTarget) : null
+                },
                 pass.DepthTarget is { } depthTarget ? GetTexture(depthTarget) : null);
             pass.Draw(commands, content);
             commands.EndRendering();
@@ -109,13 +117,14 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
 
         for (var i = BackBuffer.Index + 1; i < textures.Length; i++)
         {
-            var (name, format, level) = descriptions[i];
+            var (name, format, level, sampleCount) = descriptions[i];
             var textureWidth = Math.Max(width >> level, 1);
             var textureHeight = Math.Max(height >> level, 1);
 
             textures[i] = format == PixelFormat.Depth32Float
-                ? device.CreateDepthTarget(textureWidth, textureHeight, name)
-                : device.CreateRenderTarget(new TextureDescription(textureWidth, textureHeight, format), name);
+                ? device.CreateDepthTarget(textureWidth, textureHeight, name, sampleCount)
+                : device.CreateRenderTarget(
+                    new TextureDescription(textureWidth, textureHeight, format) { SampleCount = sampleCount }, name);
         }
     }
 
@@ -131,5 +140,5 @@ internal sealed class RenderGraph(GraphicsDevice device) : IDisposable
         }
     }
 
-    private readonly record struct TextureInfo(string Name, PixelFormat Format, int Level);
+    private readonly record struct TextureInfo(string Name, PixelFormat Format, int Level, SampleCount SampleCount);
 }

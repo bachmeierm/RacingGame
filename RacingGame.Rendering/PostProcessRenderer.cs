@@ -9,9 +9,8 @@ internal sealed class PostProcessRenderer : IDisposable
     private const PixelFormat BloomFormat = PixelFormat.Rgba16Float;
     private const int VertexCount = 3;
 
-    // The first level has half the size of the window. More levels make the glow wider.
-    private const int FirstBloomLevel = 1;
-    private const int BloomLevelCount = 6;
+    // The glow reaches equally far with every quality, because the last level stays the same.
+    private const int LastBloomLevel = 6;
 
     private readonly GraphicsDevice device;
     private readonly PipelineHandle downsamplePipeline;
@@ -33,9 +32,10 @@ internal sealed class PostProcessRenderer : IDisposable
     /// <summary>Adds passes that draw the final picture to the back buffer.</summary>
     /// <param name="graph">Receives the passes.</param>
     /// <param name="scene">The colors of the scene.</param>
-    public void AddPasses(RenderGraph graph, GraphTexture scene)
+    /// <param name="quality">How sharp the glow is.</param>
+    public void AddPasses(RenderGraph graph, GraphTexture scene, GraphicsQuality quality)
     {
-        var bloom = AddBloom(graph, scene);
+        var bloom = AddBloom(graph, scene, quality.GetFirstBloomLevel());
 
         graph.AddPass(new GraphPass(
             RenderPass.ToneMapping,
@@ -72,13 +72,13 @@ internal sealed class PostProcessRenderer : IDisposable
     }
 
     /// <summary>Shrinks the bright parts step by step. On the way back, every level adds a wider glow.</summary>
-    private GraphTexture AddBloom(RenderGraph graph, GraphTexture scene)
+    private GraphTexture AddBloom(RenderGraph graph, GraphTexture scene, int firstLevel)
     {
-        var levels = new GraphTexture[BloomLevelCount];
+        var levels = new GraphTexture[LastBloomLevel - firstLevel + 1];
 
         for (var i = 0; i < levels.Length; i++)
         {
-            levels[i] = graph.AddTexture($"Bloom {i}", BloomFormat, FirstBloomLevel + i);
+            levels[i] = graph.AddTexture($"Bloom {i}", BloomFormat, firstLevel + i);
             AddDownsampling(graph, i == 0 ? scene : levels[i - 1], levels[i], isFirst: i == 0);
         }
 

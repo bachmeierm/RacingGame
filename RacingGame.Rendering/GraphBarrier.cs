@@ -16,28 +16,29 @@ internal readonly record struct GraphBarrier(GraphTexture Texture, ResourceState
     public static GraphBarrier[][] Plan(IReadOnlyList<GraphPass> passes, int textureCount)
     {
         var states = new ResourceState[textureCount];
+        var hasContents = new bool[textureCount];
         var result = new GraphBarrier[passes.Count][];
 
         for (var i = 0; i < passes.Count; i++)
         {
-            result[i] = Plan(passes[i], i, states);
+            result[i] = Plan(passes[i], i, states, hasContents);
         }
 
         return result;
     }
 
-    private static GraphBarrier[] Plan(GraphPass pass, int number, ResourceState[] states)
+    private static GraphBarrier[] Plan(GraphPass pass, int number, ResourceState[] states, bool[] hasContents)
     {
         var barriers = new List<GraphBarrier>();
 
         foreach (var texture in pass.Reads)
         {
-            if (texture == pass.ColorTarget || texture == pass.DepthTarget)
+            if (texture == pass.ColorTarget || texture == pass.DepthTarget || texture == pass.ResolveTarget)
             {
                 throw new ArgumentException($"Pass {number} reads texture {texture.Index} while drawing to it.");
             }
 
-            if (states[texture.Index] is ResourceState.Undefined or ResourceState.DepthTarget)
+            if (!hasContents[texture.Index])
             {
                 throw new ArgumentException($"Pass {number} reads texture {texture.Index}, which has no contents.");
             }
@@ -49,13 +50,20 @@ internal readonly record struct GraphBarrier(GraphTexture Texture, ResourceState
             }
         }
 
-        if (pass.ClearColor == null && states[pass.ColorTarget.Index] == ResourceState.Undefined)
+        if (pass.ClearColor == null && !hasContents[pass.ColorTarget.Index])
         {
             throw new ArgumentException(
                 $"Pass {number} draws on top of texture {pass.ColorTarget.Index}, which has no contents.");
         }
 
         Change(pass.ColorTarget, ResourceState.ColorTarget);
+        hasContents[pass.ColorTarget.Index] = pass.ResolveTarget == null;
+
+        if (pass.ResolveTarget is { } resolveTarget)
+        {
+            Change(resolveTarget, ResourceState.ColorTarget);
+            hasContents[resolveTarget.Index] = true;
+        }
 
         if (pass.DepthTarget is { } depthTarget)
         {

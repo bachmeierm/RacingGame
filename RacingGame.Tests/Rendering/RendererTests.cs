@@ -27,6 +27,7 @@ public sealed class RendererTests : GpuFixture
             Device,
             (uint)Window.FramebufferSize.X,
             (uint)Window.FramebufferSize.Y,
+            TestData.GraphicsSettings.Quality,
             TestData.GraphicsSettings.GetPostProcessing(),
             ImGui.GetIO().Fonts);
 
@@ -77,6 +78,20 @@ public sealed class RendererTests : GpuFixture
             RenderFrames(1);
 
             Assert.That(RenderFrames(5), Is.EqualTo(5));
+        }
+    }
+
+    [Test]
+    public void TheQualityCanChangeWhileMeshesAreLoaded()
+    {
+        foreach (var quality in Enum.GetValues<GraphicsQuality>())
+        {
+            renderer.Quality = quality;
+            Assert.That(RenderFrames(3), Is.EqualTo(3), quality.ToString());
+
+            var before = Allocations.StartMeasuring();
+            RenderFrames(20);
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero, quality.ToString());
         }
     }
 

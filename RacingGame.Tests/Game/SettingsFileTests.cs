@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using RacingGame.Rendering;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
@@ -57,6 +58,19 @@ public sealed class SettingsFileTests
 
         var shipped = File.ReadAllText(DataFolder.GetPath("graphics.json")).ReplaceLineEndings("\n");
         Assert.That(File.ReadAllText(path), Is.EqualTo(shipped));
+    }
+
+    [Test]
+    public void ChoicesCanBeChangedLikeNumbers()
+    {
+        var quality = Setting.GetAll(typeof(GraphicsSettings)).Single(setting => setting.Name == "Quality");
+        var changed = TestData.GraphicsSettings with { };
+
+        quality.SetValue(changed, 3f);
+
+        Assert.That(changed.Quality, Is.EqualTo(GraphicsQuality.Ultra));
+        Assert.That(quality.GetValue(changed), Is.EqualTo(3f));
+        Assert.That(quality.Range.Maximum, Is.EqualTo(3f));
     }
 
     [TestCase("\"mass\": 1300", "\"mass\": 0", "Mass")]

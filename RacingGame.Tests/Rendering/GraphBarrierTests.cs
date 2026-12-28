@@ -75,6 +75,22 @@ public sealed class GraphBarrierTests
     }
 
     [Test]
+    public void AfterResolvingOnlyTheResultCanBeRead()
+    {
+        var resolving = Clear(Scene) with { ResolveTarget = Blurred };
+        var barriers = GraphBarrier.Plan(
+            [resolving, Clear(RenderGraph.BackBuffer) with { Reads = [Blurred] }], TextureCount);
+
+        Assert.That(barriers[0], Does.Contain(
+            new GraphBarrier(Blurred, ResourceState.Undefined, ResourceState.ColorTarget)));
+        Assert.That(barriers[1], Does.Contain(
+            new GraphBarrier(Blurred, ResourceState.ColorTarget, ResourceState.ShaderRead)));
+
+        AssertRejected(resolving, Clear(RenderGraph.BackBuffer) with { Reads = [Scene] });
+        AssertRejected(resolving, DrawOnTop(Scene));
+    }
+
+    [Test]
     public void ReadingTheTargetIsRejected()
     {
         AssertRejected(Clear(Scene), Clear(Scene) with { Reads = [Scene] });

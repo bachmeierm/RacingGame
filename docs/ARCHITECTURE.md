@@ -16,7 +16,7 @@
   | Low, Medium | 144 FPS | 6,9 ms |
   | High, Ultra | mindestens 60 FPS | 16,7 ms |
 
-  Die Einstellungen entstehen mit den ersten Effekten, die sich abstufen lassen, also mit der Nachtgrafik.
+  Was die Stufen ändern, steht unter „Grafikstufen und Kantenglättung“.
 
 ## Projekte
 ```
@@ -132,8 +132,8 @@ bewusst eng:
   Zurücksetzen wird dazu die nächste Stelle der Straße gesucht, der Schritt bleibt billig. Wer auf einem tieferen
   Straßenstück landet und weiterfährt, kommt deshalb dorthin zurück.
 - **Prüfung beim Laden:** Zu enge Kurven, zu steile Stücke und ungültige Werte sind Fehler mit Datei und Punkt.
-- **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. In der Ferne flimmern sie, bis es
-  Kantenglättung gibt.
+- **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. Auf Low flimmern sie in der Ferne, weil dort
+  die Kantenglättung fehlt.
 
 ### Gelände: Höhenraster
 - **Kollision:** Die Dreiecke entstehen bei jeder Abfrage direkt aus den Höhen, samt Kanteninformation wie bei den
@@ -197,6 +197,22 @@ bewusst eng:
   Stimmung zerstören.
 - **Rauschen** von einer Farbstufe verdeckt die Streifen, die dunkle Verläufe mit 8 Bit sonst zeigen.
 - Die Bedienoberfläche kommt danach, sie behält ihre Farben. Die Werte stehen in `Data/graphics.json`.
+
+### Grafikstufen und Kantenglättung
+| Stufe | Kantenglättung | Bloom ab |
+|---|---|---|
+| Low | keine | viertel Auflösung |
+| Medium | MSAA 2x | halber Auflösung |
+| High (Standard) | MSAA 4x | halber Auflösung |
+| Ultra | MSAA 8x | halber Auflösung |
+
+- **MSAA statt TAA oder FXAA:** Es glättet Geometriekanten ohne Schlieren bei hohem Tempo und ohne Unschärfe. Preis:
+  Es kostet Grafikspeicher, und Flimmern innerhalb einer Fläche muss der Shader selbst vermeiden.
+- Kann die GPU weniger Samples, nimmt das Spiel so viele wie möglich.
+- Umschalten geht im laufenden Spiel im Tuning-Fenster unter „Graphics“. Dabei entstehen Pipelines und Texturen neu,
+  das ist die eine Ausnahme von der Regel, sie nur beim Laden zu erstellen.
+- **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): alle Stufen 144 FPS und 0 Byte pro Frame. Szene, Bloom und
+  Tonemapping brauchen zusammen im Schnitt 0,8 bis 2,2 ms GPU-Zeit, einzelne Frames bis 4,5 ms.
 
 ### Drift: Zielwinkel statt reiner Reifenphysik
 - Im Drift bestimmen Gas und Lenkung einen Zielwinkel zwischen Fahrtrichtung und Karosserie. Die Hilfe dreht das Auto

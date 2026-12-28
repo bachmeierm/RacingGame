@@ -65,6 +65,8 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         Surface = new SurfaceKHR(surface.Create<AllocationCallbacks>(Instance.ToHandle(), null).Handle);
 
         (PhysicalDevice, queueFamily) = PhysicalDeviceSelection.Select(Api, Instance, SurfaceExtension, Surface);
+        Api.GetPhysicalDeviceProperties(PhysicalDevice, out var properties);
+        MaxSampleCount = SampleCountMapping.GetMaximum(properties.Limits);
         Handle = RequiredFeatures.CreateDevice(Api, PhysicalDevice, queueFamily);
         Api.GetDeviceQueue(Handle, queueFamily, 0, out var queue);
         Queue = queue;
@@ -86,6 +88,8 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             SetErrorTexture(i);
         }
     }
+
+    public override SampleCount MaxSampleCount { get; }
 
     internal Vk Api => instance.Api;
 
@@ -137,19 +141,28 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
 
     public override TextureHandle CreateRenderTarget(in TextureDescription description, string name)
     {
+        // The descriptors only hold textures with one sample per pixel.
+        var isSampled = description.SampleCount == SampleCount.One;
         var handle = CreateImage(
             description,
-            ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.SampledBit,
+            ImageUsageFlags.ColorAttachmentBit | (isSampled ? ImageUsageFlags.SampledBit : ImageUsageFlags.None),
             ImageAspectFlags.ColorBit,
             name);
 
-        descriptors.SetTexture(handle.Index, Textures.Get(handle.Index, handle.Generation).View);
+        if (isSampled)
+        {
+            descriptors.SetTexture(handle.Index, Textures.Get(handle.Index, handle.Generation).View);
+        }
 
         return handle;
     }
 
-    public override TextureHandle CreateDepthTarget(uint width, uint height, string name) => CreateImage(
-        new TextureDescription(width, height, PixelFormat.Depth32Float),
+    public override TextureHandle CreateDepthTarget(
+        uint width,
+        uint height,
+        string name,
+        SampleCount sampleCount) => CreateImage(
+        new TextureDescription(width, height, PixelFormat.Depth32Float) { SampleCount = sampleCount },
         ImageUsageFlags.DepthStencilAttachmentBit,
         ImageAspectFlags.DepthBit,
         name);
@@ -418,7 +431,7 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             Extent = new Extent3D(extent.Width, extent.Height, 1),
             MipLevels = 1,
             ArrayLayers = 1,
-            Samples = SampleCountFlags.Count1Bit,
+            Samples = description.SampleCount.ToVulkan(),
             Tiling = ImageTiling.Optimal,
             Usage = usage
         };

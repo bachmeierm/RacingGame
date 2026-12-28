@@ -134,8 +134,7 @@ internal sealed class Game : IDisposable
                 graphicsFile,
                 graphicsSettings,
                 copy: values => values with { },
-                // The renderer is created below, long before the window can be used.
-                values => renderer!.PostProcessing = values.GetPostProcessing()),
+                ApplyGraphicsSettings),
             new TuningPanel<SlowMotionSettings>(
                 "Slow motion",
                 slowMotionFile,
@@ -148,7 +147,12 @@ internal sealed class Game : IDisposable
         var size = window.FramebufferSize;
         device = new VulkanDevice(window.VkSurface!, onValidationMessage);
         renderer = new Renderer(
-            device, (uint)size.X, (uint)size.Y, graphicsSettings.GetPostProcessing(), userInterface.Fonts);
+            device,
+            (uint)size.X,
+            (uint)size.Y,
+            graphicsSettings.Quality,
+            graphicsSettings.GetPostProcessing(),
+            userInterface.Fonts);
 
         meshes = new SceneMeshes(renderer);
         editor = new TrackEditor(track.Files, trackData, meshes);
@@ -246,6 +250,12 @@ internal sealed class Game : IDisposable
     {
         duelSettings = values;
         scene.Race?.Apply(values);
+    }
+
+    private void ApplyGraphicsSettings(GraphicsSettings values)
+    {
+        renderer.Quality = values.Quality;
+        renderer.PostProcessing = values.GetPostProcessing();
     }
 
     private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(

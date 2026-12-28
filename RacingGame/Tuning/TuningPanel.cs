@@ -2,7 +2,7 @@ using ImGuiNET;
 
 namespace RacingGame.Tuning;
 
-/// <summary>Shows a slider for every value of a settings record and saves the result.</summary>
+/// <summary>Shows a slider or a list for every value of a settings record and saves the result.</summary>
 internal sealed class TuningPanel<T>
     where T : class
 {
@@ -66,7 +66,14 @@ internal sealed class TuningPanel<T>
 
             foreach (var setting in settings)
             {
-                DrawSlider(setting);
+                if (setting.Choices.Length > 0)
+                {
+                    DrawChoices(setting);
+                }
+                else
+                {
+                    DrawSlider(setting);
+                }
             }
 
             ImGui.PopItemWidth();
@@ -103,10 +110,25 @@ internal sealed class TuningPanel<T>
                 GetFormat(setting),
                 ImGuiSliderFlags.AlwaysClamp))
         {
-            var changed = copy(values);
-            setting.SetValue(changed, value);
-            Apply(changed);
+            Change(setting, value);
         }
+    }
+
+    private void DrawChoices(Setting setting)
+    {
+        var choice = (int)setting.GetValue(values);
+
+        if (ImGui.Combo(setting.Name, ref choice, setting.Choices, setting.Choices.Length))
+        {
+            Change(setting, choice);
+        }
+    }
+
+    private void Change(Setting setting, float value)
+    {
+        var changed = copy(values);
+        setting.SetValue(changed, value);
+        Apply(changed);
     }
 
     private void Save()

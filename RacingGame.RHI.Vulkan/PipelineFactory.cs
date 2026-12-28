@@ -68,7 +68,7 @@ internal static unsafe class PipelineFactory
         var multisample = new PipelineMultisampleStateCreateInfo
         {
             SType = StructureType.PipelineMultisampleStateCreateInfo,
-            RasterizationSamples = SampleCountFlags.Count1Bit
+            RasterizationSamples = description.SampleCount.ToVulkan()
         };
 
         // Depth is reversed, so closer fragments have greater values. Transparent fragments must not hide others that

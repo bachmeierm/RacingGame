@@ -21,21 +21,25 @@ public sealed class Renderer : IDisposable
     private readonly PostProcessRenderer postProcessRenderer;
     private readonly ImGuiRenderer imGuiRenderer;
 
-    private readonly RenderGraph graph;
+    private RenderGraph graph;
+    private GraphicsQuality quality;
 
     /// <param name="device">Draws everything. Must outlive the renderer.</param>
     /// <param name="width">The width of the window in pixels.</param>
     /// <param name="height">The height of the window in pixels.</param>
+    /// <param name="quality">The quality of the picture.</param>
     /// <param name="postProcessing">The look of the picture.</param>
     /// <param name="fonts">The fonts of the ImGui context whose output is drawn.</param>
     public Renderer(
         GraphicsDevice device,
         uint width,
         uint height,
+        GraphicsQuality quality,
         PostProcessing postProcessing,
         ImFontAtlasPtr fonts)
     {
         this.device = device;
+        this.quality = quality;
         PostProcessing = postProcessing;
         swapchain = device.CreateSwapchain(width, height);
         groundRenderer = new GroundRenderer(device, SceneFormat);
@@ -45,6 +49,25 @@ public sealed class Renderer : IDisposable
         postProcessRenderer = new PostProcessRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
         graph = CreateGraph();
+    }
+
+    /// <summary>
+    /// Can be changed between frames. That creates new pipelines and textures, so the picture stops for a moment.
+    /// </summary>
+    public GraphicsQuality Quality
+    {
+        get => quality;
+        set
+        {
+            if (value == quality)
+            {
+                return;
+            }
+
+            quality = value;
+            graph.Dispose();
+            graph = CreateGraph();
+        }
     }
 
     /// <summary>Can be changed at any time.</summary>
@@ -121,18 +144,30 @@ public sealed class Renderer : IDisposable
         swapchain.Dispose();
     }
 
+    /// <summary>Creates everything that depends on the quality.</summary>
     private RenderGraph CreateGraph()
     {
+        var wantedSamples = quality.GetSampleCount();
+        var sampleCount = wantedSamples < device.MaxSampleCount ? wantedSamples : device.MaxSampleCount;
+
+        groundRenderer.CreatePipeline(sampleCount);
+        boxRenderer.CreatePipeline(sampleCount);
+        meshRenderer.CreatePipeline(sampleCount);
+        particleRenderer.CreatePipeline(sampleCount);
+
         var result = new RenderGraph(device);
         var scene = result.AddTexture("Scene", SceneFormat);
-        var depth = result.AddTexture("Depth", PixelFormat.Depth32Float);
+        var depth = result.AddTexture("Depth", PixelFormat.Depth32Float, sampleCount: sampleCount);
+        var hasSamples = sampleCount != SampleCount.One;
+        var target = hasSamples ? result.AddTexture("Scene samples", SceneFormat, sampleCount: sampleCount) : scene;
 
-        result.AddPass(new GraphPass(RenderPass.Scene, scene, DrawScene)
+        result.AddPass(new GraphPass(RenderPass.Scene, target, DrawScene)
         {
             ClearColor = NightSky,
-            DepthTarget = depth
+            DepthTarget = depth,
+            ResolveTarget = hasSamples ? scene : null
         });
-        postProcessRenderer.AddPasses(result, scene);
+        postProcessRenderer.AddPasses(result, scene, quality);
         result.AddPass(new GraphPass(RenderPass.UserInterface, RenderGraph.BackBuffer, DrawUserInterface));
         result.Compile();
 

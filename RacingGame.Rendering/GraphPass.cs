@@ -18,6 +18,12 @@ internal sealed record GraphPass(RenderPass Timing, GraphTexture ColorTarget, Pa
     /// <summary>A depth texture of the same size. It is cleared, and its contents are lost afterwards.</summary>
     public GraphTexture? DepthTarget { get; init; }
 
+    /// <summary>
+    /// Receives the average of all samples of the color target, whose own contents are lost afterwards. Null if it has
+    /// only one sample per pixel.
+    /// </summary>
+    public GraphTexture? ResolveTarget { get; init; }
+
     /// <summary>The textures that shaders sample.</summary>
     public GraphTexture[] Reads { get; init; } = [];
 }
