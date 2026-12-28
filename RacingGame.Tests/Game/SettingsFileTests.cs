@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 
@@ -37,6 +38,15 @@ public sealed class SettingsFileTests
         file.Save(TestData.CarSettings);
 
         var shipped = File.ReadAllText(DataFolder.GetPath("test-car.json")).ReplaceLineEndings("\n");
+        Assert.That(File.ReadAllText(path), Is.EqualTo(shipped));
+    }
+
+    [Test]
+    public void SavingTheShippedDriverKeepsTheFile()
+    {
+        new SettingsFile<DriverSettings>(path).Save(TestData.DriverSettings);
+
+        var shipped = File.ReadAllText(DataFolder.GetPath("driver.json")).ReplaceLineEndings("\n");
         Assert.That(File.ReadAllText(path), Is.EqualTo(shipped));
     }
 

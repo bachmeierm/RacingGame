@@ -6,6 +6,9 @@ namespace RacingGame.Simulation.Vehicles;
 /// <summary>The values that define how a vehicle drives.</summary>
 public sealed record VehicleSettings
 {
+    /// <summary>Acceleration and braking distance refer to this speed, 100 km/h in m/s.</summary>
+    internal const float ReferenceSpeed = 100f / 3.6f;
+
     /// <summary>The mass in kg.</summary>
     [ValueRange(600f, 3000f, "kg")]
     public required float Mass { get; init; }
@@ -22,6 +25,10 @@ public sealed record VehicleSettings
 
     [JsonIgnore]
     public Vector3 BodySize => new(BodyWidth, BodyHeight, BodyLength);
+
+    /// <summary>The deceleration in m/s² that results from the <see cref="BrakingDistance"/>.</summary>
+    [JsonIgnore]
+    public float BrakingDeceleration => ReferenceSpeed * ReferenceSpeed / (2f * BrakingDistance);
 
     /// <summary>The friction coefficient of the body when it touches the world.</summary>
     [ValueRange(0f, 1.5f)]

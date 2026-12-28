@@ -5,6 +5,7 @@ using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
@@ -26,6 +27,7 @@ internal sealed class Game : IDisposable
     private const int StartMargin = 5;
 
     private readonly SceneObjects objects;
+    private readonly bool hasOpponent;
     private readonly IWindow window;
     private readonly IInputContext input;
     private readonly DebugOverlay debugOverlay;
@@ -47,6 +49,7 @@ internal sealed class Game : IDisposable
 
     private GameScene scene;
     private BarrierSettings barrierSettings;
+    private DriverSettings opponentSettings;
     private Road? previewedRoad;
     private bool usesFreeCamera;
     private bool isEditing;
@@ -61,13 +64,16 @@ internal sealed class Game : IDisposable
         var carFile = new SettingsFile<VehicleSettings>(DataFolder.GetPath("test-car.json"));
         var cameraFile = new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json"));
         var barrierFile = new SettingsFile<BarrierSettings>(DataFolder.GetPath("barriers.json"));
+        var opponentFile = new SettingsFile<DriverSettings>(DataFolder.GetPath("driver.json"));
         var slowMotionFile = new SettingsFile<SlowMotionSettings>(DataFolder.GetPath("slow-motion.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
         barrierSettings = barrierFile.Load();
+        opponentSettings = opponentFile.Load();
 
         var trackData = track.Files.Load();
         objects = track.Objects;
+        hasOpponent = track.HasOpponent;
         chaseCamera = new ChaseCamera(cameraSettings);
         crashEffects = new CrashEffects(particles);
         slowMotion = new SlowMotion(slowMotionFile.Load());
@@ -105,6 +111,12 @@ internal sealed class Game : IDisposable
                 barrierSettings,
                 copy: values => values with { },
                 ApplyBarrierSettings),
+            new TuningPanel<DriverSettings>(
+                "Opponent",
+                opponentFile,
+                opponentSettings,
+                copy: values => values with { },
+                ApplyOpponentSettings),
             new TuningPanel<SlowMotionSettings>(
                 "Slow motion",
                 slowMotionFile,
@@ -199,13 +211,20 @@ internal sealed class Game : IDisposable
         scene.World.BarrierSettings = values;
     }
 
+    private void ApplyOpponentSettings(DriverSettings values)
+    {
+        opponentSettings = values;
+        scene.ApplyOpponentSettings(values);
+    }
+
     private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(
         carSettings,
         barrierSettings,
         editor.Road,
         editor.Terrain,
         objects,
-        editor.Road.Samples[startSample].GetPose(height: 0.5f));
+        editor.Road.Samples[startSample].GetPose(height: 0.5f),
+        hasOpponent ? opponentSettings : null);
 
     private bool ShouldClose()
     {
@@ -343,7 +362,7 @@ internal sealed class Game : IDisposable
 
         for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
         {
-            scene.World.Step();
+            scene.Step();
             crashEffects.Update(scene.World);
 
             foreach (ref readonly var impact in scene.World.Breaks)
@@ -371,7 +390,12 @@ internal sealed class Game : IDisposable
             var player = scene.Player;
             var playerPose = player.GetInterpolatedPose(simulationTime.InterpolationAmount);
             chaseCamera.Update(
-                playerPose, player.Body.LinearVelocity, player.IsBoosting, vehicleControls.Look, gameTime);
+                scene.World,
+                playerPose,
+                player.Body.LinearVelocity,
+                player.IsBoosting,
+                vehicleControls.Look,
+                gameTime);
 
             cameraPose = chaseCamera.Pose;
             cameraFieldOfView = chaseCamera.FieldOfView;

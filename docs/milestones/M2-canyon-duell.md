@@ -88,6 +88,8 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
   brechen können, legt der Editor fest.
 - Wie viel eine Planke aushält und wie viel Tempo der Bruch kostet, ist im Tuning-Fenster einstellbar.
 
+- **Kamera:** Sie bleibt vor Felsen und über dem Gelände. Ist der Platz hinter dem Auto zu klein, rückt sie sofort heran
+  und danach weich zurück.
 - **Funken und Staub:** Wo die Karosserie an Planken, Fels oder Asphalt schrammt, sprühen Funken, beim Bruch ein
   ganzer Schwall. Aufschläge und Rutschen im Gelände wirbeln Staub auf. Das war für Schritt 12 geplant, gehört aber
   zum Aufprall.
@@ -113,6 +115,11 @@ Die Regeln orientieren sich an Carbon. Die Zahlen werden einstellbar.
 - **Leichter Gummiband-Effekt:** Weit entfernt hat er etwas mehr Leistung, sehr nah etwas weniger. Grip und Bremsen
   bleiben unverändert, die Stärke ist einstellbar und lässt sich abschalten.
 - Er folgt einer Ideallinie, bremst vor Kurven, driftet durch Haarnadeln, verteidigt vorne und drängt von hinten.
+- **Ohne Bedrängnis fährt er sauber:** Er bleibt auf der Fahrbahn, berührt nichts und hält am Ende der Strecke. Den
+  Boost nutzt er nicht. Er plant mit 87 % von Grip und Bremsen, das ist zügig, aber schlagbar. Das Tempo, der Abstand
+  zum Rand und ab welcher Kurve er driftet, stehen im Tuning-Fenster unter „Opponent“.
+- **Bis es die Duell-Regeln gibt:** Im Canyon wartet er etwa 25 m vor dem Spieler und fährt los, sobald der Spieler
+  Gas gibt. **R** oder **Y** stellt auch ihn zurück, wieder ein Stück vor den Spieler.
 - Er macht unter Druck Fehler und kann selbst durch eine Leitplanke brechen.
 
 ## Atmosphäre
@@ -137,7 +144,7 @@ Richtung stimmt.
 **Block B: ein Duell, das fesselt**
 
 6. ✔ **Brechende Leitplanken:** Bruch, Trümmer, Funken, Staub, Zeitlupe, Absturz und Zurücksetzen
-7. **Fahrer-KI:** fährt die Strecke selbstständig und sauber
+7. ✔ **Fahrer-KI:** fährt die Strecke selbstständig und sauber
 8. **Gegner:** verfolgen, verteidigen, Fehler, Gummiband
 9. **Regeln:** zwei Runden, Punkte, Sieg und Niederlage, Anzeige
 

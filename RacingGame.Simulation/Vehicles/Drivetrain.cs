@@ -5,9 +5,6 @@ internal sealed class Drivetrain
 {
     private const float MetersPerSecondPerKmh = 1f / 3.6f;
 
-    // Acceleration and braking distance refer to 100 km/h.
-    private const float ReferenceSpeed = 100f * MetersPerSecondPerKmh;
-
     // Below this speed the brake pedal drives backwards, and the throttle forwards again.
     private const float DirectionChangeSpeed = 0.5f;
 
@@ -24,11 +21,12 @@ internal sealed class Drivetrain
     {
         // A constant force F against the drag c * v² gives v(t) = top * tanh(F / (m * top) * t) with c = F / top².
         var topSpeed = settings.TopSpeedKmh * MetersPerSecondPerKmh;
-        var acceleration = topSpeed * MathF.Atanh(ReferenceSpeed / topSpeed) / settings.AccelerationTime;
+        var acceleration =
+            topSpeed * MathF.Atanh(VehicleSettings.ReferenceSpeed / topSpeed) / settings.AccelerationTime;
 
         engineForce = settings.Mass * acceleration;
         dragCoefficient = engineForce / (topSpeed * topSpeed);
-        brakeForce = settings.Mass * ReferenceSpeed * ReferenceSpeed / (2f * settings.BrakingDistance);
+        brakeForce = settings.Mass * settings.BrakingDeceleration;
         coastingForce = settings.Mass * settings.CoastingDeceleration;
         reverseTopSpeed = settings.ReverseTopSpeedKmh * MetersPerSecondPerKmh;
 

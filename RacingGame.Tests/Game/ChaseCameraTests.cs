@@ -11,6 +11,7 @@ public sealed class ChaseCameraTests
     private const float QuarterTurn = MathF.PI / 2f;
 
     private static readonly ChaseCameraSettings Settings = TestData.CameraSettings;
+    private static readonly GameWorld EmptyWorld = new([], [], []);
 
     [Test]
     public void CameraStaysBehindTheHeadingAtLowAndReverseSpeed([Values(0f, 1f, -10f)] float speed)
@@ -44,7 +45,7 @@ public sealed class ChaseCameraTests
 
         for (var i = 0; i < 100; i++)
         {
-            camera.Update(end, Vector3.Zero, isBoosting: false, Vector2.Zero, deltaTime: 0.01f);
+            camera.Update(EmptyWorld, end, Vector3.Zero, isBoosting: false, Vector2.Zero, deltaTime: 0.01f);
             Assert.That(GetAngle(GetForward(camera.Pose), GetForward(end)), Is.LessThan(0.36f));
         }
     }
@@ -80,7 +81,7 @@ public sealed class ChaseCameraTests
 
             for (var i = 0; i < framesPerSecond / 5; i++)
             {
-                camera.Update(car, GetForward(car) * 30f, isBoosting: false, Vector2.One, 1f / framesPerSecond);
+                camera.Update(EmptyWorld, car, GetForward(car) * 30f, isBoosting: false, Vector2.One, 1f / framesPerSecond);
             }
 
             return camera.Pose;
@@ -135,7 +136,7 @@ public sealed class ChaseCameraTests
             }
 
             var drawn = car.GetInterpolatedPose(time.InterpolationAmount);
-            camera.Update(drawn, car.Body.LinearVelocity, isBoosting: false, Vector2.Zero, deltaTime);
+            camera.Update(EmptyWorld, drawn, car.Body.LinearVelocity, isBoosting: false, Vector2.Zero, deltaTime);
 
             // Compares the speed of the car on the screen between two frames.
             var position = Vector3.Transform(
@@ -165,8 +166,8 @@ public sealed class ChaseCameraTests
 
         for (var i = 0; i < 300; i++)
         {
-            normal.Update(car, velocity, isBoosting: false, Vector2.Zero, 0.01f);
-            boosting.Update(car, velocity, isBoosting: i > 0, Vector2.Zero, 0.01f);
+            normal.Update(EmptyWorld, car, velocity, isBoosting: false, Vector2.Zero, 0.01f);
+            boosting.Update(EmptyWorld, car, velocity, isBoosting: i > 0, Vector2.Zero, 0.01f);
         }
 
         Assert.That(boosting.FieldOfView, Is.GreaterThan(normal.FieldOfView + 0.1f));
@@ -185,12 +186,38 @@ public sealed class ChaseCameraTests
         for (var i = 0; i < 300; i++)
         {
             car = car with { Position = car.Position + velocity * deltaTime };
-            camera.Update(car, velocity, isBoosting: false, Vector2.Zero, deltaTime);
+            camera.Update(EmptyWorld, car, velocity, isBoosting: false, Vector2.Zero, deltaTime);
 
             var toCar = Vector3.Transform(
                 car.Position - camera.Pose.Position, Quaternion.Conjugate(camera.Pose.Orientation));
             Assert.That(MathF.Atan2(MathF.Abs(toCar.Y), -toCar.Z), Is.LessThan(camera.FieldOfView / 2f * 0.8f));
         }
+    }
+
+    [Test]
+    public void TheCameraStaysInFrontOfAWallAndMovesBackAfterwards()
+    {
+        const float wallDistance = 3f;
+        const float deltaTime = 0.01f;
+        var wall = new StaticBox(
+            new Pose(new WorldPosition(0, 5, wallDistance + 1), Quaternion.Identity), new Vector3(20f, 5f, 1f));
+        var world = new GameWorld([wall], [], []);
+        var car = new Pose(new WorldPosition(0, 0.5, 0), Quaternion.Identity);
+        var camera = new ChaseCamera(TestData.CameraSettings);
+
+        camera.Update(world, car, Vector3.Zero, isBoosting: false, Vector2.Zero, deltaTime);
+        Assert.That(camera.Pose.Position.Z, Is.InRange(wallDistance - 0.6f, wallDistance - 0.2f));
+
+        var before = camera.Pose.Position.Z;
+
+        for (var i = 0; i < 200; i++)
+        {
+            camera.Update(EmptyWorld, car, Vector3.Zero, isBoosting: false, Vector2.Zero, deltaTime);
+            Assert.That(camera.Pose.Position.Z - before, Is.InRange(-0.001, 0.07));
+            before = camera.Pose.Position.Z;
+        }
+
+        Assert.That(before, Is.GreaterThan(TestData.CameraSettings.Distance * 0.95f));
     }
 
     private static Vector3 GetForward(in Pose pose)
@@ -208,7 +235,7 @@ public sealed class ChaseCameraTests
 
         for (var i = 0; i < seconds / deltaTime; i++)
         {
-            camera.Update(car, velocity, isBoosting: false, look, deltaTime);
+            camera.Update(EmptyWorld, car, velocity, isBoosting: false, look, deltaTime);
         }
     }
 }

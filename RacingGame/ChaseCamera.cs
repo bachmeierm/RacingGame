@@ -26,6 +26,10 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
     // The height lags behind on bumps, but in a long fall the vehicle must not leave the picture.
     private const float MaxHeightLag = 1f;
 
+    // The camera keeps this distance to surfaces in meters. After an obstacle it moves back at this speed in m/s.
+    private const float SurfaceDistance = 0.4f;
+    private const float ReturnSpeed = 6f;
+
     private const float MaxLookYaw = MathF.PI;
     private const float MaxLookUp = 12f * MathF.PI / 180f;
     private const float MaxLookDown = 30f * MathF.PI / 180f;
@@ -36,6 +40,7 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
     private float speed;
     private float boost;
     private double height;
+    private float freeDistance;
     private Vector2 look;
 
     /// <summary>Can be replaced at any time.</summary>
@@ -52,12 +57,19 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
         isPlaced = false;
     }
 
+    /// <param name="world">The camera does not enter its surfaces.</param>
     /// <param name="vehicle">The pose of the vehicle as it is drawn.</param>
     /// <param name="velocity">The velocity of the vehicle.</param>
     /// <param name="isBoosting">True while the vehicle uses its boost.</param>
     /// <param name="lookInput">Looks around, X to the right and Y upwards, each from -1 to 1.</param>
     /// <param name="deltaTime">The time since the last update in seconds.</param>
-    public void Update(in Pose vehicle, Vector3 velocity, bool isBoosting, Vector2 lookInput, float deltaTime)
+    public void Update(
+        GameWorld world,
+        in Pose vehicle,
+        Vector3 velocity,
+        bool isBoosting,
+        Vector2 lookInput,
+        float deltaTime)
     {
         UpdateHeading(vehicle.Orientation);
 
@@ -74,6 +86,7 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
             boost = targetBoost;
             height = vehicle.Position.Y;
             look = lookInput;
+            freeDistance = float.PositiveInfinity;
         }
 
         var turn = MathF.IEEERemainder(targetYaw - yaw, MathF.Tau);
@@ -84,7 +97,8 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
         height = Math.Clamp(height, vehicle.Position.Y - MaxHeightLag, vehicle.Position.Y + MaxHeightLag);
         look = Vector2.Lerp(look, lookInput, GetShare(Settings.LookRate, deltaTime));
 
-        Place(vehicle.Position);
+        freeDistance += ReturnSpeed * deltaTime;
+        Place(world, vehicle.Position);
     }
 
     /// <returns>The share of a difference that disappears in the given time, independent of the frame rate.</returns>
@@ -120,7 +134,7 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
             : SmoothStep(MinBackwardSpeed, MaxBackwardSpeed, velocity.Length()));
     }
 
-    private void Place(WorldPosition vehicle)
+    private void Place(GameWorld world, WorldPosition vehicle)
     {
         var speedShare = Math.Clamp(speed * 3.6f / Settings.FullSpeedKmh, 0f, 1f);
         var distance = Settings.Distance + Settings.ExtraDistance * speedShare + Settings.BoostDistance * boost;
@@ -130,7 +144,15 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
         var orientation = Quaternion.CreateFromYawPitchRoll(yaw - look.X * MaxLookYaw, pitch, roll: 0f);
         var target = new WorldPosition(vehicle.X, height + Settings.TargetHeight, vehicle.Z);
 
-        Pose = new Pose(target + Vector3.Transform(new Vector3(0f, 0f, distance), orientation), orientation);
+        var backwards = Vector3.Transform(Vector3.UnitZ, orientation);
+
+        if (world.TryCastRay(target, backwards, distance + SurfaceDistance, out var hit))
+        {
+            freeDistance = MathF.Min(freeDistance, MathF.Max(hit.Distance - SurfaceDistance, 0f));
+        }
+
+        freeDistance = MathF.Min(freeDistance, distance);
+        Pose = new Pose(target + backwards * freeDistance, orientation);
         FieldOfView = float.DegreesToRadians(
             Settings.FieldOfViewDegrees +
             Settings.ExtraFieldOfViewDegrees * speedShare +

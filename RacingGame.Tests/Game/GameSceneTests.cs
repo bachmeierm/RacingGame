@@ -1,8 +1,10 @@
 using System.Numerics;
 using NUnit.Framework;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Tests.Game;
 
@@ -75,6 +77,45 @@ public sealed class GameSceneTests
     }
 
     [Test]
+    public void TheOpponentWaitsAheadUntilThePlayerDrivesOffAndAgainAfterARecovery()
+    {
+        var road = CreateRoad(RoadBarrier.Guardrail);
+        var scene = CreateScene(road, TestData.DriverSettings);
+        var opponent = scene.World.Vehicles[1];
+        var start = opponent.Body.Pose.Position;
+        Assert.That(start.Z, Is.EqualTo(scene.Player.Body.Pose.Position.Z - 25).Within(0.1));
+
+        Simulate(scene, steps: 240);
+        Assert.That((opponent.Body.Pose.Position - start).Length(), Is.LessThan(0.5f));
+
+        scene.Player.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f);
+        Simulate(scene, steps: 240);
+        Assert.That(opponent.ForwardSpeed, Is.GreaterThan(3f));
+
+        scene.Player.Input = default;
+        scene.RecoverPlayer();
+        var recovered = opponent.Body.Pose.Position;
+        Assert.That(recovered.Z, Is.EqualTo(scene.Player.Body.Pose.Position.Z - 25).Within(0.1));
+
+        Simulate(scene, steps: 240);
+        Assert.That((opponent.Body.Pose.Position - recovered).Length(), Is.LessThan(0.5f));
+    }
+
+    [Test]
+    public void AtTheEndOfTheRoadTheOpponentWaitsBehindThePlayer()
+    {
+        var road = CreateRoad(RoadBarrier.Guardrail);
+        var scene = CreateScene(road, TestData.DriverSettings);
+        scene.Player.Reset(road.Samples[90].GetPose(height: 0.5f), Vector3.Zero);
+
+        scene.RecoverPlayer();
+
+        Assert.That(
+            scene.World.Vehicles[1].Body.Pose.Position.Z,
+            Is.EqualTo(scene.Player.Body.Pose.Position.Z + 25).Within(0.1));
+    }
+
+    [Test]
     public void ThePreviewReplacesTheGuardrailsOfTheWorld()
     {
         var scene = CreateScene(CreateRoad(RoadBarrier.BreakableGuardrail));
@@ -93,11 +134,20 @@ public sealed class GameSceneTests
         return new Road([start, start with { Z = -100 }]);
     }
 
-    private static GameScene CreateScene(Road road) => new(
+    private static void Simulate(GameScene scene, int steps)
+    {
+        for (var i = 0; i < steps; i++)
+        {
+            scene.Step();
+        }
+    }
+
+    private static GameScene CreateScene(Road road, DriverSettings? opponentSettings = null) => new(
         TestData.CarSettings,
         TestData.BarrierSettings,
         road,
         TestData.Terrain,
         new SceneObjects(),
-        road.Samples[5].GetPose(height: 0.5f));
+        road.Samples[5].GetPose(height: 0.5f),
+        opponentSettings);
 }
