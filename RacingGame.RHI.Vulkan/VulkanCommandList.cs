@@ -33,6 +33,14 @@ internal sealed unsafe class VulkanCommandList(
             ClearValue = new ClearValue(new ClearColorValue(clearColor.X, clearColor.Y, clearColor.Z, clearColor.W))
         };
 
+        if (colorAttachment.ResolveTarget is { } resolveTarget)
+        {
+            attachmentInfo.StoreOp = AttachmentStoreOp.DontCare;
+            attachmentInfo.ResolveMode = ResolveModeFlags.AverageBit;
+            attachmentInfo.ResolveImageView = textures.Get(resolveTarget.Index, resolveTarget.Generation).View;
+            attachmentInfo.ResolveImageLayout = ImageLayout.ColorAttachmentOptimal;
+        }
+
         var depthInfo = new RenderingAttachmentInfo
         {
             SType = StructureType.RenderingAttachmentInfo,

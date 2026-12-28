@@ -6,6 +6,9 @@ namespace RacingGame.Rendering;
 
 public sealed class Renderer : IDisposable
 {
+    // Lights are brighter than the monitor can show, so that they can glow.
+    private const PixelFormat SceneFormat = PixelFormat.Rgba16Float;
+
     // Must match NightSkyColor in Lighting.hlsli.
     private static readonly Vector4 NightSky = new(0.005f, 0.008f, 0.02f, 1f);
 
@@ -15,25 +18,60 @@ public sealed class Renderer : IDisposable
     private readonly BoxRenderer boxRenderer;
     private readonly MeshRenderer meshRenderer;
     private readonly ParticleRenderer particleRenderer;
+    private readonly PostProcessRenderer postProcessRenderer;
     private readonly ImGuiRenderer imGuiRenderer;
 
-    private TextureHandle depthTarget;
-    private (uint Width, uint Height) depthTargetSize;
+    private RenderGraph graph;
+    private GraphicsQuality quality;
 
     /// <param name="device">Draws everything. Must outlive the renderer.</param>
     /// <param name="width">The width of the window in pixels.</param>
     /// <param name="height">The height of the window in pixels.</param>
+    /// <param name="quality">The quality of the picture.</param>
+    /// <param name="postProcessing">The look of the picture.</param>
     /// <param name="fonts">The fonts of the ImGui context whose output is drawn.</param>
-    public Renderer(GraphicsDevice device, uint width, uint height, ImFontAtlasPtr fonts)
+    public Renderer(
+        GraphicsDevice device,
+        uint width,
+        uint height,
+        GraphicsQuality quality,
+        PostProcessing postProcessing,
+        ImFontAtlasPtr fonts)
     {
         this.device = device;
+        this.quality = quality;
+        PostProcessing = postProcessing;
         swapchain = device.CreateSwapchain(width, height);
-        groundRenderer = new GroundRenderer(device, swapchain.Format);
-        boxRenderer = new BoxRenderer(device, swapchain.Format);
-        meshRenderer = new MeshRenderer(device, swapchain.Format);
-        particleRenderer = new ParticleRenderer(device, swapchain.Format);
+        groundRenderer = new GroundRenderer(device, SceneFormat);
+        boxRenderer = new BoxRenderer(device, SceneFormat);
+        meshRenderer = new MeshRenderer(device, SceneFormat);
+        particleRenderer = new ParticleRenderer(device, SceneFormat);
+        postProcessRenderer = new PostProcessRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
+        graph = CreateGraph();
     }
+
+    /// <summary>
+    /// Can be changed between frames. That creates new pipelines and textures, so the picture stops for a moment.
+    /// </summary>
+    public GraphicsQuality Quality
+    {
+        get => quality;
+        set
+        {
+            if (value == quality)
+            {
+                return;
+            }
+
+            quality = value;
+            graph.Dispose();
+            graph = CreateGraph();
+        }
+    }
+
+    /// <summary>Can be changed at any time.</summary>
+    public PostProcessing PostProcessing { get; set; }
 
     /// <summary>Uploads a mesh. Only call this while loading or editing.</summary>
     /// <param name="vertices">The corners.</param>
@@ -75,59 +113,68 @@ public sealed class Renderer : IDisposable
             return false;
         }
 
-        ResizeDepthTarget();
-
-        var commands = frame.Commands;
-        commands.Transition(frame.BackBuffer, ResourceState.Undefined, ResourceState.ColorTarget);
-        commands.Transition(depthTarget, ResourceState.Undefined, ResourceState.DepthTarget);
-
-        commands.BeginTiming((int)RenderPass.Scene);
-        DrawScene(commands, frame.BackBuffer, camera, boxes, meshes, particles);
-        commands.EndTiming((int)RenderPass.Scene);
-
-        if (ImGuiRenderer.HasContent(userInterface))
+        var content = new FrameContent
         {
-            // The interface is drawn on top of the finished scene without depth.
-            commands.Transition(frame.BackBuffer, ResourceState.ColorTarget, ResourceState.ColorTarget);
-            commands.BeginTiming((int)RenderPass.UserInterface);
-            commands.BeginRendering(new ColorAttachment(frame.BackBuffer, ClearColor: null));
-            imGuiRenderer.Draw(commands, userInterface);
-            commands.EndRendering();
-            commands.EndTiming((int)RenderPass.UserInterface);
-        }
+            View = CreateView(camera),
+            Boxes = boxes,
+            Meshes = meshes,
+            Particles = particles,
+            PostProcessing = PostProcessing,
+            UserInterface = userInterface
+        };
 
-        commands.Transition(frame.BackBuffer, ResourceState.ColorTarget, ResourceState.Present);
+        graph.Execute(frame.Commands, frame.BackBuffer, swapchain.Width, swapchain.Height, content);
         device.EndFrame();
 
         return true;
     }
 
-    /// <returns>The GPU time of a pass a few frames ago in milliseconds, 0 if it was not drawn.</returns>
+    /// <returns>The GPU time of a pass a few frames ago in milliseconds.</returns>
     public float GetGpuTime(RenderPass pass) => device.GetPassTime((int)pass);
 
     public void Dispose()
     {
+        graph.Dispose();
         imGuiRenderer.Dispose();
+        postProcessRenderer.Dispose();
         particleRenderer.Dispose();
         meshRenderer.Dispose();
         boxRenderer.Dispose();
         groundRenderer.Dispose();
-
-        if (depthTarget != default)
-        {
-            device.Destroy(depthTarget);
-        }
-
         swapchain.Dispose();
     }
 
-    private void DrawScene(
-        CommandList commands,
-        TextureHandle backBuffer,
-        in CameraView camera,
-        ReadOnlySpan<BoxInstance> boxes,
-        ReadOnlySpan<MeshInstance> meshes,
-        ReadOnlySpan<ParticleInstance> particles)
+    /// <summary>Creates everything that depends on the quality.</summary>
+    private RenderGraph CreateGraph()
+    {
+        var wantedSamples = quality.GetSampleCount();
+        var sampleCount = wantedSamples < device.MaxSampleCount ? wantedSamples : device.MaxSampleCount;
+
+        groundRenderer.CreatePipeline(sampleCount);
+        boxRenderer.CreatePipeline(sampleCount);
+        meshRenderer.CreatePipeline(sampleCount);
+        particleRenderer.CreatePipeline(sampleCount);
+
+        var result = new RenderGraph(device);
+        var scene = result.AddTexture("Scene", SceneFormat);
+        var depth = result.AddTexture("Depth", PixelFormat.Depth32Float, sampleCount: sampleCount);
+        var hasSamples = sampleCount != SampleCount.One;
+        var target = hasSamples ? result.AddTexture("Scene samples", SceneFormat, sampleCount: sampleCount) : scene;
+
+        result.AddPass(new GraphPass(RenderPass.Scene, target, DrawScene)
+        {
+            ClearColor = NightSky,
+            DepthTarget = depth,
+            ResolveTarget = hasSamples ? scene : null
+        });
+        postProcessRenderer.AddPasses(result, scene, quality);
+        result.AddPass(new GraphPass(RenderPass.UserInterface, RenderGraph.BackBuffer, DrawUserInterface));
+        result.Compile();
+
+        return result;
+    }
+
+    private FrameData<ViewConstants> CreateView(in CameraView camera)
     {
         var aspectRatio = (float)swapchain.Width / swapchain.Height;
         var viewRotation = Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(camera.Orientation));
@@ -136,32 +183,23 @@ public sealed class Renderer : IDisposable
         var view = device.AllocateFrameData<ViewConstants>(1);
         view.Elements[0] = new ViewConstants(viewRotation * projection, camera.GroundPosition);
 
-        commands.BeginRendering(new ColorAttachment(backBuffer, NightSky), depthTarget);
-
-        // The ground comes after the others, because they hide parts of it. Particles blend with what is behind them.
-        boxRenderer.Draw(commands, view, boxes);
-        meshRenderer.Draw(commands, view, meshes);
-        groundRenderer.Draw(commands, view);
-        particleRenderer.Draw(commands, view, particles);
-
-        commands.EndRendering();
+        return view;
     }
 
-    private void ResizeDepthTarget()
+    private void DrawScene(CommandList commands, in FrameContent content)
     {
-        var size = (swapchain.Width, swapchain.Height);
+        // The ground comes after the others, because they hide parts of it. Particles blend with what is behind them.
+        boxRenderer.Draw(commands, content.View, content.Boxes);
+        meshRenderer.Draw(commands, content.View, content.Meshes);
+        groundRenderer.Draw(commands, content.View);
+        particleRenderer.Draw(commands, content.View, content.Particles);
+    }
 
-        if (depthTargetSize == size)
+    private void DrawUserInterface(CommandList commands, in FrameContent content)
+    {
+        if (ImGuiRenderer.HasContent(content.UserInterface))
         {
-            return;
+            imGuiRenderer.Draw(commands, content.UserInterface);
         }
-
-        if (depthTarget != default)
-        {
-            device.Destroy(depthTarget);
-        }
-
-        depthTarget = device.CreateDepthTarget(size.Width, size.Height, "Depth target");
-        depthTargetSize = size;
     }
 }

@@ -6,5 +6,8 @@ public enum ResourceState
     Undefined,
     ColorTarget,
     DepthTarget,
+
+    /// <summary>Fragment shaders can sample the texture.</summary>
+    ShaderRead,
     Present
 }

@@ -17,6 +17,9 @@ public readonly record struct GraphicsPipelineDescription(
     /// <summary>Blends with the existing color by the alpha of the fragment instead of replacing it.</summary>
     public bool UsesAlphaBlending { get; init; }
 
+    /// <summary>Must match the render targets.</summary>
+    public SampleCount SampleCount { get; init; }
+
     /// <summary>Also draws triangles that face away, which are the clockwise ones.</summary>
     public bool IsDoubleSided { get; init; }
 }

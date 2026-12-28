@@ -16,7 +16,7 @@
   | Low, Medium | 144 FPS | 6,9 ms |
   | High, Ultra | mindestens 60 FPS | 16,7 ms |
 
-  Die Einstellungen entstehen mit den ersten Effekten, die sich abstufen lassen, also mit der Nachtgrafik.
+  Was die Stufen ändern, steht unter „Grafikstufen und Kantenglättung“.
 
 ## Projekte
 ```
@@ -132,8 +132,8 @@ bewusst eng:
   Zurücksetzen wird dazu die nächste Stelle der Straße gesucht, der Schritt bleibt billig. Wer auf einem tieferen
   Straßenstück landet und weiterfährt, kommt deshalb dorthin zurück.
 - **Prüfung beim Laden:** Zu enge Kurven, zu steile Stücke und ungültige Werte sind Fehler mit Datei und Punkt.
-- **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. In der Ferne flimmern sie, bis es
-  Kantenglättung gibt.
+- **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. Auf Low flimmern sie in der Ferne, weil dort
+  die Kantenglättung fehlt.
 
 ### Gelände: Höhenraster
 - **Kollision:** Die Dreiecke entstehen bei jeder Abfrage direkt aus den Höhen, samt Kanteninformation wie bei den
@@ -177,9 +177,42 @@ bewusst eng:
 - **Lenkung:** Der größte Einschlag folgt aus Tempo und Grip. Gegenlenken im Rutschen darf weiter einschlagen.
 - Seitenkräfte greifen über dem Boden an (einstellbar), sonst würde ein Auto mit so viel Grip umkippen.
 
-### Render Graph: erst zur Nachtgrafik (Vorschlag)
-Bisher reicht ein Farb- und Tiefenpass. Sobald in Meilenstein 2 HDR, Bloom und Nebel dazukommen,
-dient der Render Graph aus PlanetEngine als Vorlage.
+### Render Graph: klein und fest
+- Jeder Durchgang meldet beim Aufbau an, welche Texturen er liest und wohin er zeichnet. Daraus leitet der Graph einmal
+  alle Barrieren ab. Pro Frame spielt er sie nur noch ab, ohne Allokationen.
+- **Grund:** Eine fehlende Barriere vor einer Bindless-Textur meldet die Vulkan-Validierung nicht. Der Graph lehnt
+  deshalb Durchgänge ab, die Inhalte lesen, die es noch nicht oder nicht mehr gibt.
+- **Bewusst weggelassen:** Er sortiert keine Durchgänge, lässt keine weg und teilt keinen Speicher zwischen Texturen,
+  wie es PlanetEngine kann. Die Reihenfolge im Code ist die Reihenfolge auf der GPU.
+- Die Texturen gehören dem Graph und folgen der Fenstergröße. Ihr Inhalt gilt nur für einen Frame.
+
+### HDR, Bloom und Tonemapping
+- **Szene:** gezeichnet mit 16 Bit Gleitkomma pro Kanal. Lichter sind darin heller als Weiß, nur deshalb können sie
+  glühen, ohne dass helle Flächen mitleuchten.
+- **Bloom:** Der helle Anteil wird in sechs Stufen halbiert und auf dem Rückweg stufenweise gemischt. Das ergibt einen
+  weiten, weichen Schein für wenig GPU-Zeit. Es läuft als normale Zeichendurchgänge, Compute war nicht nötig.
+- **Tonemapping:** die filmische ACES-Kurve. Sie gibt tiefe Schatten und viel Kontrast, sehr helle Farben laufen ins
+  Weiße. Preis: Farben weichen sichtbar von ihren Ausgangswerten ab, Flächen müssen im Spiel beurteilt werden.
+- **Belichtung** ist fest eingestellt statt automatisch. Nachts würde eine Automatik dunkle Stellen aufhellen und die
+  Stimmung zerstören.
+- **Rauschen** von einer Farbstufe verdeckt die Streifen, die dunkle Verläufe mit 8 Bit sonst zeigen.
+- Die Bedienoberfläche kommt danach, sie behält ihre Farben. Die Werte stehen in `Data/graphics.json`.
+
+### Grafikstufen und Kantenglättung
+| Stufe | Kantenglättung | Bloom ab |
+|---|---|---|
+| Low | keine | viertel Auflösung |
+| Medium | MSAA 2x | halber Auflösung |
+| High (Standard) | MSAA 4x | halber Auflösung |
+| Ultra | MSAA 8x | halber Auflösung |
+
+- **MSAA statt TAA oder FXAA:** Es glättet Geometriekanten ohne Schlieren bei hohem Tempo und ohne Unschärfe. Preis:
+  Es kostet Grafikspeicher, und Flimmern innerhalb einer Fläche muss der Shader selbst vermeiden.
+- Kann die GPU weniger Samples, nimmt das Spiel so viele wie möglich.
+- Umschalten geht im laufenden Spiel im Tuning-Fenster unter „Graphics“. Dabei entstehen Pipelines und Texturen neu,
+  das ist die eine Ausnahme von der Regel, sie nur beim Laden zu erstellen.
+- **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): alle Stufen 144 FPS und 0 Byte pro Frame. Szene, Bloom und
+  Tonemapping brauchen zusammen im Schnitt 0,8 bis 2,2 ms GPU-Zeit, einzelne Frames bis 4,5 ms.
 
 ### Drift: Zielwinkel statt reiner Reifenphysik
 - Im Drift bestimmen Gas und Lenkung einen Zielwinkel zwischen Fahrtrichtung und Karosserie. Die Hilfe dreht das Auto

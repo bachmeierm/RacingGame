@@ -11,7 +11,7 @@ internal sealed class BoxRenderer : IDisposable
     private const int IndicesPerFace = 6;
 
     private readonly GraphicsDevice device;
-    private readonly PipelineHandle pipeline;
+    private readonly ScenePipeline pipeline;
     private readonly BufferHandle vertices;
     private readonly BufferHandle indices;
 
@@ -19,7 +19,7 @@ internal sealed class BoxRenderer : IDisposable
     {
         this.device = device;
 
-        pipeline = ShaderLibrary.CreateGraphicsPipeline(
+        pipeline = new ScenePipeline(
             device,
             "Box",
             new GraphicsPipelineDescription { ColorFormat = colorFormat, UsesDepth = true });
@@ -27,6 +27,9 @@ internal sealed class BoxRenderer : IDisposable
         vertices = device.CreateBuffer<Vertex>(CreateVertices(), "Box vertices");
         indices = device.CreateBuffer<ushort>(CreateIndices(), "Box indices");
     }
+
+    /// <summary>Must be called before drawing and whenever the number of samples changes.</summary>
+    public void CreatePipeline(SampleCount sampleCount) => pipeline.Create(sampleCount);
 
     public void Draw(CommandList commands, in FrameData<ViewConstants> view, ReadOnlySpan<BoxInstance> boxes)
     {
@@ -38,7 +41,7 @@ internal sealed class BoxRenderer : IDisposable
         var instances = device.AllocateFrameData<BoxInstance>(boxes.Length);
         boxes.CopyTo(instances.Elements);
 
-        commands.BindPipeline(pipeline);
+        commands.BindPipeline(pipeline.Handle);
         commands.BindIndexBuffer(indices);
         commands.SetConstants(new Constants(
             view.Buffer.Index,
@@ -53,7 +56,7 @@ internal sealed class BoxRenderer : IDisposable
     {
         device.Destroy(indices);
         device.Destroy(vertices);
-        device.Destroy(pipeline);
+        pipeline.Dispose();
     }
 
     private static Vertex[] CreateVertices()

@@ -7,7 +7,7 @@ internal sealed class ParticleRenderer(GraphicsDevice device, PixelFormat colorF
 {
     private const int VerticesPerParticle = 6;
 
-    private readonly PipelineHandle pipeline = ShaderLibrary.CreateGraphicsPipeline(
+    private readonly ScenePipeline pipeline = new(
         device,
         "Particle",
         new GraphicsPipelineDescription
@@ -17,6 +17,9 @@ internal sealed class ParticleRenderer(GraphicsDevice device, PixelFormat colorF
             UsesAlphaBlending = true,
             IsDoubleSided = true
         });
+
+    /// <summary>Must be called before drawing and whenever the number of samples changes.</summary>
+    public void CreatePipeline(SampleCount sampleCount) => pipeline.Create(sampleCount);
 
     public void Draw(
         CommandList commands,
@@ -31,7 +34,7 @@ internal sealed class ParticleRenderer(GraphicsDevice device, PixelFormat colorF
         var instances = device.AllocateFrameData<ParticleInstance>(particles.Length);
         particles.CopyTo(instances.Elements);
 
-        commands.BindPipeline(pipeline);
+        commands.BindPipeline(pipeline.Handle);
         commands.SetConstants(new Constants(
             view.Buffer.Index, view.FirstElement, instances.Buffer.Index, instances.FirstElement));
         commands.Draw(VerticesPerParticle, (uint)particles.Length);
@@ -39,7 +42,7 @@ internal sealed class ParticleRenderer(GraphicsDevice device, PixelFormat colorF
 
     public void Dispose()
     {
-        device.Destroy(pipeline);
+        pipeline.Dispose();
     }
 
     /// <remarks>Must match Particle.hlsl.</remarks>

@@ -81,8 +81,8 @@ Tupel sind verboten, weil .NET ihre Felder umsortieren darf. Der Debug-Build pr�
   Fehlertextur in Magenta, sie liegt auf Index 0. Leere Plätze meldet die GPU-gestützte Validierung im Debug-Build.
 - **Grenze der Validierung:** Einen falschen Bildzustand oder eine fehlende Barriere vor dem Lesen einer
   Bindless-Textur meldet sie nicht, das haben Versuche gezeigt. Deshalb bereitet nur eine Stelle Texturen zum Lesen
-  vor, der `Uploader`. Sobald Render Targets gelesen werden, muss der Render Graph die Barrieren ableiten. Auch zwei Durchgänge
-  nacheinander auf dasselbe Render Target prüft sie nicht.
+  vor, der `Uploader`. Für Render Targets leitet der Render Graph die Barrieren ab.
+  Auch zwei Durchgänge nacheinander auf dasselbe Render Target prüft sie nicht.
 - Vertices lesen die Shader ebenfalls aus Storage Buffern, damit entfallen Vertex-Layouts. Index Buffer bleiben.
 - Push Constants sind auf 128 Byte begrenzt, das garantiert jede Vulkan-GPU.
 
@@ -107,8 +107,8 @@ Tupel sind verboten, weil .NET ihre Felder umsortieren darf. Der Debug-Build pr�
   Kilometer genau, eine ferne Ebene gibt es nicht.
 
 ### Synchronisation
-- Der Renderer gibt Zustandswechsel als Barrieren an, die RHI übersetzt sie nach Synchronization2.
-- Später leitet ein Render Graph die Barrieren ab. Die RHI selbst rät keine Zustände.
+- Der Render Graph gibt Zustandswechsel als Barrieren an, die RHI übersetzt sie nach Synchronization2. Sie selbst rät
+  keine Zustände.
 
 ### Fehler
 - **Falsche Benutzung:** Ungültige Handles und falsche Reihenfolge lösen immer eine Ausnahme aus, die Prüfung kostet
@@ -131,7 +131,7 @@ Ergebnis ist deshalb einige Frames alt und kostet keine Wartezeit. Die Auflösun
 Bewusst später, jeweils mit dem ersten echten Nutzer:
 | Funktion | Voraussichtlicher Anlass |
 |---|---|
-| Compute | Bloom, Nachtgrafik |
+| Compute | Effekte, die als Zeichendurchgang zu teuer sind |
 | Indirect Draw | viele Objekte in der City |
 | Transfer-Queue | Streaming der Kacheln |
 | paralleles Aufzeichnen | gemessener CPU-Engpass |

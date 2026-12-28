@@ -4,5 +4,7 @@ namespace RacingGame.Rendering;
 public enum RenderPass
 {
     Scene,
+    Bloom,
+    ToneMapping,
     UserInterface
 }

@@ -12,6 +12,9 @@ namespace RacingGame.RHI;
 /// </remarks>
 public abstract class GraphicsDevice : IDisposable
 {
+    /// <summary>The highest number of samples that render targets can have.</summary>
+    public abstract SampleCount MaxSampleCount { get; }
+
     public abstract Swapchain CreateSwapchain(uint width, uint height);
 
     /// <summary>Creates a buffer with fixed contents. Data that changes belongs in <see cref="FrameData{T}"/>.</summary>
@@ -32,8 +35,17 @@ public abstract class GraphicsDevice : IDisposable
         ReadOnlySpan<byte> pixels,
         string name);
 
+    /// <summary>
+    /// Creates a texture that can be drawn to and then sampled. Starts in <see cref="ResourceState.Undefined"/>.
+    /// </summary>
+    public abstract TextureHandle CreateRenderTarget(in TextureDescription description, string name);
+
     /// <summary>Creates a depth buffer for rendering. Starts in <see cref="ResourceState.Undefined"/>.</summary>
-    public abstract TextureHandle CreateDepthTarget(uint width, uint height, string name);
+    public abstract TextureHandle CreateDepthTarget(
+        uint width,
+        uint height,
+        string name,
+        SampleCount sampleCount = SampleCount.One);
 
     public abstract SamplerHandle CreateSampler(in SamplerDescription description, string name);
 

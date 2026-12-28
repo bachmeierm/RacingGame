@@ -24,7 +24,12 @@ public sealed class RendererTests : GpuFixture
     {
         ImGui.CreateContext();
         renderer = new Renderer(
-            Device, (uint)Window.FramebufferSize.X, (uint)Window.FramebufferSize.Y, ImGui.GetIO().Fonts);
+            Device,
+            (uint)Window.FramebufferSize.X,
+            (uint)Window.FramebufferSize.Y,
+            TestData.GraphicsSettings.Quality,
+            TestData.GraphicsSettings.GetPostProcessing(),
+            ImGui.GetIO().Fonts);
 
         meshes = new SceneMeshes(renderer);
         meshes.Add(TestArea.Create().Meshes[0]);
@@ -77,6 +82,20 @@ public sealed class RendererTests : GpuFixture
     }
 
     [Test]
+    public void TheQualityCanChangeWhileMeshesAreLoaded()
+    {
+        foreach (var quality in Enum.GetValues<GraphicsQuality>())
+        {
+            renderer.Quality = quality;
+            Assert.That(RenderFrames(3), Is.EqualTo(3), quality.ToString());
+
+            var before = Allocations.StartMeasuring();
+            RenderFrames(20);
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero, quality.ToString());
+        }
+    }
+
+    [Test]
     public void ReplacingMeshesKeepsTheirNumber()
     {
         var points = RoadFile.Load(DataFolder.GetPath("test-road.json"));
@@ -98,17 +117,11 @@ public sealed class RendererTests : GpuFixture
     }
 
     [Test]
-    public void OnlyDrawnPassesHaveAGpuTime()
+    public void EveryPassHasAGpuTime([Values] RenderPass pass)
     {
         RenderFrames(5, CreateUserInterface());
 
-        Assert.That(renderer.GetGpuTime(RenderPass.Scene), Is.InRange(0.001f, 100f));
-        Assert.That(renderer.GetGpuTime(RenderPass.UserInterface), Is.InRange(0.001f, 100f));
-
-        RenderFrames(5);
-
-        Assert.That(renderer.GetGpuTime(RenderPass.Scene), Is.Positive);
-        Assert.That(renderer.GetGpuTime(RenderPass.UserInterface), Is.Zero);
+        Assert.That(renderer.GetGpuTime(pass), Is.InRange(0.001f, 100f));
     }
 
     private static ImDrawDataPtr CreateUserInterface()

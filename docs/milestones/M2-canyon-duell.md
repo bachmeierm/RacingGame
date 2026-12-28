@@ -169,7 +169,7 @@ Richtung stimmt.
 
 **Block C: Atmosphäre**
 
-10. **Render Graph, HDR, Bloom, Tonemapping**
+10. ✔ **Render Graph, HDR, Bloom, Tonemapping,** dazu Kantenglättung und die Grafikstufen
 11. **Licht und Nebel:** Mond, Scheinwerfer, Nebel, Stadt in der Ferne
 12. **Fackeln** an Start und Ziel, Funken mit Bloom abstimmen
 13. **Abstimmung und Abnahme**, dazu die Entscheidung über die Physik
