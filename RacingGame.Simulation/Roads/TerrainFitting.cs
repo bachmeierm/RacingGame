@@ -56,8 +56,9 @@ public static class TerrainFitting
         Span<Influence> influences)
     {
         var center = sample.Center - terrain.Origin;
-        var flatHalfWidth = RoadProfile.GetSurfaceHalfWidth(sample) + FlatMargin;
-        var reach = flatHalfWidth + MathF.Max(sample.LeftSlopeWidth, sample.RightSlopeWidth);
+        var flatLeft = RoadProfile.GetSurfaceEdge(sample, isLeft: true) + FlatMargin;
+        var flatRight = RoadProfile.GetSurfaceEdge(sample, isLeft: false) + FlatMargin;
+        var reach = MathF.Max(flatLeft + sample.LeftSide.SlopeWidth, flatRight + sample.RightSide.SlopeWidth);
 
         var forward = Vector2.Normalize(new Vector2(sample.Forward.X, sample.Forward.Z));
         var right = new Vector2(-forward.Y, forward.X);
@@ -79,13 +80,13 @@ public static class TerrainFitting
                 var across = Vector2.Dot(offset, right);
 
                 // The banking ends with the flat part, otherwise it would grow into a hill on wide slopes.
-                var flatAcross = Math.Clamp(across, -flatHalfWidth, flatHalfWidth);
+                var flatAcross = Math.Clamp(across, -flatLeft, flatRight);
                 var flatAlong = Math.Clamp(along, -flatBehind, flatAhead);
                 var height = center.Y - Clearance + flatAcross * rightSlope + flatAlong * forwardSlope;
 
                 var outside = new Vector2(along, across - flatAcross).Length();
                 var isOnRoad = across == flatAcross && along == flatAlong;
-                var slopeWidth = across < 0f ? sample.LeftSlopeWidth : sample.RightSlopeWidth;
+                var slopeWidth = sample.GetSide(isLeft: across < 0f).SlopeWidth;
 
                 influences[row * terrain.Columns + column].Add(
                     height, isOnRoad ? MathF.Abs(along) - FlatMargin : outside, slopeWidth);

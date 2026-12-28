@@ -17,7 +17,7 @@ public static class RoadProfile
     private const float GuardrailThickness = 0.2f;
 
     // The slab continues below the barriers, and their lower edge lies inside of it. Flush edges would catch cars.
-    private const float ShoulderWidth = 0.4f;
+    private const float EdgeWidth = 0.4f;
     private const float SlabThickness = 0.5f;
 
     // The sides of the slab are slanted, so that cars can get back onto the road from the terrain.
@@ -32,12 +32,14 @@ public static class RoadProfile
     private const float GuardrailBend = 0.05f;
 
     /// <returns>The distance from the center line to the edge of the slab.</returns>
-    public static float GetSurfaceHalfWidth(in RoadSample sample) => sample.Width / 2f + ShoulderWidth;
+    public static float GetSurfaceEdge(in RoadSample sample, bool isLeft) =>
+        GetBarrierDistance(sample, isLeft) + EdgeWidth;
 
     /// <returns>The distance from the center line within which all corners on one side lie.</returns>
-    public static float GetReach(in RoadSample sample, bool isLeft) => sample.GetBarrier(isLeft) == RoadBarrier.Rock
-        ? sample.Width / 2f + RockFace.MaxDepth
-        : GetSurfaceHalfWidth(sample) + SideWidth;
+    public static float GetReach(in RoadSample sample, bool isLeft) =>
+        sample.GetSide(isLeft).Barrier == RoadBarrier.Rock
+            ? GetBarrierDistance(sample, isLeft) + RockFace.MaxDepth
+            : GetSurfaceEdge(sample, isLeft) + SideWidth;
 
     /// <returns>The slab and one body for each part of the road with the same barrier.</returns>
     public static List<RoadBody> GetBodies(ReadOnlySpan<RoadSample> samples)
@@ -52,9 +54,9 @@ public static class RoadProfile
             // The barrier of a sample reaches up to the next one, so the last sample has none.
             for (var i = 1; i <= last; i++)
             {
-                var barrier = samples[first].GetBarrier(isLeft);
+                var barrier = samples[first].GetSide(isLeft).Barrier;
 
-                if (i < last && samples[i].GetBarrier(isLeft) == barrier)
+                if (i < last && samples[i].GetSide(isLeft).Barrier == barrier)
                 {
                     continue;
                 }
@@ -71,15 +73,18 @@ public static class RoadProfile
         return result;
     }
 
+    private static float GetBarrierDistance(in RoadSample sample, bool isLeft) =>
+        sample.Width / 2f + sample.GetSide(isLeft).ShoulderWidth;
+
     private static RoadBody CreateBarrier(ReadOnlySpan<RoadSample> samples, bool isLeft, int first, int last)
     {
-        var isRock = samples[first].GetBarrier(isLeft) == RoadBarrier.Rock;
+        var isRock = samples[first].GetSide(isLeft).Barrier == RoadBarrier.Rock;
         var neighbor = isRock ? RoadBarrier.Guardrail : RoadBarrier.Rock;
         var overlap = isRock ? RockOverlap : GuardrailOverlap;
         var end = samples.Length - 1;
 
-        var hasFirstOverlap = first > 0 && samples[first - 1].GetBarrier(isLeft) == neighbor;
-        var hasLastOverlap = last < end && samples[last].GetBarrier(isLeft) == neighbor;
+        var hasFirstOverlap = first > 0 && samples[first - 1].GetSide(isLeft).Barrier == neighbor;
+        var hasLastOverlap = last < end && samples[last].GetSide(isLeft).Barrier == neighbor;
         var firstOverlap = hasFirstOverlap ? Math.Min(overlap, first) : 0;
         var lastOverlap = hasLastOverlap ? Math.Min(overlap, end - last) : 0;
 
@@ -108,7 +113,7 @@ public static class RoadProfile
         Span<Vector3> corners)
     {
         ref readonly var sample = ref samples[index];
-        var side = sample.Width / 2f;
+        var side = GetBarrierDistance(sample, body.IsLeft);
         var outline = (stackalloc Vector2[MaxCornerCount]);
         int count;
 
@@ -116,11 +121,12 @@ public static class RoadProfile
         switch (body.Shape)
         {
             case RoadShape.Slab:
-                var edge = GetSurfaceHalfWidth(sample);
-                outline[0] = new Vector2(-edge, 0f);
-                outline[1] = new Vector2(edge, 0f);
-                outline[2] = new Vector2(edge + SideWidth, -SlabThickness);
-                outline[3] = new Vector2(-edge - SideWidth, -SlabThickness);
+                var leftEdge = -GetSurfaceEdge(sample, isLeft: true);
+                var rightEdge = GetSurfaceEdge(sample, isLeft: false);
+                outline[0] = new Vector2(leftEdge, 0f);
+                outline[1] = new Vector2(rightEdge, 0f);
+                outline[2] = new Vector2(rightEdge + SideWidth, -SlabThickness);
+                outline[3] = new Vector2(leftEdge - SideWidth, -SlabThickness);
                 count = 4;
                 break;
 

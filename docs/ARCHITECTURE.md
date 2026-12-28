@@ -104,6 +104,8 @@ bewusst eng:
 - **Körper:** Fahrbahn, Leitplanken und Felswände sind geschlossene Körper in einem gemeinsamen Netz. Die Fahrbahn
   reicht unter dem Rand hindurch, damit keine bündigen Kanten entstehen. Kollision und Bild nutzen dieselben
   Querschnitte.
+- **Randstreifen:** gehören zur Fahrbahn und liegen ohne Stufe neben ihr. Ihre Breite geht zwischen den Kontrollpunkten
+  weich über, die Planke folgt. Die Schraffur ist wie die Markierungen aus dem Netz geschnitten.
 - **Felswand:** ein eigener Körper am Straßenrand, weil das 2-m-Raster des Geländes dort Zacken in die Fahrbahn
   schieben würde. Sie ist etwa 3 bis 6 m hoch, dahinter übernimmt das Gelände. Unten ist sie fast glatt, damit Autos
   daran entlangschrammen können. Die Unregelmäßigkeiten hängen nur vom Ort auf der Strecke ab.

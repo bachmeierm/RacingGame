@@ -24,14 +24,17 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - überwiegend bergab wie in Carbon, mit einzelnen Kuppen
 - **Gefahr sitzt außen:** In scharfen Kurven liegen die offenen Stellen an der Außenseite, dahinter fällt eine steile
   Klippe ab. Lücken an der Innenseite sind nutzlos, dort fliegt niemand hinaus.
-- **Abwechslung:** Stellenweise ersetzt eine Felswand die Leitplanke, und die Straße wird mal breiter, mal enger.
+- **Abwechslung:** Die Fahrbahn bleibt meist gleich breit, der Raum daneben wechselt: mal steht die Leitplanke direkt an
+  der Fahrbahn, mal liegen Kies oder Dreck dazwischen, mal ersetzt eine Felswand die Planke. Manche Kurven haben außen
+  eine schraffierte Sperrfläche als Sicherheitszone.
 - **Form:** Kontrollpunkte mit Position, Breite und Querneigung, dazwischen eine glatte Kurve. Fahrbahn, Ränder,
   Leitplanken und Kollision entstehen daraus.
 - **Datei:** Die Strecke liegt als lesbares JSON in `Data`. Gespeichert werden nur Kontrollpunkte, die Netze
   berechnet das Spiel beim Laden.
 - **Straßenrand in der Datei:** Jeder Kontrollpunkt legt für links und rechts fest, was bis zum nächsten Punkt steht:
-  nichts, eine feste Planke oder eine Felswand, später auch eine brechende Planke. Der Rand wechselt also nur an
-  Kontrollpunkten. Eigene Abschnitte in Metern würden verrutschen, sobald sich die Kurve ändert.
+  Art und Breite des Randstreifens (Sperrfläche, Kies, Dreck) und dahinter nichts, eine feste Planke oder eine
+  Felswand, später auch eine brechende Planke. Der Rand wechselt also nur an Kontrollpunkten. Eigene
+  Abschnitte in Metern würden verrutschen, sobald sich die Kurve ändert.
 - **Böschung:** Jeder Kontrollpunkt legt für links und rechts fest, auf wie vielen Metern das Gelände in die Straße
   übergeht. Schmal ergibt Felswand oder Abgrund, breit einen sanften Hang.
 - **Probestrecke:** Bis zum Canyon in Schritt 5 dient eine etwa 1 km lange Strecke in der Testszene. Sie führt

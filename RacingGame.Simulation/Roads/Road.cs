@@ -18,6 +18,7 @@ public sealed class Road
     private const float MaxBankDegrees = 45f;
     private const float MinSlopeWidth = 1f;
     private const float MaxSlopeWidth = 100f;
+    private const float MaxShoulderWidth = 15f;
 
     // As a share of the distance along the curve.
     private const float MaxClimb = 0.5f;
@@ -63,10 +64,16 @@ public sealed class Road
                 throw new ArgumentException($"The width of point {i} must be between {MinWidth} and {MaxWidth} m.");
             }
 
-            if (!IsSlopeWidthValid(point.LeftSlopeWidth) || !IsSlopeWidthValid(point.RightSlopeWidth))
+            if (!IsSlopeWidthValid(point.Left) || !IsSlopeWidthValid(point.Right))
             {
                 throw new ArgumentException(
                     $"The slope widths of point {i} must be between {MinSlopeWidth} and {MaxSlopeWidth} m.");
+            }
+
+            if (!IsShoulderWidthValid(point.Left) || !IsShoulderWidthValid(point.Right))
+            {
+                throw new ArgumentException(
+                    $"The shoulder widths of point {i} must be between 0 and {MaxShoulderWidth} m.");
             }
 
             if (!(MathF.Abs(point.BankDegrees) <= MaxBankDegrees))
@@ -81,7 +88,11 @@ public sealed class Road
         }
     }
 
-    private static bool IsSlopeWidthValid(float width) => width >= MinSlopeWidth && width <= MaxSlopeWidth;
+    private static bool IsSlopeWidthValid(in RoadSide side) =>
+        side.SlopeWidth >= MinSlopeWidth && side.SlopeWidth <= MaxSlopeWidth;
+
+    private static bool IsShoulderWidthValid(in RoadSide side) =>
+        side.ShoulderWidth >= 0f && side.ShoulderWidth <= MaxShoulderWidth;
 
     private static void AddSegment(ReadOnlySpan<RoadPoint> points, int index, List<RoadSample> result)
     {
@@ -129,10 +140,8 @@ public sealed class Road
             {
                 Width = float.Lerp(start.Width, end.Width, blend),
                 Distance = startDistance + distance,
-                LeftBarrier = start.LeftBarrier,
-                RightBarrier = start.RightBarrier,
-                LeftSlopeWidth = float.Lerp(start.LeftSlopeWidth, end.LeftSlopeWidth, blend),
-                RightSlopeWidth = float.Lerp(start.RightSlopeWidth, end.RightSlopeWidth, blend)
+                LeftSide = RoadSide.Blend(start.Left, end.Left, blend),
+                RightSide = RoadSide.Blend(start.Right, end.Right, blend)
             };
 
             if (result.Count > 0)

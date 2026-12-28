@@ -28,11 +28,13 @@ public sealed class RoadFileTests
         Assert.That(File.ReadAllText(path), Is.EqualTo(File.ReadAllText(shippedPath).ReplaceLineEndings("\n")));
     }
 
-    [TestCase("\"width\": 10", "\"width\": 1", "width of point 0")]
-    [TestCase("\"width\": 10", "\"widht\": 10", "widht")]
-    [TestCase("\"width\": 10,", "", "width")]
-    [TestCase("\"guardrail\"", "\"steel\"", "Barrier")]
-    [TestCase("\"guardrail\"", "1", "Barrier")]
+    [TestCase("\"width\": 9", "\"width\": 1", "width of point 0")]
+    [TestCase("\"width\": 9", "\"widht\": 9", "widht")]
+    [TestCase("\"width\": 9,", "", "width")]
+    [TestCase("\"guardrail\"", "\"steel\"", "points[0].left.barrier")]
+    [TestCase("\"guardrail\"", "1", "points[0].left.barrier")]
+    [TestCase("\"dirt\"", "\"mud\"", "points[0].left.shoulder")]
+    [TestCase("\"shoulderWidth\": 1.5,", "", "shoulderWidth")]
     [TestCase("\"points\"", "\"point\"", "point")]
     public void InvalidFilesAreRejectedWithTheirName(string oldText, string newText, string expectedDetail)
     {
