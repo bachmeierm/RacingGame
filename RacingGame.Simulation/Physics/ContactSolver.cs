@@ -50,6 +50,8 @@ internal sealed class ContactSolver(int capacity)
             {
                 BodyIndex = bodyIndex,
                 ObstacleIndex = obstacleIndex,
+                Offset = contact.Offset,
+                IsLoose = contact.IsLoose,
                 Separation = contact.Separation,
                 Friction = body.Friction,
                 Normal = new ImpulseDirection(body, contact.Offset, contact.Normal),
@@ -104,6 +106,44 @@ internal sealed class ContactSolver(int capacity)
         }
 
         return false;
+    }
+
+    /// <summary>Finds the contact with the static world that pushed hardest against a body in the last step.</summary>
+    public bool TryGetHardestContact(int bodyIndex, in RigidBody body, out SurfaceContact contact)
+    {
+        var hardest = -1;
+        var impulse = 0f;
+
+        for (var i = 0; i < count; i++)
+        {
+            ref readonly var candidate = ref constraints[i];
+
+            if (candidate.BodyIndex == bodyIndex &&
+                candidate.ObstacleIndex == StaticWorld &&
+                candidate.NormalImpulse > impulse)
+            {
+                hardest = i;
+                impulse = candidate.NormalImpulse;
+            }
+        }
+
+        if (hardest < 0)
+        {
+            contact = default;
+            return false;
+        }
+
+        ref readonly var constraint = ref constraints[hardest];
+        var normal = constraint.Normal.Linear;
+        var velocity = body.GetVelocityAt(constraint.Offset);
+        contact = new SurfaceContact(
+            body.Pose.Position + constraint.Offset,
+            normal,
+            velocity - normal * Vector3.Dot(velocity, normal),
+            impulse,
+            constraint.IsLoose);
+
+        return true;
     }
 
     private static void SolveNormal(Span<RigidBody> bodies, ref Constraint constraint, float timeStep, bool pushesOut)
@@ -201,6 +241,8 @@ internal sealed class ContactSolver(int capacity)
     {
         public int BodyIndex;
         public int ObstacleIndex;
+        public Vector3 Offset;
+        public bool IsLoose;
         public float Separation;
         public float Friction;
         public ImpulseDirection Normal;

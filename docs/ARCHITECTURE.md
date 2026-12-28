@@ -149,6 +149,15 @@ bewusst eng:
   (834 × 1279 Punkte) braucht die GPU bei 1440p nur etwa 0,6 ms für die ganze Szene (RTX 2070).
 - Der endlose Boden auf Höhe 0 bleibt darunter bestehen.
 
+### Partikel: auf der CPU
+- **Nur fürs Auge:** Partikel gehören nicht zur Simulation und berühren nichts. Ihr Zufall kann das Rennen deshalb nicht
+  verändern. Neue entstehen nach jedem Simulationsschritt aus den Kontakten der Autos.
+- **Feste Menge:** 2048 in einem Ring, die ältesten werden ersetzt. Für diese Menge lohnt sich keine Berechnung auf der
+  GPU.
+- **Zeichnen:** ein instanzierter Aufruf mit Flächen zur Kamera, nach allem anderen. Durchsichtige Flächen prüfen die
+  Tiefe, schreiben sie aber nicht. Sortiert wird nur nach Staub vor Funken. Wo Staub das Gelände schneidet, sieht man
+  eine Kante, bis die Tiefe im Shader lesbar ist.
+
 ### Editor: unveränderliche Zustände
 - Ein Zustand besteht aus Kontrollpunkten und unberührtem Gelände und ändert sich nie. Rückgängig heißt deshalb nur,
   den vorherigen Zustand wieder anzuzeigen, Bearbeitungen brauchen keine Umkehrung. Preis: Jeder Schritt am Gelände

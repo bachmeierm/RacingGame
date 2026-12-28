@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Editor;
+using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
 using RacingGame.Simulation;
@@ -34,6 +35,8 @@ internal sealed class Game : IDisposable
     private readonly VehicleControls vehicleControls;
     private readonly ChaseCamera chaseCamera;
     private readonly SlowMotion slowMotion;
+    private readonly ParticleSystem particles = new();
+    private readonly CrashEffects crashEffects;
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
     private readonly SceneMeshes meshes;
@@ -66,6 +69,7 @@ internal sealed class Game : IDisposable
         var trackData = track.Files.Load();
         objects = track.Objects;
         chaseCamera = new ChaseCamera(cameraSettings);
+        crashEffects = new CrashEffects(particles);
         slowMotion = new SlowMotion(slowMotionFile.Load());
 
         window = Window.Create(WindowOptions.DefaultVulkan with
@@ -225,6 +229,7 @@ internal sealed class Game : IDisposable
         freeCamera.Place(cameraPose);
         debugOverlay.ShowEditor(editorWindow);
         previewedRoad = null;
+        particles.Clear();
     }
 
     /// <summary>Puts the car on the edited road next to the camera.</summary>
@@ -268,6 +273,7 @@ internal sealed class Game : IDisposable
         {
             gameTime = slowMotion.Advance(deltaTime);
             Simulate(gameTime);
+            particles.Update(gameTime);
         }
 
         UpdateCamera(deltaTime, gameTime);
@@ -289,6 +295,8 @@ internal sealed class Game : IDisposable
 
         var meshInstances = meshes.CreateInstances(cameraPose.Position);
 
+        var particleInstances = particles.CreateInstances(cameraPose.Position);
+
         var statistics = new FrameStatistics(
             allocatedBytes,
             renderer.GetGpuTime(RenderPass.Scene),
@@ -299,7 +307,8 @@ internal sealed class Game : IDisposable
             new Vector2(size.X, size.Y), deltaTime, scene.Player, statistics);
         var overlayBytes = GC.GetAllocatedBytesForCurrentThread() - overlayBefore;
 
-        var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, view, boxes, meshInstances, userInterface);
+        var hasRendered = renderer.Render(
+            (uint)size.X, (uint)size.Y, view, boxes, meshInstances, particleInstances, userInterface);
         allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore - overlayBytes;
 
         return hasRendered;
@@ -335,6 +344,7 @@ internal sealed class Game : IDisposable
         for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
         {
             scene.World.Step();
+            crashEffects.Update(scene.World);
 
             foreach (ref readonly var impact in scene.World.Breaks)
             {

@@ -102,9 +102,9 @@ internal sealed unsafe class VulkanCommandList(
         api.CmdSetScissor(buffer, 0, 1, in scissor);
     }
 
-    public override void Draw(uint vertexCount)
+    public override void Draw(uint vertexCount, uint instanceCount = 1)
     {
-        api.CmdDraw(buffer, vertexCount, 1, 0, 0);
+        api.CmdDraw(buffer, vertexCount, instanceCount, 0, 0);
     }
 
     public override void DrawIndexed(uint indexCount, uint instanceCount, uint firstIndex, int vertexOffset)

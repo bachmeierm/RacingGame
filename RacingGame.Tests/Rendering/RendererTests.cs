@@ -1,6 +1,7 @@
 using System.Numerics;
 using ImGuiNET;
 using NUnit.Framework;
+using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Roads;
@@ -12,6 +13,7 @@ namespace RacingGame.Tests.Rendering;
 public sealed class RendererTests : GpuFixture
 {
     private readonly GameScene scene = TestData.CreateScene();
+    private readonly ParticleSystem particles = new();
     private readonly FreeCamera camera = new(new WorldPosition(0, 3, 0));
 
     private Renderer renderer = null!;
@@ -28,6 +30,11 @@ public sealed class RendererTests : GpuFixture
         meshes.Add(TestArea.Create().Meshes[0]);
         meshes.ShowRoad(TestData.Road);
         meshes.ShowTerrain(TestData.Terrain);
+
+        // One of them is exactly at the camera and must not harm the others.
+        particles.Add(ParticleKind.Spark, new WorldPosition(0, 2, -5), Vector3.UnitX, lifetime: 100f);
+        particles.Add(ParticleKind.Dust, new WorldPosition(0, 3, -5), Vector3.Zero, lifetime: 100f);
+        particles.Add(ParticleKind.Dust, camera.Position, Vector3.Zero, lifetime: 100f);
     }
 
     [TearDown]
@@ -138,9 +145,11 @@ public sealed class RendererTests : GpuFixture
             var boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f);
             var meshInstances = meshes.CreateInstances(camera.Position);
 
+            var particleInstances = particles.CreateInstances(camera.Position);
             var view = SceneCamera.CreateView(camera.Pose, FreeCamera.FieldOfView);
 
-            if (renderer.Render((uint)size.X, (uint)size.Y, view, boxes, meshInstances, userInterface))
+            if (renderer.Render(
+                    (uint)size.X, (uint)size.Y, view, boxes, meshInstances, particleInstances, userInterface))
             {
                 rendered++;
             }

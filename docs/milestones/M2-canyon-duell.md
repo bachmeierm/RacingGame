@@ -88,10 +88,13 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
   brechen können, legt der Editor fest.
 - Wie viel eine Planke aushält und wie viel Tempo der Bruch kostet, ist im Tuning-Fenster einstellbar.
 
+- **Funken und Staub:** Wo die Karosserie an Planken, Fels oder Asphalt schrammt, sprühen Funken, beim Bruch ein
+  ganzer Schwall. Aufschläge und Rutschen im Gelände wirbeln Staub auf. Das war für Schritt 12 geplant, gehört aber
+  zum Aufprall.
 - **Zeitlupe:** Bricht der Spieler durch, läuft die Zeit etwa eine Sekunde lang mit einem Viertel des Tempos und kommt
   dann weich zurück. Lenken geht weiter. Stärke und Dauer stehen im Tuning-Fenster, Tempo 1 schaltet sie ab.
-- **Nach dem Absturz:** Der Sturz läuft weiter, solange man zusehen will. **R** oder **Y** stellt das Auto auf die Straße
-  zurück, dorthin, wo es sie verlassen hat, in Fahrtrichtung und stehend. Alle Planken stehen dann wieder. Im Duell
+- **Nach dem Absturz:** Der Sturz läuft weiter, solange man zusehen will. **R** oder **Y** stellt das Auto auf die
+  Straße zurück, dorthin, wo es sie verlassen hat, in Fahrtrichtung und stehend. Alle Planken stehen dann wieder. Im Duell
   verliert, wer abstürzt, siehe unten.
 
 ## Duell
@@ -133,7 +136,7 @@ Richtung stimmt.
 
 **Block B: ein Duell, das fesselt**
 
-6. **Brechende Leitplanken:** Bruch, Trümmer, Absturz
+6. ✔ **Brechende Leitplanken:** Bruch, Trümmer, Funken, Staub, Zeitlupe, Absturz und Zurücksetzen
 7. **Fahrer-KI:** fährt die Strecke selbstständig und sauber
 8. **Gegner:** verfolgen, verteidigen, Fehler, Gummiband
 9. **Regeln:** zwei Runden, Punkte, Sieg und Niederlage, Anzeige
@@ -142,7 +145,7 @@ Richtung stimmt.
 
 10. **Render Graph, HDR, Bloom, Tonemapping**
 11. **Licht und Nebel:** Mond, Scheinwerfer, Nebel, Stadt in der Ferne
-12. **Partikel:** Funken an Leitplanken, Fackeln an Start und Ziel
+12. **Fackeln** an Start und Ziel, Funken mit Bloom abstimmen
 13. **Abstimmung und Abnahme**, dazu die Entscheidung über die Physik
 
 ## Risiken

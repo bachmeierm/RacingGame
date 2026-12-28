@@ -14,6 +14,7 @@ public sealed class Renderer : IDisposable
     private readonly GroundRenderer groundRenderer;
     private readonly BoxRenderer boxRenderer;
     private readonly MeshRenderer meshRenderer;
+    private readonly ParticleRenderer particleRenderer;
     private readonly ImGuiRenderer imGuiRenderer;
 
     private TextureHandle depthTarget;
@@ -30,6 +31,7 @@ public sealed class Renderer : IDisposable
         groundRenderer = new GroundRenderer(device, swapchain.Format);
         boxRenderer = new BoxRenderer(device, swapchain.Format);
         meshRenderer = new MeshRenderer(device, swapchain.Format);
+        particleRenderer = new ParticleRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
     }
 
@@ -50,6 +52,7 @@ public sealed class Renderer : IDisposable
     /// <param name="camera">The point of view.</param>
     /// <param name="boxes">The boxes to draw.</param>
     /// <param name="meshes">The meshes to draw.</param>
+    /// <param name="particles">The particles to draw, those that hide others last.</param>
     /// <param name="userInterface">The output of ImGui, or default to draw none.</param>
     /// <returns>False if nothing could be drawn, because the window is minimized or changed its size.</returns>
     public bool Render(
@@ -58,6 +61,7 @@ public sealed class Renderer : IDisposable
         in CameraView camera,
         ReadOnlySpan<BoxInstance> boxes,
         ReadOnlySpan<MeshInstance> meshes,
+        ReadOnlySpan<ParticleInstance> particles,
         ImDrawDataPtr userInterface)
     {
         if (width != swapchain.Width || height != swapchain.Height)
@@ -78,7 +82,7 @@ public sealed class Renderer : IDisposable
         commands.Transition(depthTarget, ResourceState.Undefined, ResourceState.DepthTarget);
 
         commands.BeginTiming((int)RenderPass.Scene);
-        DrawScene(commands, frame.BackBuffer, camera, boxes, meshes);
+        DrawScene(commands, frame.BackBuffer, camera, boxes, meshes, particles);
         commands.EndTiming((int)RenderPass.Scene);
 
         if (ImGuiRenderer.HasContent(userInterface))
@@ -104,6 +108,7 @@ public sealed class Renderer : IDisposable
     public void Dispose()
     {
         imGuiRenderer.Dispose();
+        particleRenderer.Dispose();
         meshRenderer.Dispose();
         boxRenderer.Dispose();
         groundRenderer.Dispose();
@@ -121,7 +126,8 @@ public sealed class Renderer : IDisposable
         TextureHandle backBuffer,
         in CameraView camera,
         ReadOnlySpan<BoxInstance> boxes,
-        ReadOnlySpan<MeshInstance> meshes)
+        ReadOnlySpan<MeshInstance> meshes,
+        ReadOnlySpan<ParticleInstance> particles)
     {
         var aspectRatio = (float)swapchain.Width / swapchain.Height;
         var viewRotation = Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(camera.Orientation));
@@ -132,10 +138,11 @@ public sealed class Renderer : IDisposable
 
         commands.BeginRendering(new ColorAttachment(backBuffer, NightSky), depthTarget);
 
-        // The ground comes last, because the others hide parts of it.
+        // The ground comes after the others, because they hide parts of it. Particles blend with what is behind them.
         boxRenderer.Draw(commands, view, boxes);
         meshRenderer.Draw(commands, view, meshes);
         groundRenderer.Draw(commands, view);
+        particleRenderer.Draw(commands, view, particles);
 
         commands.EndRendering();
     }

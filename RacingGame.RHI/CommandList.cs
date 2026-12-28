@@ -50,7 +50,9 @@ public abstract class CommandList
         SetConstants(MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in constants)));
     }
 
-    public abstract void Draw(uint vertexCount);
+    /// <param name="vertexCount">The number of vertices per instance.</param>
+    /// <param name="instanceCount">The number of instances.</param>
+    public abstract void Draw(uint vertexCount, uint instanceCount = 1);
 
     /// <param name="indexCount">The number of indices per instance.</param>
     /// <param name="instanceCount">The number of instances.</param>

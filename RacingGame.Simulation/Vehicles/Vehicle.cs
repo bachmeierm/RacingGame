@@ -123,6 +123,11 @@ public sealed class Vehicle
         Reset(new Pose(position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw)), Vector3.Zero);
     }
 
+    /// <summary>Finds the hardest contact of the body with the static world in the last step.</summary>
+    /// <returns>False if only the wheels or nothing touched the ground.</returns>
+    public bool TryGetHardestContact(out SurfaceContact contact) =>
+        physics.TryGetHardestContact(bodyIndex, out contact);
+
     /// <param name="wheel">Front left, front right, rear left, rear right.</param>
     /// <returns>How far the spring is compressed in meters, 0 while the wheel is in the air.</returns>
     public float GetCompression(int wheel) => Settings.SuspensionLength - wheels[wheel].SuspensionLength;

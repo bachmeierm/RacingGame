@@ -71,12 +71,13 @@ internal static unsafe class PipelineFactory
             RasterizationSamples = SampleCountFlags.Count1Bit
         };
 
-        // Depth is reversed, so closer fragments have greater values.
+        // Depth is reversed, so closer fragments have greater values. Transparent fragments must not hide others that
+        // are drawn later.
         var depthStencil = new PipelineDepthStencilStateCreateInfo
         {
             SType = StructureType.PipelineDepthStencilStateCreateInfo,
             DepthTestEnable = description.UsesDepth,
-            DepthWriteEnable = description.UsesDepth,
+            DepthWriteEnable = description.UsesDepth && !description.UsesAlphaBlending,
             DepthCompareOp = CompareOp.Greater
         };
 
