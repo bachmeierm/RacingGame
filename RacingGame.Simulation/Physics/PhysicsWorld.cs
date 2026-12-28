@@ -105,6 +105,9 @@ public sealed class PhysicsWorld
         return hasHit;
     }
 
+    /// <returns>True if the body touched the static world or another body in the last step.</returns>
+    internal bool HasContact(int index) => solver.HasContact(index);
+
     /// <summary>Gives access to a body to apply impulses.</summary>
     internal ref RigidBody GetBody(int index) => ref bodies[index];
 

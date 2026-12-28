@@ -25,7 +25,9 @@ Vorbild laut Design: Forza Horizon, griffig und verzeihend.
   desto größer der Winkel. Mit Gas allein läuft der Drift aus, Gegenlenken oder Gas wegnehmen beendet ihn schneller. Eine Hilfe mit einstellbarer Stärke verhindert ungewollte Dreher.
 - **Boost:** spürbarer Schub, begrenzter Vorrat. Er füllt sich durch riskantes Fahren, siehe `GAME_DESIGN.md`. In
   diesem Meilenstein zählen Drift und hohes Tempo, die übrigen Quellen brauchen Verkehr.
-- **Luft:** Das Auto bleibt in Sprüngen stabil und lässt sich leicht ausrichten.
+- **Luft:** Das Auto bleibt in Sprüngen stabil und richtet sich ohne Eingabe zur Landung aus. Gas hebt die Nase, Bremse
+  senkt sie, beides nur bis zu einem festen Winkel, weil man beim Springen meist Vollgas gibt. Die Lenkung dreht das
+  Auto. Die Flugbahn ändert sich nicht. Auf dem Dach liegend hilft nur der Reset.
 - **Reset:** Ein Knopf stellt das Auto wieder auf die Räder.
 
 ## Startwerte

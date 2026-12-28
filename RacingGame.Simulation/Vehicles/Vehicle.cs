@@ -32,6 +32,7 @@ public sealed class Vehicle
     private readonly Steering steering;
     private readonly Drift drift = new();
     private readonly Boost boost = new();
+    private readonly AirControl airControl = new();
     private readonly Wheel[] wheels;
     private Drivetrain drivetrain;
 
@@ -98,6 +99,7 @@ public sealed class Vehicle
         physics.ResetBody(bodyIndex, CreateBody(new VehicleStart(Settings, pose, velocity)));
         steering.Reset();
         drift.Reset();
+        airControl.Reset();
         PlaceWheels();
     }
 
@@ -217,6 +219,9 @@ public sealed class Vehicle
             var impulse = drivetrain.GetBoostForce(MathF.Abs(forwardSpeed)) * PhysicsWorld.TimeStep;
             body.ApplyImpulse(forward * impulse, Vector3.Zero);
         }
+
+        var isFlying = groundedWheels == 0 && !physics.HasContact(bodyIndex);
+        airControl.Update(ref body, Settings, input, isFlying);
 
         var speed = start.LinearVelocity.Length();
 
