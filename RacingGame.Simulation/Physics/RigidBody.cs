@@ -1,0 +1,57 @@
+using System.Numerics;
+
+namespace RacingGame.Simulation.Physics;
+
+/// <summary>A movable box with evenly distributed mass.</summary>
+public struct RigidBody
+{
+    private readonly Vector3 inverseInertia;
+
+    /// <param name="pose">The initial position of the center and the orientation.</param>
+    /// <param name="halfSize">Half of the edge lengths.</param>
+    /// <param name="mass">The mass in kg.</param>
+    /// <param name="friction">The friction coefficient against the static world.</param>
+    public RigidBody(Pose pose, Vector3 halfSize, float mass, float friction)
+    {
+        Pose = pose;
+        HalfSize = halfSize;
+        Friction = friction;
+        InverseMass = 1f / mass;
+
+        var squared = halfSize * halfSize;
+        inverseInertia = new Vector3(3f / mass) /
+                         new Vector3(squared.Y + squared.Z, squared.X + squared.Z, squared.X + squared.Y);
+    }
+
+    public Pose Pose { get; set; }
+
+    /// <summary>The velocity of the center in m/s.</summary>
+    public Vector3 LinearVelocity { get; set; }
+
+    /// <summary>The rotation axis in world space, its length is the speed in rad/s.</summary>
+    public Vector3 AngularVelocity { get; set; }
+
+    public Vector3 HalfSize { get; }
+
+    public float Friction { get; }
+
+    internal float InverseMass { get; }
+
+    /// <returns>The change of the angular velocity caused by an angular impulse in world space.</returns>
+    internal readonly Vector3 ApplyInverseInertia(Vector3 angularImpulse)
+    {
+        var local = Vector3.Transform(angularImpulse, Quaternion.Conjugate(Pose.Orientation));
+        return Vector3.Transform(local * inverseInertia, Pose.Orientation);
+    }
+
+    /// <remarks>
+    /// Ignores the gyroscopic torque. Its explicit integration is unstable, and without it cars stay calmer in the air.
+    /// </remarks>
+    internal void Move(float timeStep)
+    {
+        var orientation = Pose.Orientation;
+        var spin = new Quaternion(AngularVelocity * (0.5f * timeStep), 0f) * orientation;
+
+        Pose = new Pose(Pose.Position + LinearVelocity * timeStep, Quaternion.Normalize(orientation + spin));
+    }
+}

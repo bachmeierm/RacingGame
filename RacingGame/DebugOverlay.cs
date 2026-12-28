@@ -51,7 +51,7 @@ internal sealed class DebugOverlay : IDisposable
         ImGui.Text($"Allocated per frame without this window: {allocatedBytes} B");
         ImGui.Text($"Camera: {cameraPosition.X:F1}, {cameraPosition.Y:F1}, {cameraPosition.Z:F1}");
         ImGui.Separator();
-        ImGui.Text("Move: WASD, Q/E, Shift. Look: right mouse button");
+        ImGui.Text("Move: WASD, Q/E, Shift. Look: right mouse button. Drop boxes: R");
         ImGui.End();
 
         ImGui.Render();

@@ -3,6 +3,7 @@ using System.Numerics;
 using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Physics;
 using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
@@ -11,7 +12,8 @@ namespace RacingGame;
 
 internal sealed class Game : IDisposable
 {
-    // Keeps the camera from jumping after a pause, for example while the window is dragged.
+    // Limits the steps of the simulation and the movement of the camera after a pause, for example while the window is
+    // dragged. The game runs slower than real time below 10 frames per second.
     private const float MaxDeltaTime = 0.1f;
 
     private readonly IWindow window;
@@ -23,6 +25,7 @@ internal sealed class Game : IDisposable
     private readonly FreeCamera camera = new(new WorldPosition(0, 3, 0));
     private readonly FreeCameraControls cameraControls;
     private readonly TestScene scene = new();
+    private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
     private long allocatedBytes;
 
@@ -42,6 +45,7 @@ internal sealed class Game : IDisposable
 
         cameraControls = new FreeCameraControls(keyboard, mouse);
         debugOverlay = new DebugOverlay(keyboard, mouse);
+        keyboard.KeyDown += OnKeyDown;
 
         var size = window.FramebufferSize;
         device = new VulkanDevice(window.VkSurface!, onValidationMessage);
@@ -76,6 +80,14 @@ internal sealed class Game : IDisposable
         window.Dispose();
     }
 
+    private void OnKeyDown(IKeyboard source, Key key, int scancode)
+    {
+        if (key == Key.R)
+        {
+            scene.Reset();
+        }
+    }
+
     /// <returns>False if nothing was drawn.</returns>
     private bool RunFrame(float deltaTime)
     {
@@ -84,8 +96,13 @@ internal sealed class Game : IDisposable
         window.DoEvents();
         camera.Update(cameraControls.Read(), deltaTime);
 
+        for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
+        {
+            scene.World.Step();
+        }
+
         var view = camera.CreateView();
-        var boxes = scene.CreateInstances(camera.Position);
+        var boxes = scene.CreateInstances(camera.Position, simulationTime.InterpolationAmount);
         var size = window.FramebufferSize;
 
         var overlayBefore = GC.GetAllocatedBytesForCurrentThread();

@@ -79,6 +79,11 @@ bewusst eng:
 - **Absicherung:** Der Umfang wächst mit den Meilensteinen. Ist die Kollision mit der Straße am Ende von Meilenstein 2
   nicht robust, wird BepuPhysics 2 (Apache 2.0) neu bewertet. Bepu rechnet Positionen in `float`, das wäre dann zu lösen.
 - Räder sind Raycasts, keine eigenen Körper: stabiler bei hohem Tempo und leichter abzustimmen.
+- **Durchtunneln:** Kontakte entstehen schon, bevor sich Körper berühren, und begrenzen die Annäherung pro Schritt.
+- **Ohne Kreiselmoment:** Es ist explizit gerechnet instabil, und ohne bleiben Autos im Sprung ruhiger. Dafür ist die
+  Drehenergie länglicher Körper in der Luft nicht exakt konstant.
+- **Stand:** Quader gegen Boden und statische Quader. Bewegliche Körper stoßen noch nicht gegeneinander, das kommt,
+  sobald ein Schritt es braucht.
 
 ### Render Graph: erst zur Nachtgrafik (Vorschlag)
 Meilenstein 1 braucht nur einen Farb- und Tiefenpass. Sobald Bloom, Spiegelungen und Schatten dazukommen,
