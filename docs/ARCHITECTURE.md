@@ -40,7 +40,7 @@ RacingGame ──> Simulation
 ## Abhängigkeiten von außen
 | Paket | Zweck | Lizenz |
 |---|---|---|
-| Silk.NET.Windowing, Silk.NET.Input | Fenster und Eingabe über GLFW | MIT |
+| Silk.NET.Windowing, Silk.NET.Input | Fenster und Eingabe über GLFW, direkte GLFW-Aufrufe für die Anzeigeskalierung | MIT |
 | Silk.NET.Vulkan mit den Erweiterungen KHR und EXT | Vulkan-Aufrufe, Swapchain, Debug-Meldungen | MIT |
 | ImGui.NET | Dear ImGui für Debug-Fenster und Editor | MIT |
 | NUnit, NUnit3TestAdapter, Microsoft.NET.Test.Sdk | nur Tests | MIT |

@@ -44,7 +44,7 @@ internal sealed class Game : IDisposable
         var mouse = input.Mice[0];
 
         cameraControls = new FreeCameraControls(keyboard, mouse);
-        debugOverlay = new DebugOverlay(keyboard, mouse);
+        debugOverlay = new DebugOverlay(keyboard, mouse, WindowScale.Get(window));
         keyboard.KeyDown += OnKeyDown;
 
         var size = window.FramebufferSize;

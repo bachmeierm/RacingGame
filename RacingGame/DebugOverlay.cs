@@ -11,17 +11,27 @@ namespace RacingGame;
 /// </summary>
 internal sealed class DebugOverlay : IDisposable
 {
+    private const float FontSize = 13f;
+    private const float WindowMargin = 16f;
+
     private readonly IMouse mouse;
+    private readonly float scale;
     private bool isOpen = true;
 
-    public DebugOverlay(IKeyboard keyboard, IMouse mouse)
+    /// <param name="keyboard">Opens and closes the overlay.</param>
+    /// <param name="mouse">Controls the overlay.</param>
+    /// <param name="scale">Enlarges everything on displays with a high resolution.</param>
+    public DebugOverlay(IKeyboard keyboard, IMouse mouse, float scale)
     {
         this.mouse = mouse;
+        this.scale = scale;
 
         ImGui.CreateContext();
         var io = ImGui.GetIO();
         io.BackendFlags |= ImGuiBackendFlags.RendererHasVtxOffset;
         DisableSettingsFile(io);
+        AddFont(io.Fonts, MathF.Round(FontSize * scale));
+        ImGui.GetStyle().ScaleAllSizes(scale);
 
         keyboard.KeyDown += OnKeyDown;
         mouse.Scroll += OnScroll;
@@ -45,7 +55,7 @@ internal sealed class DebugOverlay : IDisposable
 
         ImGui.NewFrame();
 
-        ImGui.SetNextWindowPos(new Vector2(16f, 16f), ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowPos(new Vector2(WindowMargin * scale), ImGuiCond.FirstUseEver);
         ImGui.Begin("Debug (F1)", ImGuiWindowFlags.AlwaysAutoResize);
         ImGui.Text($"{io.Framerate:F0} FPS, {1000f / io.Framerate:F2} ms");
         ImGui.Text($"Allocated per frame without this window: {allocatedBytes} B");
@@ -70,6 +80,14 @@ internal sealed class DebugOverlay : IDisposable
     private static unsafe void DisableSettingsFile(ImGuiIOPtr io)
     {
         io.NativePtr->IniFilename = null;
+    }
+
+    private static unsafe void AddFont(ImFontAtlasPtr fonts, float size)
+    {
+        var configuration = new ImFontConfigPtr(ImGuiNative.ImFontConfig_ImFontConfig());
+        configuration.SizePixels = size;
+        fonts.AddFontDefault(configuration);
+        configuration.Destroy();
     }
 
     private static void OnScroll(IMouse source, ScrollWheel wheel)
