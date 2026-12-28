@@ -8,11 +8,11 @@ internal sealed class Steering(VehicleSettings settings)
     // Below this speed the direction of movement says nothing about a slide.
     private const float MinSlideSpeed = 3f;
 
-    private readonly float maxAngle = float.DegreesToRadians(settings.MaxSteeringAngleDegrees);
-    private readonly float peakSlipAngle = float.DegreesToRadians(settings.PeakSlipAngleDegrees);
-
     /// <summary>The position of the steering wheel from -1 (left) to 1 (right).</summary>
     private float position;
+
+    /// <summary>Can be replaced at any time.</summary>
+    public VehicleSettings Settings { get; set; } = settings;
 
     /// <summary>The angle of the front wheels in radians, positive to the right.</summary>
     public float Angle { get; private set; }
@@ -33,7 +33,7 @@ internal sealed class Steering(VehicleSettings settings)
     public void Update(float input, float forwardSpeed, float frontSideSpeed)
     {
         // Smooths the hard steps of a keyboard.
-        var maxChange = settings.SteeringRate * PhysicsWorld.TimeStep;
+        var maxChange = Settings.SteeringRate * PhysicsWorld.TimeStep;
         position += Math.Clamp(input - position, -maxChange, maxChange);
 
         PreviousAngle = Angle;
@@ -43,8 +43,9 @@ internal sealed class Steering(VehicleSettings settings)
     private float GetLimit(float forwardSpeed, float frontSideSpeed)
     {
         // The angle of the tightest curve that the grip allows at this speed. More would only make the tires slide.
-        var gripAcceleration = settings.FrontGrip * -PhysicsWorld.Gravity.Y;
-        var limit = MathF.Atan2(settings.Wheelbase * gripAcceleration, forwardSpeed * forwardSpeed) + peakSlipAngle;
+        var gripAcceleration = Settings.FrontGrip * -PhysicsWorld.Gravity.Y;
+        var limit = MathF.Atan2(Settings.Wheelbase * gripAcceleration, forwardSpeed * forwardSpeed) +
+                    float.DegreesToRadians(Settings.PeakSlipAngleDegrees);
 
         // Steering into a slide has to reach the direction of movement first.
         if (forwardSpeed > MinSlideSpeed && frontSideSpeed * position > 0f)
@@ -52,6 +53,6 @@ internal sealed class Steering(VehicleSettings settings)
             limit += MathF.Atan2(MathF.Abs(frontSideSpeed), forwardSpeed);
         }
 
-        return MathF.Min(limit, maxAngle);
+        return MathF.Min(limit, float.DegreesToRadians(Settings.MaxSteeringAngleDegrees));
     }
 }

@@ -7,9 +7,11 @@ namespace RacingGame.Simulation.Vehicles;
 internal struct Wheel
 {
     /// <summary>The upper end of the spring relative to the center of mass, in the space of the vehicle.</summary>
-    public required Vector3 Mount { get; init; }
+    public Vector3 Mount { get; set; }
 
     public required bool IsFront { get; init; }
+
+    public required bool IsRight { get; init; }
 
     public bool IsGrounded { get; set; }
 

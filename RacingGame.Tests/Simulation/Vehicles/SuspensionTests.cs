@@ -10,7 +10,7 @@ public sealed class SuspensionTests
 {
     private const int StepsPerSecond = 240;
 
-    private static readonly VehicleSettings Settings = TestCar.Settings;
+    private static readonly VehicleSettings Settings = TestData.CarSettings;
 
     /// <summary>The compression of a spring that carries a quarter of the weight.</summary>
     private static readonly float RestCompression =
@@ -138,7 +138,7 @@ public sealed class SuspensionTests
     [Test]
     public void CarDrivesOverTheBumpsAndJumpsOverTheRamp()
     {
-        var scene = new TestScene();
+        var scene = new TestScene(TestData.CarSettings);
         var world = scene.World;
         var car = scene.Player;
         car.Input = new VehicleInput(Throttle: 0.4f, Brake: 0f, Steering: 0f);
@@ -158,8 +158,8 @@ public sealed class SuspensionTests
     [Test]
     public void SameStartGivesTheSameResult()
     {
-        var first = new TestScene().World;
-        var second = new TestScene().World;
+        var first = new TestScene(TestData.CarSettings).World;
+        var second = new TestScene(TestData.CarSettings).World;
 
         Simulate(first, seconds: 6f);
         Simulate(second, seconds: 6f);
@@ -173,7 +173,7 @@ public sealed class SuspensionTests
     [Test]
     public void StepsDoNotAllocate()
     {
-        var world = new TestScene().World;
+        var world = new TestScene(TestData.CarSettings).World;
         Simulate(world, seconds: 1f);
 
         var before = GC.GetAllocatedBytesForCurrentThread();

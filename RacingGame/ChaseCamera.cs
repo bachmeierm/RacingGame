@@ -34,6 +34,9 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
     private double height;
     private Vector2 look;
 
+    /// <summary>Can be replaced at any time.</summary>
+    public ChaseCameraSettings Settings { get; set; } = settings;
+
     public Pose Pose { get; private set; }
 
     /// <summary>The vertical angle of view in radians.</summary>
@@ -67,10 +70,10 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
         }
 
         var turn = MathF.IEEERemainder(targetYaw - yaw, MathF.Tau);
-        yaw = MathF.IEEERemainder(yaw + turn * GetShare(settings.TurnRate, deltaTime), MathF.Tau);
-        speed = float.Lerp(speed, targetSpeed, GetShare(settings.SpeedRate, deltaTime));
-        height = double.Lerp(height, vehicle.Position.Y, GetShare(settings.HeightRate, deltaTime));
-        look = Vector2.Lerp(look, lookInput, GetShare(settings.LookRate, deltaTime));
+        yaw = MathF.IEEERemainder(yaw + turn * GetShare(Settings.TurnRate, deltaTime), MathF.Tau);
+        speed = float.Lerp(speed, targetSpeed, GetShare(Settings.SpeedRate, deltaTime));
+        height = double.Lerp(height, vehicle.Position.Y, GetShare(Settings.HeightRate, deltaTime));
+        look = Vector2.Lerp(look, lookInput, GetShare(Settings.LookRate, deltaTime));
 
         Place(vehicle.Position);
     }
@@ -110,16 +113,16 @@ internal sealed class ChaseCamera(ChaseCameraSettings settings)
 
     private void Place(WorldPosition vehicle)
     {
-        var speedShare = Math.Clamp(speed * 3.6f / settings.FullSpeedKmh, 0f, 1f);
-        var distance = settings.Distance + settings.ExtraDistance * speedShare;
-        var pitch = look.Y * (look.Y > 0f ? MaxLookUp : MaxLookDown) - float.DegreesToRadians(settings.PitchDegrees);
+        var speedShare = Math.Clamp(speed * 3.6f / Settings.FullSpeedKmh, 0f, 1f);
+        var distance = Settings.Distance + Settings.ExtraDistance * speedShare;
+        var pitch = look.Y * (look.Y > 0f ? MaxLookUp : MaxLookDown) - float.DegreesToRadians(Settings.PitchDegrees);
 
         // Turning to the right is a negative rotation.
         var orientation = Quaternion.CreateFromYawPitchRoll(yaw - look.X * MaxLookYaw, pitch, roll: 0f);
-        var target = new WorldPosition(vehicle.X, height + settings.TargetHeight, vehicle.Z);
+        var target = new WorldPosition(vehicle.X, height + Settings.TargetHeight, vehicle.Z);
 
         Pose = new Pose(target + Vector3.Transform(new Vector3(0f, 0f, distance), orientation), orientation);
         FieldOfView = float.DegreesToRadians(
-            settings.FieldOfViewDegrees + settings.ExtraFieldOfViewDegrees * speedShare);
+            Settings.FieldOfViewDegrees + Settings.ExtraFieldOfViewDegrees * speedShare);
     }
 }

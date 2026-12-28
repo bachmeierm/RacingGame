@@ -28,7 +28,7 @@ Vorbild laut Design: Forza Horizon, griffig und verzeihend.
 - **Reset:** Ein Knopf stellt das Auto wieder auf die Räder.
 
 ## Startwerte
-Ausgangspunkt zum Abstimmen, keine Vorgaben.
+Ausgangspunkt zum Abstimmen, keine Vorgaben. Die aktuellen Werte stehen in `Data/test-car.json`.
 
 | Wert | Start |
 |---|---|
@@ -77,7 +77,7 @@ Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig.
 6. ✔ **Federung:** vier Raycast-Räder, Auto steht ruhig und federt über Unebenheiten
 7. ✔ **Antrieb und Reifen:** Eingabe, Gas, Bremse, Lenkung, Grip
 8. ✔ **Verfolgerkamera**
-9. **Tuning-Fenster:** Werte live ändern, als JSON speichern und laden
+9. ✔ **Tuning-Fenster:** Werte live ändern, als JSON speichern und laden
 10. **Drift und Boost**
 11. **Abstimmung:** Fahrgefühl gemeinsam verfeinern
 

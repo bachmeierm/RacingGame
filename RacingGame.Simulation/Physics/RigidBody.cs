@@ -12,13 +12,23 @@ public struct RigidBody
     /// <param name="mass">The mass in kg.</param>
     /// <param name="friction">The friction coefficient against the static world.</param>
     public RigidBody(Pose pose, Vector3 halfSize, float mass, float friction)
+        : this(pose, halfSize, massHalfSize: halfSize, mass, friction)
+    {
+    }
+
+    /// <param name="pose">The initial position of the center and the orientation.</param>
+    /// <param name="halfSize">Half of the edge lengths for collisions.</param>
+    /// <param name="massHalfSize">Half of the edge lengths of the box that the mass fills.</param>
+    /// <param name="mass">The mass in kg.</param>
+    /// <param name="friction">The friction coefficient against the static world.</param>
+    public RigidBody(Pose pose, Vector3 halfSize, Vector3 massHalfSize, float mass, float friction)
     {
         Pose = pose;
         HalfSize = halfSize;
         Friction = friction;
         InverseMass = 1f / mass;
 
-        var squared = halfSize * halfSize;
+        var squared = massHalfSize * massHalfSize;
         inverseInertia = new Vector3(3f / mass) /
                          new Vector3(squared.Y + squared.Z, squared.X + squared.Z, squared.X + squared.Y);
     }

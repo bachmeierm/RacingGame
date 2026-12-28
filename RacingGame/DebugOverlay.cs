@@ -1,5 +1,6 @@
 using System.Numerics;
 using ImGuiNET;
+using RacingGame.Tuning;
 using Silk.NET.Input;
 
 namespace RacingGame;
@@ -14,15 +15,18 @@ internal sealed class DebugOverlay : IDisposable
     private const float WindowMargin = 16f;
 
     private readonly IMouse mouse;
+    private readonly TuningWindow tuningWindow;
     private readonly float scale;
     private bool isOpen = true;
 
     /// <param name="keyboard">Opens and closes the overlay.</param>
     /// <param name="mouse">Controls the overlay.</param>
     /// <param name="scale">Enlarges everything on displays with a high resolution.</param>
-    public DebugOverlay(IKeyboard keyboard, IMouse mouse, float scale)
+    /// <param name="tuningWindow">Opens together with the overlay.</param>
+    public DebugOverlay(IKeyboard keyboard, IMouse mouse, float scale, TuningWindow tuningWindow)
     {
         this.mouse = mouse;
+        this.tuningWindow = tuningWindow;
         this.scale = scale;
 
         ImGui.CreateContext();
@@ -32,11 +36,15 @@ internal sealed class DebugOverlay : IDisposable
         AddFont(io.Fonts, MathF.Round(FontSize * scale));
         ImGui.GetStyle().ScaleAllSizes(scale);
 
+        ImGuiKeyboard.Connect(keyboard, isActive: () => isOpen);
         keyboard.KeyDown += OnKeyDown;
         mouse.Scroll += OnScroll;
     }
 
     public ImFontAtlasPtr Fonts => ImGui.GetIO().Fonts;
+
+    /// <summary>True while the keyboard types into a field.</summary>
+    public bool UsesKeyboard => isOpen && ImGui.GetIO().WantTextInput;
 
     /// <param name="windowSize">The size of the window in pixels.</param>
     /// <param name="deltaTime">The time since the last frame in seconds.</param>
@@ -68,6 +76,8 @@ internal sealed class DebugOverlay : IDisposable
         ImGui.Text("Free camera: F2, then WASD, Q/E, Shift and right mouse button");
         ImGui.End();
 
+        tuningWindow.Draw(scale);
+
         ImGui.Render();
 
         return ImGui.GetDrawData();
@@ -94,9 +104,12 @@ internal sealed class DebugOverlay : IDisposable
         configuration.Destroy();
     }
 
-    private static void OnScroll(IMouse source, ScrollWheel wheel)
+    private void OnScroll(IMouse source, ScrollWheel wheel)
     {
-        ImGui.GetIO().AddMouseWheelEvent(wheel.X, wheel.Y);
+        if (isOpen)
+        {
+            ImGui.GetIO().AddMouseWheelEvent(wheel.X, wheel.Y);
+        }
     }
 
     private void OnKeyDown(IKeyboard source, Key key, int scancode)
@@ -104,6 +117,9 @@ internal sealed class DebugOverlay : IDisposable
         if (key == Key.F1)
         {
             isOpen = !isOpen;
+
+            // Keys that are released while the overlay is closed would stay pressed.
+            ImGui.GetIO().ClearInputKeys();
         }
     }
 }

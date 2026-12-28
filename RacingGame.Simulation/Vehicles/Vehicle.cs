@@ -22,10 +22,9 @@ public sealed class Vehicle
 
     private readonly PhysicsWorld physics;
     private readonly int bodyIndex;
-    private readonly Drivetrain drivetrain;
     private readonly Steering steering;
-    private readonly float peakSlipAngle;
     private readonly Wheel[] wheels;
+    private Drivetrain drivetrain;
 
     internal Vehicle(PhysicsWorld physics, int bodyIndex, VehicleSettings settings)
     {
@@ -34,24 +33,20 @@ public sealed class Vehicle
         Settings = settings;
         drivetrain = new Drivetrain(settings);
         steering = new Steering(settings);
-        peakSlipAngle = float.DegreesToRadians(settings.PeakSlipAngleDegrees);
-
-        var side = settings.TrackWidth / 2f;
-        var axle = settings.Wheelbase / 2f;
-        var height = settings.SuspensionMountHeight;
-
         wheels =
         [
-            new Wheel { IsFront = true, Mount = new Vector3(-side, height, -axle) },
-            new Wheel { IsFront = true, Mount = new Vector3(side, height, -axle) },
-            new Wheel { IsFront = false, Mount = new Vector3(-side, height, axle) },
-            new Wheel { IsFront = false, Mount = new Vector3(side, height, axle) }
+            new Wheel { IsFront = true, IsRight = false },
+            new Wheel { IsFront = true, IsRight = true },
+            new Wheel { IsFront = false, IsRight = false },
+            new Wheel { IsFront = false, IsRight = true }
         ];
+
+        MountWheels();
 
         PlaceWheels();
     }
 
-    public VehicleSettings Settings { get; }
+    public VehicleSettings Settings { get; private set; }
 
     /// <summary>The controls for the following steps.</summary>
     public VehicleInput Input { get; set; }
@@ -60,6 +55,22 @@ public sealed class Vehicle
 
     /// <summary>The speed in m/s, negative while driving backwards.</summary>
     public float ForwardSpeed => Vector3.Dot(Body.LinearVelocity, GetForward(Body.Pose.Orientation));
+
+    /// <summary>Changes how the vehicle drives without interrupting its movement. Allocates memory.</summary>
+    public void ApplySettings(VehicleSettings settings)
+    {
+        Settings = settings;
+        steering.Settings = settings;
+        drivetrain = new Drivetrain(settings);
+
+        ref var body = ref physics.GetBody(bodyIndex);
+        var angularVelocity = body.AngularVelocity;
+        body = CreateBody(new VehicleStart(settings, body.Pose, body.LinearVelocity));
+        body.AngularVelocity = angularVelocity;
+
+        MountWheels();
+        UpdateWheels();
+    }
 
     /// <summary>Places the vehicle without a visible movement in between.</summary>
     public void Reset(in Pose pose, Vector3 velocity)
@@ -106,11 +117,20 @@ public sealed class Vehicle
         return new Pose(body.Position + Vector3.Transform(offset, body.Orientation), orientation);
     }
 
-    internal static RigidBody CreateBody(in VehicleStart start) =>
-        new(start.Pose, start.Settings.BodySize / 2f, start.Settings.Mass, start.Settings.BodyFriction)
+    internal static RigidBody CreateBody(in VehicleStart start)
+    {
+        var settings = start.Settings;
+
+        // The mass reaches at least to the wheels. Wheels far outside of it would have so much leverage that the
+        // dampers become unstable.
+        var massSize = Vector3.Max(settings.BodySize, new Vector3(settings.TrackWidth, 0f, settings.Wheelbase));
+
+        return new RigidBody(
+            start.Pose, settings.BodySize / 2f, massSize / 2f, settings.Mass, settings.BodyFriction)
         {
             LinearVelocity = start.Velocity
         };
+    }
 
     /// <summary>Applies the forces of this step. Must be called before the bodies move.</summary>
     internal void ApplyForces()
@@ -200,6 +220,17 @@ public sealed class Vehicle
         return Vector3.Transform(new Vector3(sine, 0f, -cosine), orientation);
     }
 
+    private void MountWheels()
+    {
+        foreach (ref var wheel in wheels.AsSpan())
+        {
+            wheel.Mount = new Vector3(
+                Settings.TrackWidth / 2f * (wheel.IsRight ? 1f : -1f),
+                Settings.SuspensionMountHeight,
+                Settings.Wheelbase / 2f * (wheel.IsFront ? -1f : 1f));
+        }
+    }
+
     private void PlaceWheels()
     {
         UpdateWheels();
@@ -270,6 +301,7 @@ public sealed class Vehicle
         var forwardForce = demand.Drive * axleShare / 2f - MathF.CopySign(brake, forwardSpeed);
 
         var slipAngle = MathF.Atan2(MathF.Abs(sideSpeed), MathF.Abs(forwardSpeed));
+        var peakSlipAngle = float.DegreesToRadians(Settings.PeakSlipAngleDegrees);
         var lateralShare = Tire.GetLateralShare(slipAngle, peakSlipAngle, Settings.SlidingGrip);
         var lateral = MathF.Min(lateralShare * grip, MathF.Abs(sideSpeed) * stoppingForce);
         var sideForce = -MathF.CopySign(lateral, sideSpeed);
