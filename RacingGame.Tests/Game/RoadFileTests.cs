@@ -31,8 +31,8 @@ public sealed class RoadFileTests
     [TestCase("\"width\": 10", "\"width\": 1", "width of point 0")]
     [TestCase("\"width\": 10", "\"widht\": 10", "widht")]
     [TestCase("\"width\": 10,", "", "width")]
-    [TestCase("\"solid\"", "\"steel\"", "Guardrail")]
-    [TestCase("\"solid\"", "1", "Guardrail")]
+    [TestCase("\"guardrail\"", "\"steel\"", "Barrier")]
+    [TestCase("\"guardrail\"", "1", "Barrier")]
     [TestCase("\"points\"", "\"point\"", "point")]
     public void InvalidFilesAreRejectedWithTheirName(string oldText, string newText, string expectedDetail)
     {

@@ -5,7 +5,7 @@ using RacingGame.Simulation.Roads;
 
 namespace RacingGame;
 
-/// <summary>Creates the visible surface of a road with its markings and guardrails.</summary>
+/// <summary>Creates the visible surface of a road with its markings and barriers.</summary>
 internal static class RoadMeshes
 {
     // A multiple of the marking pattern. Short enough for 16 bit indices and precise positions.
@@ -41,38 +41,55 @@ internal static class RoadMeshes
         {
             for (var i = start; i < end; i++)
             {
-                AddSlab(samples, i);
-                AddGuardrail(samples, i, isLeft: true);
-                AddGuardrail(samples, i, isLeft: false);
+                AddSurface(samples[i], samples[i + 1], hasDash: i % DashPatternSamples < DashSamples);
+            }
+
+            foreach (var body in RoadProfile.GetBodies(samples))
+            {
+                for (var i = Math.Max(start, body.First); i < Math.Min(end, body.Last); i++)
+                {
+                    AddBody(samples, body, i);
+                }
             }
 
             return new SceneMesh(origin, [.. vertices], [.. indices], HasGrid: false);
         }
 
-        private void AddSlab(ReadOnlySpan<RoadSample> samples, int index)
+        /// <summary>Adds the part of a body between a sample and the next one.</summary>
+        private void AddBody(ReadOnlySpan<RoadSample> samples, in RoadBody body, int index)
         {
-            Span<Vector3> near = stackalloc Vector3[RoadProfile.CornerCount];
-            Span<Vector3> far = stackalloc Vector3[RoadProfile.CornerCount];
-            RoadProfile.GetSlab(samples[index], origin, near);
-            RoadProfile.GetSlab(samples[index + 1], origin, far);
+            Span<Vector3> near = stackalloc Vector3[RoadProfile.MaxCornerCount];
+            Span<Vector3> far = stackalloc Vector3[RoadProfile.MaxCornerCount];
+            var count = RoadProfile.GetCorners(body, samples, index, origin, near);
+            RoadProfile.GetCorners(body, samples, index + 1, origin, far);
 
-            AddSurface(samples[index], samples[index + 1], hasDash: index % DashPatternSamples < DashSamples);
-
-            for (var corner = 1; corner < RoadProfile.CornerCount; corner++)
+            // The surface of the slab has markings and is added separately.
+            for (var corner = body.Shape == RoadShape.Slab ? 1 : 0; corner < count; corner++)
             {
-                AddSide(near, far, corner, AsphaltColor);
+                var next = (corner + 1) % count;
+                AddQuad(near[corner], near[next], far[next], far[corner], GetColor(body.Shape, isTop: corner == 0));
             }
 
-            if (index == 0)
+            for (var corner = 0; corner < count - 2; corner++)
             {
-                AddQuad(near[1], near[0], near[3], near[2], AsphaltColor);
-            }
+                if (index == body.First)
+                {
+                    AddTriangle(near[count - 1], near[corner + 1], near[corner], GetColor(body.Shape, isTop: false));
+                }
 
-            if (index == samples.Length - 2)
-            {
-                AddQuad(far[0], far[1], far[2], far[3], AsphaltColor);
+                if (index == body.Last - 1)
+                {
+                    AddTriangle(far[count - 1], far[corner], far[corner + 1], GetColor(body.Shape, isTop: false));
+                }
             }
         }
+
+        private static Vector3 GetColor(RoadShape shape, bool isTop) => shape switch
+        {
+            RoadShape.Slab => AsphaltColor,
+            RoadShape.Guardrail => isTop ? GuardrailTopColor : GuardrailColor,
+            _ => TerrainMeshes.RockColor
+        };
 
         /// <summary>Divides the surface into strips, so that the markings need no texture.</summary>
         private void AddSurface(in RoadSample near, in RoadSample far, bool hasDash)
@@ -108,41 +125,6 @@ internal static class RoadMeshes
             }
         }
 
-        private void AddGuardrail(ReadOnlySpan<RoadSample> samples, int index, bool isLeft)
-        {
-            if (!RoadProfile.HasGuardrail(samples[index], isLeft))
-            {
-                return;
-            }
-
-            Span<Vector3> near = stackalloc Vector3[RoadProfile.CornerCount];
-            Span<Vector3> far = stackalloc Vector3[RoadProfile.CornerCount];
-            RoadProfile.GetGuardrail(samples[index], isLeft, origin, near);
-            RoadProfile.GetGuardrail(samples[index + 1], isLeft, origin, far);
-
-            // The lower side lies inside of the slab.
-            AddSide(near, far, corner: 0, GuardrailTopColor);
-            AddSide(near, far, corner: 1, GuardrailColor);
-            AddSide(near, far, corner: 3, GuardrailColor);
-
-            if (index == 0 || !RoadProfile.HasGuardrail(samples[index - 1], isLeft))
-            {
-                AddQuad(near[1], near[0], near[3], near[2], GuardrailColor);
-            }
-
-            if (index == samples.Length - 2 || !RoadProfile.HasGuardrail(samples[index + 1], isLeft))
-            {
-                AddQuad(far[0], far[1], far[2], far[3], GuardrailColor);
-            }
-        }
-
-        /// <summary>Adds the side between a corner and the next one.</summary>
-        private void AddSide(ReadOnlySpan<Vector3> near, ReadOnlySpan<Vector3> far, int corner, Vector3 color)
-        {
-            var next = (corner + 1) % RoadProfile.CornerCount;
-            AddQuad(near[corner], near[next], far[next], far[corner], color);
-        }
-
         /// <summary>Adds a flat surface with counterclockwise corners.</summary>
         private void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 color)
         {
@@ -157,6 +139,17 @@ internal static class RoadMeshes
             foreach (var corner in (ReadOnlySpan<int>)[0, 1, 2, 0, 2, 3])
             {
                 indices.Add((ushort)(first + corner));
+            }
+        }
+
+        private void AddTriangle(Vector3 a, Vector3 b, Vector3 c, Vector3 color)
+        {
+            var normal = Vector3.Normalize(Vector3.Cross(b - a, c - a));
+
+            foreach (var corner in (ReadOnlySpan<Vector3>)[a, b, c])
+            {
+                indices.Add(checked((ushort)vertices.Count));
+                vertices.Add(new MeshVertex(corner, normal, color));
             }
         }
     }

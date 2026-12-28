@@ -278,16 +278,29 @@ internal static class TriangleCollision
         ref ContactList contacts)
     {
         var corner = triangle.GetCorner(best.TriangleEdge);
-        var direction = Vector3.Normalize(triangle.GetCorner(best.TriangleEdge + 1) - corner);
+        var edge = triangle.GetCorner(best.TriangleEdge + 1) - corner;
+        var edgeLength = edge.Length();
+        var direction = edge / edgeLength;
         var boxDirection = box.GetAxis(best.BoxAxis);
         var boxEdge = box.GetSupportEdge(best.BoxAxis, -best.Normal);
 
-        // The closest point of two lines, limited to the length of the edge.
+        // The closest points of two lines.
         var between = corner - boxEdge;
         var cosine = Vector3.Dot(boxDirection, direction);
         var along = (Vector3.Dot(between, boxDirection) - cosine * Vector3.Dot(between, direction)) /
                     (1f - cosine * cosine);
+        var alongTriangle = cosine * along - Vector3.Dot(between, direction);
         var length = box.HalfSize[best.BoxAxis];
+
+        // Edges that do not touch yet and pass each other sideways never will. A contact would stop the box in midair.
+        if (best.Separation > 0f &&
+            (MathF.Abs(along) > length + PointTolerance ||
+             alongTriangle < -PointTolerance ||
+             alongTriangle > edgeLength + PointTolerance))
+        {
+            return;
+        }
+
         var point = boxEdge + boxDirection * Math.Clamp(along, -length, length);
 
         contacts.Merge(new Contact(point, best.Normal, best.Separation));

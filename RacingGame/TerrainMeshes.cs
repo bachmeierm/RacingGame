@@ -14,8 +14,9 @@ internal static class TerrainMeshes
     private const float RockSlope = 0.72f;
     private const float GroundSlope = 0.9f;
 
+    public static readonly Vector3 RockColor = new(0.17f, 0.13f, 0.105f);
+
     private static readonly Vector3 GroundColor = new(0.075f, 0.062f, 0.045f);
-    private static readonly Vector3 RockColor = new(0.17f, 0.13f, 0.105f);
 
     public static IEnumerable<SceneMesh> Create(HeightField terrain)
     {

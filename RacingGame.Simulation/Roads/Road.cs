@@ -41,7 +41,7 @@ public sealed class Road
     }
 
     /// <summary>
-    /// The cross-sections from the start to the end. There is one at every control point, so guardrails start and end
+    /// The cross-sections from the start to the end. There is one at every control point, so barriers start and end
     /// exactly there.
     /// </summary>
     public ReadOnlySpan<RoadSample> Samples => samples;
@@ -129,8 +129,8 @@ public sealed class Road
             {
                 Width = float.Lerp(start.Width, end.Width, blend),
                 Distance = startDistance + distance,
-                LeftGuardrail = start.LeftGuardrail,
-                RightGuardrail = start.RightGuardrail,
+                LeftBarrier = start.LeftBarrier,
+                RightBarrier = start.RightBarrier,
                 LeftSlopeWidth = float.Lerp(start.LeftSlopeWidth, end.LeftSlopeWidth, blend),
                 RightSlopeWidth = float.Lerp(start.RightSlopeWidth, end.RightSlopeWidth, blend)
             };
@@ -164,15 +164,15 @@ public sealed class Road
     /// <summary>In a curve that is too tight for its width, the inner edge would run backwards.</summary>
     private static void CheckCurve(in RoadSample previous, in RoadSample current, int segment)
     {
-        var previousEdge = RoadProfile.GetBaseHalfWidth(previous) * previous.Right;
-        var currentEdge = RoadProfile.GetBaseHalfWidth(current) * current.Right;
         var center = current.Center - previous.Center;
-        var left = center - currentEdge + previousEdge;
-        var right = center + currentEdge - previousEdge;
+        var left = center - RoadProfile.GetReach(current, isLeft: true) * current.Right +
+                   RoadProfile.GetReach(previous, isLeft: true) * previous.Right;
+        var right = center + RoadProfile.GetReach(current, isLeft: false) * current.Right -
+                    RoadProfile.GetReach(previous, isLeft: false) * previous.Right;
 
         if (Vector3.Dot(left, previous.Forward) <= 0f || Vector3.Dot(right, previous.Forward) <= 0f)
         {
-            throw new ArgumentException($"The curve after point {segment} is too tight for the width of the road.");
+            throw new ArgumentException($"The curve after point {segment} is too tight for the road and its barriers.");
         }
     }
 
