@@ -54,6 +54,9 @@ RacingGame ──> Simulation
 - **Preis:** doppelt so viele Schritte. Bei 60 FPS sind es vier pro Frame, daher gilt ein Budget von 0,5 ms pro Schritt
   auch mit Verkehr und Polizei. Reicht das nicht, werden zuerst weit entfernte Autos vereinfacht.
 
+- **Zeitlupe** ändert nicht den Schritt, sondern lässt ihn seltener laufen. Die Ergebnisse der Simulation bleiben damit
+  gleich, und die Interpolation hält das Bild flüssig.
+
 ### Weltkoordinaten: Positionen als `double`, alles andere als `float`
 - Bei 240 Hz und 1 m/s bewegt sich ein Körper nur 4 mm pro Schritt. `float` löst 4 km vom Ursprung rund 0,5 mm auf, bei
   16 km rund 2 mm. Langsame Bewegungen würden also sichtbar ungenau.

@@ -10,6 +10,9 @@ namespace RacingGame;
 /// <summary>The simulated world and how everything except the meshes of road and terrain looks.</summary>
 internal sealed class GameScene
 {
+    /// <summary>The index of the player in the vehicles of the world.</summary>
+    public const int PlayerIndex = 0;
+
     private static readonly Vector3 PylonColor = new(0.9f, 0.08f, 0.25f);
     private static readonly Vector3 PlayerColor = new(0.05f, 0.25f, 0.8f);
     private static readonly Vector3 ParkedCarColor = new(0.45f, 0.45f, 0.5f);
@@ -60,7 +63,7 @@ internal sealed class GameScene
 
     public GameWorld World { get; }
 
-    public Vehicle Player => World.Vehicles[0];
+    public Vehicle Player => World.Vehicles[PlayerIndex];
 
     /// <summary>
     /// Puts the player back on the road where they left it, facing its end, and repairs all guardrails. Away from the
@@ -105,7 +108,7 @@ internal sealed class GameScene
 
         for (var i = 0; i < World.Vehicles.Length; i++)
         {
-            var color = i == 0 ? PlayerColor : ParkedCarColor;
+            var color = i == PlayerIndex ? PlayerColor : ParkedCarColor;
             var car = instances.AsSpan(next, TestCar.InstanceCount);
             TestCar.WriteInstances(World.Vehicles[i], color, cameraPosition, interpolationAmount, car);
             next += TestCar.InstanceCount;

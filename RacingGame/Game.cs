@@ -33,6 +33,7 @@ internal sealed class Game : IDisposable
 
     private readonly VehicleControls vehicleControls;
     private readonly ChaseCamera chaseCamera;
+    private readonly SlowMotion slowMotion;
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
     private readonly SceneMeshes meshes;
@@ -57,6 +58,7 @@ internal sealed class Game : IDisposable
         var carFile = new SettingsFile<VehicleSettings>(DataFolder.GetPath("test-car.json"));
         var cameraFile = new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json"));
         var barrierFile = new SettingsFile<BarrierSettings>(DataFolder.GetPath("barriers.json"));
+        var slowMotionFile = new SettingsFile<SlowMotionSettings>(DataFolder.GetPath("slow-motion.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
         barrierSettings = barrierFile.Load();
@@ -64,6 +66,7 @@ internal sealed class Game : IDisposable
         var trackData = track.Files.Load();
         objects = track.Objects;
         chaseCamera = new ChaseCamera(cameraSettings);
+        slowMotion = new SlowMotion(slowMotionFile.Load());
 
         window = Window.Create(WindowOptions.DefaultVulkan with
         {
@@ -97,7 +100,13 @@ internal sealed class Game : IDisposable
                 barrierFile,
                 barrierSettings,
                 copy: values => values with { },
-                ApplyBarrierSettings));
+                ApplyBarrierSettings),
+            new TuningPanel<SlowMotionSettings>(
+                "Slow motion",
+                slowMotionFile,
+                slowMotion.Settings,
+                copy: values => values with { },
+                values => slowMotion.Settings = values));
         debugOverlay = new DebugOverlay(keyboard, mouse, WindowScale.Get(window), tuningWindow);
         keyboard.KeyDown += OnKeyDown;
 
@@ -241,6 +250,7 @@ internal sealed class Game : IDisposable
 
         isEditing = false;
         usesFreeCamera = false;
+        slowMotion.Stop();
         chaseCamera.Reset();
         debugOverlay.ShowEditor(null);
     }
@@ -252,12 +262,15 @@ internal sealed class Game : IDisposable
 
         window.DoEvents();
 
+        var gameTime = 0f;
+
         if (!isEditing)
         {
-            Simulate(deltaTime);
+            gameTime = slowMotion.Advance(deltaTime);
+            Simulate(gameTime);
         }
 
-        UpdateCamera(deltaTime);
+        UpdateCamera(deltaTime, gameTime);
 
         if (isEditing && previewedRoad != editor.Road)
         {
@@ -316,19 +329,30 @@ internal sealed class Game : IDisposable
         {
             scene.RecoverPlayer();
             chaseCamera.Reset();
+            slowMotion.Stop();
         }
 
         for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
         {
             scene.World.Step();
+
+            foreach (ref readonly var impact in scene.World.Breaks)
+            {
+                if (impact.BodyIndex == GameScene.PlayerIndex)
+                {
+                    slowMotion.Start();
+                }
+            }
         }
     }
 
-    private void UpdateCamera(float deltaTime)
+    /// <param name="realTime">The time since the last frame, which moves the free camera.</param>
+    /// <param name="gameTime">The time that has passed in the game.</param>
+    private void UpdateCamera(float realTime, float gameTime)
     {
         if (usesFreeCamera)
         {
-            freeCamera.Update(freeCameraControls.Read(canMove: !debugOverlay.UsesKeyboard), deltaTime);
+            freeCamera.Update(freeCameraControls.Read(canMove: !debugOverlay.UsesKeyboard), realTime);
             cameraPose = freeCamera.Pose;
             cameraFieldOfView = FreeCamera.FieldOfView;
         }
@@ -337,7 +361,7 @@ internal sealed class Game : IDisposable
             var player = scene.Player;
             var playerPose = player.GetInterpolatedPose(simulationTime.InterpolationAmount);
             chaseCamera.Update(
-                playerPose, player.Body.LinearVelocity, player.IsBoosting, vehicleControls.Look, deltaTime);
+                playerPose, player.Body.LinearVelocity, player.IsBoosting, vehicleControls.Look, gameTime);
 
             cameraPose = chaseCamera.Pose;
             cameraFieldOfView = chaseCamera.FieldOfView;

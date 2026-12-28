@@ -1,0 +1,55 @@
+namespace RacingGame;
+
+/// <summary>Slows down the time of the game for a moment.</summary>
+/// <remarks>The simulation keeps its fixed step and only advances less often, so its results stay the same.</remarks>
+internal sealed class SlowMotion(SlowMotionSettings settings)
+{
+    private bool isActive;
+    private float elapsed;
+
+    /// <summary>Can be replaced at any time.</summary>
+    public SlowMotionSettings Settings { get; set; } = settings;
+
+    /// <summary>Has no effect while time is already slowed down, so that several impacts count as one.</summary>
+    public void Start()
+    {
+        if (!isActive)
+        {
+            isActive = true;
+            elapsed = 0f;
+        }
+    }
+
+    public void Stop()
+    {
+        isActive = false;
+    }
+
+    /// <param name="deltaTime">The real time since the last call in seconds.</param>
+    /// <returns>The time that passes in the game.</returns>
+    public float Advance(float deltaTime)
+    {
+        if (!isActive)
+        {
+            return deltaTime;
+        }
+
+        elapsed += deltaTime;
+
+        if (elapsed >= Settings.Duration + Settings.FadeDuration)
+        {
+            isActive = false;
+            return deltaTime;
+        }
+
+        if (elapsed <= Settings.Duration)
+        {
+            return deltaTime * Settings.Speed;
+        }
+
+        var share = (elapsed - Settings.Duration) / Settings.FadeDuration;
+        var smoothShare = share * share * (3f - 2f * share);
+
+        return deltaTime * float.Lerp(Settings.Speed, 1f, smoothShare);
+    }
+}

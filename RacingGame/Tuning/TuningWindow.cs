@@ -9,7 +9,8 @@ namespace RacingGame.Tuning;
 internal sealed class TuningWindow(
     TuningPanel<VehicleSettings> car,
     TuningPanel<ChaseCameraSettings> camera,
-    TuningPanel<BarrierSettings> barriers)
+    TuningPanel<BarrierSettings> barriers,
+    TuningPanel<SlowMotionSettings> slowMotion)
 {
     private static readonly Vector2 Position = new(16f, 250f);
     private static readonly Vector2 Size = new(420f, 480f);
@@ -25,6 +26,7 @@ internal sealed class TuningWindow(
             car.Draw();
             camera.Draw();
             barriers.Draw();
+            slowMotion.Draw();
             ImGui.EndTabBar();
         }
 
