@@ -182,7 +182,7 @@ public sealed class DrivingTests
     [Test]
     public void ExtremeInputsStayValidAndDoNotAllocate()
     {
-        var scene = new TestScene(TestData.CarSettings);
+        var scene = TestData.CreateScene();
         var random = new Random(1);
         scene.World.Step();
         var before = GC.GetAllocatedBytesForCurrentThread();

@@ -17,6 +17,9 @@ internal sealed class Game : IDisposable
     // dragged. The game runs slower than real time below 10 frames per second.
     private const float MaxDeltaTime = 0.1f;
 
+    // Leaves some road behind the car.
+    private const int PlayerStartSample = 10;
+
     private readonly IWindow window;
     private readonly IInputContext input;
     private readonly DebugOverlay debugOverlay;
@@ -28,7 +31,6 @@ internal sealed class Game : IDisposable
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
     private readonly TestScene scene;
-    private readonly int hillsMesh;
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
     private bool usesFreeCamera;
@@ -44,7 +46,9 @@ internal sealed class Game : IDisposable
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
 
-        scene = new TestScene(carSettings);
+        var road = RoadFile.Load(DataFolder.GetPath("test-road.json"));
+        var playerStart = road.Samples[PlayerStartSample].GetPose(height: 0.5f);
+        scene = new TestScene(carSettings, road, playerStart);
         chaseCamera = new ChaseCamera(cameraSettings);
 
         window = Window.Create(WindowOptions.DefaultVulkan with
@@ -75,7 +79,11 @@ internal sealed class Game : IDisposable
         var size = window.FramebufferSize;
         device = new VulkanDevice(window.VkSurface!, onValidationMessage);
         renderer = new Renderer(device, (uint)size.X, (uint)size.Y, debugOverlay.Fonts);
-        hillsMesh = renderer.AddMesh(scene.Hills.Vertices, scene.Hills.Indices);
+
+        foreach (var mesh in scene.Meshes)
+        {
+            renderer.AddMesh(mesh.Vertices, mesh.Indices, mesh.HasGrid);
+        }
     }
 
     public void Run()
@@ -135,7 +143,7 @@ internal sealed class Game : IDisposable
 
         var view = SceneCamera.CreateView(cameraPose, cameraFieldOfView);
         var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);
-        ReadOnlySpan<MeshInstance> meshes = [new(hillsMesh, scene.Hills.Origin - cameraPose.Position)];
+        var meshes = scene.CreateMeshInstances(cameraPose.Position);
         var size = window.FramebufferSize;
 
         var statistics = new FrameStatistics(

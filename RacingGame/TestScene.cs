@@ -2,11 +2,12 @@ using System.Numerics;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
 
-/// <summary>The test area: ramps, bumps, walls, hills, loose pylons, the car of the player and a parked car.</summary>
+/// <summary>The test area: a road, ramps, bumps, walls, hills, loose pylons, the car of the player and a parked car.</summary>
 internal sealed class TestScene
 {
     private static readonly Vector3 RampColor = new(0.85f, 0.35f, 0.05f);
@@ -20,9 +21,12 @@ internal sealed class TestScene
     private readonly StaticBox[] staticBoxes;
     private readonly Vector3[] staticColors;
     private readonly BoxInstance[] instances;
+    private readonly MeshInstance[] meshInstances;
 
     /// <param name="carSettings">How both cars drive.</param>
-    public TestScene(VehicleSettings carSettings)
+    /// <param name="road">The road next to the test area.</param>
+    /// <param name="playerStart">Where the player starts.</param>
+    public TestScene(VehicleSettings carSettings, Road road, Pose playerStart)
     {
         var boxes = new List<(StaticBox Box, Vector3 Color)>
         {
@@ -48,7 +52,7 @@ internal sealed class TestScene
 
         VehicleStart[] cars =
         [
-            new VehicleStart(carSettings, CreateCarPose(0, 0.5, 0), Vector3.Zero),
+            new VehicleStart(carSettings, playerStart, Vector3.Zero),
             new VehicleStart(carSettings, CreateCarPose(5, 1.5, -12), Vector3.Zero)
         ];
 
@@ -59,13 +63,19 @@ internal sealed class TestScene
             pylons[i] = CreatePylon(new WorldPosition(-8, 0, -20 - 8 * i));
         }
 
-        World = new GameWorld(staticBoxes, cars, pylons, [Hills.CreateCollision()]);
+        var hills = new TestHills(new WorldPosition(0, 0, -200));
+        Meshes = [hills.Mesh, .. RoadMeshes.Create(road)];
+        meshInstances = new MeshInstance[Meshes.Length];
+
+        World = new GameWorld(
+            staticBoxes, cars, pylons, [hills.CreateCollision(), RoadProfile.CreateCollision(road)]);
         instances = new BoxInstance[staticBoxes.Length + cars.Length * TestCar.InstanceCount + pylons.Length];
     }
 
     public GameWorld World { get; }
 
-    public TestHills Hills { get; } = new(new WorldPosition(0, 0, -200));
+    /// <summary>All meshes, to be added to the renderer in this order.</summary>
+    public SceneMesh[] Meshes { get; }
 
     public Vehicle Player => World.Vehicles[0];
 
@@ -97,6 +107,18 @@ internal sealed class TestScene
         }
 
         return instances;
+    }
+
+    /// <param name="cameraPosition">The origin of the result.</param>
+    /// <returns>The meshes relative to the camera. Only valid until the next call.</returns>
+    public ReadOnlySpan<MeshInstance> CreateMeshInstances(WorldPosition cameraPosition)
+    {
+        for (var i = 0; i < Meshes.Length; i++)
+        {
+            meshInstances[i] = new MeshInstance(i, Meshes[i].Origin - cameraPosition);
+        }
+
+        return meshInstances;
     }
 
     private static BoxInstance CreateInstance(in Pose pose, Vector3 halfSize, Vector3 color, WorldPosition origin) =>

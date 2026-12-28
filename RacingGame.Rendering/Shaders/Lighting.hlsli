@@ -12,3 +12,11 @@ float3 ShadeSurface(float3 color, float3 normal)
 
     return color * (0.65 * moon + 0.25 * sky + 0.05);
 }
+
+// Fades large surfaces into the sky, so that they do not end at a visible edge.
+float3 FadeIntoSky(float3 color, float3 cameraOffset)
+{
+    static const float fadeDistance = 400;
+
+    return lerp(NightSkyColor, color, exp(-length(cameraOffset) / fadeDistance));
+}

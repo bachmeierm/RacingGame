@@ -237,7 +237,7 @@ public sealed class TriangleMeshTests
 
             var position = world.Vehicles[0].Body.Pose.Position;
             var place = new Vector2((float)(position.X - Center.X), (float)(position.Z - Center.Z));
-            var surface = hills.Vertices.ToArray().MinBy(
+            var surface = hills.Mesh.Vertices.MinBy(
                 vertex => Vector2.DistanceSquared(new Vector2(vertex.Position.X, vertex.Position.Z), place));
 
             Assert.That(position.Y - Center.Y, Is.GreaterThan(surface.Position.Y));

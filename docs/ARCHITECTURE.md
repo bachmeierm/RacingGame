@@ -95,6 +95,18 @@ bewusst eng:
 - **Stand:** Quader gegen Boden, statische Quader, Dreiecksnetze und andere bewegliche Quader. Räder treffen nur die
   statische Welt, über liegende Pylonen fährt das Auto also ohne Stoß im Fahrwerk.
 
+### Straße: Spline mit Querschnitten
+- **Kurve:** zentripetaler Catmull-Rom-Spline. Er geht durch jeden Kontrollpunkt, bildet keine Schleifen, und ein
+  verschobener Punkt ändert nur die Umgebung. Preis: Die Krümmung springt an den Punkten leicht. Eine runde Haarnadel
+  braucht etwa fünf Punkte.
+- **Querschnitte:** höchstens 1 m Abstand und immer einer an jedem Kontrollpunkt. Breite und Querneigung gehen weich
+  ineinander über.
+- **Körper:** Fahrbahn und Leitplanken sind geschlossene Körper in einem gemeinsamen Netz. Die Fahrbahn reicht unter
+  den Planken hindurch, damit keine bündigen Kanten entstehen. Kollision und Bild nutzen dieselben Querschnitte.
+- **Prüfung beim Laden:** Zu enge Kurven, zu steile Stücke und ungültige Werte sind Fehler mit Datei und Punkt.
+- **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. In der Ferne flimmern sie, bis es
+  Kantenglättung gibt.
+
 ### Fahrmodell: Zielwerte statt Motordaten
 - Eingestellt werden Zeit auf 100 km/h, Höchsttempo und Bremsweg. Daraus folgen eine konstante Antriebskraft, der
   Luftwiderstand und die Bremskraft. So lässt sich das Auto direkt nach Gefühl abstimmen, ohne Drehmomentkurve.

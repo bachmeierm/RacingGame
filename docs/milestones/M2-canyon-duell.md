@@ -26,6 +26,11 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
   Leitplanken und Kollision entstehen daraus.
 - **Datei:** Die Strecke liegt als lesbares JSON in `Data`. Gespeichert werden nur Kontrollpunkte, die Netze
   berechnet das Spiel beim Laden.
+- **Leitplanken in der Datei:** Jeder Kontrollpunkt legt für links und rechts fest, was bis zum nächsten Punkt steht:
+  nichts oder eine feste, später auch eine brechende Planke. Planken wechseln also nur an Kontrollpunkten. Eigene
+  Abschnitte in Metern würden verrutschen, sobald sich die Kurve ändert.
+- **Probestrecke:** Bis zum Canyon in Schritt 5 dient eine etwa 1 km lange Strecke in der Testszene. Sie steht frei in
+  der Luft und endet auf dem Testgelände, das Auto startet oben.
 
 ## Gelände
 - **Höhenraster:** einfach zu speichern, zu zeichnen und für Kollisionen schnell zu durchsuchen. Überhänge
@@ -34,7 +39,7 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - Die Höhen liegen in einer Binärdatei, als JSON wären sie zu groß.
 
 ## Leitplanken
-- **Feste Leitplanken** halten jedem Aufprall stand.
+- **Feste Leitplanken** sind stahlgrau und halten jedem Aufprall stand.
 - **Schwarz-gelbe Leitplanken** stehen an gefährlichen Stellen. Leichte Berührungen halten sie aus. Ein harter Aufprall
   lässt das getroffene Stück brechen: Teile fliegen weg, das Auto verliert Tempo und kann abstürzen.
 - Die Bruchstücke sind echte Körper der Physik mit fester Höchstzahl. Welche Stücke brechen können, legt der Editor fest.
@@ -72,7 +77,7 @@ Richtung stimmt.
 
 **Block A: eine Straße, die Spaß macht**
 1. ✔ **Dreieckskollision:** Räder und Karosserie auf Dreiecksnetzen, ohne Hängenbleiben an Kanten
-2. **Straße:** Spline, Netz und feste Leitplanken aus einer Datei, befahrbar
+2. ✔ **Straße:** Spline, Netz und feste Leitplanken aus einer Datei, befahrbar
 3. **Gelände:** Höhenraster mit Kollision, passt sich an die Straße an
 4. **Editor:** Strecke und Gelände bearbeiten, rückgängig, speichern, sofort testen
 5. **Canyon:** Strecke gemeinsam bauen und das Fahrgefühl darauf abstimmen
