@@ -34,7 +34,7 @@ public sealed class TrackEditorTests : GpuFixture
             Device,
             (uint)Window.FramebufferSize.X,
             (uint)Window.FramebufferSize.Y,
-            TestData.GraphicsSettings.PostProcessing,
+            TestData.GraphicsSettings.GetPostProcessing(),
             ImGui.GetIO().Fonts);
         editor = new TrackEditor(files, files.Load(), new SceneMeshes(renderer));
     }

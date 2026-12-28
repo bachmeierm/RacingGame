@@ -135,7 +135,7 @@ internal sealed class Game : IDisposable
                 graphicsSettings,
                 copy: values => values with { },
                 // The renderer is created below, long before the window can be used.
-                values => renderer!.PostProcessing = values.PostProcessing),
+                values => renderer!.PostProcessing = values.GetPostProcessing()),
             new TuningPanel<SlowMotionSettings>(
                 "Slow motion",
                 slowMotionFile,
@@ -148,7 +148,7 @@ internal sealed class Game : IDisposable
         var size = window.FramebufferSize;
         device = new VulkanDevice(window.VkSurface!, onValidationMessage);
         renderer = new Renderer(
-            device, (uint)size.X, (uint)size.Y, graphicsSettings.PostProcessing, userInterface.Fonts);
+            device, (uint)size.X, (uint)size.Y, graphicsSettings.GetPostProcessing(), userInterface.Fonts);
 
         meshes = new SceneMeshes(renderer);
         editor = new TrackEditor(track.Files, trackData, meshes);

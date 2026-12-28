@@ -50,6 +50,15 @@ public sealed class SettingsFileTests
         Assert.That(File.ReadAllText(path), Is.EqualTo(shipped));
     }
 
+    [Test]
+    public void SavingTheShippedGraphicsKeepsTheFile()
+    {
+        new SettingsFile<GraphicsSettings>(path).Save(TestData.GraphicsSettings);
+
+        var shipped = File.ReadAllText(DataFolder.GetPath("graphics.json")).ReplaceLineEndings("\n");
+        Assert.That(File.ReadAllText(path), Is.EqualTo(shipped));
+    }
+
     [TestCase("\"mass\": 1300", "\"mass\": 0", "Mass")]
     [TestCase("\"mass\": 1300", "\"mas\": 1300", "mas")]
     [TestCase("\"mass\": 1300,", "", "mass")]

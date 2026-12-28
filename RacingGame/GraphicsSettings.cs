@@ -22,5 +22,6 @@ internal sealed record GraphicsSettings
     [ValueRange(0f, 1f)]
     public required float BloomSpread { get; init; }
 
-    public PostProcessing PostProcessing => new(Exposure, BloomStrength, BloomThreshold, BloomSpread);
+    // A property would be saved as well.
+    public PostProcessing GetPostProcessing() => new(Exposure, BloomStrength, BloomThreshold, BloomSpread);
 }

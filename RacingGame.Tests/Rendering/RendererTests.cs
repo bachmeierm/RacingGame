@@ -27,7 +27,7 @@ public sealed class RendererTests : GpuFixture
             Device,
             (uint)Window.FramebufferSize.X,
             (uint)Window.FramebufferSize.Y,
-            TestData.GraphicsSettings.PostProcessing,
+            TestData.GraphicsSettings.GetPostProcessing(),
             ImGui.GetIO().Fonts);
 
         meshes = new SceneMeshes(renderer);
