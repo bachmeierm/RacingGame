@@ -53,6 +53,7 @@ internal sealed class Game : IDisposable
     private DriverSettings opponentSettings;
     private DuelSettings duelSettings;
     private AtmosphereSettings atmosphereSettings;
+    private TorchSettings torchSettings;
     private Road? previewedRoad;
     private bool usesFreeCamera;
     private bool isEditing;
@@ -72,6 +73,7 @@ internal sealed class Game : IDisposable
         var duelFile = new SettingsFile<DuelSettings>(DataFolder.GetPath("duel.json"));
         var graphicsFile = new SettingsFile<GraphicsSettings>(DataFolder.GetPath("graphics.json"));
         var atmosphereFile = new SettingsFile<AtmosphereSettings>(DataFolder.GetPath("atmosphere.json"));
+        var torchFile = new SettingsFile<TorchSettings>(DataFolder.GetPath("torches.json"));
         var slowMotionFile = new SettingsFile<SlowMotionSettings>(DataFolder.GetPath("slow-motion.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
@@ -80,6 +82,7 @@ internal sealed class Game : IDisposable
         duelSettings = duelFile.Load();
         var graphicsSettings = graphicsFile.Load();
         atmosphereSettings = atmosphereFile.Load();
+        torchSettings = torchFile.Load();
 
         var trackData = track.Files.Load();
         objects = track.Objects;
@@ -145,6 +148,12 @@ internal sealed class Game : IDisposable
                 atmosphereSettings,
                 copy: values => values with { },
                 ApplyAtmosphereSettings),
+            new TuningPanel<TorchSettings>(
+                "Torches",
+                torchFile,
+                torchSettings,
+                copy: values => values with { },
+                ApplyTorchSettings),
             new TuningPanel<SlowMotionSettings>(
                 "Slow motion",
                 slowMotionFile,
@@ -280,6 +289,16 @@ internal sealed class Game : IDisposable
         renderer.Atmosphere = values.GetAtmosphere();
     }
 
+    private void ApplyTorchSettings(TorchSettings values)
+    {
+        torchSettings = values;
+
+        if (scene.Torches != null)
+        {
+            scene.Torches.Settings = values;
+        }
+    }
+
     private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(
         carSettings,
         barrierSettings,
@@ -288,7 +307,8 @@ internal sealed class Game : IDisposable
         objects,
         editor.Road.Samples[startSample].GetPose(height: 0.5f),
         hasOpponent ? opponentSettings : null,
-        duelSettings);
+        duelSettings,
+        torchSettings);
 
     private bool ShouldClose()
     {
@@ -441,6 +461,7 @@ internal sealed class Game : IDisposable
         {
             scene.Step();
             crashEffects.Update(scene.World);
+            scene.Torches?.Step(particles, cameraPose.Position);
 
             foreach (ref readonly var impact in scene.World.Breaks)
             {

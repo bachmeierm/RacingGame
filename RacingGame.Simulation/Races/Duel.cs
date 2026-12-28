@@ -39,6 +39,9 @@ public sealed class Duel(DuelSettings settings)
     /// <summary>Only valid in the phase <see cref="DuelPhase.Finished"/>.</summary>
     public DuelDecision Decision { get; private set; }
 
+    /// <summary>Whether the last round ended because a car reached the finish.</summary>
+    public bool HasReachedFinish { get; private set; }
+
     public bool IsPlayerChasing => Round == 1;
 
     /// <summary>Starts the second round after the intermission.</summary>
@@ -46,6 +49,7 @@ public sealed class Duel(DuelSettings settings)
     {
         Round = 2;
         Gap = 0f;
+        HasReachedFinish = false;
         Enter(DuelPhase.Countdown);
     }
 
@@ -93,10 +97,12 @@ public sealed class Duel(DuelSettings settings)
         }
         else if (situation.HasFinished && IsPlayerChasing)
         {
+            HasReachedFinish = true;
             Enter(DuelPhase.Intermission);
         }
         else if (situation.HasFinished)
         {
+            HasReachedFinish = true;
             Finish(hasWon: true, DuelDecision.Points);
         }
     }

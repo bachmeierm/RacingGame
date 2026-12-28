@@ -19,6 +19,9 @@ public sealed class Race
     // Where the chaser starts a duel. Leaves some road behind the car.
     private const int DuelStartSample = 10;
 
+    // The distance from the leader at the start of a duel to the start line in samples.
+    private const int StartLineDistance = 10;
+
     // A duel needs at least this distance between start and finish in meters.
     private const float MinDuelLength = 200f;
 
@@ -59,10 +62,18 @@ public sealed class Race
         var line = new RacingLine(road, opponent.Settings, driverSettings);
         this.opponent = new Opponent(opponent, player, line, driverSettings);
         playerDriver = new Driver(player, line);
+        FinishSample = FindFinish();
     }
 
     /// <summary>The current duel, or null while driving freely.</summary>
     public Duel? Duel { get; private set; }
+
+    /// <summary>The sample of the road in front of both cars at the start of a duel.</summary>
+    public int StartLineSample => Math.Min(
+        DuelStartSample + StartDistance + StartLineDistance, road.Samples.Length - 1);
+
+    /// <summary>The sample of the road where a round ends.</summary>
+    public int FinishSample { get; private set; }
 
     /// <summary>The distance from the player to the finish in meters.</summary>
     public float RemainingDistance => MathF.Max(FinishDistance - playerDriver.Tracker.Distance, 0f);
@@ -95,12 +106,14 @@ public sealed class Race
         var line = new RacingLine(road, opponentVehicle.Settings, settings);
         opponent.Apply(line, settings);
         playerDriver.Tracker.Line = line;
+        FinishSample = FindFinish();
     }
 
     /// <summary>Changes the rules, also of the current duel.</summary>
     public void Apply(DuelSettings settings)
     {
         duelSettings = settings;
+        FinishSample = FindFinish();
 
         if (Duel != null)
         {
@@ -197,6 +210,19 @@ public sealed class Race
                 opponent.Stop();
                 break;
         }
+    }
+
+    private int FindFinish()
+    {
+        var points = playerDriver.Tracker.Line.Points;
+        var index = points.Length - 1;
+
+        while (index > 0 && points[index - 1].Distance >= FinishDistance)
+        {
+            index--;
+        }
+
+        return index;
     }
 
     private void UpdateOpponent(bool drives)

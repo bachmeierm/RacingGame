@@ -152,12 +152,12 @@ bewusst eng:
 
 ### Partikel: auf der CPU
 - **Nur fürs Auge:** Partikel gehören nicht zur Simulation und berühren nichts. Ihr Zufall kann das Rennen deshalb nicht
-  verändern. Neue entstehen nach jedem Simulationsschritt aus den Kontakten der Autos.
-- **Feste Menge:** 2048 in einem Ring, die ältesten werden ersetzt. Für diese Menge lohnt sich keine Berechnung auf der
-  GPU.
+  verändern. Neue entstehen nach jedem Simulationsschritt aus den Kontakten der Autos und an den Fackeln.
+- **Feste Menge:** 8192 in einem Ring, die ältesten werden ersetzt. Bewegen und Aufbereiten kostet am Ziel 0,09 ms
+  CPU-Zeit pro Frame (Release), dafür lohnt sich keine Berechnung auf der GPU.
 - **Zeichnen:** ein instanzierter Aufruf mit Flächen zur Kamera, nach allem anderen. Durchsichtige Flächen prüfen die
-  Tiefe, schreiben sie aber nicht. Sortiert wird nur nach Staub vor Funken. Wo Staub das Gelände schneidet, sieht man
-  eine Kante, bis die Tiefe im Shader lesbar ist.
+  Tiefe, schreiben sie aber nicht. Sortiert wird nur nach Rauch, Staub und Funken. Wo Staub das Gelände schneidet,
+  sieht man eine Kante, bis die Tiefe im Shader lesbar ist.
 
 ### Editor: unveränderliche Zustände
 - Ein Zustand besteht aus Kontrollpunkten und unberührtem Gelände und ändert sich nie. Rückgängig heißt deshalb nur,
@@ -208,6 +208,9 @@ bewusst eng:
   getroffener Asphalt wirft einen Teil des Lichts zurück. Physikalisch richtig wäre alles direkt vor dem Auto weiß und
   die Straße in 50 m schwarz.
 - Mond, Himmel, Autolichter und Nebel stehen in `Data/atmosphere.json`.
+- **Fackeln** sind Lampen ohne Kegel und ohne Schatten, je Tor vier. Weiter als 450 m entfernt sind sie aus, deshalb
+  zahlt der Rest der Strecke nichts dafür. Direkt am Ziel braucht die GPU für die Szene 1,7 bis 2,5 ms und für den
+  Nebel 0,1 bis 2,5 ms, alle Stufen laufen mit 144 FPS (Release, RTX 2070, 2548 × 1414).
 
 ### Schatten: vier Karten für den Mond, eine für die Scheinwerfer
 - **Mond:** Vier Karten decken die Sicht bis 18, 70, 300 und 1400 m ab. Nahe Schatten sind so scharf, und trotzdem
