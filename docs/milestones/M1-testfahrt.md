@@ -94,7 +94,9 @@ Automatisch getestet:
 - Bei extremen Eingaben entstehen keine ungültigen Zahlen (NaN).
 
 Gemessen:
-- 1440p mit mindestens 144 Bildern pro Sekunde auf der RTX 2070
+- 1440p mit mindestens 144 Bildern pro Sekunde auf der RTX 2070. ✔ Gemessen im Release-Build, 21 s Fahrt mit Drifts:
+  144 FPS mit VSync, kein Bild über 10 ms. Die Szene braucht auf der GPU 0,11 ms, Simulation und Aufbereitung auf der
+  CPU 0,07 ms (Median, höchstens 2,4 ms).
 - keine Meldungen der Vulkan-Validierung
 - 0 Byte verwaltete Allokationen pro Frame im laufenden Spiel, solange das Tuning-Fenster zu ist
 

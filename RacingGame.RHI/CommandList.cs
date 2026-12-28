@@ -7,6 +7,9 @@ public abstract class CommandList
     /// <summary>The size every GPU supports for <see cref="SetConstants{T}"/>.</summary>
     public const int MaxConstantsSize = 128;
 
+    /// <summary>The number of passes per frame that <see cref="BeginTiming"/> can measure.</summary>
+    public const int MaxTimedPasses = 16;
+
     public abstract void Transition(TextureHandle texture, ResourceState before, ResourceState after);
 
     /// <summary>
@@ -20,6 +23,14 @@ public abstract class CommandList
     public abstract void BeginRendering(in ColorAttachment colorAttachment, TextureHandle? depthTarget = null);
 
     public abstract void EndRendering();
+
+    /// <summary>
+    /// Starts to measure the GPU time of a pass. <see cref="GraphicsDevice.GetPassTime"/> returns the result.
+    /// </summary>
+    /// <param name="pass">From 0 to <see cref="MaxTimedPasses"/> - 1, once per frame.</param>
+    public abstract void BeginTiming(int pass);
+
+    public abstract void EndTiming(int pass);
 
     public abstract void BindPipeline(PipelineHandle pipeline);
 

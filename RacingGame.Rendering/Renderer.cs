@@ -61,15 +61,19 @@ public sealed class Renderer : IDisposable
         commands.Transition(frame.BackBuffer, ResourceState.Undefined, ResourceState.ColorTarget);
         commands.Transition(depthTarget, ResourceState.Undefined, ResourceState.DepthTarget);
 
+        commands.BeginTiming((int)RenderPass.Scene);
         DrawScene(commands, frame.BackBuffer, camera, boxes);
+        commands.EndTiming((int)RenderPass.Scene);
 
         if (ImGuiRenderer.HasContent(userInterface))
         {
             // The interface is drawn on top of the finished scene without depth.
             commands.Transition(frame.BackBuffer, ResourceState.ColorTarget, ResourceState.ColorTarget);
+            commands.BeginTiming((int)RenderPass.UserInterface);
             commands.BeginRendering(new ColorAttachment(frame.BackBuffer, ClearColor: null));
             imGuiRenderer.Draw(commands, userInterface);
             commands.EndRendering();
+            commands.EndTiming((int)RenderPass.UserInterface);
         }
 
         commands.Transition(frame.BackBuffer, ResourceState.ColorTarget, ResourceState.Present);
@@ -77,6 +81,9 @@ public sealed class Renderer : IDisposable
 
         return true;
     }
+
+    /// <returns>The GPU time of a pass a few frames ago in milliseconds, 0 if it was not drawn.</returns>
+    public float GetGpuTime(RenderPass pass) => device.GetPassTime((int)pass);
 
     public void Dispose()
     {

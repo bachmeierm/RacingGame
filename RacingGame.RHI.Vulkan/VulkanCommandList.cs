@@ -6,6 +6,7 @@ internal sealed unsafe class VulkanCommandList(
     Vk api,
     CommandBuffer buffer,
     BindlessDescriptors descriptors,
+    GpuTimer timer,
     HandlePool<VulkanBuffer> buffers,
     HandlePool<VulkanTexture> textures,
     HandlePool<Pipeline> pipelines) : CommandList
@@ -71,6 +72,16 @@ internal sealed unsafe class VulkanCommandList(
     public override void EndRendering()
     {
         api.CmdEndRendering(buffer);
+    }
+
+    public override void BeginTiming(int pass)
+    {
+        timer.BeginPass(pass);
+    }
+
+    public override void EndTiming(int pass)
+    {
+        timer.EndPass(pass);
     }
 
     public override void BindPipeline(PipelineHandle pipeline)

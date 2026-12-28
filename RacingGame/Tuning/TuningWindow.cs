@@ -7,7 +7,7 @@ namespace RacingGame.Tuning;
 /// <summary>Changes the values of the car and the camera while driving.</summary>
 internal sealed class TuningWindow(TuningPanel<VehicleSettings> car, TuningPanel<ChaseCameraSettings> camera)
 {
-    private static readonly Vector2 Position = new(16f, 215f);
+    private static readonly Vector2 Position = new(16f, 250f);
     private static readonly Vector2 Size = new(420f, 480f);
 
     /// <param name="scale">Enlarges the window on displays with a high resolution.</param>

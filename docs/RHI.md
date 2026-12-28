@@ -125,7 +125,8 @@ eigenen Zustand hat. Eingebaut wird es erst, wenn eine Messung den Bedarf zeigt.
 `GraphicsDevice`, `Swapchain`, `CommandList`, Handles für Buffer, Texturen, Sampler, Shader und Grafik-Pipelines,
 Frame-Allocator, Upload, Barrieren, Zeitmessung pro GPU-Pass.
 
-Noch offen ist die Zeitmessung, sie kommt mit der Leistungsabnahme.
+Die Zeitmessung schreibt pro Pass zwei Zeitstempel. Gelesen werden sie erst, wenn der Frame ohnehin fertig ist, das
+Ergebnis ist deshalb einige Frames alt und kostet keine Wartezeit. Die Auflösung liegt bei etwa 1 µs.
 
 Bewusst später, jeweils mit dem ersten echten Nutzer:
 | Funktion | Voraussichtlicher Anlass |

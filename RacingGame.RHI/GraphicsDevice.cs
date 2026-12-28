@@ -75,6 +75,11 @@ public abstract class GraphicsDevice : IDisposable
     /// <summary>Submits the frame and presents its back buffer.</summary>
     public abstract void EndFrame();
 
+    /// <summary>Gets the GPU time of a pass in the latest frame whose result is known, a few frames ago.</summary>
+    /// <param name="pass">The number given to <see cref="CommandList.BeginTiming"/>.</param>
+    /// <returns>The time in milliseconds, 0 if that frame did not contain the pass.</returns>
+    public abstract float GetPassTime(int pass);
+
     public abstract void Dispose();
 
     protected abstract BufferHandle CreateBuffer(ReadOnlySpan<byte> data, string name);
