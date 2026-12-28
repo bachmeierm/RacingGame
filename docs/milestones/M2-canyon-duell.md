@@ -29,9 +29,9 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
   Leitplanken und Kollision entstehen daraus.
 - **Datei:** Die Strecke liegt als lesbares JSON in `Data`. Gespeichert werden nur Kontrollpunkte, die Netze
   berechnet das Spiel beim Laden.
-- **Leitplanken in der Datei:** Jeder Kontrollpunkt legt für links und rechts fest, was bis zum nächsten Punkt steht:
-  nichts oder eine feste, später auch eine brechende Planke. Planken wechseln also nur an Kontrollpunkten. Eigene
-  Abschnitte in Metern würden verrutschen, sobald sich die Kurve ändert.
+- **Straßenrand in der Datei:** Jeder Kontrollpunkt legt für links und rechts fest, was bis zum nächsten Punkt steht:
+  nichts, eine feste Planke oder eine Felswand, später auch eine brechende Planke. Der Rand wechselt also nur an
+  Kontrollpunkten. Eigene Abschnitte in Metern würden verrutschen, sobald sich die Kurve ändert.
 - **Böschung:** Jeder Kontrollpunkt legt für links und rechts fest, auf wie vielen Metern das Gelände in die Straße
   übergeht. Schmal ergibt Felswand oder Abgrund, breit einen sanften Hang.
 - **Probestrecke:** Bis zum Canyon in Schritt 5 dient eine etwa 1 km lange Strecke in der Testszene. Sie führt

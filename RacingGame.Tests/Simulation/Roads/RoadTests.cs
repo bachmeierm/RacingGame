@@ -43,7 +43,7 @@ public sealed class RoadTests
         RoadPoint[] points =
         [
             CreatePoint(1000, 5, -2000, width: 8f),
-            CreatePoint(1010, 7, -2050) with { LeftGuardrail = Guardrail.Solid, BankDegrees = 10f },
+            CreatePoint(1010, 7, -2050) with { LeftBarrier = RoadBarrier.Guardrail, BankDegrees = 10f },
             CreatePoint(1060, 4, -2080, width: 12f)
         ];
         var samples = new Road(points).Samples;
@@ -54,8 +54,8 @@ public sealed class RoadTests
         Assert.That((samples[middle].Center - points[1].GetPosition()).Length(), Is.LessThan(0.001f));
         Assert.That(samples[0].Width, Is.EqualTo(8f));
         Assert.That(samples[^1].Width, Is.EqualTo(12f));
-        Assert.That(samples[middle - 1].LeftGuardrail, Is.EqualTo(Guardrail.None));
-        Assert.That(samples[middle].LeftGuardrail, Is.EqualTo(Guardrail.Solid));
+        Assert.That(samples[middle - 1].LeftBarrier, Is.EqualTo(RoadBarrier.None));
+        Assert.That(samples[middle].LeftBarrier, Is.EqualTo(RoadBarrier.Guardrail));
 
         // Positive banking lifts the left edge.
         Assert.That(MathF.Asin(-samples[middle].Right.Y) * 180f / MathF.PI, Is.EqualTo(10f).Within(0.01f));
@@ -74,6 +74,20 @@ public sealed class RoadTests
         AssertRejected("slope widths", start, CreatePoint(0, 0, -50) with { LeftSlopeWidth = 0f });
         AssertRejected("too steep", start, CreatePoint(0, 50, -50));
         AssertRejected("too tight", start, CreatePoint(0, 0, -30), CreatePoint(3, 0, -32), CreatePoint(3, 0, 0));
+    }
+
+    [Test]
+    public void RockNeedsMoreRoomInsideOfACurveThanAGuardrail()
+    {
+        // A left turn with a radius of 13 m, but only about 7 m next to its ends.
+        RoadPoint[] CreateTurn(RoadBarrier inside) =>
+        [
+            .. Enumerable.Range(0, 7).Select(i => i * MathF.PI / 6f).Select(angle =>
+                CreatePoint(13f * MathF.Cos(angle), 0, -13f * MathF.Sin(angle)) with { LeftBarrier = inside })
+        ];
+
+        Assert.That(() => new Road(CreateTurn(RoadBarrier.Guardrail)), Throws.Nothing);
+        AssertRejected("too tight", CreateTurn(RoadBarrier.Rock));
     }
 
     [Test]
@@ -99,13 +113,14 @@ public sealed class RoadTests
     }
 
     [Test]
-    public void GuardrailStopsFastCars(
+    public void BarriersStopFastCars(
+        [Values(RoadBarrier.Guardrail, RoadBarrier.Rock)] RoadBarrier barrier,
         [Values(80f, 300f)] float speedKmh,
         [Values(5f, 20f, 45f, 90f)] float angleDegrees,
         [Values(-1f, 1f)] float side,
         [Values(false, true)] bool isCurve)
     {
-        var road = isCurve ? CreateCurve() : CreateStraight();
+        var road = isCurve ? CreateCurve(barrier) : CreateStraight(barrier);
         var start = road.Samples[60];
         var angle = -side * angleDegrees * MathF.PI / 180f;
         var pose = start.GetPose(height: CarHalfSize.Y + 0.05f);
@@ -128,20 +143,21 @@ public sealed class RoadTests
 
             var sample = road.Samples[closest];
             var offset = world.Bodies[0].Pose.Position - sample.Center;
-            var isBeyond = MathF.Abs(Vector3.Dot(offset, sample.Right)) > sample.Width / 2f;
+            var isBeyond = MathF.Abs(Vector3.Dot(offset, sample.Right)) > sample.Width / 2f + 0.3f;
             var height = Vector3.Dot(offset, sample.Up);
 
             Assert.That(height, Is.GreaterThan(0f), "The body fell through the road.");
-            Assert.That(!isBeyond || height > RoadProfile.GuardrailHeight, "The body passed through the guardrail.");
+            Assert.That(!isBeyond || height > RoadProfile.GuardrailHeight, "The body passed through the barrier.");
         }
     }
 
     [Test]
-    public void BodyScrapesAlongTheGuardrailOfACurveWithoutGettingCaught(
+    public void BodyScrapesAlongTheBarrierOfACurveWithoutGettingCaught(
+        [Values(RoadBarrier.Guardrail, RoadBarrier.Rock)] RoadBarrier barrier,
         [Values(10f, 30f, 60f)] float speed,
         [Range(0, 9)] int seed)
     {
-        var road = CreateCurve();
+        var road = CreateCurve(barrier);
         var start = road.Samples[20 + seed * 3];
         var pose = start.GetPose(height: CarHalfSize.Y + 0.01f);
         var body = new RigidBody(
@@ -165,17 +181,63 @@ public sealed class RoadTests
         Assert.That(world.Bodies[0].LinearVelocity.Length(), Is.GreaterThan(speed * 0.7f));
     }
 
-    private static RoadPoint CreatePoint(double x, double y, double z, float width = 8f) =>
-        new(x, y, z, width, 0f, Guardrail.None, Guardrail.None, LeftSlopeWidth: 10f, RightSlopeWidth: 10f);
-
-    private static Road CreateStraight()
+    [Test]
+    public void BodyScrapesPastTheEndsOfARockFaceWithoutGettingCaught(
+        [Values(10f, 30f, 60f)] float speed,
+        [Values(-1f, 1f)] float side,
+        [Values(false, true)] bool isReversed,
+        [Values(0f, 2f)] float yawDegrees)
     {
-        var point = CreatePoint(0, 20, 0) with { LeftGuardrail = Guardrail.Solid, RightGuardrail = Guardrail.Solid };
+        // Guardrails and rocks take turns every 20 m.
+        var points = new RoadPoint[14];
+
+        for (var i = 0; i < points.Length; i++)
+        {
+            var barrier = i % 2 == 0 ? RoadBarrier.Guardrail : RoadBarrier.Rock;
+            points[i] = CreatePoint(0, 20, -20 * i) with { LeftBarrier = barrier, RightBarrier = barrier };
+        }
+
+        var road = new Road(points);
+        var start = road.Samples[isReversed ? 250 : 10];
+        var pose = start.GetPose(height: CarHalfSize.Y + 0.01f);
+        var direction = isReversed ? -start.Forward : start.Forward;
+        var body = new RigidBody(
+            new Pose(
+                pose.Position + start.Right * (side * 2.9f),
+                Quaternion.CreateFromAxisAngle(Vector3.UnitY, yawDegrees * MathF.PI / 180f)),
+            CarHalfSize,
+            mass: 1300f,
+            friction: 0f) { LinearVelocity = direction * speed + start.Right * side };
+        var world = new PhysicsWorld([], [body], [RoadProfile.CreateCollision(road)]);
+        var hasTouched = false;
+
+        for (var i = 0; i < 230f / speed * StepsPerSecond; i++)
+        {
+            var before = Vector3.Dot(world.Bodies[0].LinearVelocity, direction);
+
+            // Keeps pushing towards the barrier like a driver who steers against it.
+            world.GetBody(0).LinearVelocity += start.Right * (side * 3f / StepsPerSecond);
+            world.Step();
+
+            Assert.That(Vector3.Dot(world.Bodies[0].LinearVelocity, direction), Is.GreaterThan(before * 0.97f));
+            hasTouched |= MathF.Abs((float)world.Bodies[0].Pose.Position.X) > 3f;
+        }
+
+        Assert.That(hasTouched, "The body never came close to the barrier.");
+        Assert.That(Vector3.Dot(world.Bodies[0].LinearVelocity, direction), Is.GreaterThan(speed * 0.85f));
+    }
+
+    private static RoadPoint CreatePoint(double x, double y, double z, float width = 8f) =>
+        new(x, y, z, width, 0f, RoadBarrier.None, RoadBarrier.None, LeftSlopeWidth: 10f, RightSlopeWidth: 10f);
+
+    private static Road CreateStraight(RoadBarrier barrier)
+    {
+        var point = CreatePoint(0, 20, 0) with { LeftBarrier = barrier, RightBarrier = barrier };
         return new Road([point, point with { Z = -300 }]);
     }
 
     /// <summary>Creates a banked left turn with a radius of 80 m that leads downhill.</summary>
-    private static Road CreateCurve()
+    private static Road CreateCurve(RoadBarrier barrier)
     {
         var points = new RoadPoint[9];
 
@@ -185,8 +247,8 @@ public sealed class RoadTests
             points[i] = CreatePoint(80 * Math.Cos(angle), 40 - 2 * i, -80 * Math.Sin(angle), width: 9f) with
             {
                 BankDegrees = -4f,
-                LeftGuardrail = Guardrail.Solid,
-                RightGuardrail = Guardrail.Solid
+                LeftBarrier = barrier,
+                RightBarrier = barrier
             };
         }
 

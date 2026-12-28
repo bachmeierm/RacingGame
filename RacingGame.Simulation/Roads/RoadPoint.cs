@@ -4,10 +4,10 @@ namespace RacingGame.Simulation.Roads;
 /// <param name="X">The position in meters.</param>
 /// <param name="Y">The height in meters.</param>
 /// <param name="Z">The position in meters.</param>
-/// <param name="Width">The distance between the guardrails in meters.</param>
+/// <param name="Width">The distance between the barriers in meters.</param>
 /// <param name="BankDegrees">The angle across the road. Positive angles lift the left edge, as in a right turn.</param>
-/// <param name="LeftGuardrail">The guardrail on the left up to the next point.</param>
-/// <param name="RightGuardrail">The guardrail on the right up to the next point.</param>
+/// <param name="LeftBarrier">The barrier on the left up to the next point.</param>
+/// <param name="RightBarrier">The barrier on the right up to the next point.</param>
 /// <param name="LeftSlopeWidth">The distance in meters over which the terrain on the left blends into the road.</param>
 /// <param name="RightSlopeWidth">The same distance on the right.</param>
 public readonly record struct RoadPoint(
@@ -16,8 +16,8 @@ public readonly record struct RoadPoint(
     double Z,
     float Width,
     float BankDegrees,
-    Guardrail LeftGuardrail,
-    Guardrail RightGuardrail,
+    RoadBarrier LeftBarrier,
+    RoadBarrier RightBarrier,
     float LeftSlopeWidth,
     float RightSlopeWidth)
 {

@@ -101,8 +101,14 @@ bewusst eng:
   braucht etwa fünf Punkte.
 - **Querschnitte:** höchstens 1 m Abstand und immer einer an jedem Kontrollpunkt. Breite und Querneigung gehen weich
   ineinander über.
-- **Körper:** Fahrbahn und Leitplanken sind geschlossene Körper in einem gemeinsamen Netz. Die Fahrbahn reicht unter
-  den Planken hindurch, damit keine bündigen Kanten entstehen. Kollision und Bild nutzen dieselben Querschnitte.
+- **Körper:** Fahrbahn, Leitplanken und Felswände sind geschlossene Körper in einem gemeinsamen Netz. Die Fahrbahn
+  reicht unter dem Rand hindurch, damit keine bündigen Kanten entstehen. Kollision und Bild nutzen dieselben
+  Querschnitte.
+- **Felswand:** ein eigener Körper am Straßenrand, weil das 2-m-Raster des Geländes dort Zacken in die Fahrbahn
+  schieben würde. Sie ist etwa 3 bis 6 m hoch, dahinter übernimmt das Gelände. Unten ist sie fast glatt, damit Autos
+  daran entlangschrammen können. Die Unregelmäßigkeiten hängen nur vom Ort auf der Strecke ab.
+- **Übergang zwischen Fels und Planke:** Die Planke biegt nach außen und endet tief im Fels, der Fels endet in der
+  Planke. Läge ein Ende dicht unter der Oberfläche, blieben schrammende Autos daran hängen.
 - **Prüfung beim Laden:** Zu enge Kurven, zu steile Stücke und ungültige Werte sind Fehler mit Datei und Punkt.
 - **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. In der Ferne flimmern sie, bis es
   Kantenglättung gibt.

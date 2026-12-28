@@ -38,7 +38,7 @@ public sealed class TerrainFittingTests
     public void SlopeWidthsDecideHowFarTheTerrainChanges()
     {
         var terrain = new HeightField(-100, -100, 101, 101, new float[101 * 101]);
-        var point = new RoadPoint(0, 10, 60, 8f, 0f, Guardrail.None, Guardrail.None, 4f, 40f);
+        var point = new RoadPoint(0, 10, 60, 8f, 0f, RoadBarrier.None, RoadBarrier.None, 4f, 40f);
         var fitted = TerrainFitting.Fit(terrain, new Road([point, point with { Z = -60 }]));
 
         // The road leads along -Z, so the left side is at negative X.
@@ -63,7 +63,7 @@ public sealed class TerrainFittingTests
         Array.Fill(heights, terrainHeight);
 
         // The next row of the grid is 1.5 m behind both ends.
-        var point = new RoadPoint(0, 5, 20.5, 8f, 0f, Guardrail.None, Guardrail.None, 4f, 4f);
+        var point = new RoadPoint(0, 5, 20.5, 8f, 0f, RoadBarrier.None, RoadBarrier.None, 4f, 4f);
         var road = new Road([point, point with { Z = -20.5 }]);
         var world = new PhysicsWorld(
             [], [], terrain: TerrainFitting.Fit(new HeightField(-40, -40, 41, 41, heights), road));
@@ -83,7 +83,7 @@ public sealed class TerrainFittingTests
     public void FittingLeavesTheOriginalAlone()
     {
         var terrain = new HeightField(-20, -20, 21, 21, new float[21 * 21]);
-        var point = new RoadPoint(0, 10, 15, 8f, 0f, Guardrail.None, Guardrail.None, 4f, 4f);
+        var point = new RoadPoint(0, 10, 15, 8f, 0f, RoadBarrier.None, RoadBarrier.None, 4f, 4f);
         TerrainFitting.Fit(terrain, new Road([point, point with { Z = -15 }]));
 
         Assert.That(terrain.Heights.ToArray(), Is.All.Zero);
@@ -93,7 +93,7 @@ public sealed class TerrainFittingTests
     public void BodySlidesFromTheTerrainOntoTheRoad([Values(5f, 20f)] float speed, [Values(-1f, 1f)] float side)
     {
         var terrain = new HeightField(-100, -100, 101, 101, new float[101 * 101]);
-        var point = new RoadPoint(0, 5, 90, 8f, 0f, Guardrail.None, Guardrail.None, 60f, 60f);
+        var point = new RoadPoint(0, 5, 90, 8f, 0f, RoadBarrier.None, RoadBarrier.None, 60f, 60f);
         var road = new Road([point, point with { Z = -90 }]);
         var halfSize = new Vector3(0.9f, 0.35f, 2.1f);
         var body = new RigidBody(

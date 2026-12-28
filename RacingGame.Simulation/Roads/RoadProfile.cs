@@ -4,21 +4,19 @@ using RacingGame.Simulation.Physics;
 namespace RacingGame.Simulation.Roads;
 
 /// <summary>
-/// The solid shapes that follow a road: the slab that cars drive on and its guardrails. Collision and rendering use the
-/// same corners.
+/// The solid shapes that follow a road: the slab that cars drive on and the barriers at its sides. Collision and
+/// rendering use the same corners.
 /// </summary>
-/// <remarks>
-/// All shapes have <see cref="CornerCount"/> corners in the order top left, top right, bottom right, bottom left when
-/// looking along the road.
-/// </remarks>
 public static class RoadProfile
 {
-    public const int CornerCount = 4;
+    /// <summary>The most corners that a cross-section can have.</summary>
+    public const int MaxCornerCount = RockFace.CornerCount;
 
     public const float GuardrailHeight = 0.9f;
-    public const float GuardrailThickness = 0.2f;
 
-    // The slab continues below the guardrails, and their lower edge lies inside of it. Flush edges would catch cars.
+    private const float GuardrailThickness = 0.2f;
+
+    // The slab continues below the barriers, and their lower edge lies inside of it. Flush edges would catch cars.
     private const float ShoulderWidth = 0.4f;
     private const float SlabThickness = 0.5f;
 
@@ -27,136 +25,199 @@ public static class RoadProfile
 
     private const float BuriedHeight = 0.25f;
 
+    // Where a guardrail meets a rock face, it bends away from the road and ends deep inside of the rock. The rock in
+    // turn ends inside of the guardrail. An end near the surface would catch cars that scrape along.
+    private const int GuardrailOverlap = 5;
+    private const int RockOverlap = 1;
+    private const float GuardrailBend = 0.05f;
+
     /// <returns>The distance from the center line to the edge of the slab.</returns>
     public static float GetSurfaceHalfWidth(in RoadSample sample) => sample.Width / 2f + ShoulderWidth;
 
-    /// <returns>The distance from the center line to the lower edge of the slab.</returns>
-    public static float GetBaseHalfWidth(in RoadSample sample) => GetSurfaceHalfWidth(sample) + SideWidth;
+    /// <returns>The distance from the center line within which all corners on one side lie.</returns>
+    public static float GetReach(in RoadSample sample, bool isLeft) => sample.GetBarrier(isLeft) == RoadBarrier.Rock
+        ? sample.Width / 2f + RockFace.MaxDepth
+        : GetSurfaceHalfWidth(sample) + SideWidth;
 
-    /// <param name="sample">The place along the road.</param>
-    /// <param name="origin">The origin of the result.</param>
-    /// <param name="corners">Receives the corners.</param>
-    public static void GetSlab(in RoadSample sample, WorldPosition origin, Span<Vector3> corners)
+    /// <returns>The slab and one body for each part of the road with the same barrier.</returns>
+    public static List<RoadBody> GetBodies(ReadOnlySpan<RoadSample> samples)
     {
-        var halfWidth = GetSurfaceHalfWidth(sample);
-        GetCorners(sample, origin, -halfWidth, halfWidth, top: 0f, bottom: -SlabThickness, corners);
-        corners[2] += sample.Right * SideWidth;
-        corners[3] -= sample.Right * SideWidth;
-    }
-
-    /// <param name="sample">The place along the road.</param>
-    /// <param name="isLeft">Selects the side.</param>
-    /// <param name="origin">The origin of the result.</param>
-    /// <param name="corners">Receives the corners.</param>
-    public static void GetGuardrail(in RoadSample sample, bool isLeft, WorldPosition origin, Span<Vector3> corners)
-    {
-        var inside = sample.Width / 2f;
-        var outside = inside + GuardrailThickness;
-        var (left, right) = isLeft ? (-outside, -inside) : (inside, outside);
-
-        GetCorners(sample, origin, left, right, GuardrailHeight, -BuriedHeight, corners);
-    }
-
-    /// <returns>True if there is a guardrail between the sample and the next one.</returns>
-    public static bool HasGuardrail(in RoadSample sample, bool isLeft) =>
-        (isLeft ? sample.LeftGuardrail : sample.RightGuardrail) != Guardrail.None;
-
-    /// <summary>Finds the next part of the road with a guardrail.</summary>
-    /// <param name="samples">The road.</param>
-    /// <param name="isLeft">Selects the side.</param>
-    /// <param name="start">Where to search from. Receives the first sample of the part.</param>
-    /// <param name="end">Receives the last sample of the part.</param>
-    /// <returns>False if there is no further guardrail.</returns>
-    private static bool TryFindGuardrail(ReadOnlySpan<RoadSample> samples, bool isLeft, ref int start, out int end)
-    {
-        // The last sample has no road behind it.
         var last = samples.Length - 1;
+        var result = new List<RoadBody> { new(RoadShape.Slab, IsLeft: false, First: 0, last) };
 
-        while (start < last && !HasGuardrail(samples[start], isLeft))
+        foreach (var isLeft in (ReadOnlySpan<bool>)[true, false])
         {
-            start++;
+            var first = 0;
+
+            // The barrier of a sample reaches up to the next one, so the last sample has none.
+            for (var i = 1; i <= last; i++)
+            {
+                var barrier = samples[first].GetBarrier(isLeft);
+
+                if (i < last && samples[i].GetBarrier(isLeft) == barrier)
+                {
+                    continue;
+                }
+
+                if (barrier != RoadBarrier.None)
+                {
+                    result.Add(CreateBarrier(samples, isLeft, first, i));
+                }
+
+                first = i;
+            }
         }
 
-        end = start;
-
-        while (end < last && HasGuardrail(samples[end], isLeft))
-        {
-            end++;
-        }
-
-        return end > start;
+        return result;
     }
 
-    /// <summary>Creates one mesh from the slab and all guardrails.</summary>
+    private static RoadBody CreateBarrier(ReadOnlySpan<RoadSample> samples, bool isLeft, int first, int last)
+    {
+        var isRock = samples[first].GetBarrier(isLeft) == RoadBarrier.Rock;
+        var neighbor = isRock ? RoadBarrier.Guardrail : RoadBarrier.Rock;
+        var overlap = isRock ? RockOverlap : GuardrailOverlap;
+        var end = samples.Length - 1;
+
+        var hasFirstOverlap = first > 0 && samples[first - 1].GetBarrier(isLeft) == neighbor;
+        var hasLastOverlap = last < end && samples[last].GetBarrier(isLeft) == neighbor;
+        var firstOverlap = hasFirstOverlap ? Math.Min(overlap, first) : 0;
+        var lastOverlap = hasLastOverlap ? Math.Min(overlap, end - last) : 0;
+
+        return new RoadBody(
+            isRock ? RoadShape.Rock : RoadShape.Guardrail,
+            isLeft,
+            first - firstOverlap,
+            last + lastOverlap,
+            firstOverlap,
+            lastOverlap);
+    }
+
+    /// <summary>Gets a cross-section with clockwise corners when looking along the road.</summary>
+    /// <remarks>All corners are visible from the last one, so triangles around it fill the cross-section.</remarks>
+    /// <param name="body">One of the bodies of the road.</param>
+    /// <param name="samples">The road.</param>
+    /// <param name="index">The index of a sample that belongs to the body.</param>
+    /// <param name="origin">The origin of the result.</param>
+    /// <param name="corners">Receives the corners. Needs room for <see cref="MaxCornerCount"/>.</param>
+    /// <returns>The number of corners, which is the same everywhere on the body.</returns>
+    public static int GetCorners(
+        in RoadBody body,
+        ReadOnlySpan<RoadSample> samples,
+        int index,
+        WorldPosition origin,
+        Span<Vector3> corners)
+    {
+        ref readonly var sample = ref samples[index];
+        var side = sample.Width / 2f;
+        var outline = (stackalloc Vector2[MaxCornerCount]);
+        int count;
+
+        // X is the distance to the right of the center line, Y the height above the road.
+        switch (body.Shape)
+        {
+            case RoadShape.Slab:
+                var edge = GetSurfaceHalfWidth(sample);
+                outline[0] = new Vector2(-edge, 0f);
+                outline[1] = new Vector2(edge, 0f);
+                outline[2] = new Vector2(edge + SideWidth, -SlabThickness);
+                outline[3] = new Vector2(-edge - SideWidth, -SlabThickness);
+                count = 4;
+                break;
+
+            case RoadShape.Guardrail:
+                var inside = side + GuardrailBend * Math.Max(0, -body.GetDistanceToEnd(index));
+                var outside = inside + GuardrailThickness;
+                var (left, right) = body.IsLeft ? (-outside, -inside) : (inside, outside);
+                outline[0] = new Vector2(left, GuardrailHeight);
+                outline[1] = new Vector2(right, GuardrailHeight);
+                outline[2] = new Vector2(right, -BuriedHeight);
+                outline[3] = new Vector2(left, -BuriedHeight);
+                count = 4;
+                break;
+
+            case RoadShape.Rock:
+                count = RockFace.CornerCount;
+                RockFace.GetCorners(sample.Distance, body.GetDistanceToEnd(index), outline);
+                PlaceRock(outline[..count], side, body.IsLeft);
+                break;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(body), body.Shape, message: null);
+        }
+
+        var center = sample.Center - origin;
+        var up = sample.Up;
+
+        for (var i = 0; i < count; i++)
+        {
+            corners[i] = center + sample.Right * outline[i].X + up * outline[i].Y;
+        }
+
+        return count;
+    }
+
+    /// <summary>Creates one mesh from all bodies.</summary>
     public static TriangleMesh CreateCollision(Road road)
     {
         var samples = road.Samples;
         var origin = samples[samples.Length / 2].Center;
         var vertices = new List<Vector3>();
         var indices = new List<int>();
-        Span<Vector3> corners = stackalloc Vector3[CornerCount];
+        Span<Vector3> corners = stackalloc Vector3[MaxCornerCount];
 
-        foreach (ref readonly var sample in samples)
+        foreach (var body in GetBodies(samples))
         {
-            GetSlab(sample, origin, corners);
-            vertices.AddRange(corners);
-        }
+            var first = vertices.Count;
+            var count = 0;
 
-        Connect(first: 0, samples.Length, indices);
-
-        foreach (var isLeft in (ReadOnlySpan<bool>)[true, false])
-        {
-            for (var start = 0; TryFindGuardrail(samples, isLeft, ref start, out var end); start = end)
+            for (var i = body.First; i <= body.Last; i++)
             {
-                var first = vertices.Count;
-
-                foreach (ref readonly var sample in samples[start..(end + 1)])
-                {
-                    GetGuardrail(sample, isLeft, origin, corners);
-                    vertices.AddRange(corners);
-                }
-
-                Connect(first, end - start + 1, indices);
+                count = GetCorners(body, samples, i, origin, corners);
+                vertices.AddRange(corners[..count]);
             }
+
+            Connect(first, body.Last - body.First + 1, count, indices);
         }
 
         return new TriangleMesh(origin, vertices.ToArray(), indices.ToArray());
     }
 
-    private static void GetCorners(
-        in RoadSample sample,
-        WorldPosition origin,
-        float left,
-        float right,
-        float top,
-        float bottom,
-        Span<Vector3> corners)
+    /// <summary>Moves the corners to their side of the road.</summary>
+    private static void PlaceRock(Span<Vector2> corners, float side, bool isLeft)
     {
-        var center = sample.Center - origin;
-        var up = sample.Up;
+        foreach (ref var corner in corners)
+        {
+            corner.X = isLeft ? -side - corner.X : side + corner.X;
+        }
 
-        corners[0] = center + sample.Right * left + up * top;
-        corners[1] = center + sample.Right * right + up * top;
-        corners[2] = center + sample.Right * right + up * bottom;
-        corners[3] = center + sample.Right * left + up * bottom;
+        if (isLeft)
+        {
+            // Mirroring has turned the order around. The bottom of the back must stay the last corner.
+            corners[..^1].Reverse();
+        }
     }
 
     /// <summary>Closes the surface around consecutive cross-sections.</summary>
-    private static void Connect(int first, int crossSections, List<int> indices)
+    private static void Connect(int first, int crossSections, int cornerCount, List<int> indices)
     {
-        for (var i = first; i < first + (crossSections - 1) * CornerCount; i += CornerCount)
+        var last = first + (crossSections - 1) * cornerCount;
+
+        for (var i = first; i < last; i += cornerCount)
         {
-            for (var corner = 0; corner < CornerCount; corner++)
+            for (var corner = 0; corner < cornerCount; corner++)
             {
                 var a = i + corner;
-                var b = i + (corner + 1) % CornerCount;
+                var b = i + (corner + 1) % cornerCount;
 
-                indices.AddRange([a, b, b + CornerCount, a, b + CornerCount, a + CornerCount]);
+                indices.AddRange([a, b, b + cornerCount, a, b + cornerCount, a + cornerCount]);
             }
         }
 
-        var last = first + (crossSections - 1) * CornerCount;
-        indices.AddRange([first, first + 2, first + 1, first, first + 3, first + 2]);
-        indices.AddRange([last, last + 1, last + 2, last, last + 2, last + 3]);
+        for (var corner = 0; corner < cornerCount - 2; corner++)
+        {
+            var center = cornerCount - 1;
+            indices.AddRange([first + center, first + corner + 1, first + corner]);
+            indices.AddRange([last + center, last + corner, last + corner + 1]);
+        }
     }
 }
