@@ -3,112 +3,124 @@ using System.Numerics;
 namespace RacingGame.Simulation.Physics;
 
 /// <summary>
-/// Finds the impulses that keep a body out of the static world, with friction and without bouncing. Bodies only touch
-/// static objects, so each one is solved on its own.
+/// Finds the impulses that keep bodies out of the static world and out of each other, with friction and without
+/// bouncing.
 /// </summary>
 /// <remarks>
 /// Repeatedly corrects one contact after the other (sequential impulses). A contact that is still apart only limits
 /// the approach to its separation per step, which stops fast bodies before they pass through a wall.
 /// </remarks>
-internal ref struct ContactSolver
+internal sealed class ContactSolver(int capacity)
 {
+    /// <summary>Stands for the static world in place of the index of a body.</summary>
+    public const int StaticWorld = -1;
+
     // The share of the penetration that is resolved per step, and the speed limit for it in m/s.
     private const float PushOutRate = 0.2f;
     private const float MaxPushOutSpeed = 3f;
 
-    private readonly Span<Constraint> constraints;
-    private readonly float inverseMass;
-    private readonly float friction;
-    private readonly float inverseTimeStep;
+    private readonly Constraint[] constraints = new Constraint[capacity];
+    private int count;
 
-    private Vector3 linearVelocity;
-    private Vector3 angularVelocity;
-
-    /// <param name="body">The body to solve.</param>
-    /// <param name="contacts">The contacts of the body.</param>
-    /// <param name="storage">Working memory with at least the size of the contacts.</param>
-    /// <param name="timeStep">The length of the step in seconds.</param>
-    public ContactSolver(
-        in RigidBody body,
-        ReadOnlySpan<Contact> contacts,
-        Span<Constraint> storage,
-        float timeStep)
+    /// <summary>Removes the contacts of the previous step.</summary>
+    public void Clear()
     {
-        constraints = storage[..contacts.Length];
-        inverseMass = body.InverseMass;
-        friction = body.Friction;
-        inverseTimeStep = 1f / timeStep;
-        linearVelocity = body.LinearVelocity;
-        angularVelocity = body.AngularVelocity;
+        count = 0;
+    }
 
-        for (var i = 0; i < contacts.Length; i++)
+    /// <param name="bodies">All bodies.</param>
+    /// <param name="bodyIndex">The body that the contacts belong to.</param>
+    /// <param name="obstacleIndex">The other body or <see cref="StaticWorld"/>.</param>
+    /// <param name="contacts">The contacts between the two.</param>
+    public void Add(ReadOnlySpan<RigidBody> bodies, int bodyIndex, int obstacleIndex, ReadOnlySpan<Contact> contacts)
+    {
+        if (count + contacts.Length > constraints.Length)
         {
-            var contact = contacts[i];
+            throw new InvalidOperationException($"The world has more than {constraints.Length} contacts.");
+        }
+
+        ref readonly var body = ref bodies[bodyIndex];
+
+        foreach (ref readonly var contact in contacts)
+        {
             var tangent1 = GetPerpendicular(contact.Normal);
             var tangent2 = Vector3.Cross(contact.Normal, tangent1);
 
-            constraints[i] = new Constraint
+            var constraint = new Constraint
             {
+                BodyIndex = bodyIndex,
+                ObstacleIndex = obstacleIndex,
                 Separation = contact.Separation,
+                Friction = body.Friction,
                 Normal = new ImpulseDirection(body, contact.Offset, contact.Normal),
                 Tangent1 = new ImpulseDirection(body, contact.Offset, tangent1),
                 Tangent2 = new ImpulseDirection(body, contact.Offset, tangent2)
             };
+
+            if (obstacleIndex != StaticWorld)
+            {
+                ref readonly var obstacle = ref bodies[obstacleIndex];
+                var obstacleOffset = contact.Offset + (body.Pose.Position - obstacle.Pose.Position);
+
+                constraint.Friction = MathF.Sqrt(body.Friction * obstacle.Friction);
+                constraint.Normal.AddObstacle(obstacle, obstacleOffset);
+                constraint.Tangent1.AddObstacle(obstacle, obstacleOffset);
+                constraint.Tangent2.AddObstacle(obstacle, obstacleOffset);
+            }
+
+            constraints[count++] = constraint;
         }
     }
 
+    /// <param name="bodies">All bodies. Their velocities are corrected.</param>
     /// <param name="iterations">More iterations are more accurate.</param>
+    /// <param name="timeStep">The length of the step in seconds.</param>
     /// <param name="pushesOut">
-    /// Adds velocity that resolves penetration. It has to be removed after moving the body by solving again without it,
-    /// otherwise the body would gain energy.
+    /// Adds velocity that resolves penetration. It has to be removed after moving the bodies by solving again without
+    /// it, otherwise they would gain energy.
     /// </param>
-    public void Solve(int iterations, bool pushesOut)
+    public void Solve(Span<RigidBody> bodies, int iterations, float timeStep, bool pushesOut)
     {
         for (var iteration = 0; iteration < iterations; iteration++)
         {
-            foreach (ref var constraint in constraints)
+            foreach (ref var constraint in constraints.AsSpan(0, count))
             {
-                SolveNormal(ref constraint, pushesOut);
-                SolveFriction(ref constraint);
+                SolveNormal(bodies, ref constraint, timeStep, pushesOut);
+                SolveFriction(bodies, ref constraint);
             }
         }
     }
 
-    public readonly void StoreVelocity(ref RigidBody body)
-    {
-        body.LinearVelocity = linearVelocity;
-        body.AngularVelocity = angularVelocity;
-    }
-
-    private void SolveNormal(ref Constraint constraint, bool pushesOut)
+    private static void SolveNormal(Span<RigidBody> bodies, ref Constraint constraint, float timeStep, bool pushesOut)
     {
         // The slowest allowed speed along the normal.
         var targetSpeed = 0f;
 
         if (constraint.Separation > 0f)
         {
-            targetSpeed = -constraint.Separation * inverseTimeStep;
+            targetSpeed = -constraint.Separation / timeStep;
         }
         else if (pushesOut)
         {
-            targetSpeed = MathF.Min(-constraint.Separation * PushOutRate * inverseTimeStep, MaxPushOutSpeed);
+            targetSpeed = MathF.Min(-constraint.Separation * PushOutRate / timeStep, MaxPushOutSpeed);
         }
 
-        var impulse = (targetSpeed - GetSpeed(constraint.Normal)) * constraint.Normal.EffectiveMass;
+        var speed = GetSpeed(bodies, constraint, constraint.Normal);
+        var impulse = (targetSpeed - speed) * constraint.Normal.EffectiveMass;
 
         // The sum may shrink again but never pull.
         var total = MathF.Max(constraint.NormalImpulse + impulse, 0f);
-        Apply(constraint.Normal, total - constraint.NormalImpulse);
+        Apply(bodies, constraint, constraint.Normal, total - constraint.NormalImpulse);
         constraint.NormalImpulse = total;
     }
 
-    private void SolveFriction(ref Constraint constraint)
+    private static void SolveFriction(Span<RigidBody> bodies, ref Constraint constraint)
     {
         var total = constraint.FrictionImpulse - new Vector2(
-            GetSpeed(constraint.Tangent1) * constraint.Tangent1.EffectiveMass,
-            GetSpeed(constraint.Tangent2) * constraint.Tangent2.EffectiveMass);
+            GetSpeed(bodies, constraint, constraint.Tangent1) * constraint.Tangent1.EffectiveMass,
+            GetSpeed(bodies, constraint, constraint.Tangent2) * constraint.Tangent2.EffectiveMass);
 
-        var limit = friction * constraint.NormalImpulse;
+        var limit = constraint.Friction * constraint.NormalImpulse;
         var length = total.Length();
 
         if (length > limit)
@@ -117,18 +129,47 @@ internal ref struct ContactSolver
         }
 
         var change = total - constraint.FrictionImpulse;
-        Apply(constraint.Tangent1, change.X);
-        Apply(constraint.Tangent2, change.Y);
+        Apply(bodies, constraint, constraint.Tangent1, change.X);
+        Apply(bodies, constraint, constraint.Tangent2, change.Y);
         constraint.FrictionImpulse = total;
     }
 
-    private readonly float GetSpeed(in ImpulseDirection direction) =>
-        Vector3.Dot(linearVelocity, direction.Linear) + Vector3.Dot(angularVelocity, direction.Angular);
-
-    private void Apply(in ImpulseDirection direction, float impulse)
+    /// <returns>The speed of the body along the direction, relative to the obstacle.</returns>
+    private static float GetSpeed(
+        ReadOnlySpan<RigidBody> bodies,
+        in Constraint constraint,
+        in ImpulseDirection direction)
     {
-        linearVelocity += direction.Linear * (impulse * inverseMass);
-        angularVelocity += direction.AngularResponse * impulse;
+        ref readonly var body = ref bodies[constraint.BodyIndex];
+        var speed = Vector3.Dot(body.LinearVelocity, direction.Linear) +
+                    Vector3.Dot(body.AngularVelocity, direction.BodyAngular);
+
+        if (constraint.ObstacleIndex != StaticWorld)
+        {
+            ref readonly var obstacle = ref bodies[constraint.ObstacleIndex];
+            speed -= Vector3.Dot(obstacle.LinearVelocity, direction.Linear) +
+                     Vector3.Dot(obstacle.AngularVelocity, direction.ObstacleAngular);
+        }
+
+        return speed;
+    }
+
+    private static void Apply(
+        Span<RigidBody> bodies,
+        in Constraint constraint,
+        in ImpulseDirection direction,
+        float impulse)
+    {
+        ref var body = ref bodies[constraint.BodyIndex];
+        body.LinearVelocity += direction.Linear * (impulse * body.InverseMass);
+        body.AngularVelocity += direction.BodyResponse * impulse;
+
+        if (constraint.ObstacleIndex != StaticWorld)
+        {
+            ref var obstacle = ref bodies[constraint.ObstacleIndex];
+            obstacle.LinearVelocity -= direction.Linear * (impulse * obstacle.InverseMass);
+            obstacle.AngularVelocity -= direction.ObstacleResponse * impulse;
+        }
     }
 
     private static Vector3 GetPerpendicular(Vector3 normal)
@@ -137,32 +178,48 @@ internal ref struct ContactSolver
         return Vector3.Normalize(Vector3.Cross(normal, other));
     }
 
-    /// <summary>A contact with everything that stays constant while solving, and the impulses applied so far.</summary>
-    internal struct Constraint
+    /// <summary>
+    /// A contact with everything that stays constant while solving, and the impulses applied so far. Uses fields,
+    /// because the directions are completed in place.
+    /// </summary>
+    private struct Constraint
     {
-        public required float Separation { get; init; }
-        public required ImpulseDirection Normal { get; init; }
-        public required ImpulseDirection Tangent1 { get; init; }
-        public required ImpulseDirection Tangent2 { get; init; }
+        public int BodyIndex;
+        public int ObstacleIndex;
+        public float Separation;
+        public float Friction;
+        public ImpulseDirection Normal;
+        public ImpulseDirection Tangent1;
+        public ImpulseDirection Tangent2;
 
-        public float NormalImpulse { get; set; }
-        public Vector2 FrictionImpulse { get; set; }
+        public float NormalImpulse;
+        public Vector2 FrictionImpulse;
     }
 
-    /// <summary>How an impulse at a contact point along one direction changes the velocity of the body.</summary>
-    internal readonly struct ImpulseDirection
+    /// <summary>How an impulse at a contact point along one direction changes the velocities.</summary>
+    private struct ImpulseDirection
     {
         public ImpulseDirection(in RigidBody body, Vector3 offset, Vector3 direction)
         {
             Linear = direction;
-            Angular = Vector3.Cross(offset, direction);
-            AngularResponse = body.ApplyInverseInertia(Angular);
-            EffectiveMass = 1f / (body.InverseMass + Vector3.Dot(Angular, AngularResponse));
+            BodyAngular = Vector3.Cross(offset, direction);
+            BodyResponse = body.ApplyInverseInertia(BodyAngular);
+            EffectiveMass = 1f / (body.InverseMass + Vector3.Dot(BodyAngular, BodyResponse));
         }
 
         public Vector3 Linear { get; }
-        public Vector3 Angular { get; }
-        public Vector3 AngularResponse { get; }
-        public float EffectiveMass { get; }
+        public Vector3 BodyAngular { get; }
+        public Vector3 BodyResponse { get; }
+        public Vector3 ObstacleAngular { get; private set; }
+        public Vector3 ObstacleResponse { get; private set; }
+        public float EffectiveMass { get; private set; }
+
+        public void AddObstacle(in RigidBody obstacle, Vector3 offset)
+        {
+            ObstacleAngular = Vector3.Cross(offset, Linear);
+            ObstacleResponse = obstacle.ApplyInverseInertia(ObstacleAngular);
+            EffectiveMass = 1f / (1f / EffectiveMass + obstacle.InverseMass +
+                                  Vector3.Dot(ObstacleAngular, ObstacleResponse));
+        }
     }
 }

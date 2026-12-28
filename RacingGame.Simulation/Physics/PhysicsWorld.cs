@@ -3,28 +3,28 @@ using System.Numerics;
 namespace RacingGame.Simulation.Physics;
 
 /// <summary>
-/// Moves rigid bodies through a static world of boxes above an endless ground at height 0. Bodies do not collide with
-/// each other.
+/// Moves rigid bodies through a static world of boxes above an endless ground at height 0.
 /// </summary>
 public sealed class PhysicsWorld
 {
     /// <summary>The length of a step in seconds.</summary>
     public const float TimeStep = 1f / 240f;
 
-    private const int MaxContactsPerBody = 64;
+    private const int MaxContacts = 1024;
+    private const int MaxContactsPerPair = 8;
     private const int SolverIterations = 10;
     private const int RelaxIterations = 4;
 
     // Finds contacts a little early, so that resting bodies keep theirs.
     private const float ContactMargin = 0.01f;
 
-    private static readonly Vector3 Gravity = new(0f, -9.81f, 0f);
+    /// <summary>The acceleration of falling bodies in m/s².</summary>
+    internal static readonly Vector3 Gravity = new(0f, -9.81f, 0f);
 
     private readonly StaticBox[] staticBoxes;
     private readonly RigidBody[] bodies;
     private readonly Pose[] previousPoses;
-    private readonly Contact[] contacts = new Contact[MaxContactsPerBody];
-    private readonly ContactSolver.Constraint[] constraints = new ContactSolver.Constraint[MaxContactsPerBody];
+    private readonly ContactSolver solver = new(MaxContacts);
 
     /// <param name="staticBoxes">The immovable obstacles.</param>
     /// <param name="bodies">The bodies in their initial state. Their index identifies them from now on.</param>
@@ -59,20 +59,19 @@ public sealed class PhysicsWorld
     {
         for (var i = 0; i < bodies.Length; i++)
         {
-            ref var body = ref bodies[i];
-            previousPoses[i] = body.Pose;
-
-            body.LinearVelocity += Gravity * TimeStep;
-            var contactCount = FindContacts(body);
-
-            var solver = new ContactSolver(body, contacts.AsSpan(0, contactCount), constraints, TimeStep);
-            solver.Solve(SolverIterations, pushesOut: true);
-            solver.StoreVelocity(ref body);
-            body.Move(TimeStep);
-
-            solver.Solve(RelaxIterations, pushesOut: false);
-            solver.StoreVelocity(ref body);
+            previousPoses[i] = bodies[i].Pose;
+            bodies[i].LinearVelocity += Gravity * TimeStep;
         }
+
+        FindContacts();
+        solver.Solve(bodies, SolverIterations, TimeStep, pushesOut: true);
+
+        foreach (ref var body in bodies.AsSpan())
+        {
+            body.Move(TimeStep);
+        }
+
+        solver.Solve(bodies, RelaxIterations, TimeStep, pushesOut: false);
     }
 
     /// <summary>Finds the closest surface of the static world on a ray.</summary>
@@ -109,14 +108,31 @@ public sealed class PhysicsWorld
     /// <summary>Gives access to a body to apply impulses.</summary>
     internal ref RigidBody GetBody(int index) => ref bodies[index];
 
-    private int FindContacts(in RigidBody body)
+    private void FindContacts()
     {
-        // The farthest that any point of the body can move in this step.
-        var radius = body.HalfSize.Length();
-        var margin = ContactMargin + (body.LinearVelocity.Length() + body.AngularVelocity.Length() * radius) * TimeStep;
+        solver.Clear();
 
-        var list = new ContactList(contacts);
-        GroundCollision.Collide(body, margin, ref list);
+        for (var i = 0; i < bodies.Length; i++)
+        {
+            FindStaticContacts(i);
+
+            for (var j = 0; j < i; j++)
+            {
+                FindContactsBetween(i, j);
+            }
+        }
+    }
+
+    private void FindStaticContacts(int bodyIndex)
+    {
+        ref readonly var body = ref bodies[bodyIndex];
+        var radius = body.HalfSize.Length();
+        var margin = ContactMargin + GetMaxMovement(body);
+
+        Span<Contact> storage = stackalloc Contact[MaxContactsPerPair];
+        var groundContacts = new ContactList(storage);
+        GroundCollision.Collide(body, margin, ref groundContacts);
+        solver.Add(bodies, bodyIndex, ContactSolver.StaticWorld, storage[..groundContacts.Count]);
 
         var bodyBox = new OrientedBox(Vector3.Zero, body.Pose.Orientation, body.HalfSize);
 
@@ -127,12 +143,39 @@ public sealed class PhysicsWorld
             if (IsWithinReach(center, box, radius + margin))
             {
                 var obstacle = new OrientedBox(center, box.Pose.Orientation, box.HalfSize);
-                BoxCollision.Collide(bodyBox, obstacle, margin, ref list);
+                var contacts = new ContactList(storage);
+                BoxCollision.Collide(bodyBox, obstacle, margin, ref contacts);
+                solver.Add(bodies, bodyIndex, ContactSolver.StaticWorld, storage[..contacts.Count]);
             }
         }
-
-        return list.Count;
     }
+
+    private void FindContactsBetween(int bodyIndex, int obstacleIndex)
+    {
+        ref readonly var body = ref bodies[bodyIndex];
+        ref readonly var obstacle = ref bodies[obstacleIndex];
+
+        var center = obstacle.Pose.Position - body.Pose.Position;
+        var margin = ContactMargin + GetMaxMovement(body) + GetMaxMovement(obstacle);
+        var reach = body.HalfSize.Length() + obstacle.HalfSize.Length() + margin;
+
+        if (center.LengthSquared() > reach * reach)
+        {
+            return;
+        }
+
+        Span<Contact> storage = stackalloc Contact[MaxContactsPerPair];
+        var contacts = new ContactList(storage);
+        var bodyBox = new OrientedBox(Vector3.Zero, body.Pose.Orientation, body.HalfSize);
+        var obstacleBox = new OrientedBox(center, obstacle.Pose.Orientation, obstacle.HalfSize);
+
+        BoxCollision.Collide(bodyBox, obstacleBox, margin, ref contacts);
+        solver.Add(bodies, bodyIndex, obstacleIndex, storage[..contacts.Count]);
+    }
+
+    /// <returns>The farthest that any point of the body can move in one step.</returns>
+    private static float GetMaxMovement(in RigidBody body) =>
+        (body.LinearVelocity.Length() + body.AngularVelocity.Length() * body.HalfSize.Length()) * TimeStep;
 
     /// <summary>A cheap test that sorts out most boxes.</summary>
     /// <returns>True if the box comes closer to the origin than the given distance.</returns>

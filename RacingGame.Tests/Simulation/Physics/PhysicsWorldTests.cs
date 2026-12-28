@@ -156,6 +156,62 @@ public sealed class PhysicsWorldTests
     }
 
     [Test]
+    public void CollisionKeepsTheMomentum([Range(0, 9)] int seed)
+    {
+        // Both bodies meet far above the ground.
+        var random = new Random(seed);
+        var light = CreateBody(new WorldPosition(0, 500, 0), CreateRandomOrientation(random));
+        var heavy = new RigidBody(
+            new Pose(new WorldPosition(0.5, 500, -10), CreateRandomOrientation(random)), HalfSize, mass: 2600f, 0.7f);
+        light.LinearVelocity = new Vector3(0f, 0f, -30f);
+
+        var world = new PhysicsWorld([], [light, heavy]);
+        Simulate(world, seconds: 1f);
+
+        var first = world.Bodies[0];
+        var second = world.Bodies[1];
+        var momentum = first.LinearVelocity * 1300f + second.LinearVelocity * 2600f;
+
+        Assert.That(second.LinearVelocity.Z, Is.LessThan(-1f), "The bodies must have touched.");
+        Assert.That(momentum.X, Is.Zero.Within(5f));
+        Assert.That(momentum.Z, Is.EqualTo(-30f * 1300f).Within(5f));
+    }
+
+    [Test]
+    public void FastBodiesDoNotPassThroughEachOther([Range(0f, 0.6f, 0.05f)] float offset)
+    {
+        // They approach with 1.25 m per step, more than twice the size of both.
+        var halfSize = new Vector3(0.1f);
+        var left = new RigidBody(
+            new Pose(new WorldPosition(-20 - offset, 100, 0), Quaternion.Identity), halfSize, mass: 10f, 0.7f)
+        {
+            LinearVelocity = new Vector3(150f, 0f, 0f)
+        };
+        var right = new RigidBody(new Pose(new WorldPosition(20, 100, 0), Quaternion.Identity), halfSize, 10f, 0.7f)
+        {
+            LinearVelocity = new Vector3(-150f, 0f, 0f)
+        };
+
+        var world = new PhysicsWorld([], [left, right]);
+        Simulate(world, seconds: 1f);
+
+        Assert.That(world.Bodies[0].Pose.Position.X, Is.LessThan(world.Bodies[1].Pose.Position.X));
+    }
+
+    [Test]
+    public void BodyRestsOnAnotherBody()
+    {
+        var lower = CreateBody(new WorldPosition(0, HalfSize.Y, 0), Quaternion.Identity);
+        var upper = CreateBody(new WorldPosition(0.2, HalfSize.Y * 3 + 0.5, 0.3), Quaternion.Identity);
+
+        var world = new PhysicsWorld([], [lower, upper]);
+        Simulate(world, seconds: 3f);
+
+        AssertIsAtRest(world.Bodies[1]);
+        Assert.That(world.Bodies[1].Pose.Position.Y, Is.EqualTo(HalfSize.Y * 3).Within(0.005));
+    }
+
+    [Test]
     public void SameStartGivesTheSameResult()
     {
         var first = CreateBusyWorld();
