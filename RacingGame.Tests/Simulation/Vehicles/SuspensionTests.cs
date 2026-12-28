@@ -138,7 +138,7 @@ public sealed class SuspensionTests
     [Test]
     public void CarDrivesOverTheBumpsAndJumpsOverTheRamp()
     {
-        var scene = new TestScene(TestData.CarSettings);
+        var scene = TestData.CreateScene();
         var world = scene.World;
         var car = scene.Player;
         car.Input = new VehicleInput(Throttle: 0.4f, Brake: 0f, Steering: 0f);
@@ -158,8 +158,8 @@ public sealed class SuspensionTests
     [Test]
     public void SameStartGivesTheSameResult()
     {
-        var first = new TestScene(TestData.CarSettings).World;
-        var second = new TestScene(TestData.CarSettings).World;
+        var first = TestData.CreateScene().World;
+        var second = TestData.CreateScene().World;
 
         Simulate(first, seconds: 6f);
         Simulate(second, seconds: 6f);
@@ -173,7 +173,7 @@ public sealed class SuspensionTests
     [Test]
     public void StepsDoNotAllocate()
     {
-        var world = new TestScene(TestData.CarSettings).World;
+        var world = TestData.CreateScene().World;
         Simulate(world, seconds: 1f);
 
         var before = GC.GetAllocatedBytesForCurrentThread();

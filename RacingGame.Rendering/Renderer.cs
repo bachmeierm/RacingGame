@@ -36,9 +36,10 @@ public sealed class Renderer : IDisposable
     /// <summary>Uploads a mesh, which lives as long as the renderer. Only call this while loading.</summary>
     /// <param name="vertices">The corners.</param>
     /// <param name="indices">Three corners for each triangle, counterclockwise when seen from the front.</param>
+    /// <param name="hasGrid">Draws the grid of the ground on top of the colors.</param>
     /// <returns>The number for <see cref="MeshInstance"/>.</returns>
-    public int AddMesh(ReadOnlySpan<MeshVertex> vertices, ReadOnlySpan<ushort> indices) =>
-        meshRenderer.Add(vertices, indices);
+    public int AddMesh(ReadOnlySpan<MeshVertex> vertices, ReadOnlySpan<ushort> indices, bool hasGrid) =>
+        meshRenderer.Add(vertices, indices, hasGrid);
 
     /// <param name="width">The current width of the window in pixels.</param>
     /// <param name="height">The current height of the window in pixels.</param>

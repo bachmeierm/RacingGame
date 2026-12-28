@@ -11,13 +11,16 @@ internal sealed class TestHills
     private const int Width = 80;
     private const int Length = 120;
 
+    // The same as the ground.
+    private static readonly Vector3 Color = new(0.035f, 0.04f, 0.05f);
+
     private readonly MeshVertex[] vertices = new MeshVertex[(Width + 1) * (Length + 1)];
     private readonly ushort[] indices = new ushort[Width * Length * 6];
 
     /// <param name="origin">The center of the surface at ground level. One triangle side is one meter long.</param>
     public TestHills(WorldPosition origin)
     {
-        Origin = origin;
+        Mesh = new SceneMesh(origin, vertices, indices, HasGrid: true);
         var next = 0;
 
         for (var row = 0; row <= Length; row++)
@@ -43,14 +46,10 @@ internal sealed class TestHills
         }
     }
 
-    public WorldPosition Origin { get; }
-
-    public ReadOnlySpan<MeshVertex> Vertices => vertices;
-
-    public ReadOnlySpan<ushort> Indices => indices;
+    public SceneMesh Mesh { get; }
 
     public TriangleMesh CreateCollision() => new(
-        Origin,
+        Mesh.Origin,
         [.. vertices.Select(vertex => vertex.Position)],
         [.. indices.Select(index => (int)index)]);
 
@@ -64,7 +63,7 @@ internal sealed class TestHills
         var slopeZ = (GetHeight(x, z + step) - GetHeight(x, z - step)) / (2f * step);
 
         return new MeshVertex(
-            new Vector3(x, GetHeight(x, z), z), Vector3.Normalize(new Vector3(-slopeX, 1f, -slopeZ)));
+            new Vector3(x, GetHeight(x, z), z), Vector3.Normalize(new Vector3(-slopeX, 1f, -slopeZ)), Color);
     }
 
     private static float GetHeight(float x, float z)

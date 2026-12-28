@@ -1,3 +1,7 @@
+using System.Numerics;
+using RacingGame.Simulation;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 
@@ -11,4 +15,10 @@ internal static class TestData
 
     public static ChaseCameraSettings CameraSettings { get; } =
         new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json")).Load();
+
+    public static Road Road { get; } = RoadFile.Load(DataFolder.GetPath("test-road.json"));
+
+    /// <summary>Creates the test scene with the player in front of the bumps.</summary>
+    public static TestScene CreateScene() =>
+        new(CarSettings, Road, new Pose(new WorldPosition(0, 0.5, 0), Quaternion.Identity));
 }
