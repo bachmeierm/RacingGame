@@ -52,12 +52,14 @@ internal sealed class Game : IDisposable
     private BarrierSettings barrierSettings;
     private DriverSettings opponentSettings;
     private DuelSettings duelSettings;
+    private AtmosphereSettings atmosphereSettings;
     private Road? previewedRoad;
     private bool usesFreeCamera;
     private bool isEditing;
     private Pose cameraPose;
     private float cameraFieldOfView;
     private long allocatedBytes;
+    private double playedTime;
 
     /// <param name="track">Where to drive.</param>
     /// <param name="onValidationMessage">Receives messages of the Vulkan validation, which is off if this is null.</param>
@@ -69,6 +71,7 @@ internal sealed class Game : IDisposable
         var opponentFile = new SettingsFile<DriverSettings>(DataFolder.GetPath("driver.json"));
         var duelFile = new SettingsFile<DuelSettings>(DataFolder.GetPath("duel.json"));
         var graphicsFile = new SettingsFile<GraphicsSettings>(DataFolder.GetPath("graphics.json"));
+        var atmosphereFile = new SettingsFile<AtmosphereSettings>(DataFolder.GetPath("atmosphere.json"));
         var slowMotionFile = new SettingsFile<SlowMotionSettings>(DataFolder.GetPath("slow-motion.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
@@ -76,6 +79,7 @@ internal sealed class Game : IDisposable
         opponentSettings = opponentFile.Load();
         duelSettings = duelFile.Load();
         var graphicsSettings = graphicsFile.Load();
+        atmosphereSettings = atmosphereFile.Load();
 
         var trackData = track.Files.Load();
         objects = track.Objects;
@@ -135,6 +139,12 @@ internal sealed class Game : IDisposable
                 graphicsSettings,
                 copy: values => values with { },
                 ApplyGraphicsSettings),
+            new TuningPanel<AtmosphereSettings>(
+                "Atmosphere",
+                atmosphereFile,
+                atmosphereSettings,
+                copy: values => values with { },
+                ApplyAtmosphereSettings),
             new TuningPanel<SlowMotionSettings>(
                 "Slow motion",
                 slowMotionFile,
@@ -152,7 +162,13 @@ internal sealed class Game : IDisposable
             (uint)size.Y,
             graphicsSettings.Quality,
             graphicsSettings.GetPostProcessing(),
+            atmosphereSettings.GetAtmosphere(),
             userInterface.Fonts);
+
+        if (track.HasCoast)
+        {
+            renderer.ShowCoast(CityLights.Create());
+        }
 
         meshes = new SceneMeshes(renderer);
         editor = new TrackEditor(track.Files, trackData, meshes);
@@ -258,6 +274,12 @@ internal sealed class Game : IDisposable
         renderer.PostProcessing = values.GetPostProcessing();
     }
 
+    private void ApplyAtmosphereSettings(AtmosphereSettings values)
+    {
+        atmosphereSettings = values;
+        renderer.Atmosphere = values.GetAtmosphere();
+    }
+
     private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(
         carSettings,
         barrierSettings,
@@ -333,6 +355,7 @@ internal sealed class Game : IDisposable
         if (!isEditing)
         {
             gameTime = slowMotion.Advance(deltaTime);
+            playedTime += gameTime;
             Simulate(gameTime);
             particles.Update(gameTime);
         }
@@ -345,7 +368,6 @@ internal sealed class Game : IDisposable
             scene.PreviewGuardrails(previewedRoad);
         }
 
-        var view = SceneCamera.CreateView(cameraPose, cameraFieldOfView);
         var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);
         var size = window.FramebufferSize;
 
@@ -354,12 +376,21 @@ internal sealed class Game : IDisposable
             boxes = UpdateEditor(new Vector2(size.X, size.Y), deltaTime, boxes);
         }
 
-        var meshInstances = meshes.CreateInstances(cameraPose.Position);
-
-        var particleInstances = particles.CreateInstances(cameraPose.Position);
+        var content = new SceneContent
+        {
+            Camera = SceneCamera.CreateView(cameraPose, cameraFieldOfView),
+            Time = playedTime,
+            Boxes = boxes,
+            Meshes = meshes.CreateInstances(cameraPose.Position),
+            Particles = particles.CreateInstances(cameraPose.Position),
+            Lights = scene.CreateLights(
+                atmosphereSettings, cameraPose.Position, simulationTime.InterpolationAmount)
+        };
 
         var statistics = new FrameStatistics(
             allocatedBytes,
+            renderer.GetGpuTime(RenderPass.Shadows),
+            renderer.GetGpuTime(RenderPass.Fog),
             renderer.GetGpuTime(RenderPass.Scene),
             renderer.GetGpuTime(RenderPass.Bloom),
             renderer.GetGpuTime(RenderPass.ToneMapping),
@@ -370,8 +401,7 @@ internal sealed class Game : IDisposable
             new Vector2(size.X, size.Y), deltaTime, scene, statistics);
         var overlayBytes = GC.GetAllocatedBytesForCurrentThread() - overlayBefore;
 
-        var hasRendered = renderer.Render(
-            (uint)size.X, (uint)size.Y, view, boxes, meshInstances, particleInstances, drawData);
+        var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, content, drawData);
         allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore - overlayBytes;
 
         return hasRendered;

@@ -22,6 +22,13 @@ public abstract class CommandList
     /// </param>
     public abstract void BeginRendering(in ColorAttachment colorAttachment, TextureHandle? depthTarget = null);
 
+    /// <summary>
+    /// Starts drawing only depth to the full size of a texture, whose contents are kept. Otherwise like
+    /// <see cref="BeginRendering"/>.
+    /// </summary>
+    /// <param name="depthTarget">A texture in <see cref="ResourceState.DepthTarget"/>.</param>
+    public abstract void BeginDepthRendering(TextureHandle depthTarget);
+
     public abstract void EndRendering();
 
     /// <summary>
@@ -42,7 +49,7 @@ public abstract class CommandList
     /// </summary>
     public abstract void SetScissor(int x, int y, uint width, uint height);
 
-    /// <summary>Sets the push constants for the following draws.</summary>
+    /// <summary>Sets the push constants for the following draws and dispatches.</summary>
     public void SetConstants<T>(in T constants)
         where T : unmanaged
     {
@@ -63,6 +70,12 @@ public abstract class CommandList
         uint instanceCount = 1,
         uint firstIndex = 0,
         int vertexOffset = 0);
+
+    /// <summary>
+    /// Runs the bound compute pipeline. Only valid outside of rendering. The numbers of groups are multiplied by the
+    /// size of a group in the shader.
+    /// </summary>
+    public abstract void Dispatch(uint groupsX, uint groupsY, uint groupsZ);
 
     protected abstract void SetConstants(ReadOnlySpan<byte> constants);
 }

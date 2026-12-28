@@ -2,12 +2,14 @@ namespace RacingGame.RHI;
 
 /// <summary>Describes a pipeline that draws triangles.</summary>
 /// <param name="VertexShader">A shader with the entry point <c>VertexMain</c>.</param>
-/// <param name="FragmentShader">A shader with the entry point <c>FragmentMain</c>.</param>
-/// <param name="ColorFormat">The format of the color attachment.</param>
+/// <param name="FragmentShader">
+/// A shader with the entry point <c>FragmentMain</c>. Not used without a color attachment.
+/// </param>
+/// <param name="ColorFormat">The format of the color attachment, or null to draw only depth.</param>
 public readonly record struct GraphicsPipelineDescription(
     ShaderHandle VertexShader,
     ShaderHandle FragmentShader,
-    PixelFormat ColorFormat)
+    PixelFormat? ColorFormat)
 {
     /// <summary>
     /// Tests depth and also writes it, except when blending. Must match whether rendering has a depth target.

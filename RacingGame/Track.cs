@@ -7,13 +7,16 @@ namespace RacingGame;
 /// <param name="Files">The road and the terrain.</param>
 /// <param name="Objects">What else there is.</param>
 /// <param name="HasOpponent">Whether a second car drives along the road.</param>
-internal sealed record Track(TrackFiles Files, SceneObjects Objects, bool HasOpponent)
+/// <param name="HasCoast">Whether it lies at the sea, across from the city.</param>
+internal sealed record Track(TrackFiles Files, SceneObjects Objects, bool HasOpponent, bool HasCoast)
 {
     /// <summary>The southern canyon, where the duel takes place.</summary>
-    public static Track CreateCanyon() => new(GetFiles("canyon"), new SceneObjects(), HasOpponent: true);
+    public static Track CreateCanyon() =>
+        new(GetFiles("canyon"), new SceneObjects(), HasOpponent: true, HasCoast: true);
 
     /// <summary>A short road that leads to the test area.</summary>
-    public static Track CreateTestTrack() => new(GetFiles("test"), TestArea.Create(), HasOpponent: false);
+    public static Track CreateTestTrack() =>
+        new(GetFiles("test"), TestArea.Create(), HasOpponent: false, HasCoast: false);
 
     private static TrackFiles GetFiles(string name) =>
         new(DataFolder.GetPath($"{name}-road.json"), DataFolder.GetPath($"{name}-terrain.bin"));

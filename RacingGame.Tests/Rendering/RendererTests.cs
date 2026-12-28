@@ -29,6 +29,7 @@ public sealed class RendererTests : GpuFixture
             (uint)Window.FramebufferSize.Y,
             TestData.GraphicsSettings.Quality,
             TestData.GraphicsSettings.GetPostProcessing(),
+            TestData.AtmosphereSettings.GetAtmosphere(),
             ImGui.GetIO().Fonts);
 
         meshes = new SceneMeshes(renderer);
@@ -68,6 +69,20 @@ public sealed class RendererTests : GpuFixture
     }
 
     [Test]
+    public void FramesWithACoastDoNotAllocate()
+    {
+        renderer.ShowCoast(CityLights.Create());
+        RenderFrames(10);
+
+        var before = Allocations.StartMeasuring();
+        var renderedFrames = RenderFrames(100);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.That(renderedFrames, Is.EqualTo(100));
+        Assert.That(allocated, Is.Zero);
+    }
+
+    [Test]
     public void RenderingContinuesAfterEveryResize()
     {
         for (var i = 1; i <= 10; i++)
@@ -84,6 +99,8 @@ public sealed class RendererTests : GpuFixture
     [Test]
     public void TheQualityCanChangeWhileMeshesAreLoaded()
     {
+        renderer.ShowCoast(CityLights.Create());
+
         foreach (var quality in Enum.GetValues<GraphicsQuality>())
         {
             renderer.Quality = quality;
@@ -155,14 +172,17 @@ public sealed class RendererTests : GpuFixture
             camera.Update(new FreeCameraInput(-Vector3.UnitZ, Vector2.Zero, IsFast: false), deltaTime: 0.01f);
 
             var size = Window.FramebufferSize;
-            var boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f);
-            var meshInstances = meshes.CreateInstances(camera.Position);
+            var content = new SceneContent
+            {
+                Camera = SceneCamera.CreateView(camera.Pose, FreeCamera.FieldOfView),
+                Time = i,
+                Boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f),
+                Meshes = meshes.CreateInstances(camera.Position),
+                Particles = particles.CreateInstances(camera.Position),
+                Lights = scene.CreateLights(TestData.AtmosphereSettings, camera.Position, interpolationAmount: 0f)
+            };
 
-            var particleInstances = particles.CreateInstances(camera.Position);
-            var view = SceneCamera.CreateView(camera.Pose, FreeCamera.FieldOfView);
-
-            if (renderer.Render(
-                    (uint)size.X, (uint)size.Y, view, boxes, meshInstances, particleInstances, userInterface))
+            if (renderer.Render((uint)size.X, (uint)size.Y, content, userInterface))
             {
                 rendered++;
             }

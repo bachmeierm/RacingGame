@@ -118,9 +118,10 @@ internal sealed class UserInterface : IDisposable
         ImGui.SetNextWindowPos(new Vector2(WindowMargin * scale), ImGuiCond.FirstUseEver);
         ImGui.Begin("Debug (F1)", ImGuiWindowFlags.AlwaysAutoResize);
         ImGui.Text($"{io.Framerate:F0} FPS, {1000f / io.Framerate:F2} ms");
-        ImGui.Text($"GPU: scene {statistics.SceneTime:F2} ms, bloom {statistics.BloomTime:F2} ms");
+        ImGui.Text($"GPU: shadows {statistics.ShadowTime:F2} ms, fog {statistics.FogTime:F2} ms, scene {statistics.SceneTime:F2} ms");
         ImGui.Text(
-            $"     tone mapping {statistics.ToneMappingTime:F2} ms, interface {statistics.UserInterfaceTime:F2} ms");
+            $"     bloom {statistics.BloomTime:F2} ms, tone mapping {statistics.ToneMappingTime:F2} ms, " +
+            $"interface {statistics.UserInterfaceTime:F2} ms");
         ImGui.Text($"Allocated per frame without this window: {statistics.AllocatedBytes} B");
         ImGui.Text($"Speed: {player.ForwardSpeed * 3.6f:F0} km/h");
         var driftAngle = player.IsDrifting ? float.RadiansToDegrees(MathF.Abs(player.SlideAngle)) : 0f;

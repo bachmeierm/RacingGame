@@ -28,7 +28,7 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
     private readonly HandlePool<VulkanBuffer> buffers = new(BufferCapacity);
     private readonly HandlePool<Sampler> samplers = new(SamplerCapacity);
     private readonly HandlePool<ShaderModule> shaders = new(ShaderCapacity);
-    private readonly HandlePool<Pipeline> pipelines = new(PipelineCapacity);
+    private readonly HandlePool<VulkanPipeline> pipelines = new(PipelineCapacity);
 
     // Every slot can only be waiting once, so the queue never overflows.
     private readonly DeletionQueue<RetiredResource> retiredResources =
@@ -139,33 +139,40 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         return handle;
     }
 
-    public override TextureHandle CreateRenderTarget(in TextureDescription description, string name)
-    {
-        // The descriptors only hold textures with one sample per pixel.
-        var isSampled = description.SampleCount == SampleCount.One;
-        var handle = CreateImage(
-            description,
-            ImageUsageFlags.ColorAttachmentBit | (isSampled ? ImageUsageFlags.SampledBit : ImageUsageFlags.None),
-            ImageAspectFlags.ColorBit,
-            name);
-
-        if (isSampled)
-        {
-            descriptors.SetTexture(handle.Index, Textures.Get(handle.Index, handle.Generation).View);
-        }
-
-        return handle;
-    }
+    public override TextureHandle CreateRenderTarget(in TextureDescription description, string name) =>
+        CreateTarget(description, ImageUsageFlags.ColorAttachmentBit, ImageAspectFlags.ColorBit, name);
 
     public override TextureHandle CreateDepthTarget(
         uint width,
         uint height,
         string name,
-        SampleCount sampleCount) => CreateImage(
+        SampleCount sampleCount) => CreateTarget(
         new TextureDescription(width, height, PixelFormat.Depth32Float) { SampleCount = sampleCount },
         ImageUsageFlags.DepthStencilAttachmentBit,
         ImageAspectFlags.DepthBit,
         name);
+
+    public override TextureHandle CreateVolume(in VolumeDescription description, string name)
+    {
+        var handle = CreateImage(
+            new ImageCreateInfo
+            {
+                ImageType = ImageType.Type3D,
+                Format = description.Format.ToVulkan(),
+                Extent = new Extent3D(description.Width, description.Height, description.Depth),
+                Samples = SampleCountFlags.Count1Bit,
+                Usage = ImageUsageFlags.StorageBit | ImageUsageFlags.SampledBit
+            },
+            ImageViewType.Type3D,
+            ImageAspectFlags.ColorBit,
+            name);
+
+        var view = Textures.Get(handle.Index, handle.Generation).View;
+        descriptors.SetTexture(handle.Index, view);
+        descriptors.SetVolume(handle.Index, view);
+
+        return handle;
+    }
 
     public override SamplerHandle CreateSampler(in SamplerDescription description, string name)
     {
@@ -182,7 +189,9 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             MinFilter = filter,
             AddressModeU = addressMode,
             AddressModeV = addressMode,
-            AddressModeW = addressMode
+            AddressModeW = addressMode,
+            CompareEnable = description.ComparesDepth,
+            CompareOp = CompareOp.GreaterOrEqual
         };
 
         Api.CreateSampler(Handle, in createInfo, null, out var sampler).ThrowIfFailed("vkCreateSampler");
@@ -215,19 +224,22 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
 
     public override PipelineHandle CreateGraphicsPipeline(in GraphicsPipelineDescription description, string name)
     {
-        var pipeline = PipelineFactory.CreateGraphicsPipeline(
+        return AddPipeline(PipelineBindPoint.Graphics, name, PipelineFactory.CreateGraphicsPipeline(
             Api,
             Handle,
             descriptors.PipelineLayout,
             shaders.Get(description.VertexShader.Index, description.VertexShader.Generation),
-            shaders.Get(description.FragmentShader.Index, description.FragmentShader.Generation),
-            description);
-
-        SetName(ObjectType.Pipeline, pipeline.Handle, name);
-
-        var (index, generation) = pipelines.Add(pipeline);
-        return new PipelineHandle(index, generation);
+            description.ColorFormat.HasValue
+                ? shaders.Get(description.FragmentShader.Index, description.FragmentShader.Generation)
+                : null,
+            description));
     }
+
+    public override PipelineHandle CreateComputePipeline(ShaderHandle shader, string name) => AddPipeline(
+        PipelineBindPoint.Compute,
+        name,
+        PipelineFactory.CreateComputePipeline(
+            Api, Handle, descriptors.PipelineLayout, shaders.Get(shader.Index, shader.Generation)));
 
     public override void Destroy(BufferHandle buffer)
     {
@@ -352,13 +364,17 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
 
     internal Semaphore CreateBinarySemaphore(string name) => CreateSemaphore(SemaphoreType.Binary, name);
 
-    internal ImageView CreateImageView(Image image, Format format, ImageAspectFlags aspect)
+    internal ImageView CreateImageView(
+        Image image,
+        Format format,
+        ImageAspectFlags aspect,
+        ImageViewType type = ImageViewType.Type2D)
     {
         var createInfo = new ImageViewCreateInfo
         {
             SType = StructureType.ImageViewCreateInfo,
             Image = image,
-            ViewType = ImageViewType.Type2D,
+            ViewType = type,
             Format = format,
             SubresourceRange = new ImageSubresourceRange
             {
@@ -414,32 +430,65 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         return bytes;
     }
 
-    private TextureHandle CreateImage(
+    private TextureHandle CreateTarget(
         in TextureDescription description,
         ImageUsageFlags usage,
         ImageAspectFlags aspect,
         string name)
     {
-        var extent = new Extent2D(description.Width, description.Height);
-        var format = description.Format.ToVulkan();
+        // The descriptors only hold textures with one sample per pixel.
+        var isSampled = description.SampleCount == SampleCount.One;
+        var handle = CreateImage(
+            description, isSampled ? usage | ImageUsageFlags.SampledBit : usage, aspect, name);
 
-        var imageInfo = new ImageCreateInfo
+        if (isSampled)
+        {
+            descriptors.SetTexture(handle.Index, Textures.Get(handle.Index, handle.Generation).View);
+        }
+
+        return handle;
+    }
+
+    private TextureHandle CreateImage(
+        in TextureDescription description,
+        ImageUsageFlags usage,
+        ImageAspectFlags aspect,
+        string name) => CreateImage(
+        new ImageCreateInfo
+        {
+            ImageType = ImageType.Type2D,
+            Format = description.Format.ToVulkan(),
+            Extent = new Extent3D(description.Width, description.Height, 1),
+            Samples = description.SampleCount.ToVulkan(),
+            Usage = usage
+        },
+        ImageViewType.Type2D,
+        aspect,
+        name);
+
+    /// <param name="description">The settings that differ between images.</param>
+    /// <param name="viewType">The type that matches the image.</param>
+    /// <param name="aspect">Colors or depth.</param>
+    /// <param name="name">Shown in validation messages and graphics debuggers.</param>
+    private TextureHandle CreateImage(
+        in ImageCreateInfo description,
+        ImageViewType viewType,
+        ImageAspectFlags aspect,
+        string name)
+    {
+        var imageInfo = description with
         {
             SType = StructureType.ImageCreateInfo,
-            ImageType = ImageType.Type2D,
-            Format = format,
-            Extent = new Extent3D(extent.Width, extent.Height, 1),
             MipLevels = 1,
             ArrayLayers = 1,
-            Samples = description.SampleCount.ToVulkan(),
-            Tiling = ImageTiling.Optimal,
-            Usage = usage
+            Tiling = ImageTiling.Optimal
         };
 
         var image = memory.CreateImage(in imageInfo, out var allocation);
         SetName(ObjectType.Image, image.Handle, name);
 
-        var view = CreateImageView(image, format, aspect);
+        var extent = new Extent2D(imageInfo.Extent.Width, imageInfo.Extent.Height);
+        var view = CreateImageView(image, imageInfo.Format, aspect, viewType);
         var (index, generation) = Textures.Add(new VulkanTexture(image, view, extent, aspect, allocation));
 
         return new TextureHandle(index, generation);
@@ -468,6 +517,14 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             uploader,
             frameData,
             AddBuffer(frameData.Buffer));
+    }
+
+    private PipelineHandle AddPipeline(PipelineBindPoint bindPoint, string name, Pipeline pipeline)
+    {
+        SetName(ObjectType.Pipeline, pipeline.Handle, name);
+        var (index, generation) = pipelines.Add(new VulkanPipeline(pipeline, bindPoint));
+
+        return new PipelineHandle(index, generation);
     }
 
     private BufferHandle AddBuffer(in VulkanBuffer buffer)
@@ -622,7 +679,7 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
                     break;
 
                 case ResourceKind.Pipeline:
-                    Api.DestroyPipeline(Handle, pipelines.Release(resource.Index), null);
+                    Api.DestroyPipeline(Handle, pipelines.Release(resource.Index).Handle, null);
                     break;
 
                 default:

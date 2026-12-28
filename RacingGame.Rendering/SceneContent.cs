@@ -1,0 +1,23 @@
+namespace RacingGame.Rendering;
+
+/// <summary>Everything that is visible in the world during one frame.</summary>
+public readonly ref struct SceneContent
+{
+    /// <summary>The point of view.</summary>
+    public required CameraView Camera { get; init; }
+
+    /// <summary>The time in seconds since the start of the game, which moves the fog.</summary>
+    public required double Time { get; init; }
+
+    public required ReadOnlySpan<BoxInstance> Boxes { get; init; }
+
+    public required ReadOnlySpan<MeshInstance> Meshes { get; init; }
+
+    /// <summary>The particles in the order of drawing, those that hide others last.</summary>
+    public required ReadOnlySpan<ParticleInstance> Particles { get; init; }
+
+    /// <summary>
+    /// Every light costs time in every pixel, so there should only be a few. The first one throws shadows.
+    /// </summary>
+    public required ReadOnlySpan<SpotLight> Lights { get; init; }
+}

@@ -1,5 +1,5 @@
+#include "Fog.hlsli"
 #include "Lighting.hlsli"
-#include "View.hlsli"
 
 // Must match BoxRenderer.cs.
 struct Vertex
@@ -16,6 +16,7 @@ struct Instance
     float3 HalfSize;
     float3 Color;
     float3 StripeColor;
+    float3 Emission;
 };
 
 // Must match BoxRenderer.cs.
@@ -39,6 +40,8 @@ struct VertexOutput
     float StripePhase : PHASE;
     nointerpolation float3 Color : COLOR0;
     nointerpolation float3 StripeColor : COLOR1;
+    nointerpolation float3 Emission : COLOR2;
+    float3 CameraOffset : TEXCOORD0;
 };
 
 float3 Rotate(float4 rotation, float3 value)
@@ -61,16 +64,22 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_Instan
     output.StripePhase = vertex.Position.z * 0.5 + vertex.Position.y * 0.25 + 0.75;
     output.Color = instance.Color;
     output.StripeColor = instance.StripeColor;
+    output.Emission = instance.Emission;
+    output.CameraOffset = position;
 
     return output;
 }
 
 float4 FragmentMain(VertexOutput input) : SV_Target
 {
+    ViewConstants view = ViewBuffers[constants.ViewBuffer][constants.ViewIndex];
+
     // Each color covers half of the pattern. The edge is as wide as a pixel, so that it does not flicker.
     float distanceToEdge = 0.25 - abs(frac(input.StripePhase) - 0.5);
     float stripe = saturate(0.5 + distanceToEdge / max(fwidth(input.StripePhase), 1e-6));
     float3 color = lerp(input.Color, input.StripeColor, stripe);
 
-    return float4(ShadeSurface(color, normalize(input.Normal)), 1);
+    color = ShadeSurface(view, color, normalize(input.Normal), input.CameraOffset);
+
+    return float4(ApplyFog(view, color + input.Emission, input.CameraOffset, input.Position.xy), 1);
 }

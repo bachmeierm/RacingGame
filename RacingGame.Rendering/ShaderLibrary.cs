@@ -8,19 +8,40 @@ internal static class ShaderLibrary
     /// <param name="device">Creates the pipeline.</param>
     /// <param name="shaderName">The name of the .hlsl file without its extension.</param>
     /// <param name="description">The remaining settings. Its shaders are replaced.</param>
+    /// <returns>A pipeline without a fragment shader if there is no color format.</returns>
     public static PipelineHandle CreateGraphicsPipeline(
         GraphicsDevice device,
         string shaderName,
         in GraphicsPipelineDescription description)
     {
         var vertexShader = CreateShader(device, $"{shaderName}.vertex.spv");
-        var fragmentShader = CreateShader(device, $"{shaderName}.fragment.spv");
+        ShaderHandle fragmentShader = default;
+
+        if (description.ColorFormat.HasValue)
+        {
+            fragmentShader = CreateShader(device, $"{shaderName}.fragment.spv");
+        }
 
         var pipeline = device.CreateGraphicsPipeline(
             description with { VertexShader = vertexShader, FragmentShader = fragmentShader }, shaderName);
 
         device.Destroy(vertexShader);
-        device.Destroy(fragmentShader);
+
+        if (fragmentShader != default)
+        {
+            device.Destroy(fragmentShader);
+        }
+
+        return pipeline;
+    }
+
+    /// <param name="device">Creates the pipeline.</param>
+    /// <param name="shaderName">The name of the .hlsl file without its extension.</param>
+    public static PipelineHandle CreateComputePipeline(GraphicsDevice device, string shaderName)
+    {
+        var shader = CreateShader(device, $"{shaderName}.compute.spv");
+        var pipeline = device.CreateComputePipeline(shader, shaderName);
+        device.Destroy(shader);
 
         return pipeline;
     }

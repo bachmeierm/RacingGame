@@ -23,6 +23,9 @@ internal sealed class RoadTool(EditHistory<TrackData> history)
     private const float MinDragDistance = 4f;
 
     private static readonly Vector3 HandleColor = new(0.8f, 0.8f, 0.8f);
+    // Makes the markers visible at night.
+    public const float MarkerGlow = 0.3f;
+
     private static readonly Vector3 SelectedColor = new(1f, 0.3f, 0.02f);
 
     private Drag? drag;
@@ -61,7 +64,8 @@ internal sealed class RoadTool(EditHistory<TrackData> history)
         {
             var offset = GetHandle(points[i]) - cameraPosition;
             var color = Selection.Contains(i) ? SelectedColor : HandleColor;
-            markers.Add(new BoxInstance(offset, Quaternion.Identity, new Vector3(GetHandleSize(offset)), color));
+            var size = new Vector3(GetHandleSize(offset));
+            markers.Add(new BoxInstance(offset, Quaternion.Identity, size, color, emission: color * MarkerGlow));
         }
     }
 

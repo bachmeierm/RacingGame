@@ -29,8 +29,7 @@ internal sealed class ParticleSystem
     private static readonly Vector3 HotColor = new Vector3(1f, 0.6f, 0.2f) * 12f;
     private static readonly Vector3 CoolColor = new Vector3(0.9f, 0.18f, 0.02f) * 3f;
 
-    // Already includes the weak light of the night.
-    private static readonly Vector3 DustColor = new(0.13f, 0.112f, 0.092f);
+    private static readonly Vector3 DustColor = new(0.3f, 0.26f, 0.21f);
 
     private readonly Particle[] particles = new Particle[Capacity];
     private readonly ParticleInstance[] instances = new ParticleInstance[Capacity];
@@ -107,12 +106,16 @@ internal sealed class ParticleSystem
         {
             var color = Vector3.Lerp(HotColor, CoolColor, age);
             return new ParticleInstance(
-                position, SparkRadius, particle.Velocity * SparkExposure, new Vector4(color, 1f - age * age));
+                position,
+                SparkRadius,
+                particle.Velocity * SparkExposure,
+                new Vector4(color, 1f - age * age),
+                IsLit: 0);
         }
 
         var radius = DustRadius + DustGrowth * age;
         return new ParticleInstance(
-            position, radius, Vector3.Zero, new Vector4(DustColor, DustOpacity * (1f - age)));
+            position, radius, Vector3.Zero, new Vector4(DustColor, DustOpacity * (1f - age)), IsLit: 1);
     }
 
     private void AddInstances(ParticleKind kind, WorldPosition cameraPosition, ref int count)

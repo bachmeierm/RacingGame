@@ -9,19 +9,25 @@ public sealed class Renderer : IDisposable
     // Lights are brighter than the monitor can show, so that they can glow.
     private const PixelFormat SceneFormat = PixelFormat.Rgba16Float;
 
-    // Must match NightSkyColor in Lighting.hlsli.
-    private static readonly Vector4 NightSky = new(0.005f, 0.008f, 0.02f, 1f);
-
     private readonly GraphicsDevice device;
     private readonly Swapchain swapchain;
     private readonly GroundRenderer groundRenderer;
+    private readonly SeaRenderer seaRenderer;
     private readonly BoxRenderer boxRenderer;
     private readonly MeshRenderer meshRenderer;
     private readonly ParticleRenderer particleRenderer;
+    private readonly SkyRenderer skyRenderer;
+    private readonly ShadowRenderer shadowRenderer;
+    private readonly FogRenderer fogRenderer;
     private readonly PostProcessRenderer postProcessRenderer;
     private readonly ImGuiRenderer imGuiRenderer;
 
+    // Both are null until there is a coast.
+    private Coast? coast;
+    private CityRenderer? cityRenderer;
+
     private RenderGraph graph;
+    private GraphTexture fog;
     private GraphicsQuality quality;
 
     /// <param name="device">Draws everything. Must outlive the renderer.</param>
@@ -29,6 +35,7 @@ public sealed class Renderer : IDisposable
     /// <param name="height">The height of the window in pixels.</param>
     /// <param name="quality">The quality of the picture.</param>
     /// <param name="postProcessing">The look of the picture.</param>
+    /// <param name="atmosphere">The light of the night.</param>
     /// <param name="fonts">The fonts of the ImGui context whose output is drawn.</param>
     public Renderer(
         GraphicsDevice device,
@@ -36,16 +43,22 @@ public sealed class Renderer : IDisposable
         uint height,
         GraphicsQuality quality,
         PostProcessing postProcessing,
+        Atmosphere atmosphere,
         ImFontAtlasPtr fonts)
     {
         this.device = device;
         this.quality = quality;
         PostProcessing = postProcessing;
+        Atmosphere = atmosphere;
         swapchain = device.CreateSwapchain(width, height);
         groundRenderer = new GroundRenderer(device, SceneFormat);
+        seaRenderer = new SeaRenderer(device, SceneFormat);
         boxRenderer = new BoxRenderer(device, SceneFormat);
         meshRenderer = new MeshRenderer(device, SceneFormat);
         particleRenderer = new ParticleRenderer(device, SceneFormat);
+        skyRenderer = new SkyRenderer(device, SceneFormat);
+        shadowRenderer = new ShadowRenderer(device, boxRenderer, meshRenderer);
+        fogRenderer = new FogRenderer(device);
         postProcessRenderer = new PostProcessRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
         graph = CreateGraph();
@@ -70,8 +83,28 @@ public sealed class Renderer : IDisposable
         }
     }
 
+    private SampleCount SampleCount
+    {
+        get
+        {
+            var wanted = quality.GetSampleCount();
+            return wanted < device.MaxSampleCount ? wanted : device.MaxSampleCount;
+        }
+    }
+
     /// <summary>Can be changed at any time.</summary>
     public PostProcessing PostProcessing { get; set; }
+
+    /// <summary>Can be changed at any time.</summary>
+    public Atmosphere Atmosphere { get; set; }
+
+    /// <summary>Replaces the ground plane by the sea and a distant city. Only call this once, while loading.</summary>
+    public void ShowCoast(Coast value)
+    {
+        coast = value;
+        cityRenderer = new CityRenderer(device, SceneFormat, value.Lights);
+        cityRenderer.CreatePipeline(SampleCount);
+    }
 
     /// <summary>Uploads a mesh. Only call this while loading or editing.</summary>
     /// <param name="vertices">The corners.</param>
@@ -87,19 +120,13 @@ public sealed class Renderer : IDisposable
 
     /// <param name="width">The current width of the window in pixels.</param>
     /// <param name="height">The current height of the window in pixels.</param>
-    /// <param name="camera">The point of view.</param>
-    /// <param name="boxes">The boxes to draw.</param>
-    /// <param name="meshes">The meshes to draw.</param>
-    /// <param name="particles">The particles to draw, those that hide others last.</param>
+    /// <param name="scene">What to draw.</param>
     /// <param name="userInterface">The output of ImGui, or default to draw none.</param>
     /// <returns>False if nothing could be drawn, because the window is minimized or changed its size.</returns>
     public bool Render(
         uint width,
         uint height,
-        in CameraView camera,
-        ReadOnlySpan<BoxInstance> boxes,
-        ReadOnlySpan<MeshInstance> meshes,
-        ReadOnlySpan<ParticleInstance> particles,
+        in SceneContent scene,
         ImDrawDataPtr userInterface)
     {
         if (width != swapchain.Width || height != swapchain.Height)
@@ -113,17 +140,18 @@ public sealed class Renderer : IDisposable
             return false;
         }
 
+        graph.Resize(swapchain.Width, swapchain.Height);
+
         var content = new FrameContent
         {
-            View = CreateView(camera),
-            Boxes = boxes,
-            Meshes = meshes,
-            Particles = particles,
+            View = CreateView(scene),
+            Boxes = boxRenderer.Upload(scene.Boxes),
+            Scene = scene,
             PostProcessing = PostProcessing,
             UserInterface = userInterface
         };
 
-        graph.Execute(frame.Commands, frame.BackBuffer, swapchain.Width, swapchain.Height, content);
+        graph.Execute(frame.Commands, frame.BackBuffer, content);
         device.EndFrame();
 
         return true;
@@ -137,9 +165,14 @@ public sealed class Renderer : IDisposable
         graph.Dispose();
         imGuiRenderer.Dispose();
         postProcessRenderer.Dispose();
+        fogRenderer.Dispose();
+        shadowRenderer.Dispose();
+        skyRenderer.Dispose();
         particleRenderer.Dispose();
         meshRenderer.Dispose();
         boxRenderer.Dispose();
+        cityRenderer?.Dispose();
+        seaRenderer.Dispose();
         groundRenderer.Dispose();
         swapchain.Dispose();
     }
@@ -147,15 +180,19 @@ public sealed class Renderer : IDisposable
     /// <summary>Creates everything that depends on the quality.</summary>
     private RenderGraph CreateGraph()
     {
-        var wantedSamples = quality.GetSampleCount();
-        var sampleCount = wantedSamples < device.MaxSampleCount ? wantedSamples : device.MaxSampleCount;
+        var sampleCount = SampleCount;
 
         groundRenderer.CreatePipeline(sampleCount);
+        seaRenderer.CreatePipeline(sampleCount);
+        cityRenderer?.CreatePipeline(sampleCount);
         boxRenderer.CreatePipeline(sampleCount);
         meshRenderer.CreatePipeline(sampleCount);
         particleRenderer.CreatePipeline(sampleCount);
+        skyRenderer.CreatePipeline(sampleCount);
 
         var result = new RenderGraph(device);
+        var shadowMaps = shadowRenderer.AddPasses(result, quality);
+        fog = fogRenderer.AddPasses(result, shadowMaps, quality);
         var scene = result.AddTexture("Scene", SceneFormat);
         var depth = result.AddTexture("Depth", PixelFormat.Depth32Float, sampleCount: sampleCount);
         var hasSamples = sampleCount != SampleCount.One;
@@ -163,9 +200,11 @@ public sealed class Renderer : IDisposable
 
         result.AddPass(new GraphPass(RenderPass.Scene, target, DrawScene)
         {
-            ClearColor = NightSky,
+            // The sky covers everything that nothing else does.
+            ClearColor = Vector4.Zero,
             DepthTarget = depth,
-            ResolveTarget = hasSamples ? scene : null
+            ResolveTarget = hasSamples ? scene : null,
+            Reads = [.. shadowMaps, fog]
         });
         postProcessRenderer.AddPasses(result, scene, quality);
         result.AddPass(new GraphPass(RenderPass.UserInterface, RenderGraph.BackBuffer, DrawUserInterface));
@@ -174,25 +213,67 @@ public sealed class Renderer : IDisposable
         return result;
     }
 
-    private FrameData<ViewConstants> CreateView(in CameraView camera)
+    private GpuView CreateView(in SceneContent scene)
     {
+        var camera = scene.Camera;
+        var lights = scene.Lights;
         var aspectRatio = (float)swapchain.Width / swapchain.Height;
         var viewRotation = Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(camera.Orientation));
-        var projection = Projection.CreatePerspective(camera.VerticalFieldOfView, aspectRatio);
+        var halfHeight = MathF.Tan(camera.VerticalFieldOfView / 2f);
+        var viewProjection = viewRotation * Projection.CreatePerspective(camera.VerticalFieldOfView, aspectRatio);
+
+        var shadowMaps = shadowRenderer.PrepareFrame(graph, scene, aspectRatio, Atmosphere.MoonDirection);
+        var lightData = lights.IsEmpty ? default : device.AllocateFrameData<SpotLight>(lights.Length);
+        lights.CopyTo(lightData.Elements);
 
         var view = device.AllocateFrameData<ViewConstants>(1);
-        view.Elements[0] = new ViewConstants(viewRotation * projection, camera.GroundPosition);
+        view.Elements[0] = new ViewConstants(
+            viewProjection,
+            Vector3.Transform(Vector3.UnitX, camera.Orientation) * (halfHeight * aspectRatio),
+            Vector3.Transform(Vector3.UnitY, camera.Orientation) * halfHeight,
+            Vector3.Transform(-Vector3.UnitZ, camera.Orientation),
+            new Vector2(1f / swapchain.Width, 1f / swapchain.Height),
+            camera.GroundPosition,
+            Atmosphere.MoonDirection,
+            Atmosphere.MoonColor,
+            Atmosphere.SkyColor,
+            lightData.Buffer.Index,
+            lightData.FirstElement,
+            (uint)lights.Length,
+            shadowMaps.Buffer.Index,
+            shadowMaps.FirstElement,
+            shadowRenderer.Sampler,
+            Atmosphere.Fog,
+            FogRenderer.Range,
+            FogRenderer.GetPatternPosition(camera, scene.Time),
+            graph.GetTexture(fog).Index,
+            fogRenderer.Sampler,
+            coast == null
+                ? -Vector3.UnitZ
+                : new Vector3((float)(coast.CityX - camera.X), (float)-camera.Y, (float)(coast.CityZ - camera.Z)),
+            coast == null ? 0f : Atmosphere.CityBrightness);
 
-        return view;
+        return new GpuView(view.Buffer.Index, view.FirstElement, new Frustum(viewProjection));
     }
 
     private void DrawScene(CommandList commands, in FrameContent content)
     {
-        // The ground comes after the others, because they hide parts of it. Particles blend with what is behind them.
+        // Ground and sky come after the others, because they hide parts of them. Particles blend with what is behind.
         boxRenderer.Draw(commands, content.View, content.Boxes);
-        meshRenderer.Draw(commands, content.View, content.Meshes);
-        groundRenderer.Draw(commands, content.View);
-        particleRenderer.Draw(commands, content.View, content.Particles);
+        meshRenderer.Draw(commands, content.View, content.Scene.Meshes);
+
+        if (coast == null)
+        {
+            groundRenderer.Draw(commands, content.View);
+        }
+        else
+        {
+            seaRenderer.Draw(commands, content.View);
+        }
+
+        skyRenderer.Draw(commands, content.View);
+        cityRenderer?.Draw(commands, content.View);
+        particleRenderer.Draw(commands, content.View, content.Scene.Particles);
     }
 
     private void DrawUserInterface(CommandList commands, in FrameContent content)

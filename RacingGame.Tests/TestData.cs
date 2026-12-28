@@ -27,6 +27,9 @@ internal static class TestData
     public static GraphicsSettings GraphicsSettings { get; } =
         new SettingsFile<GraphicsSettings>(DataFolder.GetPath("graphics.json")).Load();
 
+    public static AtmosphereSettings AtmosphereSettings { get; } =
+        new SettingsFile<AtmosphereSettings>(DataFolder.GetPath("atmosphere.json")).Load();
+
     public static DuelSettings DuelSettings { get; } =
         new SettingsFile<DuelSettings>(DataFolder.GetPath("duel.json")).Load();
 

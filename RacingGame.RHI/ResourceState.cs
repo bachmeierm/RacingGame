@@ -7,7 +7,10 @@ public enum ResourceState
     ColorTarget,
     DepthTarget,
 
-    /// <summary>Fragment shaders can sample the texture.</summary>
+    /// <summary>All shaders can sample the texture.</summary>
     ShaderRead,
+
+    /// <summary>Compute shaders can write to the volume and read it back.</summary>
+    ShaderWrite,
     Present
 }

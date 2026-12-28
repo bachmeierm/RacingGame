@@ -23,7 +23,7 @@ internal sealed class ParticleRenderer(GraphicsDevice device, PixelFormat colorF
 
     public void Draw(
         CommandList commands,
-        in FrameData<ViewConstants> view,
+        in GpuView view,
         ReadOnlySpan<ParticleInstance> particles)
     {
         if (particles.IsEmpty)
@@ -36,7 +36,7 @@ internal sealed class ParticleRenderer(GraphicsDevice device, PixelFormat colorF
 
         commands.BindPipeline(pipeline.Handle);
         commands.SetConstants(new Constants(
-            view.Buffer.Index, view.FirstElement, instances.Buffer.Index, instances.FirstElement));
+            view.Buffer, view.Index, instances.Buffer.Index, instances.FirstElement));
         commands.Draw(VerticesPerParticle, (uint)particles.Length);
     }
 

@@ -7,15 +7,41 @@ internal static unsafe class PipelineFactory
 {
     private static readonly Format VulkanDepthFormat = PixelFormat.Depth32Float.ToVulkan();
 
+    public static Pipeline CreateComputePipeline(Vk api, Device device, PipelineLayout layout, ShaderModule shader)
+    {
+        var entryPoint = (byte*)SilkMarshal.StringToPtr("ComputeMain");
+
+        var createInfo = new ComputePipelineCreateInfo
+        {
+            SType = StructureType.ComputePipelineCreateInfo,
+            Stage = new PipelineShaderStageCreateInfo
+            {
+                SType = StructureType.PipelineShaderStageCreateInfo,
+                Stage = ShaderStageFlags.ComputeBit,
+                Module = shader,
+                PName = entryPoint
+            },
+            Layout = layout
+        };
+
+        var result = api.CreateComputePipelines(device, default, 1, in createInfo, null, out var pipeline);
+
+        SilkMarshal.Free((nint)entryPoint);
+        result.ThrowIfFailed("vkCreateComputePipelines");
+
+        return pipeline;
+    }
+
     public static Pipeline CreateGraphicsPipeline(
         Vk api,
         Device device,
         PipelineLayout layout,
         ShaderModule vertexShader,
-        ShaderModule fragmentShader,
+        ShaderModule? fragmentShader,
         in GraphicsPipelineDescription description)
     {
-        var colorFormat = description.ColorFormat.ToVulkan();
+        var colorFormat = description.ColorFormat?.ToVulkan() ?? Format.Undefined;
+        var colorAttachmentCount = description.ColorFormat.HasValue ? 1u : 0u;
         var vertexEntryPoint = (byte*)SilkMarshal.StringToPtr("VertexMain");
         var fragmentEntryPoint = (byte*)SilkMarshal.StringToPtr("FragmentMain");
 
@@ -32,7 +58,7 @@ internal static unsafe class PipelineFactory
             {
                 SType = StructureType.PipelineShaderStageCreateInfo,
                 Stage = ShaderStageFlags.FragmentBit,
-                Module = fragmentShader,
+                Module = fragmentShader.GetValueOrDefault(),
                 PName = fragmentEntryPoint
             }
         };
@@ -97,7 +123,7 @@ internal static unsafe class PipelineFactory
         var blend = new PipelineColorBlendStateCreateInfo
         {
             SType = StructureType.PipelineColorBlendStateCreateInfo,
-            AttachmentCount = 1,
+            AttachmentCount = colorAttachmentCount,
             PAttachments = &blendAttachment
         };
 
@@ -113,7 +139,7 @@ internal static unsafe class PipelineFactory
         var rendering = new PipelineRenderingCreateInfo
         {
             SType = StructureType.PipelineRenderingCreateInfo,
-            ColorAttachmentCount = 1,
+            ColorAttachmentCount = colorAttachmentCount,
             PColorAttachmentFormats = &colorFormat,
             DepthAttachmentFormat = description.UsesDepth ? VulkanDepthFormat : Format.Undefined
         };
@@ -122,7 +148,7 @@ internal static unsafe class PipelineFactory
         {
             SType = StructureType.GraphicsPipelineCreateInfo,
             PNext = &rendering,
-            StageCount = 2,
+            StageCount = fragmentShader.HasValue ? 2u : 1u,
             PStages = stages,
             PVertexInputState = &vertexInput,
             PInputAssemblyState = &inputAssembly,

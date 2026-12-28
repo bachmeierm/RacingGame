@@ -1,6 +1,6 @@
+#include "Fog.hlsli"
 #include "Grid.hlsli"
 #include "Lighting.hlsli"
-#include "View.hlsli"
 
 // Must match MeshVertex.cs.
 struct Vertex
@@ -50,9 +50,10 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID)
 
 float4 FragmentMain(VertexOutput input) : SV_Target
 {
+    ViewConstants view = ViewBuffers[constants.ViewBuffer][constants.ViewIndex];
     float3 grid = AddGrid(input.Color, input.PatternPosition);
     float3 color = constants.HasGrid ? grid : input.Color;
-    color = ShadeSurface(color, normalize(input.Normal));
+    color = ShadeSurface(view, color, normalize(input.Normal), input.CameraOffset);
 
-    return float4(FadeIntoSky(color, input.CameraOffset), 1);
+    return float4(ApplyFog(view, color, input.CameraOffset, input.Position.xy), 1);
 }

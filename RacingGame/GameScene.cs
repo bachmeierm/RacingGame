@@ -24,6 +24,7 @@ internal sealed class GameScene
 
     private readonly Road road;
     private readonly SceneObjects objects;
+    private readonly SpotLight[] lights;
     private BoxInstance[] instances = [];
 
     // The guardrails of an edited road that is not part of the world yet.
@@ -66,6 +67,7 @@ internal sealed class GameScene
             BreakableRails.CreateParts(road),
             barrierSettings);
         ResizeInstances(World.RailParts.Length);
+        lights = new SpotLight[(opponentSettings == null ? 1 : 2) * CarLights.Count];
 
         if (opponentSettings != null)
         {
@@ -150,7 +152,7 @@ internal sealed class GameScene
         {
             var color = GetCarColor(i);
             var car = instances.AsSpan(next, TestCar.InstanceCount);
-            TestCar.WriteInstances(World.Vehicles[i], color, cameraPosition, interpolationAmount, car);
+            TestCar.WriteInstances(World.Vehicles[i], color, HasLights(i), cameraPosition, interpolationAmount, car);
             next += TestCar.InstanceCount;
         }
 
@@ -175,6 +177,26 @@ internal sealed class GameScene
         return instances.AsSpan(0, next);
     }
 
+    /// <param name="settings">How bright the lights are.</param>
+    /// <param name="cameraPosition">The origin of the result.</param>
+    /// <param name="interpolationAmount">The time between the last two steps of the simulation, from 0 to 1.</param>
+    /// <returns>
+    /// The lights relative to the camera, those of the player first. Only valid until the next call.
+    /// </returns>
+    public ReadOnlySpan<SpotLight> CreateLights(
+        AtmosphereSettings settings,
+        WorldPosition cameraPosition,
+        float interpolationAmount)
+    {
+        for (var i = 0; HasLights(i); i++)
+        {
+            var target = lights.AsSpan(i * CarLights.Count, CarLights.Count);
+            CarLights.Write(World.Vehicles[i], settings, cameraPosition, interpolationAmount, target);
+        }
+
+        return lights;
+    }
+
     private static VehicleStart[] GetOpponentStart(VehicleSettings settings, Road road, in Pose player) =>
         [
             new VehicleStart(
@@ -182,6 +204,9 @@ internal sealed class GameScene
                 Race.GetOpponentPose(road, road.FindClosestSample(player.Position), isBehind: false),
                 Vector3.Zero)
         ];
+
+    /// <summary>Parked cars come after those that drive and are dark.</summary>
+    private bool HasLights(int carIndex) => carIndex < lights.Length / CarLights.Count;
 
     private Vector3 GetCarColor(int index)
     {
