@@ -3,13 +3,18 @@
 Arcade open world racing game set in a coastal city at night. C# on Vulkan.
 
 ## Building
-Requires Windows, a GPU with Vulkan 1.3 and the [.NET 10 SDK](https://dotnet.microsoft.com/download). Debug builds and
-the tests also need the validation layer from the [Vulkan SDK](https://vulkan.lunarg.com/).
+Requires Windows, a GPU with Vulkan 1.3, the [.NET 10 SDK](https://dotnet.microsoft.com/download) and the
+[Vulkan SDK](https://vulkan.lunarg.com/). The Vulkan SDK provides the shader compiler and the validation layer.
 
 ```
 dotnet build
 dotnet test
 dotnet run --project RacingGame
+```
+
+Performance tests only run on request:
+```
+dotnet test -c Release --filter "FullyQualifiedName~DrawPerformance"
 ```
 
 ## Documents

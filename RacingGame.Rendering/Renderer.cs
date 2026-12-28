@@ -9,11 +9,35 @@ public sealed class Renderer : IDisposable
 
     private readonly GraphicsDevice device;
     private readonly Swapchain swapchain;
+    private readonly PipelineHandle trianglePipeline;
+    private readonly BufferHandle triangleVertices;
+    private readonly TextureHandle checkerboard;
+    private readonly SamplerHandle sampler;
 
     public Renderer(GraphicsDevice device, uint width, uint height)
     {
         this.device = device;
         swapchain = device.CreateSwapchain(width, height);
+        trianglePipeline = ShaderLibrary.CreateGraphicsPipeline(device, "Triangle", swapchain.Format);
+
+        triangleVertices = device.CreateBuffer<Vertex>(
+            [
+                new Vertex(new Vector2(-0.6f, -0.5f), new Vector2(0f, 4f)),
+                new Vertex(new Vector2(0.6f, -0.5f), new Vector2(4f, 4f)),
+                new Vertex(new Vector2(0f, 0.6f), new Vector2(2f, 0f))
+            ],
+            "Triangle vertices");
+
+        checkerboard = device.CreateTexture(
+            new TextureDescription(Width: 2, Height: 2, PixelFormat.Rgba8Srgb),
+            [
+                255, 60, 160, 255, 40, 200, 255, 255,
+                40, 200, 255, 255, 255, 60, 160, 255
+            ],
+            "Checkerboard");
+
+        sampler = device.CreateSampler(
+            new SamplerDescription(TextureFilter.Nearest, TextureAddressMode.Repeat), "Nearest repeat");
     }
 
     /// <param name="width">The current width of the window in pixels.</param>
@@ -36,6 +60,7 @@ public sealed class Renderer : IDisposable
 
         commands.Transition(frame.BackBuffer, ResourceState.Undefined, ResourceState.ColorTarget);
         commands.BeginRendering(new ColorAttachment(frame.BackBuffer, NightSky));
+        DrawTriangle(commands);
         commands.EndRendering();
         commands.Transition(frame.BackBuffer, ResourceState.ColorTarget, ResourceState.Present);
 
@@ -46,6 +71,40 @@ public sealed class Renderer : IDisposable
 
     public void Dispose()
     {
+        device.Destroy(sampler);
+        device.Destroy(checkerboard);
+        device.Destroy(triangleVertices);
+        device.Destroy(trianglePipeline);
         swapchain.Dispose();
     }
+
+    private void DrawTriangle(CommandList commands)
+    {
+        var view = device.AllocateFrameData<ViewData>(1);
+
+        // Keeps the proportions of the triangle for every window size.
+        view.Elements[0] = new ViewData(new Vector2((float)swapchain.Height / swapchain.Width, 1f));
+
+        commands.BindPipeline(trianglePipeline);
+        commands.SetConstants(new TriangleConstants(
+            triangleVertices.Index,
+            view.Buffer.Index,
+            view.FirstElement,
+            checkerboard.Index,
+            sampler.Index));
+        commands.Draw(vertexCount: 3);
+    }
+
+    // The structs must match Triangle.hlsl.
+
+    private readonly record struct Vertex(Vector2 Position, Vector2 TextureCoordinate);
+
+    private readonly record struct ViewData(Vector2 Scale);
+
+    private readonly record struct TriangleConstants(
+        uint VertexBuffer,
+        uint ViewBuffer,
+        uint ViewIndex,
+        uint Texture,
+        uint Sampler);
 }
