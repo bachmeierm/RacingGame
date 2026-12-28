@@ -16,9 +16,9 @@ internal sealed class GameScene
 
     private const int OpponentIndex = 1;
 
-    // How far ahead of the player the opponent waits, in samples of the road. Near the end of the road, there is no
-    // room and it waits behind the player.
-    private const int OpponentLead = 25;
+    // The distance between the player and the waiting opponent in samples of the road, less at its ends.
+    private const int OpponentDistance = 25;
+    private const int MinOpponentDistance = 8;
 
     private static readonly Vector3 PylonColor = new(0.9f, 0.08f, 0.25f);
     private static readonly Vector3 PlayerColor = new(0.05f, 0.25f, 0.8f);
@@ -30,7 +30,8 @@ internal sealed class GameScene
 
     private readonly Road road;
     private readonly SceneObjects objects;
-    private readonly Driver? opponent;
+    private readonly Opponent? opponent;
+    private bool startsBehind;
     private bool hasStarted;
     private BoxInstance[] instances = [];
 
@@ -75,8 +76,11 @@ internal sealed class GameScene
 
         if (opponentSettings != null)
         {
-            opponent = new Driver(
-                World.Vehicles[OpponentIndex], new RacingLine(road, carSettings, opponentSettings));
+            opponent = new Opponent(
+                World.Vehicles[OpponentIndex],
+                Player,
+                new RacingLine(road, carSettings, opponentSettings),
+                opponentSettings);
         }
     }
 
@@ -89,8 +93,17 @@ internal sealed class GameScene
     {
         if (opponent != null)
         {
-            opponent.Line = new RacingLine(road, World.Vehicles[OpponentIndex].Settings, settings);
+            opponent.Apply(new RacingLine(road, World.Vehicles[OpponentIndex].Settings, settings), settings);
         }
+    }
+
+    /// <summary>
+    /// Changes whether the opponent starts ahead of the player or behind, and lets both start again from here.
+    /// </summary>
+    public void SwitchOrder()
+    {
+        startsBehind = !startsBehind;
+        RecoverPlayer();
     }
 
     /// <summary>Advances the world by one step. The opponent waits until the player drives off.</summary>
@@ -134,8 +147,8 @@ internal sealed class GameScene
 
         if (opponent != null)
         {
-            World.Vehicles[OpponentIndex].Reset(GetOpponentPose(road, closestIndex), Vector3.Zero);
-            opponent.FindLine();
+            World.Vehicles[OpponentIndex].Reset(GetOpponentPose(road, closestIndex, startsBehind), Vector3.Zero);
+            opponent.Reset();
             hasStarted = false;
         }
 
@@ -192,14 +205,22 @@ internal sealed class GameScene
     }
 
     private static VehicleStart[] GetOpponentStart(VehicleSettings settings, Road road, in Pose player) =>
-        [new VehicleStart(settings, GetOpponentPose(road, road.FindClosestSample(player.Position)), Vector3.Zero)];
+        [
+            new VehicleStart(
+                settings,
+                GetOpponentPose(road, road.FindClosestSample(player.Position), isBehind: false),
+                Vector3.Zero)
+        ];
 
     /// <param name="road">The road.</param>
     /// <param name="playerSample">The sample of the road where the player stands.</param>
-    private static Pose GetOpponentPose(Road road, int playerSample)
+    /// <param name="isBehind">The preferred side of the player. Without enough room, it is the other one.</param>
+    private static Pose GetOpponentPose(Road road, int playerSample, bool isBehind)
     {
-        var ahead = playerSample + OpponentLead;
-        var index = ahead < road.Samples.Length ? ahead : Math.Max(playerSample - OpponentLead, 0);
+        var last = road.Samples.Length - 1;
+        var hasRoom = (isBehind ? playerSample : last - playerSample) >= MinOpponentDistance;
+        var distance = isBehind == hasRoom ? -OpponentDistance : OpponentDistance;
+        var index = Math.Clamp(playerSample + distance, 0, last);
 
         return road.Samples[index].GetPose(RecoveryHeight);
     }

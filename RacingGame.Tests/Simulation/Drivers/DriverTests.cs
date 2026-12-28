@@ -44,7 +44,7 @@ public sealed class DriverTests
         for (var i = 0; i < points.Length - 1; i++)
         {
             var braking = (points[i].Speed * points[i].Speed - points[i + 1].Speed * points[i + 1].Speed) /
-                          (2f * points[i].Step);
+                          (2f * (points[i + 1].Distance - points[i].Distance));
             Assert.That(braking, Is.LessThan(limit * 1.01f), $"Point {i}");
         }
     }
@@ -56,7 +56,7 @@ public sealed class DriverTests
 
         for (var i = 0; i < 40 * 240; i++)
         {
-            driver.Update();
+            driver.Update(DriverOrder.FollowLine);
             world.Step();
         }
 
@@ -72,18 +72,18 @@ public sealed class DriverTests
     {
         var (firstWorld, first) = CreateDrive(offset: 1f);
         var (secondWorld, second) = CreateDrive(offset: 1f);
-        first.Update();
+        first.Update(DriverOrder.FollowLine);
         firstWorld.Step();
-        second.Update();
+        second.Update(DriverOrder.FollowLine);
         secondWorld.Step();
 
         var allocated = Allocations.StartMeasuring();
 
         for (var i = 0; i < 10 * 240; i++)
         {
-            first.Update();
+            first.Update(DriverOrder.FollowLine);
             firstWorld.Step();
-            second.Update();
+            second.Update(DriverOrder.FollowLine);
             secondWorld.Step();
         }
 

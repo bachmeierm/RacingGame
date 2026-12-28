@@ -120,6 +120,7 @@ internal sealed class DebugOverlay : IDisposable
         ImGui.Text("Drive: gamepad or WASD. Back on the road: Y or R");
         ImGui.Text("Handbrake: A or Space. Boost: B or left Shift");
         ImGui.Text("Free camera: F2, then WASD, Q/E, Shift and right mouse button");
+        ImGui.Text("Opponent ahead or behind: F4");
         ImGui.Text("Editor: F3. Fullscreen: F11");
         ImGui.End();
     }

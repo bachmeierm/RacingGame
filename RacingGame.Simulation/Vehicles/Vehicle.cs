@@ -61,6 +61,9 @@ public sealed class Vehicle
     /// <summary>The controls for the following steps.</summary>
     public VehicleInput Input { get; set; }
 
+    /// <summary>The factor for the force of the engine. Grip, brakes and boost stay the same.</summary>
+    public float EnginePower { get; set; } = 1f;
+
     /// <summary>
     /// Where the vehicle last stood with all wheels on firm ground, which is the road or the test area.
     /// </summary>
@@ -212,6 +215,7 @@ public sealed class Vehicle
         UpdateSteering(start);
 
         var demand = drivetrain.GetDemand(input, forwardSpeed);
+        demand = demand with { Drive = demand.Drive * EnginePower };
         var beforeTires = body;
 
         foreach (ref readonly var wheel in wheels.AsSpan())

@@ -199,10 +199,15 @@ dient der Render Graph aus PlanetEngine als Vorlage.
   passend zur Bewegung statt zur Karosserie. So hält er auch ein rutschendes Auto auf Kurs.
 - **Drift:** Enge Kurven ab einem einstellbaren Winkel markiert die Linie. Dort leitet er mit der Handbremse ein, hält
   das Tempo mit dem Gas und die Linie mit der Lenkung.
-- **Grenze:** Die Linie kennt keine anderen Autos. Ausweichen, Verteidigen und Drängen kommen mit dem Gegner in
-  Meilenstein 2, Schritt 8.
-- **Gemessen** im Canyon mit zwei Autos (Release): im Schnitt 33 µs pro Schritt, höchstens 0,25 ms. Beim allerersten
-  Zusammenstoß übersetzt .NET den Code, das kostet einmalig bis zu 2 ms.
+- **Taktik getrennt vom Fahren:** `Opponent` entscheidet, `Driver` fährt. Dazwischen steht nur ein Auftrag aus
+  seitlichem Versatz, Höchsttempo und einem Faktor für das geplante Tempo. Blocken, Drängen, Überholen und Fehler sind
+  so dieselbe Fahrweise mit anderen Zahlen. Vor engen Kurven geht der Versatz auf null zurück, weil die Linie dort
+  knapp ist.
+- **Fehler** entstehen aus einer festen Zufallsfolge, damit gleiche Eingaben das gleiche Ergebnis liefern.
+- **Grenze:** Er kennt genau einen Rivalen und keine anderen Hindernisse. Verkehr braucht später mehr.
+- **Gemessen** im Canyon mit zwei Autos samt Taktik (Release): im Schnitt 30 µs pro Schritt, höchstens 0,25 ms. Nur in
+  der ersten Fahrt nach dem Start übersetzt .NET noch Code: Einzelne Schritte dauern dann einmalig bis zu 5 ms, der
+  allererste bis zu 14 ms.
 
 ### Einstellungen: JSON im Ordner `Data`
 - Jeder Wert trägt an seiner Definition den gültigen Bereich und die Einheit. Daraus entstehen der Schieberegler im

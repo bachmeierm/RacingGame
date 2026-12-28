@@ -189,6 +189,12 @@ internal sealed class Game : IDisposable
                 OpenEditor();
                 break;
 
+            case Key.F4 when !isEditing && hasOpponent:
+                scene.SwitchOrder();
+                chaseCamera.Reset();
+                slowMotion.Stop();
+                break;
+
             case Key.F11:
                 window.WindowState = window.WindowState == WindowState.Fullscreen
                     ? WindowState.Normal

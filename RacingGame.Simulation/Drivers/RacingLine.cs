@@ -32,7 +32,7 @@ public sealed class RacingLine
     public RacingLine(Road road, VehicleSettings vehicle, DriverSettings driver)
     {
         var offsets = GetOffsets(road.Samples, vehicle.BodyWidth / 2f + driver.EdgeDistance);
-        points = CreatePoints(road.Samples, offsets);
+        points = CreatePoints(road.Samples, offsets, vehicle.BodyWidth / 2f);
 
         MarkDrifts(points, float.DegreesToRadians(driver.DriftTurnDegrees));
         PlanSpeeds(road.Samples, vehicle, driver.GripUse);
@@ -100,10 +100,12 @@ public sealed class RacingLine
         }
     }
 
-    private static RacingLinePoint[] CreatePoints(ReadOnlySpan<RoadSample> samples, float[] offsets)
+    private static RacingLinePoint[] CreatePoints(
+        ReadOnlySpan<RoadSample> samples, float[] offsets, float halfCarWidth)
     {
         var result = new RacingLinePoint[samples.Length];
         var last = samples.Length - 1;
+        var distance = 0f;
 
         for (var i = 0; i <= last; i++)
         {
@@ -111,14 +113,19 @@ public sealed class RacingLine
             var after = GetDifference(samples, offsets, Math.Min(i, last - 1), Math.Min(i + 1, last));
             var beforeLength = before.Length();
             var afterLength = after.Length();
+            var limit = MathF.Max(samples[i].Width / 2f - halfCarWidth, 0f);
 
             result[i] = new RacingLinePoint(
                 samples[i].Center + samples[i].Right * offsets[i],
                 Vector3.Normalize(before + after),
+                samples[i].Right,
                 (after / afterLength - before / beforeLength) * (2f / (beforeLength + afterLength)),
-                afterLength,
+                distance,
+                RoomLeft: MathF.Max(limit + offsets[i], 0f),
+                RoomRight: MathF.Max(limit - offsets[i], 0f),
                 Speed: 0f,
                 Drift: 0);
+            distance += afterLength;
         }
 
         return result;
@@ -132,9 +139,9 @@ public sealed class RacingLine
             var end = start;
             var turn = 0f;
 
-            while (direction != 0 && end < points.Length && GetTightTurn(points[end]) == direction)
+            while (direction != 0 && end < points.Length - 1 && GetTightTurn(points[end]) == direction)
             {
-                turn += points[end].Curvature.Length() * points[end].Step;
+                turn += points[end].Curvature.Length() * (points[end + 1].Distance - points[end].Distance);
                 end++;
             }
 
@@ -167,6 +174,7 @@ public sealed class RacingLine
         for (var i = points.Length - 1 - StopPoints; i >= 0; i--)
         {
             ref var point = ref points[i];
+            var step = points[i + 1].Distance - point.Distance;
             var up = samples[i].Up;
             var side = Vector3.Cross(point.Forward, up);
             var load = -Vector3.Dot(PhysicsWorld.Gravity, up);
@@ -185,7 +193,7 @@ public sealed class RacingLine
             var remaining = MathF.Sqrt(MathF.Max(available * available - sideForce * sideForce, 0f));
             var deceleration = MathF.Min(braking, remaining) - Vector3.Dot(PhysicsWorld.Gravity, point.Forward);
 
-            speedSquared = MathF.Min(limit, speedSquared + 2f * MathF.Max(deceleration, 0f) * point.Step);
+            speedSquared = MathF.Min(limit, speedSquared + 2f * MathF.Max(deceleration, 0f) * step);
             point = point with { Speed = MathF.Sqrt(speedSquared) };
         }
 

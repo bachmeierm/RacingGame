@@ -102,11 +102,28 @@ public sealed class GameSceneTests
     }
 
     [Test]
+    public void SwitchingTheOrderPutsTheOpponentBehindThePlayerAndBackAhead()
+    {
+        var road = CreateRoad(RoadBarrier.Guardrail);
+        var scene = CreateScene(road, TestData.DriverSettings);
+        scene.Player.Reset(road.Samples[50].GetPose(height: 0.5f), Vector3.Zero);
+
+        scene.SwitchOrder();
+        Assert.That(GetLead(), Is.EqualTo(-25).Within(0.1));
+
+        scene.SwitchOrder();
+        Assert.That(GetLead(), Is.EqualTo(25).Within(0.1));
+
+        double GetLead() =>
+            scene.Player.Body.Pose.Position.Z - scene.World.Vehicles[1].Body.Pose.Position.Z;
+    }
+
+    [Test]
     public void AtTheEndOfTheRoadTheOpponentWaitsBehindThePlayer()
     {
         var road = CreateRoad(RoadBarrier.Guardrail);
         var scene = CreateScene(road, TestData.DriverSettings);
-        scene.Player.Reset(road.Samples[90].GetPose(height: 0.5f), Vector3.Zero);
+        scene.Player.Reset(road.Samples[95].GetPose(height: 0.5f), Vector3.Zero);
 
         scene.RecoverPlayer();
 
