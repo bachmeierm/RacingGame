@@ -109,11 +109,11 @@ internal sealed class TestScene
         const float buriedLength = 2f;
 
         var orientation = Quaternion.CreateFromYawPitchRoll(turn * MathF.PI / 180f, angle * MathF.PI / 180f, roll: 0f);
-        var centerOffset = Vector3.Transform(new Vector3(0f, -thickness / 2f, (buriedLength - length) / 2f), orientation);
-
+        var centerOffset = new Vector3(0f, -thickness / 2f, (buriedLength - length) / 2f);
+        var position = start + Vector3.Transform(centerOffset, orientation);
         var size = new Vector3(width, thickness, length + buriedLength);
 
-        return new StaticBox(new Pose(start + centerOffset, orientation), size / 2f);
+        return new StaticBox(new Pose(position, orientation), size / 2f);
     }
 
     /// <summary>Creates a box that stands on the ground at the given position.</summary>

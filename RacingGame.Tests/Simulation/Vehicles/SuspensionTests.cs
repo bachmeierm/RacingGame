@@ -37,6 +37,23 @@ public sealed class SuspensionTests
     }
 
     [Test]
+    public void LevelFallLoadsAllWheelsEqually()
+    {
+        var world = CreateWorld([], new WorldPosition(0, RestHeight + 0.5f, 0));
+        var vehicle = world.Vehicles[0];
+
+        for (var i = 0; i < StepsPerSecond; i++)
+        {
+            world.Step();
+
+            for (var wheel = 1; wheel < Vehicle.WheelCount; wheel++)
+            {
+                Assert.That(vehicle.GetCompression(wheel), Is.EqualTo(vehicle.GetCompression(0)).Within(1e-5f));
+            }
+        }
+    }
+
+    [Test]
     public void StandingVehicleDoesNotMove()
     {
         var world = CreateWorld([], new WorldPosition(0, RestHeight, 0));
@@ -125,7 +142,7 @@ public sealed class SuspensionTests
         var car = world.Vehicles[1];
         var highest = 0.0;
 
-        for (var i = 0; i < 6 * StepsPerSecond; i++)
+        for (var i = 0; i < 9 * StepsPerSecond; i++)
         {
             world.Step();
             highest = Math.Max(highest, car.Body.Pose.Position.Y);
