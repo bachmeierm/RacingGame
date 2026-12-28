@@ -96,6 +96,27 @@ public sealed class RoadTests
         Assert.That(hit.Distance, Is.EqualTo(0.5f).Within(0.001f));
     }
 
+    [TestCase(RoadShoulder.Hatched, 3f, false)]
+    [TestCase(RoadShoulder.Gravel, 3f, true)]
+    [TestCase(RoadShoulder.Dirt, 3f, true)]
+    [TestCase(RoadShoulder.Gravel, 0f, false)]
+    public void OnlyTheShouldersAreLoose(RoadShoulder shoulder, float width, bool isLoose)
+    {
+        // Only on the right.
+        var start = CreatePoint(0, 20, 0) with
+        {
+            Right = new RoadSide(shoulder, width, RoadBarrier.None, SlopeWidth: 10f)
+        };
+        var world = new PhysicsWorld(
+            [], [], [RoadProfile.CreateCollision(new Road([start, start with { Z = -50 }]))]);
+
+        foreach (var across in (float[])[-4.2f, -3.9f, 0f, 3.9f, 4.2f, 4.2f + width])
+        {
+            Assert.That(world.TryCastRay(new WorldPosition(across, 21, -25.3), -Vector3.UnitY, 5f, out var hit));
+            Assert.That(hit.IsLoose, Is.EqualTo(isLoose && across > 4f), $"{across} m across.");
+        }
+    }
+
     [Test]
     public void RockNeedsMoreRoomInsideOfACurveThanAGuardrail()
     {

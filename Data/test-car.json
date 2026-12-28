@@ -21,6 +21,8 @@
   "rearGrip": 1.55,
   "peakSlipAngleDegrees": 8,
   "slidingGrip": 0.8,
+  "looseGrip": 0.6,
+  "looseResistance": 0.15,
   "lateralForceHeight": 0.5,
   "maxSteeringAngleDegrees": 35,
   "steeringRate": 5,

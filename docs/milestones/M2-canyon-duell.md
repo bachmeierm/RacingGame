@@ -27,6 +27,8 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - **Abwechslung:** Die Fahrbahn bleibt meist gleich breit, der Raum daneben wechselt: mal steht die Leitplanke direkt an
   der Fahrbahn, mal liegen Kies oder Dreck dazwischen, mal ersetzt eine Felswand die Planke. Manche Kurven haben außen
   eine schraffierte Sperrfläche als Sicherheitszone.
+- **Untergrund:** Auf Kies, Dreck und im Gelände haben die Reifen weniger Haftung, und das Auto wird langsamer. Die
+  Sperrfläche fährt sich wie Asphalt.
 - **Form:** Kontrollpunkte mit Position, Breite und Querneigung, dazwischen eine glatte Kurve. Fahrbahn, Ränder,
   Leitplanken und Kollision entstehen daraus.
 - **Datei:** Die Strecke liegt als lesbares JSON in `Data`. Gespeichert werden nur Kontrollpunkte, die Netze

@@ -3,8 +3,8 @@ using System.Numerics;
 namespace RacingGame.Simulation.Physics;
 
 /// <summary>
-/// An immovable landscape with one height per grid point, solid from above. The triangles are created when they are
-/// needed, because storing them would take about 30 times the memory of the heights.
+/// An immovable landscape of loose ground with one height per grid point, solid from above. The triangles are created
+/// when they are needed, because storing them would take about 30 times the memory of the heights.
 /// </summary>
 public sealed class HeightField
 {
@@ -171,7 +171,8 @@ public sealed class HeightField
                 new Vector3(
                     GetMaxLean(a, b, normal, behindAb),
                     GetMaxLean(b, c, normal, behindBc),
-                    GetMaxLean(c, a, normal, behindCa)));
+                    GetMaxLean(c, a, normal, behindCa)),
+                IsLoose: true);
         }
 
         private readonly float GetMaxLean(Vector3 start, Vector3 end, Vector3 normal, (int Column, int Row) behind)

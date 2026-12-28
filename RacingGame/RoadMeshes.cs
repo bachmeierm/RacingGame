@@ -78,7 +78,7 @@ internal static class RoadMeshes
             var side = near.GetSide(isLeft);
 
             // Without a shoulder, the asphalt continues below the barrier.
-            if (side.ShoulderWidth == 0f && far.GetSide(isLeft).ShoulderWidth == 0f)
+            if (!RoadProfile.HasShoulder(near, far, isLeft))
             {
                 AddStrip(near, far, isLeft, 0f, 1f, [AsphaltColor, AsphaltColor, AsphaltColor, AsphaltColor]);
             }
@@ -256,7 +256,7 @@ internal static class RoadMeshes
             RoadProfile.GetCorners(body, samples, index + 1, origin, far);
 
             // The surface of the slab has markings and is added separately.
-            for (var corner = body.Shape == RoadShape.Slab ? 1 : 0; corner < count; corner++)
+            for (var corner = body.Shape == RoadShape.Slab ? RoadProfile.SurfaceSideCount : 0; corner < count; corner++)
             {
                 var next = (corner + 1) % count;
                 AddQuad(near[corner], near[next], far[next], far[corner], GetColor(body.Shape, isTop: corner == 0));

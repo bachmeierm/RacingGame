@@ -12,7 +12,14 @@ namespace RacingGame.Simulation.Physics;
 /// the neighbor behind an edge that sticks out. An edge that is flat or bends inwards cannot be hit from the side, so
 /// it does not allow any leaning.
 /// </param>
-internal readonly record struct Triangle(Vector3 A, Vector3 B, Vector3 C, Vector3 Normal, Vector3 MaxLeans)
+/// <param name="IsLoose">See <see cref="RayHit"/>.</param>
+internal readonly record struct Triangle(
+    Vector3 A,
+    Vector3 B,
+    Vector3 C,
+    Vector3 Normal,
+    Vector3 MaxLeans,
+    bool IsLoose)
 {
     /// <summary>The leaning limit of an edge without a neighbor, which can be hit from the side.</summary>
     public const float OpenEdgeLean = MathF.PI / 2f;
