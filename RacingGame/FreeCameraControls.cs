@@ -14,12 +14,17 @@ internal sealed class FreeCameraControls(IKeyboard keyboard, IMouse mouse)
     private Vector2 lastMousePosition;
     private bool isLooking;
 
-    public FreeCameraInput Read()
+    /// <param name="canMove">False while the keyboard types into a field.</param>
+    public FreeCameraInput Read(bool canMove)
     {
-        var movement = new Vector3(
-            ReadAxis(negative: Key.A, positive: Key.D),
-            ReadAxis(negative: Key.Q, positive: Key.E),
-            ReadAxis(negative: Key.W, positive: Key.S));
+        // Shortcuts like Ctrl+S must not move the camera.
+        var hasControl = keyboard.IsKeyPressed(Key.ControlLeft) || keyboard.IsKeyPressed(Key.ControlRight);
+        var movement = hasControl || !canMove
+            ? Vector3.Zero
+            : new Vector3(
+                ReadAxis(negative: Key.A, positive: Key.D),
+                ReadAxis(negative: Key.Q, positive: Key.E),
+                ReadAxis(negative: Key.W, positive: Key.S));
 
         // Diagonal movement must not be faster.
         if (movement != Vector3.Zero)

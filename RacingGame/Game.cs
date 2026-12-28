@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Numerics;
+using RacingGame.Editor;
 using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
 using RacingGame.Simulation.Physics;
-using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Input;
@@ -18,8 +18,9 @@ internal sealed class Game : IDisposable
     // dragged. The game runs slower than real time below 10 frames per second.
     private const float MaxDeltaTime = 0.1f;
 
-    // Leaves some road behind the car.
+    // Leave some road behind the car.
     private const int PlayerStartSample = 10;
+    private const int StartMargin = 5;
 
     private readonly IWindow window;
     private readonly IInputContext input;
@@ -31,10 +32,15 @@ internal sealed class Game : IDisposable
     private readonly ChaseCamera chaseCamera;
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
-    private readonly TestScene scene;
+    private readonly SceneMeshes meshes;
+    private readonly TrackEditor editor;
+    private readonly EditorWindow editorWindow;
+    private readonly EditorControls editorControls;
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
+    private TestScene scene;
     private bool usesFreeCamera;
+    private bool isEditing;
     private Pose cameraPose;
     private float cameraFieldOfView;
     private long allocatedBytes;
@@ -47,10 +53,8 @@ internal sealed class Game : IDisposable
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
 
-        var road = RoadFile.Load(DataFolder.GetPath("test-road.json"));
-        var terrain = TerrainFitting.Fit(TerrainFile.Load(DataFolder.GetPath("test-terrain.bin")), road);
-        var playerStart = road.Samples[PlayerStartSample].GetPose(height: 0.5f);
-        scene = new TestScene(carSettings, road, terrain, playerStart);
+        var trackFiles = new TrackFiles(DataFolder.GetPath("test-road.json"), DataFolder.GetPath("test-terrain.bin"));
+        var track = trackFiles.Load();
         chaseCamera = new ChaseCamera(cameraSettings);
 
         window = Window.Create(WindowOptions.DefaultVulkan with
@@ -68,7 +72,12 @@ internal sealed class Game : IDisposable
         freeCameraControls = new FreeCameraControls(keyboard, mouse);
         var tuningWindow = new TuningWindow(
             new TuningPanel<VehicleSettings>(
-                "Car", carFile, carSettings, copy: values => values with { }, scene.Player.ApplySettings),
+                "Car",
+                carFile,
+                carSettings,
+                copy: values => values with { },
+                // The scene is created below, long before the window can be used.
+                values => scene!.Player.ApplySettings(values)),
             new TuningPanel<ChaseCameraSettings>(
                 "Camera",
                 cameraFile,
@@ -82,10 +91,13 @@ internal sealed class Game : IDisposable
         device = new VulkanDevice(window.VkSurface!, onValidationMessage);
         renderer = new Renderer(device, (uint)size.X, (uint)size.Y, debugOverlay.Fonts);
 
-        foreach (var mesh in scene.Meshes)
-        {
-            renderer.AddMesh(mesh.Vertices, mesh.Indices, mesh.HasGrid);
-        }
+        meshes = new SceneMeshes(renderer);
+        editor = new TrackEditor(trackFiles, track, meshes);
+        editorWindow = new EditorWindow(editor);
+        editorControls = new EditorControls(keyboard, mouse, editor);
+
+        scene = CreateScene(carSettings, PlayerStartSample);
+        meshes.Add(scene.Hills);
     }
 
     public void Run()
@@ -93,7 +105,7 @@ internal sealed class Game : IDisposable
         var lastFrame = Stopwatch.GetTimestamp();
 
         // Polls instead of using IsEventDriven, which sometimes misses the close request of an idle window.
-        while (!window.IsClosing)
+        while (!ShouldClose())
         {
             var now = Stopwatch.GetTimestamp();
             var deltaTime = (float)Stopwatch.GetElapsedTime(lastFrame, now).TotalSeconds;
@@ -120,10 +132,18 @@ internal sealed class Game : IDisposable
     {
         switch (key)
         {
-            case Key.F2:
+            case Key.F2 when !isEditing:
                 usesFreeCamera = !usesFreeCamera;
                 freeCamera.Place(cameraPose);
                 chaseCamera.Reset();
+                break;
+
+            case Key.F3 when isEditing:
+                StartTestDrive();
+                break;
+
+            case Key.F3:
+                OpenEditor();
                 break;
 
             case Key.F11:
@@ -131,7 +151,68 @@ internal sealed class Game : IDisposable
                     ? WindowState.Normal
                     : WindowState.Fullscreen;
                 break;
+
+            default:
+                if (isEditing && !debugOverlay.UsesKeyboard)
+                {
+                    editorControls.OnKeyDown(key, scancode);
+                }
+
+                break;
         }
+    }
+
+    private TestScene CreateScene(VehicleSettings carSettings, int startSample) => new(
+        carSettings, editor.Road, editor.Terrain, editor.Road.Samples[startSample].GetPose(height: 0.5f));
+
+    private bool ShouldClose()
+    {
+        if (window.IsClosing && !editor.ConfirmsClosing())
+        {
+            window.IsClosing = false;
+
+            if (!isEditing)
+            {
+                OpenEditor();
+            }
+        }
+
+        return window.IsClosing;
+    }
+
+    private void OpenEditor()
+    {
+        isEditing = true;
+        usesFreeCamera = true;
+        freeCamera.Place(cameraPose);
+        debugOverlay.ShowEditor(editorWindow);
+    }
+
+    /// <summary>Puts the car on the edited road next to the camera.</summary>
+    private void StartTestDrive()
+    {
+        if (!editor.IsRoadValid)
+        {
+            return;
+        }
+
+        try
+        {
+            var closest = RoadEditing.FindClosestSample(editor.Road, cameraPose.Position);
+            var last = editor.Road.Samples.Length - 1;
+            var margin = Math.Min(StartMargin, last / 2);
+            scene = CreateScene(scene.Player.Settings, Math.Clamp(closest, margin, last - margin));
+        }
+        catch (ArgumentException exception)
+        {
+            editor.Report(exception.Message);
+            return;
+        }
+
+        isEditing = false;
+        usesFreeCamera = false;
+        chaseCamera.Reset();
+        debugOverlay.ShowEditor(null);
     }
 
     /// <returns>False if nothing was drawn.</returns>
@@ -140,13 +221,24 @@ internal sealed class Game : IDisposable
         var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
 
         window.DoEvents();
-        Simulate(deltaTime);
+
+        if (!isEditing)
+        {
+            Simulate(deltaTime);
+        }
+
         UpdateCamera(deltaTime);
 
         var view = SceneCamera.CreateView(cameraPose, cameraFieldOfView);
         var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);
-        var meshes = scene.CreateMeshInstances(cameraPose.Position);
         var size = window.FramebufferSize;
+
+        if (isEditing && size.X > 0 && size.Y > 0)
+        {
+            boxes = UpdateEditor(new Vector2(size.X, size.Y), deltaTime, boxes);
+        }
+
+        var meshInstances = meshes.CreateInstances(cameraPose.Position);
 
         var statistics = new FrameStatistics(
             allocatedBytes,
@@ -158,10 +250,25 @@ internal sealed class Game : IDisposable
             new Vector2(size.X, size.Y), deltaTime, scene.Player, statistics);
         var overlayBytes = GC.GetAllocatedBytesForCurrentThread() - overlayBefore;
 
-        var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, view, boxes, meshes, userInterface);
+        var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, view, boxes, meshInstances, userInterface);
         allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore - overlayBytes;
 
         return hasRendered;
+    }
+
+    /// <param name="windowSize">The size of the window in pixels.</param>
+    /// <param name="deltaTime">The time since the last frame in seconds.</param>
+    /// <param name="boxes">The boxes of the scene.</param>
+    /// <returns>The boxes of the scene and the markers of the editor.</returns>
+    private BoxInstance[] UpdateEditor(
+        Vector2 windowSize,
+        float deltaTime,
+        ReadOnlySpan<BoxInstance> boxes)
+    {
+        editor.Update(
+            editorControls.Read(cameraPose, cameraFieldOfView, windowSize, debugOverlay.UsesMouse), deltaTime);
+
+        return [.. boxes, .. editor.CreateMarkers(cameraPose.Position)];
     }
 
     private void Simulate(float deltaTime)
@@ -184,7 +291,7 @@ internal sealed class Game : IDisposable
     {
         if (usesFreeCamera)
         {
-            freeCamera.Update(freeCameraControls.Read(), deltaTime);
+            freeCamera.Update(freeCameraControls.Read(canMove: !debugOverlay.UsesKeyboard), deltaTime);
             cameraPose = freeCamera.Pose;
             cameraFieldOfView = FreeCamera.FieldOfView;
         }

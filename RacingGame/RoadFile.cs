@@ -8,16 +8,22 @@ namespace RacingGame;
 internal sealed record RoadFile(RoadPoint[] Points)
 {
     /// <param name="path">The full path of the file.</param>
+    /// <returns>The points of a valid road.</returns>
     /// <exception cref="InvalidDataException">The file does not contain a valid road.</exception>
-    public static Road Load(string path)
+    public static RoadPoint[] Load(string path)
     {
         try
         {
-            return new Road(JsonFile.Load<RoadFile>(path).Points);
+            var points = JsonFile.Load<RoadFile>(path).Points;
+            _ = new Road(points);
+
+            return points;
         }
         catch (ArgumentException exception)
         {
             throw new InvalidDataException($"{path}: {exception.Message}", exception);
         }
     }
+
+    public static void Save(string path, RoadPoint[] points) => JsonFile.Save(path, new RoadFile(points));
 }

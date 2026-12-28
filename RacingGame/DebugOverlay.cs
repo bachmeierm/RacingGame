@@ -1,5 +1,6 @@
 using System.Numerics;
 using ImGuiNET;
+using RacingGame.Editor;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Input;
@@ -7,8 +8,8 @@ using Silk.NET.Input;
 namespace RacingGame;
 
 /// <summary>
-/// Shows debug information with Dear ImGui. F1 opens and closes it. While it is closed it does not cost anything, while
-/// it is open it may allocate.
+/// Shows debug information and the editor with Dear ImGui. F1 opens and closes the debug information. While nothing is
+/// visible it does not cost anything, otherwise it may allocate.
 /// </summary>
 internal sealed class DebugOverlay : IDisposable
 {
@@ -19,6 +20,7 @@ internal sealed class DebugOverlay : IDisposable
     private readonly TuningWindow tuningWindow;
     private readonly float scale;
     private bool isOpen = true;
+    private EditorWindow? editorWindow;
 
     /// <param name="keyboard">Opens and closes the overlay.</param>
     /// <param name="mouse">Controls the overlay.</param>
@@ -37,7 +39,7 @@ internal sealed class DebugOverlay : IDisposable
         AddFont(io.Fonts, MathF.Round(FontSize * scale));
         ImGui.GetStyle().ScaleAllSizes(scale);
 
-        ImGuiKeyboard.Connect(keyboard, isActive: () => isOpen);
+        ImGuiKeyboard.Connect(keyboard, isActive: () => IsVisible);
         keyboard.KeyDown += OnKeyDown;
         mouse.Scroll += OnScroll;
     }
@@ -45,7 +47,21 @@ internal sealed class DebugOverlay : IDisposable
     public ImFontAtlasPtr Fonts => ImGui.GetIO().Fonts;
 
     /// <summary>True while the keyboard types into a field.</summary>
-    public bool UsesKeyboard => isOpen && ImGui.GetIO().WantTextInput;
+    public bool UsesKeyboard => IsVisible && ImGui.GetIO().WantTextInput;
+
+    /// <summary>True while the mouse is over a window or drags something in it.</summary>
+    public bool UsesMouse => IsVisible && ImGui.GetIO().WantCaptureMouse;
+
+    private bool IsVisible => isOpen || editorWindow != null;
+
+    /// <param name="window">The window of the editor, or null to hide it.</param>
+    public void ShowEditor(EditorWindow? window)
+    {
+        editorWindow = window;
+
+        // Keys that are released while nothing is visible would stay pressed.
+        ImGui.GetIO().ClearInputKeys();
+    }
 
     /// <param name="windowSize">The size of the window in pixels.</param>
     /// <param name="deltaTime">The time since the last frame in seconds.</param>
@@ -54,7 +70,7 @@ internal sealed class DebugOverlay : IDisposable
     /// <returns>The data to draw, or default while the overlay is closed.</returns>
     public ImDrawDataPtr Update(Vector2 windowSize, float deltaTime, Vehicle player, in FrameStatistics statistics)
     {
-        if (!isOpen)
+        if (!IsVisible)
         {
             return default;
         }
@@ -67,6 +83,29 @@ internal sealed class DebugOverlay : IDisposable
 
         ImGui.NewFrame();
 
+        // The editor needs the space.
+        if (editorWindow != null)
+        {
+            editorWindow.Draw(scale);
+        }
+        else
+        {
+            DrawDebugWindow(io, player, statistics);
+            tuningWindow.Draw(scale);
+        }
+
+        ImGui.Render();
+
+        return ImGui.GetDrawData();
+    }
+
+    public void Dispose()
+    {
+        ImGui.DestroyContext();
+    }
+
+    private void DrawDebugWindow(ImGuiIOPtr io, Vehicle player, in FrameStatistics statistics)
+    {
         ImGui.SetNextWindowPos(new Vector2(WindowMargin * scale), ImGuiCond.FirstUseEver);
         ImGui.Begin("Debug (F1)", ImGuiWindowFlags.AlwaysAutoResize);
         ImGui.Text($"{io.Framerate:F0} FPS, {1000f / io.Framerate:F2} ms");
@@ -81,19 +120,8 @@ internal sealed class DebugOverlay : IDisposable
         ImGui.Text("Drive: gamepad or WASD. Back on the wheels: Y or R");
         ImGui.Text("Handbrake: A or Space. Boost: B or left Shift");
         ImGui.Text("Free camera: F2, then WASD, Q/E, Shift and right mouse button");
-        ImGui.Text("Fullscreen: F11");
+        ImGui.Text("Editor: F3. Fullscreen: F11");
         ImGui.End();
-
-        tuningWindow.Draw(scale);
-
-        ImGui.Render();
-
-        return ImGui.GetDrawData();
-    }
-
-    public void Dispose()
-    {
-        ImGui.DestroyContext();
     }
 
     /// <summary>
@@ -114,7 +142,7 @@ internal sealed class DebugOverlay : IDisposable
 
     private void OnScroll(IMouse source, ScrollWheel wheel)
     {
-        if (isOpen)
+        if (IsVisible)
         {
             ImGui.GetIO().AddMouseWheelEvent(wheel.X, wheel.Y);
         }

@@ -18,15 +18,49 @@ internal static class TerrainMeshes
 
     private static readonly Vector3 GroundColor = new(0.075f, 0.062f, 0.045f);
 
-    public static IEnumerable<SceneMesh> Create(HeightField terrain)
+    /// <returns>The number of tiles that cover the terrain.</returns>
+    public static int GetTileCount(HeightField terrain) =>
+        GetTilesPerRow(terrain) * CountTiles(terrain.Rows);
+
+    public static SceneMesh CreateTile(HeightField terrain, int index)
     {
-        for (var row = 0; row < terrain.Rows - 1; row += CellsPerMesh)
+        var (column, row) = GetFirstCell(terrain, index);
+        return CreateMesh(terrain, column, row);
+    }
+
+    /// <returns>True if a tile looks the same in two terrains of the same size.</returns>
+    public static bool IsTileEqual(HeightField first, HeightField second, int index)
+    {
+        var (column, row) = GetFirstCell(first, index);
+
+        // The normals at the border depend on one more height in every direction.
+        var firstColumn = Math.Max(column - 1, 0);
+        var firstRow = Math.Max(row - 1, 0);
+        var lastColumn = Math.Min(column + CellsPerMesh + 1, first.Columns - 1);
+        var lastRow = Math.Min(row + CellsPerMesh + 1, first.Rows - 1);
+
+        for (var i = firstRow; i <= lastRow; i++)
         {
-            for (var column = 0; column < terrain.Columns - 1; column += CellsPerMesh)
+            var start = i * first.Columns + firstColumn;
+            var length = lastColumn - firstColumn + 1;
+
+            if (!first.Heights.Slice(start, length).SequenceEqual(second.Heights.Slice(start, length)))
             {
-                yield return CreateMesh(terrain, column, row);
+                return false;
             }
         }
+
+        return true;
+    }
+
+    private static int GetTilesPerRow(HeightField terrain) => CountTiles(terrain.Columns);
+
+    private static int CountTiles(int points) => (points - 1 + CellsPerMesh - 1) / CellsPerMesh;
+
+    private static (int Column, int Row) GetFirstCell(HeightField terrain, int index)
+    {
+        var tilesPerRow = GetTilesPerRow(terrain);
+        return (index % tilesPerRow * CellsPerMesh, index / tilesPerRow * CellsPerMesh);
     }
 
     private static SceneMesh CreateMesh(HeightField terrain, int firstColumn, int firstRow)

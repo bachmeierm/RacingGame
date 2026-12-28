@@ -3,6 +3,8 @@ using ImGuiNET;
 using NUnit.Framework;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Roads;
+using RacingGame.Tuning;
 using Silk.NET.Maths;
 
 namespace RacingGame.Tests.Rendering;
@@ -13,6 +15,7 @@ public sealed class RendererTests : GpuFixture
     private readonly FreeCamera camera = new(new WorldPosition(0, 3, 0));
 
     private Renderer renderer = null!;
+    private SceneMeshes meshes = null!;
 
     [SetUp]
     public void SetUp()
@@ -21,10 +24,10 @@ public sealed class RendererTests : GpuFixture
         renderer = new Renderer(
             Device, (uint)Window.FramebufferSize.X, (uint)Window.FramebufferSize.Y, ImGui.GetIO().Fonts);
 
-        foreach (var mesh in scene.Meshes)
-        {
-            renderer.AddMesh(mesh.Vertices, mesh.Indices, mesh.HasGrid);
-        }
+        meshes = new SceneMeshes(renderer);
+        meshes.Add(scene.Hills);
+        meshes.ShowRoad(TestData.Road);
+        meshes.ShowTerrain(TestData.Terrain);
     }
 
     [TearDown]
@@ -64,6 +67,27 @@ public sealed class RendererTests : GpuFixture
 
             Assert.That(RenderFrames(5), Is.EqualTo(5));
         }
+    }
+
+    [Test]
+    public void ReplacingMeshesKeepsTheirNumber()
+    {
+        var points = RoadFile.Load(DataFolder.GetPath("test-road.json"));
+        var count = meshes.CreateInstances(default).Length;
+
+        for (var i = 1; i <= 20; i++)
+        {
+            points[4] = points[4] with { X = points[4].X + 0.1 };
+            var road = new Road(points);
+            meshes.ShowRoad(road);
+            meshes.ShowTerrain(TerrainFitting.Fit(TestData.Terrain, road));
+
+            Assert.That(RenderFrames(1), Is.EqualTo(1));
+        }
+
+        var numbers = meshes.CreateInstances(default).ToArray().Select(instance => instance.Mesh).ToArray();
+        Assert.That(numbers, Has.Length.EqualTo(count).And.Unique);
+        Assert.That(numbers, Is.All.LessThan(count));
     }
 
     [Test]
@@ -112,11 +136,11 @@ public sealed class RendererTests : GpuFixture
 
             var size = Window.FramebufferSize;
             var boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f);
-            var meshes = scene.CreateMeshInstances(camera.Position);
+            var meshInstances = meshes.CreateInstances(camera.Position);
 
             var view = SceneCamera.CreateView(camera.Pose, FreeCamera.FieldOfView);
 
-            if (renderer.Render((uint)size.X, (uint)size.Y, view, boxes, meshes, userInterface))
+            if (renderer.Render((uint)size.X, (uint)size.Y, view, boxes, meshInstances, userInterface))
             {
                 rendered++;
             }

@@ -11,18 +11,34 @@ internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorForma
         "Mesh",
         new GraphicsPipelineDescription { ColorFormat = colorFormat, UsesDepth = true });
 
+    // Removed meshes leave an empty place, so that the numbers of the others stay valid.
     private readonly List<Mesh> meshes = [];
+    private readonly Stack<int> freePlaces = [];
 
     /// <returns>The number of the mesh.</returns>
     public int Add(ReadOnlySpan<MeshVertex> vertices, ReadOnlySpan<ushort> indices, bool hasGrid)
     {
-        meshes.Add(new Mesh(
+        var mesh = new Mesh(
             device.CreateBuffer(vertices, "Mesh vertices"),
             device.CreateBuffer(indices, "Mesh indices"),
             (uint)indices.Length,
-            hasGrid));
+            hasGrid);
 
+        if (freePlaces.TryPop(out var place))
+        {
+            meshes[place] = mesh;
+            return place;
+        }
+
+        meshes.Add(mesh);
         return meshes.Count - 1;
+    }
+
+    public void Remove(int place)
+    {
+        Destroy(meshes[place]);
+        meshes[place] = default;
+        freePlaces.Push(place);
     }
 
     public void Draw(CommandList commands, in FrameData<ViewConstants> view, ReadOnlySpan<MeshInstance> instances)
@@ -48,11 +64,19 @@ internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorForma
     {
         foreach (var mesh in meshes)
         {
-            device.Destroy(mesh.Indices);
-            device.Destroy(mesh.Vertices);
+            if (mesh != default)
+            {
+                Destroy(mesh);
+            }
         }
 
         device.Destroy(pipeline);
+    }
+
+    private void Destroy(in Mesh mesh)
+    {
+        device.Destroy(mesh.Indices);
+        device.Destroy(mesh.Vertices);
     }
 
     private readonly record struct Mesh(BufferHandle Vertices, BufferHandle Indices, uint IndexCount, bool HasGrid);
