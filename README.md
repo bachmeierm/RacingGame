@@ -12,6 +12,9 @@ dotnet test
 dotnet run --project RacingGame
 ```
 
+The game starts in the canyon. `dotnet run --project RacingGame -- --test-track` opens the test track with ramps and
+pylons instead.
+
 Performance tests only run on request:
 ```
 dotnet test -c Release --filter "FullyQualifiedName~DrawPerformance"
@@ -22,4 +25,5 @@ dotnet test -c Release --filter "FullyQualifiedName~DrawPerformance"
 - [Architecture](docs/ARCHITECTURE.md)
 - [RHI](docs/RHI.md)
 - [Milestone 1](docs/milestones/M1-testfahrt.md)
+- [Milestone 2](docs/milestones/M2-canyon-duell.md)
 - [Guidelines for contributors and agents](AGENTS.md)

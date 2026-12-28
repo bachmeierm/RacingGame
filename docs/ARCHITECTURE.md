@@ -128,8 +128,8 @@ bewusst eng:
   einer Stufe hängen zu bleiben.
 - **Nicht möglich:** Straßen, die sich über- oder unterqueren. Das Raster kennt an jeder Stelle nur eine Höhe.
 - **Datei:** binär mit Version im Kopf, siehe `TerrainFile`. Zerstörte Dateien werden beim Laden abgelehnt.
-- **Zeichnen:** Kacheln aus 128 × 128 Zellen, noch ohne Aussortieren unsichtbarer Kacheln und ohne Detailstufen.
-  Ob das nötig ist, zeigt die Messung am Canyon in Schritt 5.
+- **Zeichnen:** Kacheln aus 128 × 128 Zellen, ohne Aussortieren unsichtbarer Kacheln und ohne Detailstufen. Im Canyon
+  (834 × 1279 Punkte) braucht die GPU bei 1440p nur etwa 0,6 ms für die ganze Szene (RTX 2070).
 - Der endlose Boden auf Höhe 0 bleibt darunter bestehen.
 
 ### Editor: unveränderliche Zustände
@@ -137,8 +137,7 @@ bewusst eng:
   den vorherigen Zustand wieder anzuzeigen, Bearbeitungen brauchen keine Umkehrung. Preis: Jeder Schritt am Gelände
   behält ein ganzes Raster, bei 2 × 2 km 4 MB. Der Verlauf ist auf 100 Schritte begrenzt.
 - Jede Änderung baut Straße und Anpassung des Geländes komplett neu. Hochgeladen werden nur geänderte Kacheln.
-  Gemessen im Release-Build: etwa 28 ms pro Änderung auf der Probestrecke und 50 ms auf 3,8 km mit 2 × 1 km Gelände.
-  Ob das Ziehen am Canyon flüssig genug ist, zeigt sich in Schritt 5.
+  Gemessen im Release-Build: etwa 28 ms pro Änderung auf der Probestrecke und 56 ms im Canyon.
 - Die Simulation steht, solange der Editor offen ist. Eine Testfahrt erzeugt die Szene neu, weil Kollisionsnetze
   unveränderlich sind.
 

@@ -6,5 +6,24 @@ Action<string>? onValidationMessage = Console.Error.WriteLine;
 Action<string>? onValidationMessage = null;
 #endif
 
-using var game = new Game(onValidationMessage);
+Track track;
+
+switch (args)
+{
+    case []:
+        track = Track.CreateCanyon();
+        break;
+
+    case ["--test-track"]:
+        track = Track.CreateTestTrack();
+        break;
+
+    default:
+        Console.Error.WriteLine("Usage: RacingGame [--test-track]");
+        return 1;
+}
+
+using var game = new Game(track, onValidationMessage);
 game.Run();
+
+return 0;

@@ -136,19 +136,20 @@ public sealed class RoadTests
     {
         var (world, samples) = CreateWorld(TestData.Road, startSample: 5);
         var car = world.Vehicles[0];
-        var closest = 5;
+        var driver = new RoadDriver(TestData.Road, startSample: 5);
         var steps = 0;
 
-        while (closest < samples.Length - 15)
+        while (driver.Closest < samples.Length - 15)
         {
-            Assert.That(steps++, Is.LessThan(180 * StepsPerSecond), $"The car is stuck at sample {closest}.");
+            Assert.That(steps++, Is.LessThan(180 * StepsPerSecond), $"The car is stuck at sample {driver.Closest}.");
 
-            closest = Advance(samples, closest, car.Body.Pose.Position);
-            car.Input = Steer(car, samples[Math.Min(closest + 9, samples.Length - 1)].Center, speedKmh);
+            driver.Advance(car.Body.Pose.Position);
+            car.Input = driver.GetInput(car, speedKmh / 3.6f);
             world.Step();
 
-            var offset = car.Body.Pose.Position - samples[closest].Center;
-            Assert.That(Vector3.Dot(offset, samples[closest].Up), Is.InRange(0.2f, 1.2f), $"At sample {closest}.");
+            var sample = samples[driver.Closest];
+            var height = Vector3.Dot(car.Body.Pose.Position - sample.Center, sample.Up);
+            Assert.That(height, Is.InRange(0.2f, 1.2f), $"At sample {driver.Closest}.");
             Assert.That(Vector3.Transform(Vector3.UnitY, car.Body.Pose.Orientation).Y, Is.GreaterThan(0.8f));
         }
     }
@@ -180,7 +181,7 @@ public sealed class RoadTests
         for (var i = 0; i < StepsPerSecond && closest < road.Samples.Length - 5; i++)
         {
             world.Step();
-            closest = Advance(road.Samples, closest, world.Bodies[0].Pose.Position);
+            closest = RoadDriver.Advance(road.Samples, closest, world.Bodies[0].Pose.Position);
 
             var sample = road.Samples[closest];
             var offset = world.Bodies[0].Pose.Position - sample.Center;
@@ -213,7 +214,7 @@ public sealed class RoadTests
         {
             var before = world.Bodies[0].LinearVelocity.Length();
             world.Step();
-            closest = Advance(road.Samples, closest, world.Bodies[0].Pose.Position);
+            closest = RoadDriver.Advance(road.Samples, closest, world.Bodies[0].Pose.Position);
 
             // The first touch is a real impact, but it only costs the small part of the speed towards the rail.
             Assert.That(world.Bodies[0].LinearVelocity.Length(), Is.GreaterThan(before * 0.9f - 0.05f));
@@ -327,29 +328,5 @@ public sealed class RoadTests
         }
 
         return closest;
-    }
-
-    /// <summary>Moves on to the closest sample ahead, without jumping to another part of the road.</summary>
-    private static int Advance(ReadOnlySpan<RoadSample> samples, int closest, WorldPosition position)
-    {
-        while (closest < samples.Length - 1 &&
-               (samples[closest + 1].Center - position).Length() <= (samples[closest].Center - position).Length())
-        {
-            closest++;
-        }
-
-        return closest;
-    }
-
-    private static VehicleInput Steer(Vehicle car, WorldPosition target, float speedKmh)
-    {
-        var toTarget = Vector3.Transform(
-            target - car.Body.Pose.Position, Quaternion.Conjugate(car.Body.Pose.Orientation));
-        var isTooSlow = car.ForwardSpeed * 3.6f < speedKmh;
-
-        return new VehicleInput(
-            Throttle: isTooSlow ? 0.5f : 0f,
-            Brake: isTooSlow ? 0f : 0.2f,
-            Steering: Math.Clamp(3f * MathF.Atan2(toTarget.X, -toTarget.Z), -1f, 1f));
     }
 }

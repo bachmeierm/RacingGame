@@ -11,7 +11,7 @@ namespace RacingGame.Tests.Rendering;
 
 public sealed class RendererTests : GpuFixture
 {
-    private readonly TestScene scene = TestData.CreateScene();
+    private readonly GameScene scene = TestData.CreateScene();
     private readonly FreeCamera camera = new(new WorldPosition(0, 3, 0));
 
     private Renderer renderer = null!;
@@ -25,7 +25,7 @@ public sealed class RendererTests : GpuFixture
             Device, (uint)Window.FramebufferSize.X, (uint)Window.FramebufferSize.Y, ImGui.GetIO().Fonts);
 
         meshes = new SceneMeshes(renderer);
-        meshes.Add(scene.Hills);
+        meshes.Add(TestArea.Create().Meshes[0]);
         meshes.ShowRoad(TestData.Road);
         meshes.ShowTerrain(TestData.Terrain);
     }
