@@ -17,8 +17,7 @@ public sealed class Renderer : IDisposable
     private readonly ParticleRenderer particleRenderer;
     private readonly ImGuiRenderer imGuiRenderer;
 
-    private TextureHandle depthTarget;
-    private (uint Width, uint Height) depthTargetSize;
+    private readonly RenderGraph graph;
 
     /// <param name="device">Draws everything. Must outlive the renderer.</param>
     /// <param name="width">The width of the window in pixels.</param>
@@ -33,6 +32,7 @@ public sealed class Renderer : IDisposable
         meshRenderer = new MeshRenderer(device, swapchain.Format);
         particleRenderer = new ParticleRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
+        graph = CreateGraph();
     }
 
     /// <summary>Uploads a mesh. Only call this while loading or editing.</summary>
@@ -75,59 +75,52 @@ public sealed class Renderer : IDisposable
             return false;
         }
 
-        ResizeDepthTarget();
-
-        var commands = frame.Commands;
-        commands.Transition(frame.BackBuffer, ResourceState.Undefined, ResourceState.ColorTarget);
-        commands.Transition(depthTarget, ResourceState.Undefined, ResourceState.DepthTarget);
-
-        commands.BeginTiming((int)RenderPass.Scene);
-        DrawScene(commands, frame.BackBuffer, camera, boxes, meshes, particles);
-        commands.EndTiming((int)RenderPass.Scene);
-
-        if (ImGuiRenderer.HasContent(userInterface))
+        var content = new FrameContent
         {
-            // The interface is drawn on top of the finished scene without depth.
-            commands.Transition(frame.BackBuffer, ResourceState.ColorTarget, ResourceState.ColorTarget);
-            commands.BeginTiming((int)RenderPass.UserInterface);
-            commands.BeginRendering(new ColorAttachment(frame.BackBuffer, ClearColor: null));
-            imGuiRenderer.Draw(commands, userInterface);
-            commands.EndRendering();
-            commands.EndTiming((int)RenderPass.UserInterface);
-        }
+            View = CreateView(camera),
+            Boxes = boxes,
+            Meshes = meshes,
+            Particles = particles,
+            UserInterface = userInterface
+        };
 
-        commands.Transition(frame.BackBuffer, ResourceState.ColorTarget, ResourceState.Present);
+        graph.Execute(frame.Commands, frame.BackBuffer, swapchain.Width, swapchain.Height, content);
         device.EndFrame();
 
         return true;
     }
 
-    /// <returns>The GPU time of a pass a few frames ago in milliseconds, 0 if it was not drawn.</returns>
+    /// <returns>The GPU time of a pass a few frames ago in milliseconds.</returns>
     public float GetGpuTime(RenderPass pass) => device.GetPassTime((int)pass);
 
     public void Dispose()
     {
+        graph.Dispose();
         imGuiRenderer.Dispose();
         particleRenderer.Dispose();
         meshRenderer.Dispose();
         boxRenderer.Dispose();
         groundRenderer.Dispose();
-
-        if (depthTarget != default)
-        {
-            device.Destroy(depthTarget);
-        }
-
         swapchain.Dispose();
     }
 
-    private void DrawScene(
-        CommandList commands,
-        TextureHandle backBuffer,
-        in CameraView camera,
-        ReadOnlySpan<BoxInstance> boxes,
-        ReadOnlySpan<MeshInstance> meshes,
-        ReadOnlySpan<ParticleInstance> particles)
+    private RenderGraph CreateGraph()
+    {
+        var result = new RenderGraph(device);
+        var depth = result.AddTexture("Depth", PixelFormat.Depth32Float);
+
+        result.AddPass(new GraphPass(RenderPass.Scene, RenderGraph.BackBuffer, DrawScene)
+        {
+            ClearColor = NightSky,
+            DepthTarget = depth
+        });
+        result.AddPass(new GraphPass(RenderPass.UserInterface, RenderGraph.BackBuffer, DrawUserInterface));
+        result.Compile();
+
+        return result;
+    }
+
+    private FrameData<ViewConstants> CreateView(in CameraView camera)
     {
         var aspectRatio = (float)swapchain.Width / swapchain.Height;
         var viewRotation = Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(camera.Orientation));
@@ -136,32 +129,23 @@ public sealed class Renderer : IDisposable
         var view = device.AllocateFrameData<ViewConstants>(1);
         view.Elements[0] = new ViewConstants(viewRotation * projection, camera.GroundPosition);
 
-        commands.BeginRendering(new ColorAttachment(backBuffer, NightSky), depthTarget);
-
-        // The ground comes after the others, because they hide parts of it. Particles blend with what is behind them.
-        boxRenderer.Draw(commands, view, boxes);
-        meshRenderer.Draw(commands, view, meshes);
-        groundRenderer.Draw(commands, view);
-        particleRenderer.Draw(commands, view, particles);
-
-        commands.EndRendering();
+        return view;
     }
 
-    private void ResizeDepthTarget()
+    private void DrawScene(CommandList commands, in FrameContent content)
     {
-        var size = (swapchain.Width, swapchain.Height);
+        // The ground comes after the others, because they hide parts of it. Particles blend with what is behind them.
+        boxRenderer.Draw(commands, content.View, content.Boxes);
+        meshRenderer.Draw(commands, content.View, content.Meshes);
+        groundRenderer.Draw(commands, content.View);
+        particleRenderer.Draw(commands, content.View, content.Particles);
+    }
 
-        if (depthTargetSize == size)
+    private void DrawUserInterface(CommandList commands, in FrameContent content)
+    {
+        if (ImGuiRenderer.HasContent(content.UserInterface))
         {
-            return;
+            imGuiRenderer.Draw(commands, content.UserInterface);
         }
-
-        if (depthTarget != default)
-        {
-            device.Destroy(depthTarget);
-        }
-
-        depthTarget = device.CreateDepthTarget(size.Width, size.Height, "Depth target");
-        depthTargetSize = size;
     }
 }

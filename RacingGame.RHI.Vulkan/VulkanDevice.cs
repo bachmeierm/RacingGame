@@ -135,6 +135,19 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         return handle;
     }
 
+    public override TextureHandle CreateRenderTarget(in TextureDescription description, string name)
+    {
+        var handle = CreateImage(
+            description,
+            ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.SampledBit,
+            ImageAspectFlags.ColorBit,
+            name);
+
+        descriptors.SetTexture(handle.Index, Textures.Get(handle.Index, handle.Generation).View);
+
+        return handle;
+    }
+
     public override TextureHandle CreateDepthTarget(uint width, uint height, string name) => CreateImage(
         new TextureDescription(width, height, PixelFormat.Depth32Float),
         ImageUsageFlags.DepthStencilAttachmentBit,

@@ -81,8 +81,8 @@ Tupel sind verboten, weil .NET ihre Felder umsortieren darf. Der Debug-Build pr�
   Fehlertextur in Magenta, sie liegt auf Index 0. Leere Pl채tze meldet die GPU-gest체tzte Validierung im Debug-Build.
 - **Grenze der Validierung:** Einen falschen Bildzustand oder eine fehlende Barriere vor dem Lesen einer
   Bindless-Textur meldet sie nicht, das haben Versuche gezeigt. Deshalb bereitet nur eine Stelle Texturen zum Lesen
-  vor, der `Uploader`. Sobald Render Targets gelesen werden, muss der Render Graph die Barrieren ableiten. Auch zwei Durchg채nge
-  nacheinander auf dasselbe Render Target pr체ft sie nicht.
+  vor, der `Uploader`. F체r Render Targets leitet der Render Graph die Barrieren ab.
+  Auch zwei Durchg채nge nacheinander auf dasselbe Render Target pr체ft sie nicht.
 - Vertices lesen die Shader ebenfalls aus Storage Buffern, damit entfallen Vertex-Layouts. Index Buffer bleiben.
 - Push Constants sind auf 128 Byte begrenzt, das garantiert jede Vulkan-GPU.
 
@@ -107,8 +107,8 @@ Tupel sind verboten, weil .NET ihre Felder umsortieren darf. Der Debug-Build pr�
   Kilometer genau, eine ferne Ebene gibt es nicht.
 
 ### Synchronisation
-- Der Renderer gibt Zustandswechsel als Barrieren an, die RHI 체bersetzt sie nach Synchronization2.
-- Sp채ter leitet ein Render Graph die Barrieren ab. Die RHI selbst r채t keine Zust채nde.
+- Der Render Graph gibt Zustandswechsel als Barrieren an, die RHI 체bersetzt sie nach Synchronization2. Sie selbst r채t
+  keine Zust채nde.
 
 ### Fehler
 - **Falsche Benutzung:** Ung체ltige Handles und falsche Reihenfolge l철sen immer eine Ausnahme aus, die Pr체fung kostet

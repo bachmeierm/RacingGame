@@ -177,9 +177,14 @@ bewusst eng:
 - **Lenkung:** Der größte Einschlag folgt aus Tempo und Grip. Gegenlenken im Rutschen darf weiter einschlagen.
 - Seitenkräfte greifen über dem Boden an (einstellbar), sonst würde ein Auto mit so viel Grip umkippen.
 
-### Render Graph: erst zur Nachtgrafik (Vorschlag)
-Bisher reicht ein Farb- und Tiefenpass. Sobald in Meilenstein 2 HDR, Bloom und Nebel dazukommen,
-dient der Render Graph aus PlanetEngine als Vorlage.
+### Render Graph: klein und fest
+- Jeder Durchgang meldet beim Aufbau an, welche Texturen er liest und wohin er zeichnet. Daraus leitet der Graph einmal
+  alle Barrieren ab. Pro Frame spielt er sie nur noch ab, ohne Allokationen.
+- **Grund:** Eine fehlende Barriere vor einer Bindless-Textur meldet die Vulkan-Validierung nicht. Der Graph lehnt
+  deshalb Durchgänge ab, die Inhalte lesen, die es noch nicht oder nicht mehr gibt.
+- **Bewusst weggelassen:** Er sortiert keine Durchgänge, lässt keine weg und teilt keinen Speicher zwischen Texturen,
+  wie es PlanetEngine kann. Die Reihenfolge im Code ist die Reihenfolge auf der GPU.
+- Die Texturen gehören dem Graph und folgen der Fenstergröße. Ihr Inhalt gilt nur für einen Frame.
 
 ### Drift: Zielwinkel statt reiner Reifenphysik
 - Im Drift bestimmen Gas und Lenkung einen Zielwinkel zwischen Fahrtrichtung und Karosserie. Die Hilfe dreht das Auto
