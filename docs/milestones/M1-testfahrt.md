@@ -1,6 +1,6 @@
 # Meilenstein 1: Testfahrt
 
-Status: freigegeben.
+Status: abgeschlossen am 28.12.2026.
 
 ## Ziel
 Ein Kasten auf vier Rädern fährt sich auf leerer Fläche so gut, dass man zehn Minuten lang freiwillig weiterfährt.
@@ -83,7 +83,7 @@ Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig.
 8. ✔ **Verfolgerkamera**
 9. ✔ **Tuning-Fenster:** Werte live ändern, als JSON speichern und laden
 10. ✔ **Drift und Boost**
-11. **Abstimmung:** Fahrgefühl gemeinsam verfeinern
+11. ✔ **Abstimmung:** Fahrgefühl gemeinsam verfeinern
 
 ## Abnahme
 Die RHI hat eigene Kriterien, siehe `../RHI.md`.
@@ -102,7 +102,7 @@ Gemessen:
 - keine Meldungen der Vulkan-Validierung
 - 0 Byte verwaltete Allokationen pro Frame im laufenden Spiel, solange das Tuning-Fenster zu ist
 
-Vom Fahrer beurteilt:
+Vom Fahrer beurteilt und abgenommen:
 - Ein Drift lässt sich gezielt einleiten, halten und beenden.
 - Das Auto wirkt bei 200 km/h schnell, aber beherrschbar.
 - Zehn Minuten Fahren machen Spaß.

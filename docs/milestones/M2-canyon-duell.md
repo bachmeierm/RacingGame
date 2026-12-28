@@ -1,0 +1,117 @@
+# Meilenstein 2: Canyon-Duell
+
+Status: Entwurf, noch nicht freigegeben. **(Vorschlag)** = noch nicht entschieden.
+
+## Ziel
+Ein glaubwürdiges Canyon-Duell wie in NFS Carbon: nachts, Serpentinen, Abgrund, ein Gegner. Ist das richtig gut, trägt
+das Spiel. Dieses eine Duell soll deshalb schon Atmosphäre haben und nicht nur Technik zeigen.
+
+## Umfang
+- eine Strecke von A nach B im Süd-Canyon **(Vorschlag)** mit Serpentinen, scharfen Kurven und viel Gefälle
+- echtes Gelände mit Felswand auf der einen und Abgrund auf der anderen Seite
+- schwarz-gelbe Leitplanken, die wirklich brechen
+- ein KI-Gegner und ein Duell mit zwei Runden
+- Start und Ziel, abgesteckt mit funkensprühenden Fackeln
+- Nacht mit Nebel, Mond und der Stadt in der Ferne
+- Editor im Spiel für Strecke, Gelände und Leitplanken
+
+## Nicht enthalten
+Polizei, Stadt, Kreuzungen, Verkehr, Sound, Menüs, Streaming, Tuning, Story. Die Autos bleiben Kästen **(Vorschlag)**,
+Modelle brauchen erst eine Entscheidung über Herkunft und Format.
+
+## Strecke
+- 3 bis 4 km, etwa zwei bis drei Minuten pro Runde **(Vorschlag)**
+- überwiegend bergab wie in Carbon **(Vorschlag)**, mit einzelnen Kuppen
+- **Form:** Kontrollpunkte mit Position, Breite und Querneigung, dazwischen eine glatte Kurve. Fahrbahn, Ränder,
+  Leitplanken und Kollision entstehen daraus.
+- **Datei (Vorschlag):** Die Strecke liegt als lesbares JSON in `Data`. Gespeichert werden nur Kontrollpunkte, die Netze
+  berechnet das Spiel beim Laden.
+
+## Gelände
+- **Höhenraster (Vorschlag):** einfach zu speichern, zu zeichnen und für Kollisionen schnell zu durchsuchen. Überhänge
+  und Tunnel sind damit nicht möglich, Felsen lassen sich später als eigene Objekte aufsetzen.
+- Das Gelände passt sich automatisch an die Straße an. Im Editor lässt es sich anheben, senken und glätten.
+- Die Höhen liegen in einer Binärdatei, als JSON wären sie zu groß.
+
+## Leitplanken
+- **Feste Leitplanken** halten jedem Aufprall stand.
+- **Schwarz-gelbe Leitplanken** stehen an gefährlichen Stellen. Leichte Berührungen halten sie aus. Ein harter Aufprall
+  lässt das getroffene Stück brechen: Teile fliegen weg, das Auto verliert Tempo und kann abstürzen.
+- Die Bruchstücke sind echte Körper der Physik mit fester Höchstzahl. Welche Stücke brechen können, legt der Editor fest.
+- Wie viel eine Planke aushält, ist im Tuning-Fenster einstellbar.
+
+## Duell
+Alle Regeln orientieren sich an Carbon und sind ein **(Vorschlag)**. Die Zahlen werden einstellbar.
+
+- **Runde 1, verfolgen:** Der Gegner fährt voraus. Je näher du dran bist, desto schneller steigen deine Punkte.
+- **Runde 2, führen:** Du fährst voraus. Je näher der Gegner ist, desto schneller fallen die Punkte aus Runde 1.
+- **Sieg:** Am Ende von Runde 2 sind noch Punkte übrig.
+- **Überholen:** Wer als Verfolger 10 Sekunden lang vorne bleibt, gewinnt das Duell sofort.
+- **Absturz:** Wer in den Abgrund fällt, verliert sofort. Das gilt auch für den Gegner.
+- **Abgehängt:** Wer als Verfolger 10 Sekunden lang mehr als 200 m zurückliegt, verliert.
+- Danach startet das Duell auf Knopfdruck neu. Punkte und Abstand stehen gut sichtbar im Bild.
+
+## Gegner
+- Er fährt über `VehicleInput` mit demselben Fahrmodell und eigenen Fahrwerten.
+- **Leichter Gummiband-Effekt:** Weit entfernt hat er etwas mehr Leistung, sehr nah etwas weniger. Grip und Bremsen
+  bleiben unverändert, die Stärke ist einstellbar und lässt sich abschalten.
+- Er folgt einer Ideallinie, bremst vor Kurven, driftet durch Haarnadeln, verteidigt vorne und drängt von hinten.
+- Er macht unter Druck Fehler und kann selbst durch eine Leitplanke brechen.
+
+## Atmosphäre
+- **Licht:** schwacher, kühler Mond, Scheinwerfer und Rücklichter, warme Fackeln am Start und Ziel
+- **Nebel:** dichter im Tal, dünner auf der Höhe, von Scheinwerfern angestrahlt
+- **Ferne:** Lichter der Stadt am Horizont, Mond über dem Meer
+- **Effekte:** Funken an Leitplanken und Fackeln, Bloom, HDR mit Tonemapping
+- Dafür entsteht der Render Graph, siehe `../ARCHITECTURE.md`.
+- Die Grafikstufen Low bis Ultra beginnen hier mit den ersten Effekten, die sich abstufen lassen.
+
+## Schritte
+Jeder Schritt wird einzeln geprüft und committet. Nach jedem Block entscheidet der Fahrer, ob die Richtung stimmt.
+
+**Block A: eine Straße, die Spaß macht**
+1. **Dreieckskollision:** Räder und Karosserie auf Dreiecksnetzen, ohne Hängenbleiben an Kanten
+2. **Straße:** Spline, Netz und feste Leitplanken aus einer Datei, befahrbar
+3. **Gelände:** Höhenraster mit Kollision, passt sich an die Straße an
+4. **Editor:** Strecke und Gelände bearbeiten, rückgängig, speichern, sofort testen
+5. **Canyon:** Strecke gemeinsam bauen und das Fahrgefühl darauf abstimmen
+
+**Block B: ein Duell, das fesselt**
+
+6. **Brechende Leitplanken:** Bruch, Trümmer, Absturz
+7. **Fahrer-KI:** fährt die Strecke selbstständig und sauber
+8. **Gegner:** verfolgen, verteidigen, Fehler, Gummiband
+9. **Regeln:** zwei Runden, Punkte, Sieg und Niederlage, Anzeige
+
+**Block C: Atmosphäre**
+
+10. **Render Graph, HDR, Bloom, Tonemapping**
+11. **Licht und Nebel:** Mond, Scheinwerfer, Nebel, Stadt in der Ferne
+12. **Partikel:** Funken an Leitplanken, Fackeln an Start und Ziel
+13. **Abstimmung und Abnahme**, dazu die Entscheidung über die Physik
+
+## Risiken
+- **Kollision mit Dreiecken** ist das größte technische Risiko, deshalb kommt sie zuerst. Trägt die eigene Physik am Ende
+  nicht, wird BepuPhysics 2 neu bewertet.
+- **Umfang:** Der Meilenstein ist deutlich größer als der erste. Jeder Block ergibt für sich etwas Spielbares.
+
+## Abnahme
+Automatisch getestet:
+- Eine schleifende Karosserie rutscht über eine glatte Fläche aus vielen Dreiecken, ohne ruckartig langsamer zu werden
+  oder abzuheben.
+- Kein Auto fällt durch Straße, Gelände oder feste Leitplanken, auch nicht mit 300 km/h.
+- Schwarz-gelbe Leitplanken halten leichte Berührungen aus und brechen bei harten.
+- Speichern und Laden ändert nichts an Strecke und Gelände.
+- Die KI fährt die Strecke zehnmal, ohne abzustürzen oder stecken zu bleiben, solange niemand sie bedrängt.
+- Simulation und Rendern allokieren im Spiel 0 Byte, solange der Editor zu ist.
+
+Gemessen:
+- höchstens 0,5 ms pro Simulationsschritt im Duell, auch während eine Leitplanke bricht
+- 1440p auf der RTX 2070: 144 FPS auf Low und Medium, mindestens 60 FPS auf High und Ultra
+- keine Meldungen der Vulkan-Validierung
+
+Vom Fahrer beurteilt:
+- Der Canyon wirkt düster und bedrohlich, der Abgrund macht Respekt.
+- Ein Bruch durch die Leitplanke fühlt sich heftig an.
+- Der Gegner wirkt gefährlich, aber fair.
+- Nach einer Niederlage will man sofort noch einmal.
