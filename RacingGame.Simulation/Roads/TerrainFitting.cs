@@ -18,9 +18,14 @@ public static class TerrainFitting
         var influences = new Influence[terrain.Columns * terrain.Rows];
         Array.Fill(influences, new Influence { ClosestDistance = float.PositiveInfinity });
 
-        foreach (ref readonly var sample in road.Samples)
+        var samples = road.Samples;
+
+        for (var i = 0; i < samples.Length; i++)
         {
-            AddInfluence(terrain, sample, influences);
+            // The flat part continues beyond both ends of the road, like it does at the sides.
+            var flatBehind = i == 0 ? FlatMargin : Road.SampleDistance;
+            var flatAhead = i == samples.Length - 1 ? FlatMargin : Road.SampleDistance;
+            AddInfluence(terrain, samples[i], flatBehind, flatAhead, influences);
         }
 
         var heights = terrain.Heights.ToArray();
@@ -43,7 +48,12 @@ public static class TerrainFitting
         return new HeightField(terrain.Origin.X, terrain.Origin.Z, terrain.Columns, terrain.Rows, heights);
     }
 
-    private static void AddInfluence(HeightField terrain, in RoadSample sample, Span<Influence> influences)
+    private static void AddInfluence(
+        HeightField terrain,
+        in RoadSample sample,
+        float flatBehind,
+        float flatAhead,
+        Span<Influence> influences)
     {
         var center = sample.Center - terrain.Origin;
         var flatHalfWidth = RoadProfile.GetSurfaceHalfWidth(sample) + FlatMargin;
@@ -70,15 +80,15 @@ public static class TerrainFitting
 
                 // The banking ends with the flat part, otherwise it would grow into a hill on wide slopes.
                 var flatAcross = Math.Clamp(across, -flatHalfWidth, flatHalfWidth);
-                var flatAlong = Math.Clamp(along, -Road.SampleDistance, Road.SampleDistance);
+                var flatAlong = Math.Clamp(along, -flatBehind, flatAhead);
                 var height = center.Y - Clearance + flatAcross * rightSlope + flatAlong * forwardSlope;
 
                 var outside = new Vector2(along, across - flatAcross).Length();
-                var isOnRoad = across == flatAcross && MathF.Abs(along) <= Road.SampleDistance;
+                var isOnRoad = across == flatAcross && along == flatAlong;
                 var slopeWidth = across < 0f ? sample.LeftSlopeWidth : sample.RightSlopeWidth;
 
                 influences[row * terrain.Columns + column].Add(
-                    height, isOnRoad ? MathF.Abs(along) - Road.SampleDistance : outside, slopeWidth);
+                    height, isOnRoad ? MathF.Abs(along) - FlatMargin : outside, slopeWidth);
             }
         }
     }

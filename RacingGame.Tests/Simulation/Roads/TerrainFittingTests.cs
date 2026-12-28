@@ -57,6 +57,29 @@ public sealed class TerrainFittingTests
     }
 
     [Test]
+    public void TerrainStaysBelowBothEndsOfTheRoad([Values(-20f, 20f)] float terrainHeight)
+    {
+        var heights = new float[41 * 41];
+        Array.Fill(heights, terrainHeight);
+
+        // The next row of the grid is 1.5 m behind both ends.
+        var point = new RoadPoint(0, 5, 20.5, 8f, 0f, Guardrail.None, Guardrail.None, 4f, 4f);
+        var road = new Road([point, point with { Z = -20.5 }]);
+        var world = new PhysicsWorld(
+            [], [], terrain: TerrainFitting.Fit(new HeightField(-40, -40, 41, 41, heights), road));
+
+        foreach (var end in new[] { road.Samples[0], road.Samples[^1] })
+        {
+            for (var across = -4f; across <= 4f; across++)
+            {
+                var start = end.Center + new Vector3(across, 30f, 0f);
+                Assert.That(world.TryCastRay(start, -Vector3.UnitY, 60f, out var hit));
+                Assert.That(hit.Distance - 30f, Is.InRange(0.05f, 0.35f));
+            }
+        }
+    }
+
+    [Test]
     public void FittingLeavesTheOriginalAlone()
     {
         var terrain = new HeightField(-20, -20, 21, 21, new float[21 * 21]);

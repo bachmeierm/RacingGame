@@ -22,6 +22,9 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 ## Strecke
 - 3 bis 4 km, etwa zwei bis drei Minuten pro Runde
 - überwiegend bergab wie in Carbon, mit einzelnen Kuppen
+- **Gefahr sitzt außen:** In scharfen Kurven liegen die offenen Stellen an der Außenseite, dahinter fällt eine steile
+  Klippe ab. Lücken an der Innenseite sind nutzlos, dort fliegt niemand hinaus.
+- **Abwechslung:** Stellenweise ersetzt eine Felswand die Leitplanke, und die Straße wird mal breiter, mal enger.
 - **Form:** Kontrollpunkte mit Position, Breite und Querneigung, dazwischen eine glatte Kurve. Fahrbahn, Ränder,
   Leitplanken und Kollision entstehen daraus.
 - **Datei:** Die Strecke liegt als lesbares JSON in `Data`. Gespeichert werden nur Kontrollpunkte, die Netze
