@@ -52,8 +52,6 @@ RacingGame ──> Simulation
 - `double` sind nur Weltpositionen. Geschwindigkeiten, Kräfte und Kontakte rechnen in `float` relativ zum Körper.
 - Die GPU bekommt nur `float` relativ zur Kamera. Statische Geometrie liegt relativ zum Ursprung ihrer Kachel.
 
-## Vorschläge mit Begründung
-
 ### Physik: eigene, auf Autos zugeschnittene Lösung
 Wenig Abhängigkeiten sind ausdrücklich gewünscht. Eine allgemeine Physik-Engine ist nicht nötig, der Umfang bleibt
 bewusst eng:
@@ -73,7 +71,7 @@ bewusst eng:
   nicht robust, wird BepuPhysics 2 (Apache 2.0) neu bewertet. Bepu rechnet Positionen in `float`, das wäre dann zu lösen.
 - Räder sind Raycasts, keine eigenen Körper: stabiler bei hohem Tempo und leichter abzustimmen.
 
-### Render Graph: erst zur Nachtgrafik
+### Render Graph: erst zur Nachtgrafik (Vorschlag)
 Meilenstein 1 braucht nur einen Farb- und Tiefenpass. Sobald Bloom, Spiegelungen und Schatten dazukommen,
 dient der Render Graph aus PlanetEngine als Vorlage.
 

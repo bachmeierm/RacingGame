@@ -24,7 +24,7 @@ trade-offs, not what the code already shows.
 - Do not start implementing a milestone or step before the owner has approved it.
 - Do not act on assumptions. If a requirement, design choice or trade-off is not settled in the documents, ask the
   owner and record the answer in the matching document. Facts that can be checked are checked, not asked.
-- One branch per milestone step. The owner reviews it and merges it into `master`.
+- One branch per milestone step. The owner reviews it and merges it into `main`.
 - One logical change per commit. Agents commit on their own once the change is verified; they never push, merge or
   rewrite history without being asked.
 - Commit messages: imperative subject, body explaining why. Never commit a state that does not build or pass its tests.
