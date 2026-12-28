@@ -4,8 +4,19 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <!-- PrivateAssets keeps Vulkan types out of the projects that reference this one -->
+  <ItemGroup>
+    <PackageReference Include="Silk.NET.Vulkan" PrivateAssets="compile" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" PrivateAssets="compile" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" PrivateAssets="compile" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../RacingGame.RHI/RacingGame.RHI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RacingGame.Tests" />
   </ItemGroup>
 
 </Project>

@@ -41,6 +41,7 @@ RacingGame ──> Simulation
 | Paket | Zweck | Lizenz |
 |---|---|---|
 | Silk.NET.Windowing | Fenster über GLFW | MIT |
+| Silk.NET.Vulkan mit den Erweiterungen KHR und EXT | Vulkan-Aufrufe, Swapchain, Debug-Meldungen | MIT |
 | NUnit, NUnit3TestAdapter, Microsoft.NET.Test.Sdk | nur Tests | MIT |
 
 ## Entscheidungen mit Begründung

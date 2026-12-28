@@ -48,6 +48,9 @@ Anders machen:
 - Ein Timeline-Semaphor zählt die fertigen Frames. Darauf bauen Warten, Frame-Allocator und Löschen auf.
 - `BeginFrame` wartet nur, wenn die GPU mehr als zwei Frames zurückliegt. `vkDeviceWaitIdle` gibt es nur beim
   Beenden und beim Neuerstellen der Swapchain.
+- `TryBeginFrame` wartet, holt das Swapchain-Bild und startet die Command List. `EndFrame` schickt den Frame ab und
+  zeigt ihn an. Der Aufrufer sieht weder Semaphore noch Bildindizes.
+- Die Anzeige ist an den Monitor gekoppelt (FIFO), das kann jede GPU. Andere Modi kommen mit den Grafikeinstellungen.
 - Command Pools werden pro Frame als Ganzes zurückgesetzt, Command Buffer wiederverwendet.
 
 ### Handles
@@ -93,7 +96,8 @@ oder aus Buffern.
 - Später leitet ein Render Graph die Barrieren ab. Die RHI selbst rät keine Zustände.
 
 ### Fehler
-- **Falsche Benutzung:** im Debug-Build geprüft, mit Ausnahme und Namen der Ressource
+- **Falsche Benutzung:** Ungültige Handles und falsche Reihenfolge lösen immer eine Ausnahme aus, die Prüfung kostet
+  fast nichts. Den Rest meldet im Debug-Build die Vulkan-Validierung, einschließlich Synchronisation.
 - **Vulkan-Fehler:** Ausnahme mit Aufruf und Ergebniscode
 - **Swapchain veraltet:** kein Fehler, sondern ein normaler Rückgabewert
 - Jede Ressource trägt einen Debug-Namen, der auch in RenderDoc und in Validierungsmeldungen erscheint.
@@ -121,7 +125,7 @@ Entwicklungsrechner meldet alle vier, ebenso Indirect Draw mit GPU-seitiger Anza
 beim Build mit DXC nach SPIR-V übersetzt.
 
 ## Abnahme
-- Ein Test zeichnet viele Frames ohne Fenster und misst **0 Byte** verwaltete Allokationen nach dem Aufwärmen.
+- Ein Test zeichnet viele Frames in ein verstecktes Fenster und misst **0 Byte** verwaltete Allokationen nach dem Aufwärmen.
 - Handle-Pool, Speicher-Allocator, Frame-Allocator und Löschwarteschlange haben Unit-Tests ohne GPU.
 - Ressourcen lassen sich während laufender Frames erstellen und löschen, ohne Meldung der Validierung.
 - Größe ändern, Minimieren und Vollbild funktionieren ohne Meldung der Validierung.
