@@ -61,6 +61,20 @@ public sealed class RendererTests : GpuFixture
         }
     }
 
+    [Test]
+    public void OnlyDrawnPassesHaveAGpuTime()
+    {
+        RenderFrames(5, CreateUserInterface());
+
+        Assert.That(renderer.GetGpuTime(RenderPass.Scene), Is.InRange(0.001f, 100f));
+        Assert.That(renderer.GetGpuTime(RenderPass.UserInterface), Is.InRange(0.001f, 100f));
+
+        RenderFrames(5);
+
+        Assert.That(renderer.GetGpuTime(RenderPass.Scene), Is.Positive);
+        Assert.That(renderer.GetGpuTime(RenderPass.UserInterface), Is.Zero);
+    }
+
     private static ImDrawDataPtr CreateUserInterface()
     {
         ImGui.GetIO().DisplaySize = new Vector2(320f, 180f);

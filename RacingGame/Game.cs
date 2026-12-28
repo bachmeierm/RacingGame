@@ -106,11 +106,19 @@ internal sealed class Game : IDisposable
 
     private void OnKeyDown(IKeyboard source, Key key, int scancode)
     {
-        if (key == Key.F2)
+        switch (key)
         {
-            usesFreeCamera = !usesFreeCamera;
-            freeCamera.Place(cameraPose);
-            chaseCamera.Reset();
+            case Key.F2:
+                usesFreeCamera = !usesFreeCamera;
+                freeCamera.Place(cameraPose);
+                chaseCamera.Reset();
+                break;
+
+            case Key.F11:
+                window.WindowState = window.WindowState == WindowState.Fullscreen
+                    ? WindowState.Normal
+                    : WindowState.Fullscreen;
+                break;
         }
     }
 
@@ -127,9 +135,14 @@ internal sealed class Game : IDisposable
         var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);
         var size = window.FramebufferSize;
 
+        var statistics = new FrameStatistics(
+            allocatedBytes,
+            renderer.GetGpuTime(RenderPass.Scene),
+            renderer.GetGpuTime(RenderPass.UserInterface));
+
         var overlayBefore = GC.GetAllocatedBytesForCurrentThread();
         var userInterface = debugOverlay.Update(
-            new Vector2(size.X, size.Y), deltaTime, scene.Player, allocatedBytes);
+            new Vector2(size.X, size.Y), deltaTime, scene.Player, statistics);
         var overlayBytes = GC.GetAllocatedBytesForCurrentThread() - overlayBefore;
 
         var hasRendered = renderer.Render((uint)size.X, (uint)size.Y, view, boxes, userInterface);

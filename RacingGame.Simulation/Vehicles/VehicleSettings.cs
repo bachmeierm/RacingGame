@@ -123,6 +123,10 @@ public sealed record VehicleSettings
     [ValueRange(0.5f, 8f, "1/s")]
     public required float DriftRate { get; init; }
 
+    /// <summary>How quickly a drift fades out with throttle but without steering.</summary>
+    [ValueRange(0.2f, 8f, "1/s")]
+    public required float DriftFadeRate { get; init; }
+
     [ValueRange(120f, 450f, "km/h")]
     public required float BoostTopSpeedKmh { get; init; }
 

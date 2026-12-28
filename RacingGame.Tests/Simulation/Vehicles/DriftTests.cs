@@ -63,11 +63,30 @@ public sealed class DriftTests
         Simulate(world, seconds: 1.5f);
         var wideAngle = GetSlideDegrees(car);
 
-        car.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f);
-        Simulate(world, seconds: 1.5f);
+        car.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: -0.5f);
+        Simulate(world, seconds: 2f);
 
         Assert.That(car.IsDrifting);
-        Assert.That(GetSlideDegrees(car), Is.InRange(10f, wideAngle - 5f));
+        Assert.That(GetSlideDegrees(car), Is.EqualTo(wideAngle / 2f).Within(5f));
+    }
+
+    [Test]
+    public void DriftFadesOutWithThrottleAlone()
+    {
+        var (world, car) = CreateDriftingCar(speedKmh: 100f, steering: -1f);
+        car.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: -1f);
+        Simulate(world, seconds: 1.5f);
+        var wideAngle = GetSlideDegrees(car);
+
+        car.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f);
+        Simulate(world, seconds: 0.3f);
+
+        Assert.That(GetSlideDegrees(car), Is.InRange(wideAngle * 0.4f, wideAngle - 3f), "Fades instead of snapping.");
+
+        Simulate(world, seconds: 2.7f);
+
+        Assert.That(car.IsDrifting, Is.False);
+        Assert.That(MathF.Abs(GetSlideDegrees(car)), Is.LessThan(3f));
     }
 
     [TestCase(0f, 0f, TestName = "Releasing the throttle ends the drift")]
@@ -109,7 +128,7 @@ public sealed class DriftTests
         Assert.That(drift.TargetAngle, Is.GreaterThan(0f));
 
         // As after a hit by another car.
-        drift.Update(Settings, new VehicleInput(1f, 0f, 0f), slideAngle: -0.5f, forwardSpeed: 25f);
+        drift.Update(Settings, new VehicleInput(1f, 0f, 1f), slideAngle: -0.5f, forwardSpeed: 25f);
 
         Assert.That(drift.IsActive);
         Assert.That(drift.TargetAngle, Is.LessThan(0f));

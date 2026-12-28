@@ -21,8 +21,8 @@ Vorbild laut Design: Forza Horizon, griffig und verzeihend.
 
 - **Lenkung:** direkt bei niedrigem Tempo, ruhiger bei hohem. Der Lenkeinschlag nimmt mit dem Tempo ab.
 - **Grip:** Das Auto rutscht mit Ansage und fängt sich wieder, sobald man vom Gas geht oder gegenlenkt.
-- **Drift:** wird mit der Handbremse eingeleitet und mit Gas und Lenkung gehalten. Einlenken vergrößert den Winkel,
-  Gegenlenken oder Gas wegnehmen beendet den Drift. Eine Hilfe mit einstellbarer Stärke verhindert ungewollte Dreher.
+- **Drift:** wird mit der Handbremse eingeleitet und mit Gas und Einlenken gehalten. Je stärker die Lenkung,
+  desto größer der Winkel. Mit Gas allein läuft der Drift aus, Gegenlenken oder Gas wegnehmen beendet ihn schneller. Eine Hilfe mit einstellbarer Stärke verhindert ungewollte Dreher.
 - **Boost:** spürbarer Schub, begrenzter Vorrat. Er füllt sich durch riskantes Fahren, siehe `GAME_DESIGN.md`. In
   diesem Meilenstein zählen Drift und hohes Tempo, die übrigen Quellen brauchen Verkehr.
 - **Luft:** Das Auto bleibt in Sprüngen stabil und lässt sich leicht ausrichten.
@@ -51,6 +51,7 @@ Ausgangspunkt zum Abstimmen, keine Vorgaben. Die aktuellen Werte stehen in `Data
 | Boost | B | Shift links |
 | Kamera | rechter Stick | – |
 | Reset | Y | R |
+| Vollbild ein und aus | – | F11 |
 | Debug- und Tuning-Fenster | – | F1 |
 | Freie Kamera ein und aus | – | F2 |
 
@@ -93,7 +94,9 @@ Automatisch getestet:
 - Bei extremen Eingaben entstehen keine ungültigen Zahlen (NaN).
 
 Gemessen:
-- 1440p mit mindestens 144 Bildern pro Sekunde auf der RTX 2070
+- 1440p mit mindestens 144 Bildern pro Sekunde auf der RTX 2070. ✔ Gemessen im Release-Build, 21 s Fahrt mit Drifts:
+  144 FPS mit VSync, kein Bild über 10 ms. Die Szene braucht auf der GPU 0,11 ms, Simulation und Aufbereitung auf der
+  CPU 0,07 ms (Median, höchstens 2,4 ms).
 - keine Meldungen der Vulkan-Validierung
 - 0 Byte verwaltete Allokationen pro Frame im laufenden Spiel, solange das Tuning-Fenster zu ist
 

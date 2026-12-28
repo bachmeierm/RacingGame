@@ -50,9 +50,9 @@ internal sealed class DebugOverlay : IDisposable
     /// <param name="windowSize">The size of the window in pixels.</param>
     /// <param name="deltaTime">The time since the last frame in seconds.</param>
     /// <param name="player">The vehicle to show.</param>
-    /// <param name="allocatedBytes">The bytes that the last frame allocated.</param>
+    /// <param name="statistics">The cost of the last frames.</param>
     /// <returns>The data to draw, or default while the overlay is closed.</returns>
-    public ImDrawDataPtr Update(Vector2 windowSize, float deltaTime, Vehicle player, long allocatedBytes)
+    public ImDrawDataPtr Update(Vector2 windowSize, float deltaTime, Vehicle player, in FrameStatistics statistics)
     {
         if (!isOpen)
         {
@@ -70,7 +70,8 @@ internal sealed class DebugOverlay : IDisposable
         ImGui.SetNextWindowPos(new Vector2(WindowMargin * scale), ImGuiCond.FirstUseEver);
         ImGui.Begin("Debug (F1)", ImGuiWindowFlags.AlwaysAutoResize);
         ImGui.Text($"{io.Framerate:F0} FPS, {1000f / io.Framerate:F2} ms");
-        ImGui.Text($"Allocated per frame without this window: {allocatedBytes} B");
+        ImGui.Text($"GPU: scene {statistics.SceneTime:F2} ms, interface {statistics.UserInterfaceTime:F2} ms");
+        ImGui.Text($"Allocated per frame without this window: {statistics.AllocatedBytes} B");
         ImGui.Text($"Speed: {player.ForwardSpeed * 3.6f:F0} km/h");
         var driftAngle = player.IsDrifting ? float.RadiansToDegrees(MathF.Abs(player.SlideAngle)) : 0f;
         ImGui.Text($"Drift: {driftAngle:F0}°");
@@ -80,6 +81,7 @@ internal sealed class DebugOverlay : IDisposable
         ImGui.Text("Drive: gamepad or WASD. Back on the wheels: Y or R");
         ImGui.Text("Handbrake: A or Space. Boost: B or left Shift");
         ImGui.Text("Free camera: F2, then WASD, Q/E, Shift and right mouse button");
+        ImGui.Text("Fullscreen: F11");
         ImGui.End();
 
         tuningWindow.Draw(scale);

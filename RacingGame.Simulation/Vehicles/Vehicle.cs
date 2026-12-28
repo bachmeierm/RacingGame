@@ -392,7 +392,7 @@ public sealed class Vehicle
         // The tires bend the path of the vehicle. It has to turn at the same speed to keep its slide angle.
         var tireAcceleration = (body.LinearVelocity - beforeTires.LinearVelocity) / PhysicsWorld.TimeStep;
         var pathYawSpeed = Vector3.Dot(Vector3.Cross(velocity, tireAcceleration), up) / velocity.LengthSquared();
-        var correction = (drift.TargetAngle - GetSlideAngle(start)) * Settings.DriftRate;
+        var correction = (drift.TargetAngle - GetSlideAngle(start)) * drift.Rate;
         var desired = pathYawSpeed + Math.Clamp(correction, -MaxDriftYawSpeed, MaxDriftYawSpeed);
 
         var before = Vector3.Dot(beforeTires.AngularVelocity, up);

@@ -38,6 +38,7 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
     private readonly TextureHandle errorTexture;
 
     private readonly FrameContext[] frames = new FrameContext[FramesInFlight];
+    private readonly float[] passTimes = new float[CommandList.MaxTimedPasses];
 
     // Counts finished frames: the GPU signals the number of each frame when it is done.
     private readonly Semaphore frameTimeline;
@@ -264,6 +265,7 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         frameSwapchain = vulkanSwapchain;
         context.FrameData.Reset();
         context.Commands.Begin();
+        context.Timer.BeginFrame(passTimes);
         descriptors.Bind(context.Commands.Handle);
         frame = new Frame(context.CommandList, vulkanSwapchain.CurrentBackBuffer);
 
@@ -285,6 +287,8 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         frameNumber++;
     }
 
+    public override float GetPassTime(int pass) => passTimes[pass];
+
     public override void Dispose()
     {
         WaitIdle();
@@ -296,6 +300,7 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         foreach (var frame in frames)
         {
             frame.Commands.Dispose();
+            frame.Timer.Dispose();
             Api.DestroySemaphore(Handle, frame.ImageAvailable, null);
             frame.Uploader.Dispose();
             frame.FrameData.Dispose();
@@ -419,6 +424,9 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
         var commands = new TransientCommandBuffer(Api, Handle, queueFamily);
         SetName(ObjectType.CommandBuffer, (ulong)commands.Handle.Handle, $"Frame commands {index}");
 
+        var timer = new GpuTimer(this, queueFamily, commands.Handle);
+        SetName(ObjectType.QueryPool, timer.Handle, $"Pass times {index}");
+
         var uploader = new Uploader(Api, Handle, Queue, queueFamily, memory);
         SetName(ObjectType.CommandBuffer, (ulong)uploader.CommandBuffer.Handle, $"Upload commands {index}");
 
@@ -428,7 +436,8 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
 
         return new FrameContext(
             commands,
-            new VulkanCommandList(Api, commands.Handle, descriptors, buffers, Textures, pipelines),
+            new VulkanCommandList(Api, commands.Handle, descriptors, timer, buffers, Textures, pipelines),
+            timer,
             CreateBinarySemaphore($"Image available {index}"),
             uploader,
             frameData,
