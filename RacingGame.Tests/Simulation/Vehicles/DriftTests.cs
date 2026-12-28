@@ -180,7 +180,7 @@ public sealed class DriftTests
         Simulate(world, seconds: 0.1f);
         Assert.That(car.IsDrifting && car.IsBoosting);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
+        var before = Allocations.StartMeasuring();
         Simulate(world, seconds: 2f);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 

@@ -176,7 +176,7 @@ public sealed class SuspensionTests
         var world = TestData.CreateScene().World;
         Simulate(world, seconds: 1f);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
+        var before = Allocations.StartMeasuring();
         Simulate(world, seconds: 5f);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 

@@ -185,7 +185,7 @@ public sealed class DrivingTests
         var scene = TestData.CreateScene();
         var random = new Random(1);
         scene.World.Step();
-        var before = GC.GetAllocatedBytesForCurrentThread();
+        var before = Allocations.StartMeasuring();
         var isValid = true;
 
         for (var i = 0; i < 60 * StepsPerSecond; i++)
