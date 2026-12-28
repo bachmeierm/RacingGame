@@ -1,0 +1,272 @@
+using System.Numerics;
+using ImGuiNET;
+using RacingGame.Simulation.Roads;
+
+namespace RacingGame.Editor;
+
+/// <summary>Shows the tools of the editor and the values of the selected points.</summary>
+internal sealed class EditorWindow(TrackEditor editor)
+{
+    private const float MaxCoordinate = 100_000f;
+
+    private static readonly Vector2 Position = new(16f, 16f);
+    private static readonly Vector2 Size = new(330f, 600f);
+    private static readonly Vector4 ErrorColor = new(1f, 0.4f, 0.3f, 1f);
+    private static readonly string[] ShoulderNames = Enum.GetNames<RoadShoulder>();
+    private static readonly string[] BarrierNames = Enum.GetNames<RoadBarrier>();
+
+    /// <param name="scale">Enlarges the window on displays with a high resolution.</param>
+    public void Draw(float scale)
+    {
+        ImGui.SetNextWindowPos(Position * scale, ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowSize(Size * scale, ImGuiCond.FirstUseEver);
+
+        // The part after ### identifies the window, so the marker for changes does not move it.
+        if (ImGui.Begin($"Editor{(editor.HasUnsavedChanges ? " *" : "")}###Editor"))
+        {
+            DrawFileButtons();
+            DrawModes();
+        }
+
+        ImGui.End();
+
+        if (!ImGui.IsAnyItemActive())
+        {
+            editor.FinishChange();
+        }
+    }
+
+    private void DrawFileButtons()
+    {
+        DrawButton("Save", editor.HasUnsavedChanges && editor.IsRoadValid, editor.Save);
+        ImGui.SameLine();
+        DrawButton("Undo", editor.CanUndo, editor.Undo);
+        ImGui.SameLine();
+        DrawButton("Redo", editor.CanRedo, editor.Redo);
+
+        ImGui.TextWrapped(
+            "Test drive: F3. Camera: WASD, Q/E, Shift, right mouse button. Shortcuts: Ctrl+S, Ctrl+Z, Ctrl+Y");
+
+        if (editor.Message.Length > 0)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, ErrorColor);
+            ImGui.PushTextWrapPos();
+            ImGui.TextUnformatted(editor.Message);
+            ImGui.PopTextWrapPos();
+            ImGui.PopStyleColor();
+        }
+    }
+
+    private void DrawModes()
+    {
+        if (!ImGui.BeginTabBar("Modes"))
+        {
+            return;
+        }
+
+        if (ImGui.BeginTabItem("Road"))
+        {
+            editor.Mode = EditorMode.Road;
+            DrawRoad();
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Terrain"))
+        {
+            editor.Mode = EditorMode.Terrain;
+            DrawTerrain();
+            ImGui.EndTabItem();
+        }
+
+        ImGui.EndTabBar();
+    }
+
+    private void DrawTerrain()
+    {
+        var paint = editor.TerrainPaint;
+        ImGui.TextWrapped("Hold the left mouse button to shape the terrain. Beside the road it follows the road.");
+
+        foreach (var tool in Enum.GetValues<TerrainTool>())
+        {
+            if (ImGui.RadioButton(tool.ToString(), paint.Tool == tool))
+            {
+                paint.Tool = tool;
+            }
+
+            ImGui.SameLine();
+        }
+
+        ImGui.NewLine();
+        paint.Radius = DrawSlider("Radius", paint.Radius, 3f, 80f, "%.0f m", out _);
+        paint.Strength = DrawSlider("Strength", paint.Strength, 0.5f, 30f, "%.1f m/s", out _);
+    }
+
+    private void DrawRoad()
+    {
+        ImGui.TextWrapped("Drag: move. Shift+drag: height. Shift+click: select up to a point.");
+        ImGui.Text($"Length {editor.Road.Samples[^1].Distance:F0} m, {editor.Points.Length} points");
+
+        var selection = editor.Selection.Limit(editor.Points.Length);
+
+        if (selection.IsEmpty)
+        {
+            ImGui.Text("Click a point to change it.");
+            return;
+        }
+
+        DrawButton("Add behind (Ins)", editor.IsRoadValid, editor.Insert);
+        ImGui.SameLine();
+        DrawButton("Remove (Del)", editor.Points.Length - selection.Count >= 2, editor.RemoveSelection);
+        ImGui.Separator();
+
+        // The buttons may have changed the points.
+        selection = editor.Selection.Limit(editor.Points.Length);
+
+        if (!selection.IsEmpty)
+        {
+            DrawPoints(selection);
+        }
+    }
+
+    /// <summary>Shows the values of the first selected point. A change applies to all of them.</summary>
+    private void DrawPoints(PointSelection selection)
+    {
+        var point = editor.Points[selection.First];
+
+        ImGui.Text(selection.Count == 1
+            ? $"Point {selection.First}"
+            : $"Points {selection.First} to {selection.Last}, showing {selection.First}");
+
+        if (selection.First < editor.Points.Length - 1)
+        {
+            var gradient = GetGradient(point, editor.Points[selection.First + 1]);
+
+            // The other methods would read the percent sign as part of a format.
+            ImGui.TextUnformatted($"Gradient to the next point: {gradient:F1} %");
+        }
+
+        ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X * 0.55f);
+
+        if (selection.Count == 1)
+        {
+            DrawPosition(point);
+        }
+
+        var width = DrawSlider("Width", point.Width, Road.MinWidth, Road.MaxWidth, "%.1f m", out var hasChanged);
+
+        if (hasChanged)
+        {
+            editor.ChangeSelection(old => old with { Width = width });
+        }
+
+        var bank = DrawSlider(
+            "Banking", point.BankDegrees, -Road.MaxBankDegrees, Road.MaxBankDegrees, "%.1f°", out hasChanged);
+
+        if (hasChanged)
+        {
+            editor.ChangeSelection(old => old with { BankDegrees = bank });
+        }
+
+        DrawSide("Left", point.Left, change => editor.ChangeSelection(old => old with { Left = change(old.Left) }));
+        DrawSide("Right", point.Right, change => editor.ChangeSelection(old => old with { Right = change(old.Right) }));
+
+        ImGui.PopItemWidth();
+    }
+
+    private void DrawPosition(RoadPoint point)
+    {
+        if (DrawCoordinate("X", point.X, out var x))
+        {
+            editor.ChangeSelection(old => old with { X = x });
+        }
+
+        if (DrawCoordinate("Y (height)", point.Y, out var y))
+        {
+            editor.ChangeSelection(old => old with { Y = y });
+        }
+
+        if (DrawCoordinate("Z", point.Z, out var z))
+        {
+            editor.ChangeSelection(old => old with { Z = z });
+        }
+    }
+
+    private static void DrawSide(string title, RoadSide side, Action<Func<RoadSide, RoadSide>> change)
+    {
+        ImGui.SeparatorText(title);
+        ImGui.PushID(title);
+
+        var shoulder = (int)side.Shoulder;
+
+        if (ImGui.Combo("Shoulder", ref shoulder, ShoulderNames, ShoulderNames.Length))
+        {
+            change(old => old with { Shoulder = (RoadShoulder)shoulder });
+        }
+
+        var shoulderWidth = DrawSlider(
+            "Shoulder width", side.ShoulderWidth, 0f, Road.MaxShoulderWidth, "%.1f m", out var hasChanged);
+
+        if (hasChanged)
+        {
+            change(old => old with { ShoulderWidth = shoulderWidth });
+        }
+
+        var barrier = (int)side.Barrier;
+
+        if (ImGui.Combo("Barrier", ref barrier, BarrierNames, BarrierNames.Length))
+        {
+            change(old => old with { Barrier = (RoadBarrier)barrier });
+        }
+
+        var slope = DrawSlider(
+            "Slope width", side.SlopeWidth, Road.MinSlopeWidth, Road.MaxSlopeWidth, "%.0f m", out hasChanged);
+
+        if (hasChanged)
+        {
+            change(old => old with { SlopeWidth = slope });
+        }
+
+        ImGui.PopID();
+    }
+
+    private static void DrawButton(string label, bool isEnabled, Action onClick)
+    {
+        ImGui.BeginDisabled(!isEnabled);
+
+        if (ImGui.Button(label))
+        {
+            onClick();
+        }
+
+        ImGui.EndDisabled();
+    }
+
+    private static float DrawSlider(
+        string label,
+        float value,
+        float minimum,
+        float maximum,
+        string format,
+        out bool hasChanged)
+    {
+        hasChanged = ImGui.SliderFloat(label, ref value, minimum, maximum, format, ImGuiSliderFlags.AlwaysClamp);
+        return value;
+    }
+
+    /// <returns>True while a new value is typed.</returns>
+    private static bool DrawCoordinate(string label, double value, out double changed)
+    {
+        changed = value;
+        var hasChanged = ImGui.InputDouble(label, ref changed, step: 0, step_fast: 0, "%.2f");
+        changed = Math.Clamp(changed, -MaxCoordinate, MaxCoordinate);
+
+        return hasChanged && !double.IsNaN(changed);
+    }
+
+    /// <returns>The climb in percent, negative downhill.</returns>
+    private static double GetGradient(RoadPoint start, RoadPoint end)
+    {
+        var (x, z) = (end.X - start.X, end.Z - start.Z);
+        return 100 * (end.Y - start.Y) / Math.Max(Math.Sqrt(x * x + z * z), 0.01);
+    }
+}

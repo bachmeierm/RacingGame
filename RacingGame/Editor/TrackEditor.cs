@@ -1,0 +1,239 @@
+using RacingGame.Rendering;
+using RacingGame.Simulation;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
+
+namespace RacingGame.Editor;
+
+internal enum EditorMode
+{
+    Road,
+    Terrain
+}
+
+/// <summary>Edits the road and the terrain and shows every change immediately. May allocate while it is open.</summary>
+internal sealed class TrackEditor
+{
+    private readonly TrackFiles files;
+    private readonly SceneMeshes meshes;
+    private readonly EditHistory<TrackData> history;
+    private readonly RoadTool roadTool;
+    private readonly List<BoxInstance> markers = [];
+
+    private TrackData shown;
+    private TrackData? discardWarning;
+    private string roadError = "";
+
+    /// <param name="files">Where the track is stored.</param>
+    /// <param name="track">The contents of the files.</param>
+    /// <param name="meshes">Shows the track.</param>
+    public TrackEditor(TrackFiles files, TrackData track, SceneMeshes meshes)
+    {
+        this.files = files;
+        this.meshes = meshes;
+        history = new EditHistory<TrackData>(track);
+        roadTool = new RoadTool(history);
+        TerrainPaint = new TerrainPaint(history);
+
+        shown = track;
+        Road = new Road(track.Points);
+        Terrain = TerrainFitting.Fit(track.Terrain, Road);
+        meshes.ShowRoad(Road);
+        meshes.ShowTerrain(Terrain);
+    }
+
+    public EditorMode Mode { get; set; }
+
+    /// <summary>The last valid road.</summary>
+    public Road Road { get; private set; }
+
+    /// <summary>The terrain with the road cut into it.</summary>
+    public HeightField Terrain { get; private set; }
+
+    public TerrainPaint TerrainPaint { get; }
+
+    public RoadPoint[] Points => history.Current.Points;
+
+    public PointSelection Selection => roadTool.Selection;
+
+    /// <summary>False while the points do not form a road that can be driven.</summary>
+    public bool IsRoadValid => roadError.Length == 0;
+
+    /// <summary>What went wrong, or empty.</summary>
+    public string Message => IsRoadValid ? FileMessage : roadError;
+
+    public bool HasUnsavedChanges => history.HasUnsavedChanges;
+
+    public bool CanUndo => history.CanUndo;
+
+    public bool CanRedo => history.CanRedo;
+
+    private bool IsBusy => roadTool.IsDragging || TerrainPaint.IsPainting;
+
+    private string FileMessage { get; set; } = "";
+
+    public void Update(in EditorInput input, float deltaTime)
+    {
+        if (Mode == EditorMode.Road)
+        {
+            roadTool.Update(input);
+        }
+        else
+        {
+            TerrainPaint.Update(input, Terrain, deltaTime);
+        }
+
+        ShowChanges();
+    }
+
+    /// <returns>The handles or the brush relative to the camera. Only valid until the next call.</returns>
+    public List<BoxInstance> CreateMarkers(WorldPosition cameraPosition)
+    {
+        markers.Clear();
+
+        if (Mode == EditorMode.Road)
+        {
+            roadTool.AddMarkers(cameraPosition, markers);
+        }
+        else
+        {
+            TerrainPaint.AddMarkers(cameraPosition, Terrain, markers);
+        }
+
+        return markers;
+    }
+
+    /// <summary>Changes all selected points. Changes in a row count as one until <see cref="FinishChange"/>.</summary>
+    public void ChangeSelection(Func<RoadPoint, RoadPoint> change) =>
+        PreviewPoints(RoadEditing.Change(Points, Selection.Limit(Points.Length), change));
+
+    /// <summary>Makes the last changes from a window one step that can be undone.</summary>
+    public void FinishChange()
+    {
+        if (!IsBusy)
+        {
+            history.Commit();
+        }
+    }
+
+    /// <summary>Adds a point behind the selected ones.</summary>
+    public void Insert()
+    {
+        // The new point lies on the visible road, which an invalid road does not have.
+        ShowChanges();
+
+        if (IsBusy || Selection.IsEmpty || !IsRoadValid)
+        {
+            return;
+        }
+
+        var index = Selection.Last;
+        PreviewPoints(RoadEditing.InsertAfter(Points, Road, index));
+        history.Commit();
+        roadTool.Selection = new PointSelection(index + 1, 1);
+    }
+
+    public void RemoveSelection()
+    {
+        if (IsBusy || Selection.IsEmpty)
+        {
+            return;
+        }
+
+        PreviewPoints(RoadEditing.Remove(Points, Selection));
+        history.Commit();
+        roadTool.Selection = default;
+    }
+
+    public void Undo()
+    {
+        if (!IsBusy)
+        {
+            history.Undo();
+        }
+    }
+
+    public void Redo()
+    {
+        if (!IsBusy)
+        {
+            history.Redo();
+        }
+    }
+
+    public void Save()
+    {
+        ShowChanges();
+
+        // The game could not load an invalid road anymore.
+        if (IsBusy || !IsRoadValid)
+        {
+            return;
+        }
+
+        try
+        {
+            files.Save(history.Current, history.Saved);
+            history.MarkSaved();
+            FileMessage = "";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            FileMessage = exception.Message;
+        }
+    }
+
+    /// <summary>Shows a problem until the next one or until saving.</summary>
+    public void Report(string message)
+    {
+        FileMessage = message;
+    }
+
+    /// <returns>True if everything is saved or if the user was already warned about these changes.</returns>
+    public bool ConfirmsClosing()
+    {
+        if (!HasUnsavedChanges || ReferenceEquals(discardWarning, history.Current))
+        {
+            return true;
+        }
+
+        discardWarning = history.Current;
+        Report("There are unsaved changes. Save them with Ctrl+S or close the window again to discard them.");
+
+        return false;
+    }
+
+    private void PreviewPoints(RoadPoint[] points)
+    {
+        history.Preview(history.Current with { Points = points });
+    }
+
+    private void ShowChanges()
+    {
+        var current = history.Current;
+
+        if (ReferenceEquals(current, shown))
+        {
+            return;
+        }
+
+        if (current.Points != shown.Points)
+        {
+            try
+            {
+                Road = new Road(current.Points);
+                roadError = "";
+                meshes.ShowRoad(Road);
+            }
+            catch (ArgumentException exception)
+            {
+                // Keeps showing the last valid road.
+                roadError = exception.Message;
+            }
+        }
+
+        shown = current;
+        Terrain = TerrainFitting.Fit(current.Terrain, Road);
+        meshes.ShowTerrain(Terrain);
+    }
+}

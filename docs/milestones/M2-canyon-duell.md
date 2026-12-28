@@ -50,6 +50,21 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - Im Editor lässt es sich anheben, senken und glätten. Neben der Straße wirkt das nur außerhalb des Übergangs voll.
 - Die Höhen liegen in einer Binärdatei, als JSON wären sie zu groß.
 
+## Editor
+- **F3** öffnet den Editor und startet daraus die Testfahrt. Das Auto steht dann in Fahrtrichtung auf der Straße, an der
+  Stelle, die der Kamera am nächsten ist. Ungespeicherte Änderungen lassen sich so sofort fahren.
+- **Kamera:** die freie Kamera wie bei F2, die linke Maustaste bearbeitet.
+- **Punkte verschieben:** Ziehen verschiebt waagerecht, Umschalt+Ziehen ändert nur die Höhe. So verstellt niemand
+  aus Versehen das Gefälle.
+- **Mehrere Punkte:** Umschalt+Klick wählt alles bis zu einem Punkt aus. Das Fenster zeigt die Werte des ersten, eine
+  Änderung gilt für alle.
+- **Punkte einfügen und löschen:** Einfg setzt einen Punkt in die Mitte bis zum nächsten, am Ende verlängert es die
+  Straße um 40 m. Entf löscht.
+- **Gelände:** ein runder Pinsel mit weichem Rand hebt an, senkt oder glättet. Ein Strich ist ein Schritt.
+- **Strg+Z, Strg+Y, Strg+S:** rückgängig, wiederholen, speichern. Schließen mit ungespeicherten Änderungen warnt einmal.
+- **Ungültige Straße:** Zu enge oder zu steile Stellen meldet das Fenster. Zu sehen bleibt die letzte gültige Straße,
+  Speichern und Testfahrt sind gesperrt. In engen Haarnadeln kann schon ein eingefügter Punkt dazu führen.
+
 ## Leitplanken
 - **Feste Leitplanken** sind stahlgrau und halten jedem Aufprall stand.
 - **Schwarz-gelbe Leitplanken** stehen an gefährlichen Stellen. Leichte Berührungen halten sie aus. Ein harter Aufprall
@@ -91,7 +106,7 @@ Richtung stimmt.
 1. ✔ **Dreieckskollision:** Räder und Karosserie auf Dreiecksnetzen, ohne Hängenbleiben an Kanten
 2. ✔ **Straße:** Spline, Netz und feste Leitplanken aus einer Datei, befahrbar
 3. ✔ **Gelände:** Höhenraster mit Kollision, passt sich an die Straße an
-4. **Editor:** Strecke und Gelände bearbeiten, rückgängig, speichern, sofort testen
+4. ✔ **Editor:** Strecke und Gelände bearbeiten, rückgängig, speichern, sofort testen
 5. **Canyon:** Strecke gemeinsam bauen und das Fahrgefühl darauf abstimmen
 
 **Block B: ein Duell, das fesselt**

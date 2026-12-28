@@ -13,12 +13,12 @@ public sealed class Road
     public const float SampleDistance = 1f;
 
     private const float MinPointDistance = 2f;
-    private const float MinWidth = 3f;
-    private const float MaxWidth = 40f;
-    private const float MaxBankDegrees = 45f;
-    private const float MinSlopeWidth = 1f;
-    private const float MaxSlopeWidth = 100f;
-    private const float MaxShoulderWidth = 15f;
+    public const float MinWidth = 3f;
+    public const float MaxWidth = 40f;
+    public const float MaxBankDegrees = 45f;
+    public const float MinSlopeWidth = 1f;
+    public const float MaxSlopeWidth = 100f;
+    public const float MaxShoulderWidth = 15f;
 
     // As a share of the distance along the curve.
     private const float MaxClimb = 0.5f;

@@ -132,6 +132,16 @@ bewusst eng:
   Ob das nötig ist, zeigt die Messung am Canyon in Schritt 5.
 - Der endlose Boden auf Höhe 0 bleibt darunter bestehen.
 
+### Editor: unveränderliche Zustände
+- Ein Zustand besteht aus Kontrollpunkten und unberührtem Gelände und ändert sich nie. Rückgängig heißt deshalb nur,
+  den vorherigen Zustand wieder anzuzeigen, Bearbeitungen brauchen keine Umkehrung. Preis: Jeder Schritt am Gelände
+  behält ein ganzes Raster, bei 2 × 2 km 4 MB. Der Verlauf ist auf 100 Schritte begrenzt.
+- Jede Änderung baut Straße und Anpassung des Geländes komplett neu. Hochgeladen werden nur geänderte Kacheln.
+  Gemessen im Release-Build: etwa 28 ms pro Änderung auf der Probestrecke und 50 ms auf 3,8 km mit 2 × 1 km Gelände.
+  Ob das Ziehen am Canyon flüssig genug ist, zeigt sich in Schritt 5.
+- Die Simulation steht, solange der Editor offen ist. Eine Testfahrt erzeugt die Szene neu, weil Kollisionsnetze
+  unveränderlich sind.
+
 ### Fahrmodell: Zielwerte statt Motordaten
 - Eingestellt werden Zeit auf 100 km/h, Höchsttempo und Bremsweg. Daraus folgen eine konstante Antriebskraft, der
   Luftwiderstand und die Bremskraft. So lässt sich das Auto direkt nach Gefühl abstimmen, ohne Drehmomentkurve.
