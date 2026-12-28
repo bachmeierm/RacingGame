@@ -15,17 +15,30 @@ public sealed class HandlePoolTests
     }
 
     [Test]
+    public void RetiringInvalidatesTheHandleButKeepsTheSlot()
+    {
+        var pool = new HandlePool<int>(capacity: 1);
+        var handle = pool.Add(1);
+        pool.Retire(handle.Index, handle.Generation);
+
+        Assert.That(() => pool.Get(handle.Index, handle.Generation), Throws.InvalidOperationException);
+        Assert.That(() => pool.Retire(handle.Index, handle.Generation), Throws.InvalidOperationException);
+        Assert.That(() => pool.Add(2), Throws.InvalidOperationException);
+        Assert.That(pool.Release(handle.Index), Is.EqualTo(1));
+    }
+
+    [Test]
     public void StaleHandleIsDetectedAfterItsSlotIsReused()
     {
         var pool = new HandlePool<int>(capacity: 1);
         var stale = pool.Add(1);
-        pool.Remove(stale.Index, stale.Generation);
+        pool.Retire(stale.Index, stale.Generation);
+        pool.Release(stale.Index);
         var current = pool.Add(2);
 
         Assert.That(current.Index, Is.EqualTo(stale.Index));
         Assert.That(pool.Get(current.Index, current.Generation), Is.EqualTo(2));
         Assert.That(() => pool.Get(stale.Index, stale.Generation), Throws.InvalidOperationException);
-        Assert.That(() => pool.Remove(stale.Index, stale.Generation), Throws.InvalidOperationException);
     }
 
     [Test]
@@ -57,7 +70,8 @@ public sealed class HandlePoolTests
                 var position = random.Next(live.Count);
                 var (handle, value) = live[position];
                 live.RemoveAt(position);
-                Assert.That(pool.Remove(handle.Index, handle.Generation), Is.EqualTo(value));
+                pool.Retire(handle.Index, handle.Generation);
+                Assert.That(pool.Release(handle.Index), Is.EqualTo(value));
             }
 
             foreach (var (handle, value) in live)

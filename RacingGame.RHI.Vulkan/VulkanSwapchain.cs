@@ -273,7 +273,8 @@ internal sealed unsafe class VulkanSwapchain : Swapchain
     {
         for (var i = 0; i < backBuffers.Length; i++)
         {
-            var texture = device.Textures.Remove(backBuffers[i].Index, backBuffers[i].Generation);
+            device.Textures.Retire(backBuffers[i].Index, backBuffers[i].Generation);
+            var texture = device.Textures.Release(backBuffers[i].Index);
             device.Api.DestroyImageView(device.Handle, texture.View, null);
             device.Api.DestroySemaphore(device.Handle, renderFinished[i], null);
         }
