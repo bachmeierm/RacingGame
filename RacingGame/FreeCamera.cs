@@ -12,6 +12,9 @@ internal readonly record struct FreeCameraInput(Vector3 Movement, Vector2 Turn, 
 /// <summary>A camera that flies freely through the world.</summary>
 internal sealed class FreeCamera(WorldPosition position)
 {
+    /// <summary>The vertical angle of view in radians.</summary>
+    public const float FieldOfView = 60f * MathF.PI / 180f;
+
     private const float MaxPitch = 89f * MathF.PI / 180f;
     private const float Speed = 10f;
     private const float FastSpeed = 60f;

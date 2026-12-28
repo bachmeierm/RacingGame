@@ -6,11 +6,11 @@ namespace RacingGame;
 
 internal static class SceneCamera
 {
-    private const float VerticalFieldOfView = 60f * MathF.PI / 180f;
-
-    public static CameraView CreateView(in Pose pose) => new(
+    /// <param name="pose">The position and orientation of the camera.</param>
+    /// <param name="fieldOfView">The vertical angle of view in radians.</param>
+    public static CameraView CreateView(in Pose pose, float fieldOfView) => new(
         pose.Orientation,
-        VerticalFieldOfView,
+        fieldOfView,
         new Vector3(
             WrapToGroundPattern(pose.Position.X), (float)pose.Position.Y, WrapToGroundPattern(pose.Position.Z)));
 
