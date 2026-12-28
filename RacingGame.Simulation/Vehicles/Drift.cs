@@ -58,7 +58,8 @@ internal sealed class Drift
         {
             var throttle = input.Handbrake ? 1f : Math.Clamp(input.Throttle - input.Brake, 0f, 1f);
             var steering = GetInwardSteering(input.Steering);
-            TargetAngle = direction * float.DegreesToRadians(settings.DriftAngleDegrees) * throttle * MathF.Max(steering, 0f);
+            var fullAngle = float.DegreesToRadians(settings.DriftAngleDegrees);
+            TargetAngle = direction * fullAngle * throttle * MathF.Max(steering, 0f);
 
             // Only a drift that the driver neither steers nor brakes fades slowly.
             Rate = float.Lerp(settings.DriftRate, settings.DriftFadeRate, throttle * (1f - MathF.Abs(steering)));
