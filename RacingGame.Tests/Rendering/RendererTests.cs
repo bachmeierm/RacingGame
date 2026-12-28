@@ -92,7 +92,7 @@ public sealed class RendererTests : GpuFixture
             camera.Update(new FreeCameraInput(-Vector3.UnitZ, Vector2.Zero, IsFast: false), deltaTime: 0.01f);
 
             var size = Window.FramebufferSize;
-            var boxes = scene.CreateInstances(camera.Position);
+            var boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f);
 
             if (renderer.Render((uint)size.X, (uint)size.Y, camera.CreateView(), boxes, userInterface))
             {
