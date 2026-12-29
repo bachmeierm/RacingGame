@@ -2,6 +2,7 @@
 #include "Fog.hlsli"
 #include "Lighting.hlsli"
 #include "Noise.hlsli"
+#include "WetGround.hlsli"
 
 // Must match StreetMaterial.cs.
 static const uint Lanes = 0;
@@ -141,7 +142,12 @@ float3 GetColor(VertexOutput input)
 float4 FragmentMain(VertexOutput input) : SV_Target
 {
     ViewConstants view = ViewBuffers[constants.ViewBuffer][constants.ViewIndex];
-    float3 color = ShadeSurface(view, GetColor(input), normalize(input.Normal), input.CameraOffset);
+    static const float sidewalkWetness = 0.45;
+
+    float3 normal = normalize(input.Normal);
+    float wetness = input.Material == Curb || input.Material == Sidewalk ? sidewalkWetness : 1;
+    float3 color = ShadeSurface(view, GetColor(input), normal, input.CameraOffset);
+    color = AddWater(view, color, normal, input.CameraOffset, input.PatternPosition, wetness);
 
     return float4(ApplyFog(view, color, input.CameraOffset, input.Position.xy), 1);
 }

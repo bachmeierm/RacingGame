@@ -49,7 +49,7 @@ internal sealed class BoxRenderer : IDisposable
     }
 
     public void Draw(CommandList commands, in GpuView view, in FrameContent content) =>
-        Draw(commands, view, content, pipeline.Handle);
+        Draw(commands, view, content, pipeline.GetHandle(view));
 
     /// <summary>Draws only depth, for a shadow map.</summary>
     public void DrawDepth(CommandList commands, in GpuView view, in FrameContent content) =>

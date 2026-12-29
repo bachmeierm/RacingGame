@@ -49,6 +49,11 @@ public readonly ref struct SceneContent
     public required Vector3 LampOrigin { get; init; }
 
     /// <summary>
+    /// The surface of the wet street around the camera, relative to the camera. Null if there is none.
+    /// </summary>
+    public required Plane? WetGround { get; init; }
+
+    /// <summary>
     /// One bit for each lamp of <see cref="Renderer.SetLamps"/> that is off. May be shorter, the others are on.
     /// </summary>
     public required ReadOnlySpan<uint> BrokenLamps { get; init; }

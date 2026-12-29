@@ -52,6 +52,11 @@ struct ViewConstants
     float3 CityPosition;
     float CityBrightness;
     LampConstants Lamps;
+    float4x4 MirrorProjection;
+    uint MirrorTexture;
+    uint BlurredMirrorTexture;
+    bool HasMirror;
+    bool IsMirror;
 };
 
 // Must match SpotLight.cs.

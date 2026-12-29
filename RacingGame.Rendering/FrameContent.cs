@@ -9,6 +9,9 @@ internal readonly ref struct FrameContent
     /// <summary>What the camera sees.</summary>
     public required GpuView View { get; init; }
 
+    /// <summary>What wet streets reflect, or null if nothing has to be drawn.</summary>
+    public required GpuView? MirrorView { get; init; }
+
     /// <summary>The boxes of the scene, already uploaded.</summary>
     public required FrameData<BoxInstance> Boxes { get; init; }
 

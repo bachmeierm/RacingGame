@@ -26,6 +26,11 @@ namespace RacingGame.Rendering;
 /// <param name="CityPosition">The middle of the city, relative to the camera.</param>
 /// <param name="CityBrightness">The brightness of the city, 0 if there is none.</param>
 /// <param name="Lamps">The lamps that never move.</param>
+/// <param name="MirrorProjection">Transforms positions to the picture of the mirrored scene.</param>
+/// <param name="MirrorTexture">What puddles reflect.</param>
+/// <param name="BlurredMirrorTexture">What damp asphalt reflects.</param>
+/// <param name="HasMirror">1 if these textures are up to date.</param>
+/// <param name="IsMirror">1 if this is the view of the mirrored scene itself.</param>
 /// <remarks>Must match View.hlsli.</remarks>
 internal readonly record struct ViewConstants(
     Matrix4x4 ViewProjection,
@@ -50,4 +55,9 @@ internal readonly record struct ViewConstants(
     uint FogSampler,
     Vector3 CityPosition,
     float CityBrightness,
-    LampConstants Lamps);
+    LampConstants Lamps,
+    Matrix4x4 MirrorProjection,
+    uint MirrorTexture,
+    uint BlurredMirrorTexture,
+    uint HasMirror,
+    uint IsMirror);

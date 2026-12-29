@@ -25,6 +25,7 @@ public sealed class Renderer : IDisposable
     private readonly ShadowRenderer shadowRenderer;
     private readonly FogRenderer fogRenderer;
     private readonly LampBuffers lamps;
+    private readonly MirrorRenderer mirrorRenderer;
     private readonly PostProcessRenderer postProcessRenderer;
     private readonly ImGuiRenderer imGuiRenderer;
 
@@ -34,6 +35,7 @@ public sealed class Renderer : IDisposable
 
     private RenderGraph graph;
     private GraphTexture fog;
+    private MirrorTextures mirror;
     private GraphicsQuality quality;
 
     /// <param name="device">Draws everything. Must outlive the renderer.</param>
@@ -72,6 +74,7 @@ public sealed class Renderer : IDisposable
             device, boxRenderer, carRenderer, meshRenderer, streetRenderer, buildingRenderer, natureRenderer);
         fogRenderer = new FogRenderer(device);
         lamps = new LampBuffers(device);
+        mirrorRenderer = new MirrorRenderer(device, SceneFormat);
         postProcessRenderer = new PostProcessRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
         graph = CreateGraph();
@@ -205,7 +208,8 @@ public sealed class Renderer : IDisposable
 
         var content = new FrameContent
         {
-            View = CreateView(scene),
+            View = CreateView(scene, out var mirrorView),
+            MirrorView = mirrorView,
             Boxes = boxRenderer.Upload(scene.Boxes),
             RailBeams = boxRenderer.Upload(scene.RailBeams),
             Cars = carRenderer.Upload(scene.Cars),
@@ -230,6 +234,7 @@ public sealed class Renderer : IDisposable
         postProcessRenderer.Dispose();
         fogRenderer.Dispose();
         lamps.Dispose();
+        mirrorRenderer.Dispose();
         shadowRenderer.Dispose();
         skyRenderer.Dispose();
         particleRenderer.Dispose();
@@ -267,6 +272,7 @@ public sealed class Renderer : IDisposable
         var result = new RenderGraph(device);
         var shadowMaps = shadowRenderer.AddPasses(result, quality);
         fog = fogRenderer.AddPasses(result, shadowMaps, quality);
+        mirror = mirrorRenderer.AddPasses(result, quality.GetMirrorLevel(), shadowMaps, DrawMirror);
         var scene = result.AddTexture("Scene", SceneFormat);
         var depth = result.AddTexture("Depth", PixelFormat.Depth32Float, sampleCount: sampleCount);
         var hasSamples = sampleCount != SampleCount.One;
@@ -278,7 +284,7 @@ public sealed class Renderer : IDisposable
             ClearColor = Vector4.Zero,
             DepthTarget = depth,
             ResolveTarget = hasSamples ? scene : null,
-            Reads = [.. shadowMaps, fog]
+            Reads = [.. shadowMaps, fog, mirror.Sharp, mirror.Blurred]
         });
         postProcessRenderer.AddPasses(result, scene, quality);
         result.AddPass(new GraphPass(RenderPass.UserInterface, RenderGraph.BackBuffer, DrawUserInterface));
@@ -287,7 +293,7 @@ public sealed class Renderer : IDisposable
         return result;
     }
 
-    private GpuView CreateView(in SceneContent scene)
+    private GpuView CreateView(in SceneContent scene, out GpuView? mirrorView)
     {
         var camera = scene.Camera;
         var lights = scene.Lights;
@@ -300,12 +306,20 @@ public sealed class Renderer : IDisposable
         var lightData = lights.IsEmpty ? default : device.AllocateFrameData<SpotLight>(lights.Length);
         lights.CopyTo(lightData.Elements);
 
-        var view = device.AllocateFrameData<ViewConstants>(1);
-        view.Elements[0] = new ViewConstants(
+        var right = Vector3.Transform(Vector3.UnitX, camera.Orientation) * (halfHeight * aspectRatio);
+        var up = Vector3.Transform(Vector3.UnitY, camera.Orientation) * halfHeight;
+        var forward = Vector3.Transform(-Vector3.UnitZ, camera.Orientation);
+        var ground = scene.WetGround ?? default;
+        var hasMirror = scene.WetGround != null && Mirror.IsVisible(ground);
+        var mirrorProjection = hasMirror
+            ? Mirror.CreateProjection(viewProjection, (right + up + forward).Length(), ground)
+            : default;
+
+        var constants = new ViewConstants(
             viewProjection,
-            Vector3.Transform(Vector3.UnitX, camera.Orientation) * (halfHeight * aspectRatio),
-            Vector3.Transform(Vector3.UnitY, camera.Orientation) * halfHeight,
-            Vector3.Transform(-Vector3.UnitZ, camera.Orientation),
+            right,
+            up,
+            forward,
             new Vector2(1f / swapchain.Width, 1f / swapchain.Height),
             camera.GroundPosition,
             Atmosphere.MoonDirection,
@@ -326,9 +340,49 @@ public sealed class Renderer : IDisposable
                 ? -Vector3.UnitZ
                 : new Vector3((float)(coast.CityX - camera.X), (float)-camera.Y, (float)(coast.CityZ - camera.Z)),
             coast == null ? 0f : Atmosphere.CityBrightness,
-            lamps.CreateConstants(scene.LampOrigin, scene.BrokenLamps));
+            lamps.CreateConstants(scene.LampOrigin, scene.BrokenLamps),
+            mirrorProjection,
+            graph.GetTexture(mirror.Sharp).Index,
+            graph.GetTexture(mirror.Blurred).Index,
+            hasMirror ? 1u : 0u,
+            IsMirror: 0);
 
-        return new GpuView(view.Buffer.Index, view.FirstElement, new Frustum(viewProjection));
+        mirrorView = hasMirror
+            ? UploadView(constants with
+            {
+                ViewProjection = mirrorProjection,
+                Right = -Vector3.TransformNormal(right, Matrix4x4.CreateReflection(ground)),
+                Up = Vector3.TransformNormal(up, Matrix4x4.CreateReflection(ground)),
+                Forward = Vector3.TransformNormal(forward, Matrix4x4.CreateReflection(ground)),
+                IsMirror = 1
+            })
+            : null;
+
+        return UploadView(constants);
+    }
+
+    private GpuView UploadView(in ViewConstants constants)
+    {
+        var data = device.AllocateFrameData<ViewConstants>(1);
+        data.Elements[0] = constants;
+
+        return new GpuView(
+            data.Buffer.Index, data.FirstElement, new Frustum(constants.ViewProjection), constants.IsMirror != 0);
+    }
+
+    /// <summary>Draws what stands out from the ground. Terrain and nature are hidden behind the buildings.</summary>
+    private void DrawMirror(CommandList commands, in FrameContent content)
+    {
+        if (content.MirrorView is not { } view)
+        {
+            return;
+        }
+
+        carRenderer.Draw(commands, view, content);
+        boxRenderer.Draw(commands, view, content);
+        buildingRenderer.Draw(commands, view, content.Scene.Buildings);
+        skyRenderer.Draw(commands, view);
+        cityRenderer?.Draw(commands, view);
     }
 
     private void DrawScene(CommandList commands, in FrameContent content)

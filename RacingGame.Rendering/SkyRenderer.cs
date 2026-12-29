@@ -16,7 +16,7 @@ internal sealed class SkyRenderer(GraphicsDevice device, PixelFormat colorFormat
     /// <summary>Must come after everything that hides the sky.</summary>
     public void Draw(CommandList commands, in GpuView view)
     {
-        commands.BindPipeline(pipeline.Handle);
+        commands.BindPipeline(pipeline.GetHandle(view));
         commands.SetConstants(new Constants(view.Buffer, view.Index));
         commands.Draw(vertexCount: 3);
     }

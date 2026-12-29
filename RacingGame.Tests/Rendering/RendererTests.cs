@@ -14,6 +14,7 @@ using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Maths;
+using Plane = System.Numerics.Plane;
 
 namespace RacingGame.Tests.Rendering;
 
@@ -258,6 +259,7 @@ public sealed class RendererTests : GpuFixture
                 Particles = particles.CreateInstances(camera.Position),
                 Flames = scene.CreateFlames(camera.Position, interpolationAmount: 0f),
                 Lights = scene.CreateLights(TestData.AtmosphereSettings, camera.Position, interpolationAmount: 0f),
+                WetGround = new Plane(Vector3.UnitY, (float)camera.Position.Y),
                 LampOrigin = lampView.GetOrigin(camera.Position),
                 BrokenLamps = brokenLamps
             };

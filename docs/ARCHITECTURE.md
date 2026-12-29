@@ -383,6 +383,21 @@ bewusst eng:
 - **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): 1,6 bis 2,0 ms GPU-Zeit für alle fünf Karten. Die Auflösung
   macht wenig aus, die meiste Zeit kostet die Geometrie des Geländes.
 
+### Nasse Straßen: die Szene ein zweites Mal
+- **Verfahren:** Die Stadt wird an der Straße gespiegelt in ein kleineres Bild gezeichnet, das der Asphalt nachschlägt.
+  Pfützen zeigen es scharf. Dazwischen liegt eine senkrecht verwischte Fassung, wie rauer Asphalt sie erzeugt.
+- **Verglichen und gemessen** auf Low: nur die Lampen als berechnete Glanzlichter kosten im Mittel 4,2 ms je Bild, das
+  gespiegelte Bild 4,1 ms. Es zeigt zusätzlich Schilder, Fenster und Autos, deshalb nutzen es alle Stufen.
+- **Nicht gebaut** sind Spiegelungen aus dem fertigen Bild. Ihnen fehlt alles oberhalb des Bildrands, und gerade dort
+  hängen die Schilder. Raytracing scheidet aus, weil Low und Medium damit nicht auf 144 FPS kommen.
+- **Eine Ebene:** Sie folgt der Straße unter der Kamera samt Neigung. Weiter entfernte Straßen mit anderer Neigung
+  spiegeln leicht verschoben. Was unter der Ebene liegt, schneidet die Projektion ab.
+- **Im Spiegel fehlen** Gelände, Pflanzen, Rauch und Funken. Mehr als 250 m neben den Straßen entfällt er ganz, der
+  Canyon bleibt trocken. Auf die Haftung hat Nässe keinen Einfluss.
+- **Schärfe:** ein Viertel der Fenstergröße auf Low und Medium, die Hälfte auf High, die volle auf Ultra.
+- **Kosten** in der Stadt bei 2560 × 1440: im Mittel 4,1 ms auf Low, 4,5 auf Medium, 5,5 auf High und 9,1 auf Ultra,
+  höchstens 6,1, 6,5, 7,5 und 12,9 ms (Release, RTX 2070, 60 Stellen).
+
 ### Nebel: ein Raster vor der Kamera
 - **Verfahren:** Compute-Shader füllen ein 3D-Raster bis 250 m vor der Kamera, erst mit Dichte und ankommendem Licht,
   dann von vorn nach hinten aufsummiert. Jede Fläche liest daraus einen Wert. So entstehen Lichtkegel, Schatten im
@@ -476,5 +491,4 @@ bewusst eng:
 ## Später zu klären
 | Frage | Spätestens |
 |---|---|
-| Verfahren für Spiegelungen auf nasser Straße | Meilenstein 3, Schritt 8 |
 | Kachelgröße und Streaming | Meilenstein 4 |
