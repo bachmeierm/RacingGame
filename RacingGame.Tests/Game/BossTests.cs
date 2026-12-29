@@ -116,6 +116,24 @@ public sealed class BossTests
     }
 
     [Test]
+    public void ADuelCanStartAgainAndEndAtAnyTime()
+    {
+        var game = new Game(TestData.RespectSettings.MaraUnlock);
+        game.DriveToMara();
+        game.Boss.TryContinue();
+        game.Run(TestData.DuelSettings.CountdownTime + 3f);
+
+        game.Race.Restart();
+        Assert.That(game.Race.Duel!.Phase, Is.EqualTo(DuelPhase.Countdown));
+        Assert.That((game.Player.Body.Pose.Position - Canyon.Samples[0].Center).Length(), Is.LessThan(50f));
+
+        game.Boss.GiveUp();
+        Assert.That(game.Race.Duel, Is.Null);
+        Assert.That((game.Mara.Body.Pose.Position - game.Boss.Position).Length(), Is.LessThan(1f));
+        Assert.That(game.Respect.HasBeatenMara, Is.False);
+    }
+
+    [Test]
     public void SheIsFasterThanTheOldOpponentAndStaysOnTheRoad()
     {
         var old = DriveDown(TestData.DriverSettings);

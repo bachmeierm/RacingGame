@@ -94,6 +94,28 @@ public sealed class SprintTests
     }
 
     [Test]
+    public void ARunningRaceStartsAgain()
+    {
+        var game = new Game(seed: 1);
+        Assert.That(game.Race.CanRestart, Is.False);
+        game.Start();
+        game.Skip(SprintPhase.Countdown, new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f));
+
+        for (var i = 0; i < 1200; i++)
+        {
+            game.Step(new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f));
+        }
+
+        game.Race.Restart();
+
+        Assert.That(game.Race.Current!.Phase, Is.EqualTo(SprintPhase.Countdown));
+        Assert.That(game.Race.Current.PlayerGate, Is.EqualTo(1));
+        var start = game.Race.Course.Gates[0].Pose.Position;
+        Assert.That((game.Player.Body.Pose.Position - start).Length(), Is.LessThan(10f));
+        Assert.That((game.Opponent.Body.Pose.Position - start).Length(), Is.LessThan(10f));
+    }
+
+    [Test]
     public void TheOpponentLeavesOutOfSightAfterTheRace()
     {
         var game = new Game(seed: 1);

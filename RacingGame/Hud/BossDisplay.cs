@@ -37,7 +37,7 @@ internal sealed class BossDisplay
         else
         {
             message.Show(
-                respect.HasBeatenMara ? "ENTER ODER START: REVANCHE FÜR MARA" : "ENTER ODER START: MARA HERAUSFORDERN",
+                respect.HasBeatenMara ? "ENTER ODER X: REVANCHE FÜR MARA" : "ENTER ODER X: MARA HERAUSFORDERN",
                 HudColors.Magenta);
         }
     }

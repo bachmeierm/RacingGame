@@ -86,6 +86,13 @@ public sealed class Boss
         return wasMoved;
     }
 
+    /// <summary>Ends the duel without a winner.</summary>
+    public void GiveUp()
+    {
+        race.GiveUp();
+        ReturnAfterDuel();
+    }
+
     /// <summary>Must be called after the player was put back on the road.</summary>
     /// <param name="playerSample">The sample of the canyon where the player stands.</param>
     public void OnPlayerRecovered(int playerSample)

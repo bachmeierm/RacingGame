@@ -110,21 +110,31 @@ public sealed class SprintRace : IWayChooser
     /// <returns>False if the player is not at the start or somebody is in the way.</returns>
     public bool TryStart()
     {
-        var left = GetStartPose(side: -1f);
-        var right = GetStartPose(side: 1f);
-
-        if (!IsAtStart || !IsFree(left.Position) || !IsFree(right.Position))
+        if (!IsAtStart || !IsStartFree)
         {
             return false;
         }
 
-        Current = new Sprint(Course, settings);
-        UsesOpponent = true;
-        player.Reset(right, Vector3.Zero);
-        opponent.Vehicle.Reset(left, Vector3.Zero);
-        opponent.Restart(Course.Gates[0].Place);
+        Start();
 
         return true;
+    }
+
+    /// <summary>Whether <see cref="Restart"/> is possible.</summary>
+    public bool CanRestart => Current != null && IsStartFree;
+
+    /// <summary>Puts both cars back to the start. Allocates memory.</summary>
+    public void Restart() => Start();
+
+    private bool IsStartFree => IsFree(GetStartPose(side: -1f).Position) && IsFree(GetStartPose(side: 1f).Position);
+
+    private void Start()
+    {
+        Current = new Sprint(Course, settings);
+        UsesOpponent = true;
+        player.Reset(GetStartPose(side: 1f), Vector3.Zero);
+        opponent.Vehicle.Reset(GetStartPose(side: -1f), Vector3.Zero);
+        opponent.Restart(Course.Gates[0].Place);
     }
 
     /// <summary>Must be called before every step of the world.</summary>

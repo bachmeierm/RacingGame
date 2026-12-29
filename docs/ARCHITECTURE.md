@@ -622,6 +622,10 @@ bewusst eng:
   Rennen mehrmals pro Sekunde neu, sie beginnt also immer beim Spieler.
 - **Große Karte:** Sie hält die Simulation an und ersetzt die übrigen Anzeigen. Straßennamen stehen entlang ihrer
   Straße. Überdeckt einer einen anderen oder steht er schon in der Nähe, entfällt er.
+- **Menüs:** `MenuList` zeichnet und bedient die Zeilen jedes Menüs, `MenuControls` liest dafür Controller, Tastatur
+  und Maus. `PauseScreens` entscheidet, was offen ist. Solange steht die Simulation, und alle Geräusche schweigen.
+- **Einstellungen des Spielers** liegen neben dem Spielstand in `options.json`, nicht im Ordner `Data`: Dort stehen die
+  Werte des Spiels, hier die Wahl des Spielers.
 - **Kein eigener Renderer für Text:** Schärfere Kanten bei jeder Größe gäbe es mit Distanzfeldern. Das lohnt sich erst,
   wenn Text in der Spielwelt dazukommt.
 

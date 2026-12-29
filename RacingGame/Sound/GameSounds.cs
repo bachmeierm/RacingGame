@@ -37,6 +37,7 @@ internal sealed class GameSounds : IDisposable
     private readonly WindSynthesizer wind = new();
     private readonly Voice windVoice;
     private SoundSettings settings;
+    private float playerVolume = 1f;
     private WorldPosition previousCameraPosition;
 
     /// <param name="device">Plays the sounds. This object disposes it.</param>
@@ -78,7 +79,7 @@ internal sealed class GameSounds : IDisposable
         set
         {
             settings = value;
-            device.Volume = value.Volume;
+            UpdateVolume();
 
             for (var i = 0; i < cars.Length; i++)
             {
@@ -94,6 +95,16 @@ internal sealed class GameSounds : IDisposable
             {
                 car.EngineTone = value.GetOpponentTone();
             }
+        }
+    }
+
+    /// <summary>The loudness from 0 to 1 that the player has chosen, in addition to the settings.</summary>
+    public float PlayerVolume
+    {
+        set
+        {
+            playerVolume = value;
+            UpdateVolume();
         }
     }
 
@@ -228,6 +239,8 @@ internal sealed class GameSounds : IDisposable
     }
 
     public void Dispose() => device.Dispose();
+
+    private void UpdateVolume() => device.Volume = settings.Volume * playerVolume;
 
     private EngineTone GetEngineTone(int car) =>
         car == GameScene.PlayerIndex ? settings.GetPlayerTone() : settings.GetOpponentTone();

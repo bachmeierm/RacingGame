@@ -36,7 +36,7 @@ internal sealed class VehicleControls(IKeyboard keyboard)
             input = ReadGamepad(gamepad);
             look = Gamepad.GetRightStick(gamepad);
             isRecoverDown = Gamepad.IsPressed(gamepad, GamepadButton.Y);
-            isStartDown = Gamepad.IsPressed(gamepad, GamepadButton.Start);
+            isStartDown = Gamepad.IsPressed(gamepad, GamepadButton.X);
         }
 
         if (usesKeyboard)

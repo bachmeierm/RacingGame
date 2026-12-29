@@ -49,7 +49,7 @@ internal sealed class Game : IDisposable
     private readonly Renderer renderer;
 
     private readonly VehicleControls vehicleControls;
-    private readonly MapControls mapControls;
+    private readonly PauseScreens pauseScreens;
     private readonly ChaseCamera chaseCamera;
     private readonly SlowMotion slowMotion;
     private readonly ParticleSystem particles = new();
@@ -88,14 +88,12 @@ internal sealed class Game : IDisposable
     private StandingObject[]? previewedRoadside;
     private bool usesFreeCamera;
     private bool isEditing;
-
-    // The game stands still while the big map is open.
-    private MapScreen? openMap;
     private Pose cameraPose;
     private float cameraFieldOfView;
     private long allocatedBytes;
     private double playedTime;
     private SaveGame storedGame;
+    private PlayerOptions options;
 
     /// <param name="track">Where to drive.</param>
     /// <param name="onValidationMessage">Receives messages of the Vulkan validation, which is off if this is null.</param>
@@ -157,7 +155,6 @@ internal sealed class Game : IDisposable
         var mouse = input.Mice[0];
 
         vehicleControls = new VehicleControls(keyboard);
-        mapControls = new MapControls(keyboard, mouse);
         freeCameraControls = new FreeCameraControls(keyboard, mouse);
         var tuningWindow = new TuningWindow(
             new TuningPanel<VehicleSettings>(
@@ -239,7 +236,13 @@ internal sealed class Game : IDisposable
             WindowScale.Get(window),
             displayHeight: window.Monitor?.Bounds.Size.Y ?? window.FramebufferSize.Y,
             tuningWindow);
+        pauseScreens = new PauseScreens(
+            userInterface, new MapControls(keyboard, mouse), new MenuControls(keyboard, mouse));
         keyboard.KeyDown += OnKeyDown;
+
+        options = PlayerOptions.Load(PlayerOptions.DefaultPath, graphicsSettings.Quality);
+        graphicsSettings = graphicsSettings with { Quality = options.Quality };
+        ShowFullscreen(options.IsFullscreen);
 
         var size = window.FramebufferSize;
         device = new VulkanDevice(window.VkSurface!, onValidationMessage, validateShaders);
@@ -290,7 +293,7 @@ internal sealed class Game : IDisposable
         // Last, because the sound starts at once.
         if (AudioDevice.TryOpen() is { } audioDevice)
         {
-            sounds = new GameSounds(audioDevice, soundSettings, scene);
+            sounds = new GameSounds(audioDevice, soundSettings, scene) { PlayerVolume = options.Volume };
         }
         else
         {
@@ -351,9 +354,7 @@ internal sealed class Game : IDisposable
                 break;
 
             case Key.F11:
-                window.WindowState = window.WindowState == WindowState.Fullscreen
-                    ? WindowState.Normal
-                    : WindowState.Fullscreen;
+                ApplyOptions(options with { IsFullscreen = window.WindowState != WindowState.Fullscreen });
                 break;
 
             default:
@@ -363,6 +364,29 @@ internal sealed class Game : IDisposable
                 }
 
                 break;
+        }
+    }
+
+    /// <summary>Uses and stores what the player has chosen.</summary>
+    private void ApplyOptions(PlayerOptions values)
+    {
+        options = values;
+        renderer.Quality = values.Quality;
+        ShowFullscreen(values.IsFullscreen);
+
+        if (sounds != null)
+        {
+            sounds.PlayerVolume = values.Volume;
+        }
+
+        UserFolder.TrySave(PlayerOptions.DefaultPath, values);
+    }
+
+    private void ShowFullscreen(bool isFullscreen)
+    {
+        if (isFullscreen != (window.WindowState == WindowState.Fullscreen))
+        {
+            window.WindowState = isFullscreen ? WindowState.Fullscreen : WindowState.Normal;
         }
     }
 
@@ -452,7 +476,7 @@ internal sealed class Game : IDisposable
             respect,
             hasBoss);
 
-        CloseMap();
+        pauseScreens.Close();
         userInterface.SetMap(
             editor.Streets == null ? null : new MapImage(editor.Streets, editor.Road, GameScene.CanyonName),
             result.Location?.Map);
@@ -477,7 +501,7 @@ internal sealed class Game : IDisposable
 
     private void OpenEditor()
     {
-        CloseMap();
+        pauseScreens.Close();
         isEditing = true;
         usesFreeCamera = true;
         freeCamera.Place(cameraPose);
@@ -530,10 +554,14 @@ internal sealed class Game : IDisposable
 
         if (!isEditing)
         {
-            UpdateMap(deltaTime);
+            var usesKeyboard = !usesFreeCamera && !userInterface.UsesKeyboard;
+
+            // Also while the game stands still, so that a button that closes a menu does nothing else.
+            vehicleControls.Update(usesKeyboard);
+            UpdateScreens(deltaTime, usesKeyboard);
         }
 
-        var isRunning = !isEditing && openMap == null;
+        var isRunning = !isEditing && !pauseScreens.IsOpen;
 
         if (isRunning)
         {
@@ -633,54 +661,52 @@ internal sealed class Game : IDisposable
         return [.. boxes, .. editor.CreateMarkers(cameraPose.Position)];
     }
 
-    /// <summary>Opens, moves and closes the big map.</summary>
-    private void UpdateMap(float deltaTime)
+    /// <summary>Opens, uses and closes the big map and the menu.</summary>
+    private void UpdateScreens(float deltaTime, bool usesKeyboard)
     {
-        var usesKeyboard = !usesFreeCamera && !userInterface.UsesKeyboard;
-        mapControls.Update(usesKeyboard, canUseMouse: !userInterface.UsesMouse);
+        var size = window.FramebufferSize;
 
-        if (openMap == null)
+        if (size.X == 0 || size.Y == 0)
         {
-            if (mapControls.WantsToggle)
-            {
-                openMap = userInterface.OpenMap(scene.Player.Body.Pose.Position);
-                sounds?.Mute();
-            }
-
             return;
         }
 
-        var size = window.FramebufferSize;
+        var wasOpen = pauseScreens.IsOpen;
+        var chosen = options;
+        var command = pauseScreens.Update(
+            scene, ref chosen, new Vector2(size.X, size.Y), deltaTime, usesKeyboard);
 
-        if (size.X > 0 && size.Y > 0)
+        if (pauseScreens.IsOpen && !wasOpen)
         {
-            openMap.Update(mapControls.Input, new Vector2(size.X, size.Y), deltaTime);
+            sounds?.Mute();
         }
 
-        if (mapControls.Input.SetsTarget)
+        if (chosen != options)
         {
-            scene.SetTarget(openMap.GetCursorPlace());
-        }
-        else if (mapControls.Input.ClearsTarget)
-        {
-            scene.SetTarget(null);
+            ApplyOptions(chosen);
         }
 
-        if (mapControls.WantsToggle || mapControls.WantsClosing)
+        switch (command)
         {
-            CloseMap();
-        }
-    }
+            case PauseCommand.RestartRace:
+                scene.RestartRace();
+                OnPlayerMoved();
+                userInterface.StartFade();
+                break;
 
-    private void CloseMap()
-    {
-        openMap = null;
-        userInterface.CloseMap();
+            case PauseCommand.GiveUpRace when scene.GiveUpRace():
+                OnPlayerMoved();
+                userInterface.StartFade();
+                break;
+
+            case PauseCommand.Quit:
+                window.Close();
+                break;
+        }
     }
 
     private void Simulate(float deltaTime)
     {
-        vehicleControls.Update(usesKeyboard: !usesFreeCamera && !userInterface.UsesKeyboard);
         scene.Player.Input = vehicleControls.Input;
 
         if (vehicleControls.WantsRecovery)

@@ -130,8 +130,7 @@ public sealed class Race
         switch (Duel?.Phase)
         {
             case DuelPhase.Countdown or DuelPhase.Racing:
-                Duel = null;
-                StartFreely(playerDriver.Closest);
+                GiveUp();
                 return true;
 
             case DuelPhase.Intermission:
@@ -150,6 +149,20 @@ public sealed class Race
 
         PlaceForDuel(Duel.IsPlayerChasing);
         return true;
+    }
+
+    /// <summary>Starts the duel again with its first round. Allocates memory.</summary>
+    public void Restart()
+    {
+        Duel = null;
+        Continue();
+    }
+
+    /// <summary>Ends the duel. Both cars stand on the road where the player is.</summary>
+    public void GiveUp()
+    {
+        Duel = null;
+        StartFreely(playerDriver.Closest);
     }
 
     /// <summary>Changes on which side of the player the opponent starts while driving freely.</summary>

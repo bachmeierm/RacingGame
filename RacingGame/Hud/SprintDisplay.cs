@@ -29,7 +29,7 @@ internal sealed class SprintDisplay
         switch (race.Current?.Phase)
         {
             case null when race.IsAtStart:
-                prompt.Show("ENTER ODER START: SPRINT-RENNEN", HudColors.Orange);
+                prompt.Show("ENTER ODER X: SPRINT-RENNEN", HudColors.Orange);
                 break;
 
             case SprintPhase.Countdown:

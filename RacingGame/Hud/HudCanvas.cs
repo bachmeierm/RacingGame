@@ -14,8 +14,8 @@ internal sealed class HudCanvas
 {
     public const float Height = 1080f;
 
-    // Shapes lean as much as the italic font, relative to their height.
-    private const float Lean = 0.2f;
+    /// <summary>Shapes lean as much as the italic font, relative to their height.</summary>
+    public const float Lean = 0.2f;
 
     private const string FontFile = "fonts/ChakraPetch-BoldItalic.ttf";
 

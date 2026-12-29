@@ -46,7 +46,7 @@ internal sealed class DuelDisplay
                 DrawPanel(smallLines: 2, HudColors.Green);
                 AddLine(SmallSize, HudColors.White, "RUNDE 1 VORBEI, DEINE PUNKTE");
                 AddNumber(HudColors.Green, duel.Points);
-                AddLine(SmallSize, HudColors.Gray, "ENTER ODER START: RUNDE 2");
+                AddLine(SmallSize, HudColors.Gray, "ENTER ODER X: RUNDE 2");
                 break;
 
             case DuelPhase.Finished:
@@ -91,7 +91,7 @@ internal sealed class DuelDisplay
             AddLine(SmallSize, HudColors.Amber, "DAS SÜD-VIERTEL GEHÖRT DIR!", glow: 0.6f);
         }
 
-        AddLine(SmallSize, HudColors.Gray, "ENTER ODER START: NEUES DUELL");
+        AddLine(SmallSize, HudColors.Gray, "ENTER ODER X: NEUES DUELL");
         AddLine(SmallSize, HudColors.Gray, "R ODER Y: FREIE FAHRT");
     }
 
