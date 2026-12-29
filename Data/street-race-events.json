@@ -3,6 +3,7 @@
     "name": "Sternplatz-Ring",
     "kind": "circuit",
     "zone": "neon",
+    "prize": 900,
     "laps": 3,
     "opponents": [1, 2],
     "points": [
@@ -16,6 +17,7 @@
     "name": "Neonfieber",
     "kind": "checkpoint",
     "zone": "neon",
+    "prize": 800,
     "timeLimit": 22,
     "gateTime": 11,
     "points": [
@@ -34,6 +36,7 @@
     "name": "Auftakt",
     "kind": "sprint",
     "zone": "oldTown",
+    "prize": 500,
     "opponents": [1],
     "points": [
       { "x": -1290, "z": -1953 },
@@ -55,6 +58,7 @@
     "name": "Giro dei Fornai",
     "kind": "circuit",
     "zone": "oldTown",
+    "prize": 1300,
     "laps": 3,
     "opponents": [2, 2, 1],
     "points": [
@@ -68,6 +72,7 @@
     "name": "La Chiocciola",
     "kind": "checkpoint",
     "zone": "oldTown",
+    "prize": 800,
     "timeLimit": 22,
     "gateTime": 11,
     "points": [
@@ -87,6 +92,7 @@
     "name": "Küstendrift",
     "kind": "drift",
     "zone": "promenade",
+    "prize": 1000,
     "timeLimit": 100,
     "targetScore": 6000,
     "points": [
@@ -100,6 +106,7 @@
     "name": "Nordkap-Sprint",
     "kind": "sprint",
     "zone": "promenade",
+    "prize": 1200,
     "opponents": [1, 2, 2],
     "points": [
       { "x": -1808, "z": -2592 },
@@ -118,6 +125,7 @@
     "name": "Kaidrift",
     "kind": "drift",
     "zone": "harbor",
+    "prize": 900,
     "timeLimit": 90,
     "targetScore": 5000,
     "points": [
@@ -133,6 +141,7 @@
     "name": "Molo-Sprint",
     "kind": "sprint",
     "zone": "harbor",
+    "prize": 1700,
     "opponents": [2, 2, 3],
     "points": [
       { "x": -1195, "z": -2939 },
@@ -153,6 +162,7 @@
     "name": "Serpentina",
     "kind": "drift",
     "zone": "villas",
+    "prize": 1200,
     "timeLimit": 110,
     "targetScore": 7000,
     "points": [
@@ -167,6 +177,7 @@
     "name": "Panoramatour",
     "kind": "checkpoint",
     "zone": "villas",
+    "prize": 900,
     "timeLimit": 22,
     "gateTime": 11,
     "points": [
@@ -185,6 +196,7 @@
     "name": "Laternenring",
     "kind": "circuit",
     "zone": "chinatown",
+    "prize": 1800,
     "laps": 4,
     "opponents": [2, 3],
     "points": [
@@ -197,6 +209,7 @@
     "name": "Nachtkurier",
     "kind": "checkpoint",
     "zone": "chinatown",
+    "prize": 1000,
     "timeLimit": 22,
     "gateTime": 11,
     "points": [
@@ -215,6 +228,7 @@
     "name": "Campusrunde",
     "kind": "circuit",
     "zone": "university",
+    "prize": 1000,
     "laps": 3,
     "opponents": [1, 1, 2],
     "points": [
@@ -229,6 +243,7 @@
     "name": "Flucht vom Campus",
     "kind": "sprint",
     "zone": "university",
+    "prize": 2200,
     "opponents": [2, 3, 3],
     "points": [
       { "x": -503, "z": -2266 },

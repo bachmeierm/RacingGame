@@ -1,11 +1,17 @@
 namespace RacingGame;
 
-/// <summary>What the player keeps after the game was closed.</summary>
+/// <summary>What the player keeps after the game was closed. Older files do not contain everything.</summary>
 internal sealed record SaveGame
 {
     /// <summary>The respect that was saved in the hideout.</summary>
     public required int Respect { get; init; }
 
-    /// <summary>Whether the quarter belongs to the player. Older files do not contain it.</summary>
+    /// <summary>The money that was saved in the hideout.</summary>
+    public int Money { get; init; }
+
+    /// <summary>The names of all races that the player has won.</summary>
+    public string[] WonRaces { get; init; } = [];
+
+    /// <summary>Whether the quarter belongs to the player.</summary>
     public bool HasBeatenMara { get; init; }
 }

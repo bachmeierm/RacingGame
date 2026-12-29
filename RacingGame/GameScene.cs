@@ -110,7 +110,7 @@ internal sealed class GameScene
     /// <param name="policeSettings">The police, which needs traffic, or null if there is none.</param>
     /// <param name="streetRaceSettings">The rules of the races in the city, or null if there are none.</param>
     /// <param name="streetRacePlans">The races in the city.</param>
-    /// <param name="respect">Receives what the player earns with traffic and police, or null for nothing.</param>
+    /// <param name="career">Receives what the player earns with traffic and police, or null for nothing.</param>
     /// <param name="hasBoss">
     /// Whether the opponent is Mara, who waits at the foot of the canyon. Otherwise, it always drives next to the
     /// player.
@@ -134,7 +134,7 @@ internal sealed class GameScene
         PoliceSettings? policeSettings = null,
         StreetRaceSettings? streetRaceSettings = null,
         StreetRacePlan[]? streetRacePlans = null,
-        Respect? respect = null,
+        Career? career = null,
         bool hasBoss = false)
     {
         this.road = road;
@@ -192,8 +192,8 @@ internal sealed class GameScene
 
             if (hasBoss)
             {
-                ArgumentNullException.ThrowIfNull(respect);
-                Boss = new Boss(road, Race, Player, World.Vehicles[OpponentIndex], respect);
+                ArgumentNullException.ThrowIfNull(career);
+                Boss = new Boss(road, Race, Player, World.Vehicles[OpponentIndex], career);
             }
         }
 
@@ -217,9 +217,9 @@ internal sealed class GameScene
                     policeSettings,
                     TrafficSeed);
 
-                if (respect != null)
+                if (career != null)
                 {
-                    Night = new Night(Player, RiskyDriving, Police, new Hideout(map, respect.Settings), respect);
+                    Night = new Night(Player, RiskyDriving, Police, new Hideout(map, career.Settings), career);
                 }
             }
 
@@ -372,7 +372,7 @@ internal sealed class GameScene
 
         if (hasWonStreetRace)
         {
-            Night?.Respect.AddRace();
+            Night?.Career.WinRace(StreetRaces!.CurrentEvent!.Plan);
         }
 
         return isCaught;
@@ -610,7 +610,7 @@ internal sealed class GameScene
             next += HideoutMarker.Count;
         }
 
-        if (Boss is { Respect.IsMaraUnlocked: true } && Race is { Duel: null })
+        if (Boss is { Career.IsMaraUnlocked: true } && Race is { Duel: null })
         {
             instances[next++] = GlowingPost.CreateBeam(
                 Boss.Position - cameraPosition, Quaternion.Identity, BossGlow);

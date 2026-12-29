@@ -73,7 +73,8 @@ internal sealed class Game : IDisposable
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
     private readonly SaveFile saveFile = new(SaveFile.DefaultPath);
-    private readonly Respect respect;
+    private readonly Career career;
+    private int savedChangeCount;
 
     private GameScene scene;
     private TireEffects tireEffects;
@@ -92,7 +93,6 @@ internal sealed class Game : IDisposable
     private float cameraFieldOfView;
     private long allocatedBytes;
     private double playedTime;
-    private SaveGame storedGame;
     private PlayerOptions options;
 
     /// <param name="track">Where to drive.</param>
@@ -133,10 +133,13 @@ internal sealed class Game : IDisposable
         policeSettings = new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
         streetRaceSettings = new SettingsFile<StreetRaceSettings>(DataFolder.GetPath("street-races.json")).Load();
         streetRacePlans = JsonFile.Load<StreetRacePlan[]>(DataFolder.GetPath("street-race-events.json"));
-        storedGame = saveFile.Load();
-        respect = new Respect(
-            new SettingsFile<RespectSettings>(DataFolder.GetPath("respect.json")).Load(),
+        var storedGame = saveFile.Load();
+        career = new Career(
+            new SettingsFile<ProgressSettings>(DataFolder.GetPath("progress.json")).Load(),
+            streetRacePlans,
             storedGame.Respect,
+            storedGame.Money,
+            storedGame.WonRaces,
             storedGame.HasBeatenMara);
         chaseCamera = new ChaseCamera(cameraSettings);
         crashEffects = new CrashEffects(particles);
@@ -473,7 +476,7 @@ internal sealed class Game : IDisposable
             policeSettings,
             streetRaceSettings,
             streetRacePlans,
-            respect,
+            career,
             hasBoss);
 
         pauseScreens.Close();
@@ -745,12 +748,18 @@ internal sealed class Game : IDisposable
             }
         }
 
-        if (respect.Saved != storedGame.Respect || respect.HasBeatenMara != storedGame.HasBeatenMara)
+        if (career.ChangeCount != savedChangeCount)
         {
-            // Happens only while the car stands in the hideout or after a won duel, so the time for the disk does not
+            // Happens only while the car stands in the hideout or after a won race, so the time for the disk does not
             // matter. A failure is reported once and tried again with the next save.
-            storedGame = new SaveGame { Respect = respect.Saved, HasBeatenMara = respect.HasBeatenMara };
-            saveFile.TrySave(storedGame);
+            savedChangeCount = career.ChangeCount;
+            saveFile.TrySave(new SaveGame
+            {
+                Respect = career.Respect.Saved,
+                Money = career.Money.Saved,
+                WonRaces = [.. career.WonRaces],
+                HasBeatenMara = career.HasBeatenMara
+            });
         }
     }
 

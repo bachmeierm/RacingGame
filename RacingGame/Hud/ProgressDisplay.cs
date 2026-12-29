@@ -6,13 +6,13 @@ using RacingGame.Simulation.Progress;
 namespace RacingGame.Hud;
 
 /// <summary>
-/// Shows the respect at the upper right and the next goal: the hideout as long as there is something to save, otherwise
-/// Mara. Does not allocate.
+/// Shows money and respect at the upper right and the next goal: the hideout as long as there is something to save,
+/// otherwise zones or Mara. Does not allocate.
 /// </summary>
-internal sealed class RespectDisplay
+internal sealed class ProgressDisplay
 {
     private const float PanelWidth = 310f;
-    private const float TitleHeight = 60f;
+    private const float TitleHeight = 88f;
     private const float Margin = 30f;
     private const float LineHeight = 34f;
     private const float TextSize = 24f;
@@ -26,26 +26,32 @@ internal sealed class RespectDisplay
     public void Draw(HudCanvas canvas, Night night, Boss? boss, in Pose player)
     {
         Span<char> buffer = stackalloc char[48];
-        var respect = night.Respect;
+        var career = night.Career;
         var right = canvas.Width - Margin;
         var left = right - PanelWidth;
+        var isUnsafe = career.Money.Tonight > 0;
 
-        var lines = respect.Tonight > 0 ? 2 : boss != null ? 1 : 0;
+        var lines = isUnsafe ? 2 : boss != null ? 1 : 0;
         var height = TitleHeight + lines * LineHeight;
         canvas.DrawPanel(new Vector2(left, Margin), new Vector2(PanelWidth - 0.2f * height, height), HudColors.Cyan);
-        canvas.DrawText(new Vector2(left + 28f, Margin + 19f), "RESPEKT", size: 22f, HudColors.Gray);
         canvas.DrawText(
             new Vector2(right - 20f, Margin + 7f),
-            new HudLine(buffer).Add(respect.Saved).Text,
+            new HudLine(buffer).AddMoney(career.Money.Saved).Text,
             size: 44f,
             HudColors.White,
+            alignment: 1f);
+        canvas.DrawText(
+            new Vector2(right - 20f, Margin + 54f),
+            new HudLine(buffer).Add("RESPEKT ").Add(career.Respect.Saved).Text,
+            size: 22f,
+            HudColors.Gray,
             alignment: 1f);
 
         var line = new Vector2(right - 20f, Margin + TitleHeight);
 
-        if (respect.Tonight > 0)
+        if (isUnsafe)
         {
-            var tonight = new HudLine(buffer).Add("+").Add(respect.Tonight).Add(" UNGESICHERT").Text;
+            var tonight = new HudLine(buffer).Add("+ ").AddMoney(career.Money.Tonight).Add(" UNGESICHERT").Text;
             canvas.DrawText(line, tonight, TextSize, HudColors.Amber, alignment: 1f, glow: 0.5f);
             line.Y += LineHeight;
             DrawWay(canvas, line, "UNTERSCHLUPF ", night.Hideout.Pose.Position, HudColors.Green, player, buffer);
@@ -61,35 +67,45 @@ internal sealed class RespectDisplay
 
     private void ShowMessage(Night night, Span<char> buffer)
     {
+        var career = night.Career;
+
         if (night.IsHideoutLocked)
         {
             message.Show("ERST DIE POLIZEI ABHÄNGEN", HudColors.Red);
         }
-        else if (night.Respect.HasJustSaved)
+        else if (career.TakenZone is { } zone)
         {
-            message.Show("RESPEKT GESICHERT", HudColors.Green);
+            message.Show(new HudLine(buffer).Add(ZoneNames.Get(zone)).Add(" GEHÖRT DIR").Text, HudColors.Green);
         }
-        else if (night.Respect.HasNewGain)
+        else if (career.HasJustSaved)
         {
-            message.Show(new HudLine(buffer).Add("RESPEKT +").Add(night.Respect.LastGain).Text, HudColors.Amber);
+            message.Show("BEUTE GESICHERT", HudColors.Green);
+        }
+        else if (career.Money.HasNewGain)
+        {
+            message.Show(
+                new HudLine(buffer).Add("+ ").AddMoney(career.Money.LastGain)
+                    .Add("   RESPEKT + ").Add(career.Respect.LastGain).Text,
+                HudColors.Amber);
         }
     }
 
     private static void DrawBoss(HudCanvas canvas, Vector2 right, Boss boss, in Pose player, Span<char> buffer)
     {
-        var respect = boss.Respect;
+        var career = boss.Career;
 
-        if (respect.HasBeatenMara)
+        if (career.HasBeatenMara)
         {
             canvas.DrawText(right, "DEIN VIERTEL", TextSize, HudColors.Green, alignment: 1f, glow: 0.5f);
         }
-        else if (respect.IsMaraUnlocked)
+        else if (career.IsMaraUnlocked)
         {
             DrawWay(canvas, right, "MARA ", boss.Position, HudColors.Magenta, player, buffer);
         }
         else
         {
-            var text = new HudLine(buffer).Add("MARA AB ").Add(respect.Settings.MaraUnlock).Text;
+            var text = new HudLine(buffer)
+                .Add("ZONEN ").Add(career.OwnedZoneCount).Add(" / ").Add(career.Settings.MaraUnlockZones).Text;
             canvas.DrawText(right, text, TextSize, HudColors.Gray, alignment: 1f);
         }
     }

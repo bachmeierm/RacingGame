@@ -1,0 +1,185 @@
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Races;
+using RacingGame.Simulation.Streets;
+
+namespace RacingGame.Simulation.Progress;
+
+/// <summary>What the player has achieved: respect, money, won races and the zones that belong to them.</summary>
+public sealed class Career
+{
+    // How long a change is worth a message, in seconds.
+    private const float MessageTime = 4f;
+
+    private readonly StreetRacePlan[] races;
+    private readonly HashSet<string> wonRaces;
+    private readonly bool[] ownedZones = new bool[Enum.GetValues<BlockStyle>().Length];
+    private float timeSinceSaving = float.PositiveInfinity;
+    private float timeSinceTakeover = float.PositiveInfinity;
+    private BlockStyle takenZone;
+
+    /// <param name="settings">What brings how much.</param>
+    /// <param name="races">All races of the quarter.</param>
+    /// <param name="respect">The respect from earlier nights.</param>
+    /// <param name="money">The money from earlier nights.</param>
+    /// <param name="wonRaces">The names of the races that the player has won.</param>
+    /// <param name="hasBeatenMara">Whether the player has won against her before.</param>
+    public Career(
+        ProgressSettings settings,
+        ReadOnlySpan<StreetRacePlan> races,
+        int respect = 0,
+        int money = 0,
+        IEnumerable<string>? wonRaces = null,
+        bool hasBeatenMara = false)
+    {
+        Settings = settings;
+        this.races = races.ToArray();
+        Respect = new Loot(respect);
+        Money = new Loot(money);
+        this.wonRaces = [.. wonRaces ?? []];
+        HasBeatenMara = hasBeatenMara;
+        UpdateZones();
+    }
+
+    public ProgressSettings Settings { get; }
+
+    /// <summary>Makes the prizes of races higher.</summary>
+    public Loot Respect { get; }
+
+    public Loot Money { get; }
+
+    /// <summary>The names of all races that the player has won. Nobody can take them away.</summary>
+    public IReadOnlyCollection<string> WonRaces => wonRaces;
+
+    /// <summary>Whether the whole quarter belongs to the player. That stays forever.</summary>
+    public bool HasBeatenMara { get; private set; }
+
+    public int OwnedZoneCount { get; private set; }
+
+    /// <summary>Whether enough zones belong to the player for a duel against Mara.</summary>
+    public bool IsMaraUnlocked => OwnedZoneCount >= Settings.MaraUnlockZones;
+
+    /// <summary>The zone that the player has just taken over, or null.</summary>
+    public BlockStyle? TakenZone => timeSinceTakeover < MessageTime ? takenZone : null;
+
+    /// <summary>Whether the loot of the night has just been saved.</summary>
+    public bool HasJustSaved => timeSinceSaving < MessageTime;
+
+    /// <summary>Grows with every change that has to survive the end of the game.</summary>
+    public int ChangeCount { get; private set; }
+
+    /// <summary>Must be called once in every step.</summary>
+    public void Step()
+    {
+        Respect.Step();
+        Money.Step();
+        timeSinceSaving += PhysicsWorld.TimeStep;
+        timeSinceTakeover += PhysicsWorld.TimeStep;
+    }
+
+    /// <summary>A zone belongs to whoever has won all of its races.</summary>
+    public bool Owns(BlockStyle zone) => ownedZones[(int)zone];
+
+    public bool HasWon(StreetRacePlan race) => wonRaces.Contains(race.Name);
+
+    /// <returns>The races that are still missing until the zone belongs to the player.</returns>
+    public int GetMissingRaceCount(BlockStyle zone)
+    {
+        var count = 0;
+
+        foreach (var race in races)
+        {
+            count += race.Zone == zone && !Owns(zone) && !HasWon(race) ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    /// <returns>The money for winning the race now.</returns>
+    public int GetPrize(StreetRacePlan race)
+    {
+        var bonus = Settings.MaxRespectBonus * MathF.Min((float)Respect.Saved / Settings.FullBonusRespect, 1f);
+        var share = HasWon(race) ? Settings.RepeatedPrizeShare : 1f;
+
+        return (int)MathF.Round(race.Prize * share * (1f + bonus) / 10f) * 10;
+    }
+
+    /// <param name="heatLevel">The level at the end of the pursuit.</param>
+    public void AddEscape(int heatLevel) => AddDeed(Settings.EscapePerHeatLevel * heatLevel);
+
+    public void AddWreck() => AddDeed(Settings.Wreck);
+
+    public void AddNearMiss() => AddDeed(Settings.NearMiss);
+
+    /// <summary>The player has won a race in the city. Allocates memory for the first victory.</summary>
+    public void WinRace(StreetRacePlan race)
+    {
+        Money.Add(GetPrize(race));
+        Respect.Add(Settings.Race);
+
+        if (!wonRaces.Add(race.Name))
+        {
+            return;
+        }
+
+        ChangeCount++;
+        var ownedBefore = Owns(race.Zone);
+        UpdateZones();
+
+        if (Owns(race.Zone) && !ownedBefore)
+        {
+            takenZone = race.Zone;
+            timeSinceTakeover = 0f;
+        }
+    }
+
+    /// <summary>The player has won the duel, which makes the quarter theirs.</summary>
+    public void BeatMara()
+    {
+        if (!HasBeatenMara)
+        {
+            HasBeatenMara = true;
+            ChangeCount++;
+            UpdateZones();
+        }
+    }
+
+    /// <summary>The police has caught the player.</summary>
+    public void LoseTonight()
+    {
+        Respect.Lose();
+        Money.Lose();
+    }
+
+    /// <summary>Makes the loot of the night safe. Does nothing without any.</summary>
+    public void Save()
+    {
+        if (Respect.Tonight == 0 && Money.Tonight == 0)
+        {
+            return;
+        }
+
+        Respect.Save();
+        Money.Save();
+        timeSinceSaving = 0f;
+        ChangeCount++;
+    }
+
+    private void AddDeed(int respect)
+    {
+        Respect.Add(respect);
+        Money.Add((int)MathF.Round(respect * Settings.MoneyPerRespect));
+    }
+
+    private void UpdateZones()
+    {
+        OwnedZoneCount = 0;
+
+        for (var i = 0; i < ownedZones.Length; i++)
+        {
+            var zone = (BlockStyle)i;
+            var inZone = races.Where(race => race.Zone == zone);
+            ownedZones[i] = HasBeatenMara || (inZone.Any() && inZone.All(HasWon));
+            OwnedZoneCount += ownedZones[i] ? 1 : 0;
+        }
+    }
+}

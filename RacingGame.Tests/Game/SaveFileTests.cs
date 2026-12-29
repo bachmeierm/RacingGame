@@ -18,21 +18,37 @@ public sealed class SaveFileTests
         var path = Path.Combine(folder, "new", "save.json");
         Assert.That(new SaveFile(path).Load().Respect, Is.Zero);
 
-        var game = new SaveGame { Respect = 750, HasBeatenMara = true };
+        var game = new SaveGame
+        {
+            Respect = 750,
+            Money = 1200,
+            WonRaces = ["Auftakt", "Küstendrift"],
+            HasBeatenMara = true
+        };
         Assert.That(new SaveFile(path).TrySave(game));
-        Assert.That(new SaveFile(path).Load(), Is.EqualTo(game));
+        var loaded = new SaveFile(path).Load();
+        Assert.That(loaded.WonRaces, Is.EqualTo(game.WonRaces));
+        Assert.That(loaded with { WonRaces = game.WonRaces }, Is.EqualTo(game));
     }
 
     [Test]
-    public void AFileFromBeforeMaraStillLoads()
+    public void OlderFilesStillLoad()
     {
         var path = Path.Combine(folder, "save.json");
         File.WriteAllText(path, "{ \"respect\": 750 }");
+        var game = new SaveFile(path).Load();
+        Assert.That(game.Respect, Is.EqualTo(750));
+        Assert.That(game.HasBeatenMara, Is.False);
 
-        Assert.That(new SaveFile(path).Load(), Is.EqualTo(new SaveGame { Respect = 750, HasBeatenMara = false }));
+        File.WriteAllText(path, "{ \"respect\": 1330, \"hasBeatenMara\": true }");
+        game = new SaveFile(path).Load();
+        Assert.That(game.HasBeatenMara);
+        Assert.That(game.Money, Is.Zero);
+        Assert.That(game.WonRaces, Is.Empty);
     }
 
     [TestCase("{ \"respect\": -1 }")]
+    [TestCase("{ \"respect\": 1, \"money\": -1 }")]
     [TestCase("{ \"respect\": 12")]
     [TestCase("{ }")]
     public void ADamagedFileIsReportedAndKept(string content)

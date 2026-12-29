@@ -2,6 +2,7 @@ using System.Numerics;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Races;
+using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Hud;
@@ -54,8 +55,11 @@ internal static class MapMarkers
             {
                 foreach (var offered in races.Events)
                 {
+                    // Races that are still to win stand out.
                     var kind = offered.Plan.Kind;
-                    DrawPlace(canvas, painter, offered.Start, GetLetter(kind), GetColor(kind), staysAtEdge: false);
+                    var isWon = scene.Night?.Career.HasWon(offered.Plan) == true;
+                    var color = isWon ? HudColors.Gray : GetColor(kind);
+                    DrawPlace(canvas, painter, offered.Start, GetLetter(kind), color, staysAtEdge: false);
                 }
             }
         }
@@ -63,12 +67,12 @@ internal static class MapMarkers
         if (scene.Night is { } night)
         {
             // Something to save makes the hideout the next goal.
-            var isGoal = night.Respect.Tonight > 0;
+            var isGoal = night.Career.Money.Tonight > 0;
             DrawPlace(canvas, painter, night.Hideout.Pose.Position, "U", HideoutColor, isGoal);
 
             if (scene.Boss is { } boss && scene.Race is not { Duel: not null })
             {
-                var isNextGoal = !isGoal && boss.Respect is { IsMaraUnlocked: true, HasBeatenMara: false };
+                var isNextGoal = !isGoal && boss.Career is { IsMaraUnlocked: true, HasBeatenMara: false };
                 DrawPlace(canvas, painter, boss.Position, "M", MaraColor, isNextGoal);
             }
         }
@@ -147,7 +151,11 @@ internal static class MapMarkers
     }
 
     /// <returns>The color of whoever owns the quarter.</returns>
-    public static uint GetOwnerColor(Respect? respect) => respect is { HasBeatenMara: true } ? HideoutColor : MaraColor;
+    public static uint GetOwnerColor(Career? career) => career is { HasBeatenMara: true } ? HideoutColor : MaraColor;
+
+    /// <returns>The color of whoever owns the zone.</returns>
+    public static uint GetOwnerColor(Career? career, BlockStyle zone) =>
+        career != null && career.Owns(zone) ? HideoutColor : MaraColor;
 
     public static uint GetRouteColor(RouteGuide guide) => guide.IsInRace ? HudColors.Amber : TargetColor;
 

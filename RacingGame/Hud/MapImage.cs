@@ -92,7 +92,7 @@ internal sealed class MapImage
         var center = points.MinBy(point => Vector2.Distance(point, average));
 
         return new MapZone(
-            ZoneNames.Get(style), center, [.. blocks.Select(block => CreateOutline(block.Outline))]);
+            style, ZoneNames.Get(style), center, [.. blocks.Select(block => CreateOutline(block.Outline))]);
     }
 
     private static Vector2[] CreateOutline(Vector3[] outline)

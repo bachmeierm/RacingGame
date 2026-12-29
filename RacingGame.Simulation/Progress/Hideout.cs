@@ -5,7 +5,7 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Progress;
 
-/// <summary>The place on a street where the player saves their respect.</summary>
+/// <summary>The place on a street where the player saves their respect and money.</summary>
 public sealed class Hideout
 {
     /// <summary>Half of the length of the place along the street in meters.</summary>
@@ -22,7 +22,7 @@ public sealed class Hideout
     /// <param name="map">The streets.</param>
     /// <param name="settings">The place, which moves to the right side of the closest street.</param>
     /// <exception cref="ArgumentException">There is no street close to the place.</exception>
-    public Hideout(RoadMap map, RespectSettings settings)
+    public Hideout(RoadMap map, ProgressSettings settings)
     {
         var place = map.Find(new WorldPosition(settings.HideoutX, 0, settings.HideoutZ), Vector3.UnitX);
 

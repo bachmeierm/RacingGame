@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Races;
 
 namespace RacingGame.Hud;
@@ -87,10 +88,10 @@ internal sealed class MapScreen(MapImage image, MapPainter painter)
     public void Draw(HudCanvas canvas, GameScene scene)
     {
         var center = GetCenter();
-        var ownerColor = MapMarkers.GetOwnerColor(scene.Night?.Respect);
+        var ownerColor = MapMarkers.GetOwnerColor(scene.Night?.Career);
         canvas.FillRectangle(Vector2.Zero, new Vector2(width, HudCanvas.Height), Night);
         painter.Begin(canvas, center, center.Length(), image.GetPosition(focus), scale, -Vector3.UnitZ);
-        painter.DrawZones(HudColors.WithOpacity(ownerColor, 0.06f));
+        painter.DrawZones(scene.Night?.Career, opacity: 0.09f);
         painter.DrawStreets(minWidth: 3f, StreetColor, MainStreetColor);
 
         if (scene.Guide is { } guide)
@@ -100,7 +101,7 @@ internal sealed class MapScreen(MapImage image, MapPainter painter)
             painter.DrawRoute(guide.Route, width: 6f, routeColor);
         }
 
-        DrawNames(canvas, center);
+        DrawNames(canvas, center, scene.Night?.Career);
         MapMarkers.DrawPlaces(canvas, painter, scene);
         MapMarkers.DrawCars(canvas, painter, scene);
         DrawPlayer(canvas, scene);
@@ -110,7 +111,7 @@ internal sealed class MapScreen(MapImage image, MapPainter painter)
 
     private Vector2 GetCenter() => new Vector2(width, HudCanvas.Height) / 2f;
 
-    private void DrawNames(HudCanvas canvas, Vector2 center)
+    private void DrawNames(HudCanvas canvas, Vector2 center, Career? career)
     {
         var count = 0;
 
@@ -122,8 +123,9 @@ internal sealed class MapScreen(MapImage image, MapPainter painter)
                 var size = scale < StartScale / 2f ? 26f : 40f;
                 var half = new Vector2(canvas.GetTextWidth(zone.Name, size), size) / 2f;
                 TryPlaceName(zone.Name, point, half, ref count);
+                var color = career != null && career.Owns(zone.Style) ? MapMarkers.HideoutColor : HudColors.White;
                 canvas.DrawText(
-                    point - new Vector2(0f, size / 2f), zone.Name, size, HudColors.White, alignment: 0.5f, glow: 0.8f);
+                    point - new Vector2(0f, size / 2f), zone.Name, size, color, alignment: 0.5f, glow: 0.8f);
             }
         }
 
@@ -224,9 +226,16 @@ internal sealed class MapScreen(MapImage image, MapPainter painter)
     {
         canvas.DrawPanel(new Vector2(44f, 36f), new Vector2(380f, 104f), ownerColor);
         canvas.DrawText(new Vector2(78f, 38f), "SÜD-VIERTEL", size: 52f, HudColors.White);
-        var isMine = scene.Night is { Respect.HasBeatenMara: true };
+        var owned = scene.Night?.Career.OwnedZoneCount ?? 0;
+        Span<char> buffer = stackalloc char[48];
         canvas.DrawText(
-            new Vector2(72f, 98f), isMine ? "DEIN REVIER" : "MARAS REVIER", size: 28f, ownerColor, glow: 0.6f);
+            new Vector2(72f, 98f),
+            owned == image.Zones.Length ? "DEIN REVIER"
+                : owned == 0 ? "MARAS REVIER"
+                : new HudLine(buffer).Add("DEINE ZONEN: ").Add(owned).Add(" VON ").Add(image.Zones.Length).Text,
+            size: 28f,
+            owned > 0 ? MapMarkers.HideoutColor : ownerColor,
+            glow: 0.6f);
 
         DrawLegend(canvas);
 

@@ -108,7 +108,7 @@ Lack mit Spiegelung. Alle Autos entstehen aus demselben Generator und wurden des
 
 ## Zonen und Rennen
 - **Zonen:** Jedes der sieben Miniviertel ist eine Zone und gehört am Anfang Mara. Wer die Rennen einer Zone gewinnt,
-  übernimmt sie. Das ist die Idee aus Carbon **(Vorschlag)**.
+  übernimmt sie. Das ist die Idee aus Carbon.
 - **Renntypen** wie in Carbon:
 
   | Typ | Regel |
@@ -132,8 +132,8 @@ Lack mit Spiegelung. Alle Autos entstehen aus demselben Generator und wurden des
   die Autos fest, deshalb genügen dort Drehung, Qualm, Spuren und Klang ohne neue Physik.
 
 ## Mara
-- **Freischalten:** genug Zonen, das ersetzt die Grenze von 1000 Respekt **(Vorschlag)**. Respekt bleibt als Beute der
-  Nacht. Wofür man ihn dann braucht, ist offen. Vorschlag: Er bestimmt, wie viel Geld ein Rennen bringt.
+- **Freischalten:** fünf der sieben Zonen, das ersetzt die Grenze von 1000 Respekt. Respekt bleibt als Beute der Nacht
+  und bestimmt, wie viel Geld ein Rennen bringt.
 - **Erster Teil in der Stadt:** ein Rennen durch mehrere Zonen. Erst wer es gewinnt, darf in den Canyon. Dieser Sieg
   bleibt gespeichert, eine Niederlage im Canyon kostet ihn nicht **(Vorschlag)**.
 - **Zweiter Teil im Canyon:** das Duell mit zwei Runden auf der unveränderten Strecke.
@@ -145,7 +145,7 @@ Lack mit Spiegelung. Alle Autos entstehen aus demselben Generator und wurden des
 
 ## Geld, Werkstatt und Tuning
 - **Geld** gibt es für dieselben Dinge wie Respekt und für Rennen. Es gehört zur Beute der Nacht: Wer gefasst wird,
-  verliert es, am Unterschlupf ist es sicher **(Vorschlag)**.
+  verliert es, am Unterschlupf ist es sicher.
 - **Werkstatt:** Der Unterschlupf wird zu einer Tuning-Werkstatt, die schon von außen auffällt: Rolltor, Neonschild,
   Reifenstapel, Werkzeug, Licht, das auf die Straße fällt. Man fährt hinein, das Tor schließt sich, und das Menü
   öffnet ohne Ladebildschirm. Mit Verfolgern bleibt das Tor zu.
