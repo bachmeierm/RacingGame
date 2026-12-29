@@ -12,6 +12,7 @@ internal sealed class SceneMeshes(Renderer renderer)
 {
     private readonly List<Entry> fixedMeshes = [];
     private readonly List<Entry> roadMeshes = [];
+    private readonly List<Entry> countryRoadMeshes = [];
     private readonly List<Entry> terrainTiles = [];
     private readonly List<Entry> streetMeshes = [];
     private readonly List<Entry> buildingMeshes = [];
@@ -52,6 +53,23 @@ internal sealed class SceneMeshes(Renderer renderer)
         streetMeshes.AddRange(StreetMeshes.Create(streets).Select(
             mesh => new Entry(renderer.AddStreetMesh(mesh.Vertices, mesh.Indices), mesh.Origin)));
         Array.Resize(ref streetInstances, streetMeshes.Count);
+
+        foreach (var entry in countryRoadMeshes)
+        {
+            renderer.RemoveMesh(entry.Mesh);
+        }
+
+        countryRoadMeshes.Clear();
+
+        foreach (var street in streets.Streets)
+        {
+            if (street.IsCountryRoad)
+            {
+                countryRoadMeshes.AddRange(RoadMeshes.Create(street.Road).Select(Upload));
+            }
+        }
+
+        ResizeInstances();
     }
 
     /// <param name="blocks">The buildings of every block.</param>
@@ -97,6 +115,7 @@ internal sealed class SceneMeshes(Renderer renderer)
         var next = 0;
         AddInstances(fixedMeshes, cameraPosition, instances, ref next);
         AddInstances(roadMeshes, cameraPosition, instances, ref next);
+        AddInstances(countryRoadMeshes, cameraPosition, instances, ref next);
         AddInstances(terrainTiles, cameraPosition, instances, ref next);
 
         return instances;
@@ -149,7 +168,8 @@ internal sealed class SceneMeshes(Renderer renderer)
 
     private void ResizeInstances()
     {
-        Array.Resize(ref instances, fixedMeshes.Count + roadMeshes.Count + terrainTiles.Count);
+        Array.Resize(
+            ref instances, fixedMeshes.Count + roadMeshes.Count + countryRoadMeshes.Count + terrainTiles.Count);
     }
 
     private readonly record struct Entry(int Mesh, WorldPosition Origin);

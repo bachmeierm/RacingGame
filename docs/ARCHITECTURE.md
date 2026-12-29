@@ -178,7 +178,12 @@ bewusst eng:
 - **Namen** stehen an jeder Straße. Straßen, die einander geradeaus fortsetzen, teilen sich einen. Der Editor benennt
   sie gemeinsam um, neue Straßen übernehmen den Namen ihrer Nachbarin.
 - **Prüfung beim Laden:** Zu spitze Winkel und zu kurze Straßen sind Fehler mit der Nummer der Kreuzung oder Straße.
-- **Anschluss an den Canyon:** Die erste Kreuzung liegt am Ende der Canyon-Straße, der Editor hält beide zusammen.
+- **Landstraßen** haben statt Gehwegen und Laternen dasselbe Profil wie die Canyon-Straße: Kiesstreifen, Leitplanken
+  oder Fels, dazu Querneigung. Die Angaben stehen an ihren Zwischenpunkten (`CountryProfile`). Ihre Leitplanken können
+  noch nicht durchbrechen, der Plan wird dann abgelehnt.
+  An den Enden einer Straße biegen sich Leitplanken 25 cm nach außen, sonst bleibt ein schrammendes Auto dort hängen.
+- **Anschluss an den Canyon:** Die erste Kreuzung liegt am Ende der Canyon-Straße, der Editor hält beide zusammen. Eine
+  Landstraße setzt sie von dort fort, mit gleicher Breite und gleichen Seiten, deshalb ist kein Übergang zu sehen.
   Duell und Gegner kennen nur die Canyon-Straße, deshalb bleiben beide in getrennten Dateien.
 - **Kosten:** 147 Straßen mit 25 km brauchen beim Laden etwa 25 ms (Ryzen 7 3700X). Ein Simulationsschritt mit einem
   Auto dauert im Mittel 0,06 ms (beides Release).

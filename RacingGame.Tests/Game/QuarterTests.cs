@@ -87,6 +87,51 @@ public sealed class QuarterTests
     }
 
     [Test]
+    public void TheRailsBetweenCanyonAndCityDoNotCatchCars(
+        [Values(20f, 60f)] float speed,
+        [Values(-1f, 1f)] float side,
+        [Values] bool isReversed)
+    {
+        // Scraping costs less than a quarter of this in a step, the end of a rail costs many times more.
+        const float maxLoss = 1f;
+        var cityRoad = streets.Streets[0].Road;
+        var start = isReversed ? cityRoad.Samples[25] : canyon.Samples[^25];
+        var end = isReversed ? canyon.Samples[^25] : cityRoad.Samples[25];
+        var direction = Vector3.Normalize(end.Center - start.Center);
+        var pose = start.GetPose(Vehicle.RecoveryHeight);
+        var turn = isReversed ? Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI) : Quaternion.Identity;
+        var world = new GameWorld(
+            [],
+            [new VehicleStart(
+                TestData.CarSettings,
+                new Pose(pose.Position + start.Right * (side * 6.9f), pose.Orientation * turn),
+                direction * speed)],
+            [],
+            [RoadProfile.CreateCollision(canyon), streets.CreateCollision()],
+            terrain);
+        var car = world.Vehicles[0];
+        var hasTouched = false;
+
+        for (var i = 0; i < 50f / speed * StepsPerSecond; i++)
+        {
+            var before = Vector3.Dot(car.Body.LinearVelocity, direction);
+
+            // Steers against the rail all the time.
+            car.Input = new VehicleInput(Throttle: 0.5f, Brake: 0f, Steering: 0.05f * side * (isReversed ? -1f : 1f));
+            world.Step();
+            hasTouched |= car.TryGetHardestContact(out _);
+
+            Assert.That(
+                Vector3.Dot(car.Body.LinearVelocity, direction),
+                Is.GreaterThan(before - maxLoss),
+                $"At {car.Body.Pose.Position}");
+        }
+
+        Assert.That(hasTouched, "The car never came close to the rail.");
+        Assert.That((car.Body.Pose.Position - end.Center).Length(), Is.LessThan(12f));
+    }
+
+    [Test]
     public void NoStreetIsBuriedFloatingOrTooSteep()
     {
         foreach (var street in streets.Streets)

@@ -460,41 +460,151 @@
     {
       "start": 0,
       "end": 2,
-      "width": 18,
-      "sidewalkWidth": 4,
+      "width": 10,
+      "sidewalkWidth": 3,
       "points": [
         {
           "x": -1167.03,
-          "y": 25.57,
-          "z": -1254.99
+          "y": 24.5,
+          "z": -1248,
+          "country": {
+            "bankDegrees": 0,
+            "left": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            },
+            "right": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            }
+          }
         },
         {
-          "x": -1166.84,
-          "y": 26.6,
-          "z": -1292.54
+          "x": -1171,
+          "y": 24.3,
+          "z": -1275,
+          "country": {
+            "bankDegrees": 0,
+            "left": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            },
+            "right": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            }
+          }
         },
         {
-          "x": -1163.4,
-          "y": 26.2,
-          "z": -1329.94
+          "x": -1184,
+          "y": 24.2,
+          "z": -1305,
+          "country": {
+            "bankDegrees": 0,
+            "left": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            },
+            "right": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            }
+          }
         },
         {
-          "x": -1158.2,
-          "y": 25.36,
-          "z": -1367.13
+          "x": -1198,
+          "y": 24.15,
+          "z": -1338,
+          "country": {
+            "bankDegrees": 0,
+            "left": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            },
+            "right": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            }
+          }
         },
         {
-          "x": -1151.41,
-          "y": 24.62,
-          "z": -1404.08
+          "x": -1204,
+          "y": 24.13,
+          "z": -1374,
+          "country": {
+            "bankDegrees": 0,
+            "left": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            },
+            "right": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            }
+          }
         },
         {
-          "x": -1143.51,
-          "y": 24.22,
-          "z": -1440.79
+          "x": -1194,
+          "y": 24.13,
+          "z": -1408,
+          "country": {
+            "bankDegrees": 0,
+            "left": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            },
+            "right": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            }
+          }
+        },
+        {
+          "x": -1170,
+          "y": 24.13,
+          "z": -1436,
+          "country": {
+            "bankDegrees": 0,
+            "left": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            },
+            "right": {
+              "shoulder": "gravel",
+              "shoulderWidth": 3,
+              "barrier": "guardrail",
+              "slopeWidth": 14
+            }
+          }
         }
       ],
-      "name": "Boulevard Aurora"
+      "name": "Canyonstraße"
     },
     {
       "start": 2,

@@ -314,7 +314,7 @@ internal sealed class StreetTool(EditHistory<TrackData> history)
 
         current.HasMoved = true;
         var offset = input.GetDragOffset(current.StartRay, GetHandle(start), current.IsVertical);
-        var point = new StreetPoint(start.X + offset.X, start.Y + offset.Y, start.Z + offset.Z);
+        var point = start with { X = start.X + offset.X, Y = start.Y + offset.Y, Z = start.Z + offset.Z };
 
         SetPlan(Selection.Part == StreetPart.Junction
             ? StreetEditing.SetJunction(current.StartPlan, Selection.Index, point)

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
@@ -147,6 +148,12 @@ public sealed class StreetNetwork
 
         foreach (var street in streets)
         {
+            if (street.IsCountryRoad)
+            {
+                builder.AddRoad(RoadProfile.CreateSurface(street.Road, Origin, isClosed: false));
+                continue;
+            }
+
             for (var i = 0; i < street.Sections.Length - 1; i++)
             {
                 var (near, far) = (street.Sections[i], street.Sections[i + 1]);
@@ -283,6 +290,21 @@ public sealed class StreetNetwork
                 throw new ArgumentException(
                     $"The sidewalk of street {i} must be between {MinSidewalkWidth} and {MaxSidewalkWidth} m wide.");
             }
+
+            var countryPoints = street.Points.Count(point => point.Country != null);
+
+            if (countryPoints != 0 && countryPoints != street.Points.Length)
+            {
+                throw new ArgumentException($"Only some points of street {i} belong to a country road.");
+            }
+
+            if (street.Points.Any(point =>
+                    point.Country is { } country &&
+                    (country.Left.Barrier == RoadBarrier.BreakableGuardrail ||
+                     country.Right.Barrier == RoadBarrier.BreakableGuardrail)))
+            {
+                throw new ArgumentException($"The guardrails of street {i} cannot break.");
+            }
         }
     }
 
@@ -311,8 +333,25 @@ public sealed class StreetNetwork
 
         // A gentle slope instead of an edge at the junctions.
         var side = new RoadSide(RoadShoulder.Hatched, line.SidewalkWidth, RoadBarrier.None, SlopeWidth);
-        var points = positions.Select(position => new RoadPoint(
-            position.X, position.Y, position.Z, line.Width, BankDegrees: 0f, side, side)).ToArray();
+        var points = new RoadPoint[positions.Length];
+
+        for (var i = 0; i < points.Length; i++)
+        {
+            // Two points at each end belong to the junction, which is level.
+            var bend = i - 2;
+            var isBend = bend >= 0 && bend < line.Points.Length;
+            var country = line.Points.Length == 0
+                ? null
+                : line.Points[Math.Clamp(bend, 0, line.Points.Length - 1)].Country;
+            points[i] = new RoadPoint(
+                positions[i].X,
+                positions[i].Y,
+                positions[i].Z,
+                line.Width,
+                isBend ? country?.BankDegrees ?? 0f : 0f,
+                country?.Left ?? side,
+                country?.Right ?? side);
+        }
 
         try
         {
@@ -404,8 +443,18 @@ public sealed class StreetNetwork
     {
         private readonly List<Vector3> vertices = [];
         private readonly List<int> indices = [];
+        private readonly List<bool> isLoose = [];
 
-        public TriangleMesh Build(WorldPosition origin) => new(origin, [.. vertices], [.. indices]);
+        public TriangleMesh Build(WorldPosition origin) =>
+            new(origin, [.. vertices], [.. indices], CollectionsMarshal.AsSpan(isLoose));
+
+        public void AddRoad(RoadSurface road)
+        {
+            var first = vertices.Count;
+            vertices.AddRange(road.Vertices);
+            indices.AddRange(road.Indices.Select(index => first + index));
+            isLoose.AddRange(road.IsLoose);
+        }
 
         public void AddTriangle(Vector3 a, Vector3 b, Vector3 c)
         {
@@ -414,6 +463,8 @@ public sealed class StreetNetwork
                 indices.Add(vertices.Count);
                 vertices.Add(corner);
             }
+
+            isLoose.Add(false);
         }
 
         public void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)

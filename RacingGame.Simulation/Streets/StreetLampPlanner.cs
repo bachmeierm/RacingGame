@@ -25,13 +25,18 @@ public static class StreetLampPlanner
     // From the lanes to a place that is certainly behind the sidewalk.
     private const float BlockDistance = StreetNetwork.MaxSidewalkWidth + 1f;
 
-    /// <returns>Lamps on alternating sides of every street.</returns>
+    /// <returns>Lamps on alternating sides of every street in the city.</returns>
     public static StandingObject[] Place(StreetNetwork network)
     {
         var result = new List<StandingObject>();
 
         foreach (var street in network.Streets)
         {
+            if (street.IsCountryRoad)
+            {
+                continue;
+            }
+
             var samples = street.Road.Samples;
             ref readonly var middle = ref samples[samples.Length / 2];
             var (left, right) = (GetStyle(network, middle, isLeft: true), GetStyle(network, middle, isLeft: false));

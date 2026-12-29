@@ -70,7 +70,7 @@ Karosserie, Story, Fußgänger, Musik.
 
 - **Rundkurse:** Mehrere Schleifen ohne enge Abbiegung, auf denen man driften und im Fluss fahren kann.
 - **Canyon unten:** Die Straße geht als Kurve in die Stadt über, mit gleicher Breite, Leitplanken und Randbebauung, ohne
-  sichtbaren Wechsel.
+  sichtbaren Wechsel. Gebaut als Landstraße mit S-Kurve, die am Ring in die Stadt mündet. Dort beginnen die Häuser.
 - **Canyon oben:** Die Straße endet heute im Nichts. Künftig führt eine zweite Straße vom Gipfel zurück in den Osten der
   Stadt, so entsteht eine große Runde. Östlich der heutigen Straße ist dafür Platz. Mit gleicher Steigung wird sie
   rund 4,5 km lang. Sie ist schneller und flüssiger als die Duellstrecke, mit weiten Bögen und Blick auf die Stadt
