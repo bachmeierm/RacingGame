@@ -154,6 +154,22 @@ public sealed record VehicleSettings
     [ValueRange(0f, 180f, "°/s")]
     public required float AirTurnSpeedDegrees { get; init; }
 
+    /// <summary>The speed of the engine while it idles. Gears and engine speed do not change how it drives.</summary>
+    [ValueRange(500f, 2000f, "1/min")]
+    public required float IdleRpm { get; init; }
+
+    /// <summary>The engine speed at which the next gear follows.</summary>
+    [ValueRange(4000f, 12_000f, "1/min")]
+    public required float RedlineRpm { get; init; }
+
+    /// <summary>The speed at which the first gear reaches the redline.</summary>
+    [ValueRange(30f, 100f, "km/h")]
+    public required float FirstGearTopSpeedKmh { get; init; }
+
+    /// <summary>The shortest time between two gears.</summary>
+    [ValueRange(0.05f, 1f, "s")]
+    public required float ShiftTime { get; init; }
+
     [ValueRange(120f, 450f, "km/h")]
     public required float BoostTopSpeedKmh { get; init; }
 

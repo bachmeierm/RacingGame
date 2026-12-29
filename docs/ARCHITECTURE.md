@@ -42,7 +42,7 @@ RacingGame ──> Simulation
 |---|---|---|
 | Silk.NET.Windowing, Silk.NET.Input | Fenster und Eingabe über GLFW, direkte GLFW-Aufrufe für die Anzeigeskalierung | MIT |
 | Silk.NET.Vulkan mit den Erweiterungen KHR und EXT | Vulkan-Aufrufe, Swapchain, Debug-Meldungen | MIT |
-| ImGui.NET | Dear ImGui für Debug-Fenster, Editor und Duell-Anzeige | MIT |
+| ImGui.NET | Dear ImGui für Debug-Fenster, Editor, Tacho und Duell-Anzeige | MIT |
 | NUnit, NUnit3TestAdapter, Microsoft.NET.Test.Sdk | nur Tests | MIT |
 
 ## Entscheidungen mit Begründung
@@ -185,6 +185,16 @@ bewusst eng:
 - **Bremsspuren** sind Flächen von 1 m Länge, 2 cm über der Straße, 8192 in einem Ring. Sie hängen an der Welt statt an
   einer Textur der Straße, die bei 4,6 km viel zu groß wäre. Auf losem Untergrund gibt es keine, dort staubt es.
 - Menge und Haltbarkeit stehen in `Data/tires.json` und im Tuning-Fenster unter „Tires“.
+
+### Gänge und Tacho: nur Anzeige
+- `Gearbox` leitet Gang und Drehzahl in jedem Schritt aus Tempo und Pedalen ab und wirkt auf nichts zurück. Er liegt
+  trotzdem in der Simulation, weil Tacho, Auspuff und später der Sound für jedes Auto denselben Zustand brauchen.
+- Hochgeschaltet wird immer am roten Bereich, zurück je nach Gas. Beide Grenzen liegen so weit auseinander, dass
+  Antippen des Gases bei gleichem Tempo nicht ständig schaltet. Leerlauf, roter Bereich, Länge des ersten Gangs und
+  Schaltzeit stehen in `Data/test-car.json`, der sechste Gang endet beim Höchsttempo mit Boost.
+- Der Tacho zeichnet mit Dear ImGui wie die Duell-Anzeige, aber alle Zahlen als Linien. Die eingebaute Schrift ist ein
+  Pixelbild und wird groß unscharf. Seine Größe folgt der Höhe des Fensters.
+- Er zeigt das Tempo der ganzen Bewegung. Das Tempo in Fahrtrichtung sinkt im Drift, obwohl das Auto gleich schnell ist.
 
 ### Editor: unveränderliche Zustände
 - Ein Zustand besteht aus Kontrollpunkten und unberührtem Gelände und ändert sich nie. Rückgängig heißt deshalb nur,
