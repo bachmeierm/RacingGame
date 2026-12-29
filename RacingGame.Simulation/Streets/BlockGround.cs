@@ -22,7 +22,7 @@ internal static class BlockGround
     }
 
     private static GroundKind GetGround(BlockStyle style) =>
-        style == BlockStyle.Villas ? GroundKind.Lawn : GroundKind.Paved;
+        style is BlockStyle.Villas or BlockStyle.University ? GroundKind.Lawn : GroundKind.Paved;
 
     private static void Cover(
         GroundKind[] cells,

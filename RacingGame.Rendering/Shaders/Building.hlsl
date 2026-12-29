@@ -15,6 +15,10 @@ static const uint Tiles = 7;
 static const uint Sign = 8;
 static const uint Lattice = 9;
 static const uint Glow = 10;
+static const uint ShopHouseFacade = 11;
+static const uint CollegeFacade = 12;
+static const uint Paper = 13;
+static const uint OrnamentSign = 14;
 
 // Must match BuildingVertex.cs.
 struct Vertex
@@ -122,6 +126,25 @@ Windows GetWindows(uint surface, uint seed)
             windows.Light = warm * 0.6;
             break;
 
+        case ShopHouseFacade:
+            // Rows of narrow windows behind which nearly everybody is awake.
+            windows.Cell = float2(variant < 0.5 ? 1.5 : 2.3, 3.1);
+            windows.From = variant < 0.5 ? float2(0.2, 0.9) : float2(0.35, 0.8);
+            windows.To = variant < 0.5 ? float2(1.3, 2.5) : float2(1.95, 2.4);
+            windows.GroundFloor = 5;
+            windows.LitShare = 0.42;
+            windows.Light = lerp(warm, float3(1, 0.4, 0.18), step(0.6, frac(variant * 9))) * 0.6;
+            break;
+
+        case CollegeFacade:
+            windows.Cell = float2(3.2, 4.2);
+            windows.From = float2(0.9, 1);
+            windows.To = float2(2.3, 3.5);
+            windows.GroundFloor = 0;
+            windows.LitShare = 0.22;
+            windows.Light = neutral * 0.55;
+            break;
+
         case HotelFacade:
             windows.Cell = float2(4, 3.3);
             windows.From = float2(0.4, 0.15);
@@ -195,7 +218,7 @@ void AddGroundFloor(VertexOutput input, float2 footprint, inout float3 color, in
     float2 place = input.Place;
     float seed = GetRandom(uint3(input.Seed & 0xFFF, 7, 1), 4096);
 
-    if (input.Surface == TowerFacade || input.Surface == HotelFacade)
+    if (input.Surface == TowerFacade || input.Surface == HotelFacade || input.Surface == ShopHouseFacade)
     {
         // Every shop is a few panes wide and has its own light.
         static const float shopWidth = 6;
@@ -241,6 +264,29 @@ float GetTube(float2 position, float2 from, float2 to, float footprint)
     return 1 - smoothstep(radius, radius + max(footprint, 0.02), distance) + 0.12 * exp(-distance * 12);
 }
 
+// Tubes that form rings, diamonds or fans. They only decorate, so that no sign says anything by accident.
+float GetOrnament(float2 position, uint kind, float softness)
+{
+    static const float radius = 0.03;
+
+    // Two rings or two diamonds inside of each other.
+    float round = length(position);
+    float corner = abs(position.x) + abs(position.y);
+    float distance = kind % 3 == 0
+        ? min(abs(round - 0.3), abs(round - 0.12))
+        : min(abs(corner - 0.36), abs(corner - 0.16)) * 0.71;
+
+    if (kind % 3 == 2)
+    {
+        // Arcs above each other, like the scales of a fish.
+        float reach = length(position + float2(0, 0.25));
+        distance = min(abs(reach - 0.5), min(abs(reach - 0.32), abs(reach - 0.14)));
+        distance = position.y < -0.25 || abs(position.x) > 0.36 ? 1 : distance;
+    }
+
+    return 1 - smoothstep(radius, radius + max(softness, 0.02), distance) + 0.12 * exp(-distance * 12);
+}
+
 // Neon tubes in the shape of letters that do not form words, inside of a frame.
 float3 GetSignLight(VertexOutput input, float2 footprint)
 {
@@ -270,9 +316,9 @@ float3 GetSignLight(VertexOutput input, float2 footprint)
     float softness = max(footprint.x, footprint.y) / cellSize * 1.5;
 
     uint letter = letters[uint(GetRandom(uint3(uint(index), input.Seed & 0xFFF, 21), 4096) * 10.99)];
-    float brightness = 0;
+    float brightness = input.Surface == OrnamentSign ? GetOrnament(cell / cellSize, letter, softness) : 0;
 
-    for (uint i = 0; i < 7; i++)
+    for (uint i = 0; i < 7 && input.Surface == Sign; i++)
     {
         if ((letter >> i & 1) != 0)
         {
@@ -328,6 +374,27 @@ float3 GetPlainColor(VertexOutput input, float2 footprint)
         color *= 1 - 0.25 * GetBands(input.Place.x, 0, 0.05, 0.24, footprint.x);
     }
 
+    if (input.Surface == CollegeFacade)
+    {
+        // Bricks with bright joints, above a base of stone and between frames of stone.
+        static const float3 stone = float3(0.4, 0.37, 0.32);
+        float row = floor(input.Place.y / 0.09);
+        float shift = frac(row / 2) * 0.27;
+        float joints = max(
+            GetBands(input.Place.y, 0, 0.012, 0.09, footprint.y),
+            GetBands(input.Place.x + shift, 0, 0.012, 0.27, footprint.x));
+        color *= 1 + 0.5 * joints;
+
+        float columns = max(floor(input.Size.x / 3.2), 1);
+        float cellWidth = input.Size.x / columns;
+        float stretch = cellWidth / 3.2;
+        bool isFloor = (floor(input.Place.y / 4.2) + 1) * 4.2 <= input.Size.y + 0.3;
+        float frames = GetBands(input.Place.x, 0.9 * stretch - 0.16, 2.3 * stretch + 0.16, cellWidth, footprint.x) *
+            GetBands(input.Place.y, 0.8, 3.75, 4.2, footprint.y) * isFloor;
+        float ledges = GetBands(input.Place.y, -0.12, 0.12, 4.2, footprint.y);
+        color = lerp(color, stone * color.g * 9, max(max(frames, ledges), input.Place.y < 0.8));
+    }
+
     if (input.Surface == HouseFacade || input.Surface == HotelFacade)
     {
         // A ledge between the floors.
@@ -347,7 +414,7 @@ float4 FragmentMain(VertexOutput input) : SV_Target
     float3 color = GetPlainColor(input, footprint);
     float3 emission = 0;
     bool hasWindows = (input.Surface >= TowerFacade && input.Surface <= HallFacade) ||
-        input.Surface == VillaFacade;
+        input.Surface == VillaFacade || input.Surface == ShopHouseFacade || input.Surface == CollegeFacade;
 
     if (input.Surface == Glow)
     {
@@ -355,7 +422,12 @@ float4 FragmentMain(VertexOutput input) : SV_Target
         return float4(ApplyFog(view, input.Color * 4 + 0.5, input.CameraOffset, input.Position.xy), 1);
     }
 
-    if (input.Surface == Sign)
+    if (input.Surface == Paper)
+    {
+        return float4(ApplyFog(view, input.Color * 2.5, input.CameraOffset, input.Position.xy), 1);
+    }
+
+    if (input.Surface == Sign || input.Surface == OrnamentSign)
     {
         return float4(ApplyFog(
             view, GetSignLight(input, footprint), input.CameraOffset, input.Position.xy), 1);

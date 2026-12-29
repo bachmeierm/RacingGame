@@ -202,8 +202,14 @@ internal sealed class StreetTool(EditHistory<TrackData> history)
             point = new BlockPoint(center.X, center.Z, default);
         }
 
-        SetPlan(StreetEditing.SetBlock(
-            Plan, block.Point, style is { } changed ? point with { Style = changed } : null));
+        SetBlock(network, style is { } changed ? point with { Style = changed } : null);
+    }
+
+    /// <param name="network">The visible streets.</param>
+    /// <param name="point">Describes the selected block, or null to leave it empty.</param>
+    public void SetBlock(StreetNetwork network, BlockPoint? point)
+    {
+        SetPlan(StreetEditing.SetBlock(Plan, network.Blocks[Selection.Index].Point, point));
         history.Commit();
     }
 

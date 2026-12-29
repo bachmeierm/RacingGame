@@ -30,5 +30,20 @@ public enum BuildingKind
     Fence,
 
     /// <summary>The mast of a crane, whose arm is only visible.</summary>
-    Crane
+    Crane,
+
+    /// <summary>A house with many signs in Chinatown.</summary>
+    ShopHouse,
+
+    /// <summary>A brick building of the university.</summary>
+    College,
+
+    /// <summary>The beam and the roof above the posts of a gate over a street.</summary>
+    Gate,
+
+    /// <summary>One of the two posts of a gate.</summary>
+    GatePost,
+
+    /// <summary>A rope with lanterns between two houses. It is only visible.</summary>
+    Lanterns
 }

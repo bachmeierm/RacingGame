@@ -17,7 +17,9 @@ public static class BuildingPlanner
     /// <param name="points">The points of the plan that belong to the blocks.</param>
     /// <param name="terrain">The ground with the streets cut into it.</param>
     /// <param name="settings">The rules for each style.</param>
-    /// <returns>The buildings of each block, in the order of the blocks.</returns>
+    /// <returns>
+    /// The buildings of each block in the order of the blocks, followed by those that span the streets.
+    /// </returns>
     public static Building[][] Place(
         StreetNetwork network,
         BlockPoint[] points,
@@ -31,11 +33,11 @@ public static class BuildingPlanner
         {
             var block = network.Blocks[i];
             result[i] = block.Point is { } point
-                ? FillBlock(block, points[point], network.Origin, terrain, settings.GetRules(points[point].Style))
+                ? FillBlock(block, points[point], network.Origin, terrain, settings)
                 : [];
         });
 
-        return result;
+        return [.. result, StreetSpanPlanner.Place(network, result)];
     }
 
     private static Building[] FillBlock(
@@ -43,12 +45,13 @@ public static class BuildingPlanner
         in BlockPoint point,
         WorldPosition origin,
         HeightField terrain,
-        BlockRules rules)
+        BuildingSettings settings)
     {
         // Not GetHashCode, which may change with the version of .NET.
         var random = new Random((int)(point.X * 7919) ^ (int)(point.Z * 104729));
         var plan = new LotPlan(block, random);
         var lots = new LotFinder(plan);
+        var rules = settings.GetRules(point.Style);
 
         switch (point.Style)
         {
@@ -75,6 +78,19 @@ public static class BuildingPlanner
             case BlockStyle.Villas:
                 lots.LineStreets(BuildingKind.Villa, rules);
                 lots.AddGardenWalls();
+                break;
+
+            case BlockStyle.Chinatown:
+                CloseStreets(BuildingKind.ShopHouse, BuildingKind.YardWall);
+                lots.FillCourtyard(BuildingKind.ShopHouse, rules);
+                break;
+
+            case BlockStyle.University when point.IsOpen:
+                lots.LineStreets(BuildingKind.College, settings.Campus);
+                break;
+
+            case BlockStyle.University:
+                CloseStreets(BuildingKind.College, BuildingKind.YardWall);
                 break;
 
             default:

@@ -88,6 +88,9 @@ internal sealed class NatureView
     {
         NatureKind.Bush => 220f,
         NatureKind.Rock => 450f,
+
+        // Houses hide them earlier.
+        NatureKind.Oak => 600f,
         _ => 1300f
     };
 

@@ -14,5 +14,8 @@ public enum NatureKind
     Rock,
 
     /// <summary>A slender trunk with a crown of fronds.</summary>
-    Palm
+    Palm,
+
+    /// <summary>A large tree with a round crown.</summary>
+    Oak
 }

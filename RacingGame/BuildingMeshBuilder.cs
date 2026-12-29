@@ -149,12 +149,13 @@ internal sealed class BuildingMeshBuilder(WorldPosition origin)
             var right = Vector3.Cross(Vector3.UnitY, normal) * (isBlade ? sign.HalfSize.Z : sign.HalfSize.X);
             var middle = sign.Center + normal * ((isBlade ? sign.HalfSize.X : sign.HalfSize.Z) + SignGap);
             var size = new Vector2(right.Length(), sign.HalfSize.Y) * 2f;
+            var surface = sign.HasOrnaments ? BuildingSurface.OrnamentSign : BuildingSurface.Sign;
             var first = vertices.Count;
 
-            Add(middle - right - up, normal, sign.Color, Vector2.Zero, size, BuildingSurface.Sign);
-            Add(middle + right - up, normal, sign.Color, size with { Y = 0f }, size, BuildingSurface.Sign);
-            Add(middle + right + up, normal, sign.Color, size, size, BuildingSurface.Sign);
-            Add(middle - right + up, normal, sign.Color, size with { X = 0f }, size, BuildingSurface.Sign);
+            Add(middle - right - up, normal, sign.Color, Vector2.Zero, size, surface);
+            Add(middle + right - up, normal, sign.Color, size with { Y = 0f }, size, surface);
+            Add(middle + right + up, normal, sign.Color, size, size, surface);
+            Add(middle - right + up, normal, sign.Color, size with { X = 0f }, size, surface);
             AddIndices(first, 4);
         }
     }
@@ -164,8 +165,9 @@ internal sealed class BuildingMeshBuilder(WorldPosition origin)
         AddSurface([a, b, c, d], color, BuildingSurface.Plain);
 
     /// <summary>Adds a part of a tiled roof, whose first edge is the lowest.</summary>
-    public void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 color) =>
-        AddSurface([a, b, c, d], color, BuildingSurface.Tiles);
+    public void AddQuad(
+        Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 color, BuildingSurface surface = BuildingSurface.Tiles) =>
+        AddSurface([a, b, c, d], color, surface);
 
     public void AddTriangle(
         Vector3 a,

@@ -36,6 +36,16 @@ public readonly record struct Building(
     /// <summary>The direction along the front, to the right when looking at it.</summary>
     public Vector3 Side => new(Front.Z, 0f, -Front.X);
 
+    /// <returns>True if a place is above or below the plan of the building.</returns>
+    public bool Contains(WorldPosition place)
+    {
+        var offset = place - Position;
+        var ahead = Vector3.Dot(offset, Front) / HalfDepth;
+
+        return MathF.Abs(ahead) < 1f &&
+               MathF.Abs(Vector3.Dot(offset, Side)) < HalfWidth - Taper * (1f - ahead) / 2f;
+    }
+
     /// <param name="along">From -1 to 1 along <see cref="Side"/>.</param>
     /// <param name="ahead">From -1 at the back to 1 at the front.</param>
     /// <returns>The offset from <see cref="Position"/>.</returns>

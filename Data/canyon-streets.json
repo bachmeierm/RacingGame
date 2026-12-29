@@ -7214,27 +7214,27 @@
     {
       "x": -1255,
       "z": -2057.1,
-      "style": "neon"
+      "style": "chinatown"
     },
     {
       "x": -1167.1,
       "z": -2215.8,
-      "style": "oldTown"
+      "style": "university"
     },
     {
       "x": -1446.3,
       "z": -2270,
-      "style": "neon"
+      "style": "chinatown"
     },
     {
       "x": -1251,
       "z": -2497.3,
-      "style": "oldTown"
+      "style": "university"
     },
     {
       "x": -1460.9,
       "z": -2446.6,
-      "style": "neon"
+      "style": "chinatown"
     },
     {
       "x": -1406,
@@ -7324,12 +7324,12 @@
     {
       "x": -627.4,
       "z": -2508.1,
-      "style": "oldTown"
+      "style": "university"
     },
     {
       "x": -412.8,
       "z": -2256.7,
-      "style": "neon"
+      "style": "university"
     },
     {
       "x": -820.4,
@@ -7354,7 +7354,7 @@
     {
       "x": -1571.4,
       "z": -2124.4,
-      "style": "neon"
+      "style": "chinatown"
     },
     {
       "x": -1458.1,
@@ -7364,17 +7364,17 @@
     {
       "x": -1445.2,
       "z": -2117.2,
-      "style": "neon"
+      "style": "chinatown"
     },
     {
       "x": -996.7,
       "z": -2241.1,
-      "style": "oldTown"
+      "style": "university"
     },
     {
       "x": -639.6,
       "z": -2220.8,
-      "style": "oldTown"
+      "style": "university"
     },
     {
       "x": -1533.9,
@@ -7389,7 +7389,7 @@
     {
       "x": -965.6,
       "z": -2492.5,
-      "style": "oldTown"
+      "style": "university"
     },
     {
       "x": -764.2,
@@ -7399,12 +7399,12 @@
     {
       "x": -1625.7,
       "z": -2278,
-      "style": "neon"
+      "style": "chinatown"
     },
     {
       "x": -1628.2,
       "z": -2419.6,
-      "style": "neon"
+      "style": "chinatown"
     },
     {
       "x": -1466.3,
@@ -7440,6 +7440,30 @@
       "x": -802.5,
       "z": -1678.2,
       "style": "villas"
+    },
+    {
+      "x": -713,
+      "z": -2399,
+      "style": "university",
+      "isOpen": true
+    },
+    {
+      "x": -876,
+      "z": -2408,
+      "style": "university",
+      "isOpen": true
+    },
+    {
+      "x": -906,
+      "z": -2314,
+      "style": "university",
+      "isOpen": true
+    },
+    {
+      "x": -736,
+      "z": -2301,
+      "style": "university",
+      "isOpen": true
     }
   ]
 }

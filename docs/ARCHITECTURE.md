@@ -209,8 +209,14 @@ bewusst eng:
   in den Hof. Er ist überbaut, beleuchtet und in der Neon-Allee beschildert, im Hafen ist es ein Tor. Im Hof lassen
   weitere Häuser Gassen frei. So hat jeder Block Abkürzungen und Verstecke. Ein Test flutet jeden Block von der Straße
   aus und findet Höfe ohne Zugang.
-- **Pflanzen und Lampen** folgen ebenfalls aus dem Stil: Palmen an der Promenade, Gärten bei den Villen, kaltes Licht
-  im Hafen. Sie stehen nicht in den Daten und lassen sich im Editor nur über Stil und Straßen ändern.
+- **Über der Straße:** `StreetSpanPlanner` setzt Tore an die Grenzen von Chinatown und spannt Laternen von Haus zu Haus.
+  Auch das sind Gebäude, die erst in einer bestimmten Höhe beginnen. Die Laternen sind nur sichtbar.
+- **Schilder** zeigen in Chinatown Ornamente oder erfundene Buchstaben, keine Schriftzeichen. So steht dort nichts
+  Unsinniges.
+- **Parks:** Ein Block der Universität kann offen sein. Dann stehen einzelne Gebäude zwischen alten Bäumen.
+- **Pflanzen und Lampen** folgen ebenfalls aus dem Stil: Palmen an der Promenade, Gärten bei den Villen, Eichen an der
+  Universität, kaltes Licht im Hafen. Sie stehen nicht in den Daten und lassen sich im Editor nur über Stil und Straßen
+  ändern.
 - **Boden:** Das Gelände kennt je Zelle eine Art: wild, Rasen oder befestigt. Befestigter Boden fährt sich wie Asphalt.
 - **Zeichnen:** ein Netz je Block. Mit allen Gebäuden braucht die GPU in der Stadt bei 2560 × 1440 im Mittel 2,7 ms auf
   Low und 6,1 ms auf Ultra, höchstens 3,8 und 7,9 ms (Release, RTX 2070, 60 Stellen, ohne Straßenlampen und Spiegelung).
@@ -443,6 +449,8 @@ bewusst eng:
   vorher 14,2. Verfolgt wurde das Auto dabei in 28 % der Zeit.
 - **Mit geschlossenen Fronten** braucht dieselbe Messung im Mittel 6,4 ms auf Low und 8,7 ms auf High, an der teuersten
   Stelle etwa 9,8 und 13,2 ms.
+- **Mit Chinatown und Universität** sind es im Mittel 6,8 und 9,1 ms, an der teuersten Stelle 10,7 und 13,5 ms. Der
+  Zuwachs steckt vor allem in den Schatten der Bäume.
 
 ### Nebel: ein Raster vor der Kamera
 - **Verfahren:** Compute-Shader füllen ein 3D-Raster bis 250 m vor der Kamera, erst mit Dichte und ankommendem Licht,

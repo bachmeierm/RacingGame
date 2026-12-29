@@ -38,7 +38,11 @@ public static class BuildingCollision
                 end++;
             }
 
-            AddRow(buildings[start..end], origin, vertices, indices);
+            if (buildings[start].Kind != BuildingKind.Lanterns)
+            {
+                AddRow(buildings[start..end], origin, vertices, indices);
+            }
+
             start = end;
         }
 
