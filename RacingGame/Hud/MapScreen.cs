@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Races;
 
 namespace RacingGame.Hud;
 
@@ -11,6 +12,8 @@ namespace RacingGame.Hud;
 /// <param name="painter">Draws them.</param>
 internal sealed class MapScreen(MapImage image, MapPainter painter)
 {
+    private static readonly StreetRaceKind[] RaceKinds = Enum.GetValues<StreetRaceKind>();
+
     /// <summary>The scale after opening in units per meter.</summary>
     public const float StartScale = 0.6f;
 
@@ -240,11 +243,16 @@ internal sealed class MapScreen(MapImage image, MapPainter painter)
     {
         const float lineHeight = 38f;
         var position = new Vector2(width - 292f, 36f);
-        canvas.DrawPanel(position, new Vector2(248f, lineHeight * 6f + 16f), HudColors.Cyan);
+        canvas.DrawPanel(position, new Vector2(248f, lineHeight * 9f + 16f), HudColors.Cyan);
         var point = position + new Vector2(50f, 27f);
 
         DrawEntry("U", MapMarkers.HideoutColor, "UNTERSCHLUPF");
-        DrawEntry("S", MapMarkers.RaceColor, "SPRINT");
+
+        foreach (var kind in RaceKinds)
+        {
+            DrawEntry(MapMarkers.GetLetter(kind), MapMarkers.GetColor(kind), StreetRaceDisplay.GetName(kind));
+        }
+
         DrawEntry("M", MapMarkers.MaraColor, "MARA");
         MapMarkers.DrawCar(canvas, point, size: 11f, -Vector2.UnitY, HudColors.White);
         DrawLine("DU");

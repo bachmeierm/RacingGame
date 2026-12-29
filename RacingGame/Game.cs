@@ -40,8 +40,8 @@ internal sealed class Game : IDisposable
     private readonly bool hasBoss;
     private readonly TrafficSettings trafficSettings;
     private readonly PoliceSettings policeSettings;
-    private readonly SprintSettings sprintSettings;
-    private readonly SprintPoint[] sprintPoints;
+    private readonly StreetRaceSettings streetRaceSettings;
+    private readonly StreetRacePlan[] streetRacePlans;
     private readonly IWindow window;
     private readonly IInputContext input;
     private readonly UserInterface userInterface;
@@ -131,8 +131,8 @@ internal sealed class Game : IDisposable
         hasBoss = track.StartsInCity;
         trafficSettings = new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();
         policeSettings = new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
-        sprintSettings = new SettingsFile<SprintSettings>(DataFolder.GetPath("sprint.json")).Load();
-        sprintPoints = JsonFile.Load<SprintPoint[]>(DataFolder.GetPath("sprint-course.json"));
+        streetRaceSettings = new SettingsFile<StreetRaceSettings>(DataFolder.GetPath("street-races.json")).Load();
+        streetRacePlans = JsonFile.Load<StreetRacePlan[]>(DataFolder.GetPath("street-race-events.json"));
         storedGame = saveFile.Load();
         respect = new Respect(
             new SettingsFile<RespectSettings>(DataFolder.GetPath("respect.json")).Load(),
@@ -471,8 +471,8 @@ internal sealed class Game : IDisposable
             torchSettings,
             trafficSettings,
             policeSettings,
-            sprintSettings,
-            sprintPoints,
+            streetRaceSettings,
+            streetRacePlans,
             respect,
             hasBoss);
 

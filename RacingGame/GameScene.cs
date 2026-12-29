@@ -28,6 +28,7 @@ internal sealed class GameScene
     public const int PlayerIndex = 0;
 
     private const int OpponentIndex = 1;
+    private const int FirstStreetRacerIndex = 2;
 
     // Like the torches. From further away, the light of the opponent on the road is not visible any more.
     private const float MaxLightDistance = 450f;
@@ -35,6 +36,11 @@ internal sealed class GameScene
     // The lamps of the other police cars only glow, because each light costs time in every pixel.
     private const int MaxLitPoliceCars = 2;
     private const int MaxLitPoliceCarsOnLowQuality = 1;
+
+    // The same goes for the opponents in the city, whose lamps only matter close to the player, in meters.
+    private const int MaxLitStreetRacers = 2;
+    private const int MaxLitStreetRacersOnLowQuality = 1;
+    private const float MaxStreetRacerLightDistance = 80f;
 
     private const int SpikeStripCount = 1;
     private const float SpikeStripHeight = 0.05f;
@@ -48,6 +54,13 @@ internal sealed class GameScene
     private static readonly Vector3 PylonColor = new(0.9f, 0.08f, 0.25f);
     private static readonly Vector3 PlayerColor = new(0.02f, 0.13f, 0.5f);
     private static readonly Vector3 OpponentColor = new(0.38f, 0.015f, 0.02f);
+    private static readonly CarLook[] StreetRacerLooks =
+    [
+        new(CarModel.Rival, new Vector3(0.42f, 0.2f, 0.01f), HasLights: true),
+        new(CarModel.Player, new Vector3(0.05f, 0.3f, 0.08f), HasLights: true),
+        new(CarModel.Player, new Vector3(0.45f, 0.45f, 0.48f), HasLights: true)
+    ];
+
     private static readonly Vector3 PoliceColor = new(0.2f, 0.22f, 0.26f);
     private static readonly Vector3 ParkedCarColor = new(0.45f, 0.45f, 0.5f);
 
@@ -66,6 +79,7 @@ internal sealed class GameScene
     private readonly RoadsideView roadsideView;
     private readonly SpotLight[] lights;
     private readonly int racerCount;
+    private readonly int streetRacerCount;
     private readonly int trafficCount;
     private readonly int policeCount;
     private readonly CityTraffic? traffic;
@@ -94,8 +108,8 @@ internal sealed class GameScene
     /// <param name="torchSettings">The torches at start and finish of a duel, only needed with an opponent.</param>
     /// <param name="trafficSettings">The traffic in the city, or null if there is none.</param>
     /// <param name="policeSettings">The police, which needs traffic, or null if there is none.</param>
-    /// <param name="sprintSettings">The sprint, which needs an opponent and streets, or null if there is none.</param>
-    /// <param name="sprintPoints">The course of the sprint.</param>
+    /// <param name="streetRaceSettings">The rules of the races in the city, or null if there are none.</param>
+    /// <param name="streetRacePlans">The races in the city.</param>
     /// <param name="respect">Receives what the player earns with traffic and police, or null for nothing.</param>
     /// <param name="hasBoss">
     /// Whether the opponent is Mara, who waits at the foot of the canyon. Otherwise, it always drives next to the
@@ -118,8 +132,8 @@ internal sealed class GameScene
         TorchSettings? torchSettings = null,
         TrafficSettings? trafficSettings = null,
         PoliceSettings? policeSettings = null,
-        SprintSettings? sprintSettings = null,
-        SprintPoint[]? sprintPoints = null,
+        StreetRaceSettings? streetRaceSettings = null,
+        StreetRacePlan[]? streetRacePlans = null,
         Respect? respect = null,
         bool hasBoss = false)
     {
@@ -127,7 +141,11 @@ internal sealed class GameScene
         this.streets = streets;
         Surroundings = new StreetSurroundings(streets);
         this.objects = objects;
-        racerCount = opponentSettings == null ? 1 : 2;
+        streetRacerCount = streets == null || trafficSettings == null || opponentSettings == null ||
+                           streetRaceSettings == null
+            ? 0
+            : StreetRaces.MaxOpponentCount;
+        racerCount = (opponentSettings == null ? OpponentIndex : FirstStreetRacerIndex) + streetRacerCount;
         trafficCount = streets == null || trafficSettings == null ? 0 : trafficSettings.CarCount;
         policeCount = trafficCount == 0 || policeSettings == null ? 0 : PoliceForce.GetCarCount(policeSettings);
 
@@ -135,7 +153,8 @@ internal sealed class GameScene
         [
             new VehicleStart(carSettings, playerStart, Vector3.Zero),
             .. opponentSettings == null ? [] : GetOpponentStart(carSettings, road, playerStart),
-            .. Enumerable.Repeat(new VehicleStart(carSettings, playerStart, Vector3.Zero), trafficCount),
+            .. Enumerable.Repeat(
+                new VehicleStart(carSettings, playerStart, Vector3.Zero), streetRacerCount + trafficCount),
             .. policeCount == 0 ? [] : PoliceForce.CreateVehicles(carSettings, policeSettings!, playerStart),
             .. objects.ParkedCars.Select(pose => new VehicleStart(carSettings, pose, Vector3.Zero))
         ];
@@ -204,9 +223,15 @@ internal sealed class GameScene
                 }
             }
 
-            if (Race != null && sprintSettings != null && sprintPoints != null)
+            if (streetRacerCount > 0)
             {
-                Sprint = TryCreateSprint(map, sprintPoints, sprintSettings);
+                StreetRaces = new StreetRaces(
+                    map,
+                    World,
+                    Player,
+                    World.Vehicles.Slice(FirstStreetRacerIndex, streetRacerCount),
+                    CreateEvents(map, streetRacePlans ?? []),
+                    streetRaceSettings!);
             }
         }
 
@@ -224,8 +249,8 @@ internal sealed class GameScene
     /// <summary>The way to the finish of a race, or null without a city.</summary>
     public RouteGuide? Guide { get; }
 
-    /// <summary>The opponent while they are in the world, or null.</summary>
-    public Vehicle? Opponent => racerCount > OpponentIndex ? World.Vehicles[OpponentIndex] : null;
+    /// <summary>The opponent in the canyon, or null if there is none.</summary>
+    public Vehicle? Opponent => Race == null ? null : World.Vehicles[OpponentIndex];
 
     /// <summary>The race against the opponent, or null if there is none.</summary>
     public Race? Race { get; }
@@ -236,8 +261,8 @@ internal sealed class GameScene
     /// <summary>The police, or null if there is none.</summary>
     public PoliceForce? Police { get; }
 
-    /// <summary>The sprint through the city, or null if there is none.</summary>
-    public SprintRace? Sprint { get; }
+    /// <summary>The races through the city, or null if there are none.</summary>
+    public StreetRaces? StreetRaces { get; }
 
     /// <summary>Mara, or null if the opponent is somebody else.</summary>
     public Boss? Boss { get; }
@@ -281,7 +306,9 @@ internal sealed class GameScene
 
         if (index < racerCount)
         {
-            return new CarLook(CarModel.Rival, OpponentColor, HasLights: true);
+            return index == OpponentIndex
+                ? new CarLook(CarModel.Rival, OpponentColor, HasLights: true)
+                : StreetRacerLooks[index - FirstStreetRacerIndex];
         }
 
         if (index < racerCount + trafficCount)
@@ -319,7 +346,7 @@ internal sealed class GameScene
     /// <returns>True if the player was caught and stands at the edge of the quarter now.</returns>
     public bool Step()
     {
-        var hasWonSprint = StepRaces();
+        var hasWonStreetRace = StepRaces();
         traffic?.Step(Player.Body.Pose.Position);
 
         // Duels are not disturbed.
@@ -328,7 +355,7 @@ internal sealed class GameScene
 
         if (isCaught)
         {
-            Sprint?.Current?.Lose();
+            StreetRaces?.Current?.Lose();
             Player.Reset(streets!.GetStartPose(), Vector3.Zero);
         }
 
@@ -337,30 +364,30 @@ internal sealed class GameScene
 
         if (Location?.Step() == true)
         {
-            Guide!.Update(Race, Sprint);
+            Guide!.Update(Race, StreetRaces?.Current);
         }
 
         RiskyDriving?.Step();
         Night?.Step(pursuit);
 
-        if (hasWonSprint)
+        if (hasWonStreetRace)
         {
-            Night?.Respect.AddSprint();
+            Night?.Respect.AddRace();
         }
 
         return isCaught;
     }
 
     /// <summary>
-    /// Starts the sprint if the player stands at its start, otherwise a duel or its next round. Gives a running sprint
-    /// up. During a pursuit, no race can start.
+    /// Starts a race in the city if the player stands at its start, otherwise a duel or its next round. Gives a running
+    /// race in the city up. During a pursuit, no race can start.
     /// </summary>
     /// <returns>True if the player was moved.</returns>
     public bool TryStartRace()
     {
-        if (Sprint is { UsesOpponent: true })
+        if (StreetRaces?.Current is { } race)
         {
-            Sprint.Current?.Lose();
+            race.Lose();
             return false;
         }
 
@@ -369,68 +396,49 @@ internal sealed class GameScene
             return false;
         }
 
-        if (Sprint is { IsAtStart: true })
+        if (StreetRaces is { OfferedEvent: not null })
         {
-            return Sprint.TryStart();
+            return StreetRaces.TryStart();
         }
 
         return Boss?.TryContinue() ?? Race?.Continue() == true;
     }
 
-    /// <returns>True if the player has just won a sprint.</returns>
+    /// <returns>True if the player has just won a race in the city.</returns>
     private bool StepRaces()
-    {
-        if (Sprint is not { UsesOpponent: true })
-        {
-            if (Boss != null)
-            {
-                Boss.Step();
-            }
-            else
-            {
-                Race?.Update();
-            }
-
-            return false;
-        }
-
-        var hasWon = Sprint.Step();
-
-        if (!Sprint.UsesOpponent)
-        {
-            ReturnOpponent();
-        }
-
-        return hasWon;
-    }
-
-    private void ReturnOpponent()
     {
         if (Boss != null)
         {
-            Boss.Return();
+            Boss.Step();
         }
         else
         {
-            Race!.OnOpponentReturned();
+            Race?.Update();
         }
+
+        return StreetRaces?.Step() == true;
     }
 
     /// <returns>
-    /// Null if the streets do not allow the course any more, which must not keep the editor from starting.
+    /// All races that the streets still allow. The others must not keep the editor from starting.
     /// </returns>
-    private SprintRace? TryCreateSprint(RoadMap map, SprintPoint[] points, SprintSettings settings)
+    private static StreetRaceEvent[] CreateEvents(RoadMap map, StreetRacePlan[] plans)
     {
-        try
+        var result = new List<StreetRaceEvent>();
+
+        foreach (var plan in plans)
         {
-            return new SprintRace(
-                map, World, Player, World.Vehicles[OpponentIndex], new SprintCourse(map, points), settings);
+            try
+            {
+                result.Add(StreetRaceEvent.Create(map, plan));
+            }
+            catch (ArgumentException exception)
+            {
+                Console.Error.WriteLine($"The race {plan.Name} is missing: {exception.Message}");
+            }
         }
-        catch (ArgumentException exception)
-        {
-            Console.Error.WriteLine($"There is no sprint: {exception.Message}");
-            return null;
-        }
+
+        return [.. result];
     }
 
     /// <summary>Lets the cars backfire. Must be called after every step.</summary>
@@ -443,21 +451,22 @@ internal sealed class GameScene
         }
     }
 
-    /// <summary>Whether a sprint or a duel is not decided yet.</summary>
+    /// <summary>Whether a race in the city or a duel is not decided yet.</summary>
     public bool IsInRace =>
-        Sprint?.Current is { Phase: not SprintPhase.Finished } || Race?.Duel is { Phase: not DuelPhase.Finished };
+        StreetRaces?.Current is { Phase: not StreetRacePhase.Finished } ||
+        Race?.Duel is { Phase: not DuelPhase.Finished };
 
     /// <summary>Whether the race can start again. The police does not wait for that.</summary>
     public bool CanRestartRace =>
         IsInRace && Police is not { Pursuit.State: not PursuitState.None } &&
-        (Sprint?.Current == null || Sprint.CanRestart);
+        (StreetRaces?.Current == null || StreetRaces.CanRestart);
 
     /// <summary>Starts the current race again. Allocates memory.</summary>
     public void RestartRace()
     {
-        if (Sprint?.Current != null)
+        if (StreetRaces?.Current != null)
         {
-            Sprint.Restart();
+            StreetRaces.Restart();
         }
         else
         {
@@ -469,9 +478,9 @@ internal sealed class GameScene
     /// <returns>True if the player was moved.</returns>
     public bool GiveUpRace()
     {
-        if (Sprint?.Current is { } sprint)
+        if (StreetRaces?.Current is { } streetRace)
         {
-            sprint.Lose();
+            streetRace.Lose();
             return false;
         }
 
@@ -491,7 +500,7 @@ internal sealed class GameScene
     public void SetTarget(WorldPosition? position)
     {
         Guide?.SetTarget(position);
-        Guide?.Update(Race, Sprint);
+        Guide?.Update(Race, StreetRaces?.Current);
     }
 
     /// <summary>
@@ -502,7 +511,7 @@ internal sealed class GameScene
     /// <returns>False if the player must not recover now.</returns>
     public bool TryRecoverPlayer()
     {
-        if (Race is { CanRecover: false } || Sprint?.Current is { Phase: SprintPhase.Countdown })
+        if (Race is { CanRecover: false } || StreetRaces?.Current is { Phase: StreetRacePhase.Countdown })
         {
             return false;
         }
@@ -520,9 +529,9 @@ internal sealed class GameScene
             Player.Recover();
         }
 
-        if (Sprint is { UsesOpponent: true })
+        if (StreetRaces?.Current != null)
         {
-            // The opponent drives on.
+            // The opponents drive on.
         }
         else if (Boss != null)
         {
@@ -596,9 +605,9 @@ internal sealed class GameScene
                 Boss.Position - cameraPosition, Quaternion.Identity, BossGlow);
         }
 
-        if (Sprint != null)
+        if (StreetRaces != null)
         {
-            next += SprintMarker.Write(Sprint, cameraPosition, instances.AsSpan(next, SprintMarker.MaxCount));
+            next += StreetRaceMarkers.Write(StreetRaces, cameraPosition, instances.AsSpan(next));
         }
 
         return instances.AsSpan(0, next);
@@ -640,7 +649,9 @@ internal sealed class GameScene
         WorldPosition cameraPosition,
         float interpolationAmount)
     {
-        var maxLitPoliceCars = quality >= GraphicsQuality.High ? MaxLitPoliceCars : MaxLitPoliceCarsOnLowQuality;
+        var isHighQuality = quality >= GraphicsQuality.High;
+        var maxLitPoliceCars = isHighQuality ? MaxLitPoliceCars : MaxLitPoliceCarsOnLowQuality;
+        var maxLitStreetRacers = isHighQuality ? MaxLitStreetRacers : MaxLitStreetRacersOnLowQuality;
 
         // The lamps of the traffic only glow. Each light costs time in every pixel, and the streets are bright.
         var count = 0;
@@ -648,8 +659,11 @@ internal sealed class GameScene
         for (var i = 0; i < racerCount; i++)
         {
             var vehicle = World.Vehicles[i];
+            var hasLight = i < FirstStreetRacerIndex
+                ? i == PlayerIndex || (vehicle.Body.Pose.Position - cameraPosition).Length() < MaxLightDistance
+                : IsLitStreetRacer(vehicle, maxLitStreetRacers);
 
-            if (i == PlayerIndex || (vehicle.Body.Pose.Position - cameraPosition).Length() < MaxLightDistance)
+            if (hasLight)
             {
                 CarLights.Write(
                     vehicle, settings, cameraPosition, interpolationAmount, lights.AsSpan(count, CarLights.Count));
@@ -680,6 +694,22 @@ internal sealed class GameScene
         }
 
         return lights.AsSpan(0, count);
+    }
+
+    /// <returns>True if the car belongs to the closest opponents in the city.</returns>
+    private bool IsLitStreetRacer(Vehicle racer, int maxCount)
+    {
+        var distance = GetDistance(racer);
+        var closerCount = 0;
+
+        foreach (var other in StreetRaces!.Opponents)
+        {
+            closerCount += other.IsActive && GetDistance(other) < distance ? 1 : 0;
+        }
+
+        return racer.IsActive && distance < MaxStreetRacerLightDistance && closerCount < maxCount;
+
+        float GetDistance(Vehicle vehicle) => (vehicle.Body.Pose.Position - Player.Body.Pose.Position).Length();
     }
 
     private static VehicleStart[] GetOpponentStart(VehicleSettings settings, Road road, in Pose player) =>
@@ -768,7 +798,7 @@ internal sealed class GameScene
             objects.Boxes.Length + World.Props.Length +
             (Torches == null ? 0 : Torches.Count) + roadsideView.InstanceCapacity + postCount +
             GameWorld.MaxFragmentCount + SpikeStripCount + HideoutMarker.Count +
-            SprintMarker.MaxCount + BossMarkerCount];
+            (StreetRaces == null ? 0 : StreetRaceMarkers.GetCapacity(StreetRaces)) + BossMarkerCount];
     }
 
     /// <returns>A flat box with warning stripes, because single nails would be too small to see.</returns>

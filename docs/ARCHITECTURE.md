@@ -647,21 +647,29 @@ bewusst eng:
   Spiel, die Speicher anfordern dürfen.
 - **Beschädigte Datei:** Das Spiel startet nicht und nennt die Datei, statt sie stillschweigend zu überschreiben.
 
-### Sprint-Rennen
-- **Strecke:** Tore in `Data/sprint-course.json`, vom Start bis zum Ziel. Jedes liegt auf der nächsten Straße. Zwischen
-  zwei Toren ist der Weg frei, Abkürzungen sind also erlaubt. Die erste Strecke ist 3,2 km lang und führt durch
-  Neon-Allee, Promenade und Hafen.
-- **Regeln:** `Sprint` kennt nur Tore, Reihenfolge und Zeit. `SprintRace` stellt die Autos auf und fährt den Gegner.
-- **Gegner:** nutzt das Auto, das sonst im Canyon wartet, und denselben `RouteDriver` wie Verkehr und Polizei. Liegt er
-  vorne, nimmt er bis zu 35 % Tempo heraus. Nach dem Rennen verlässt er die Stadt außer Sicht.
-- **Umwege und Staus:** Verfehlt er ein Tor, wendet er. Steckt er 10 s fest und der Spieler sieht ihn nicht, geht es
-  hinter dem Stau weiter. Von 32 Testrennen mit dichtem Verkehr dauerte das langsamste so 162 s statt 343 s, ohne
-  Stau sind es 145 bis 149 s.
+### Rennen in der Stadt
+- **Daten:** `Data/street-race-events.json` enthält alle Rennen mit Typ, Zone, Toren, Runden, Gegnern und Zeit.
+  `Data/street-races.json` legt fest, was für alle gilt. Ein neues Rennen braucht keinen Code.
+- **Strecke:** Jedes Tor liegt auf der nächsten Straße, dazwischen ist der Weg frei. Abkürzungen sind also erlaubt. Ein
+  Rundkurs wiederholt seine Tore für jede Runde, deshalb kennt der Rest des Spiels keinen Unterschied zum Sprint.
+- **Auswahl:** 15 Strecken, gesucht mit einem Programm, das im Straßennetz viele Wege vergleicht: viel Kurve, wenig
+  scharfe Ecken, breite Straßen, möglichst in der eigenen Zone.
+- **Regeln:** `StreetRace` kennt nur Tore, Reihenfolge, Zeit und Punkte. `StreetRaces` bietet die Rennen an und stellt
+  die Autos auf, `StreetRacer` fährt einen Gegner.
+- **Gegner** haben drei eigene Autos und denselben `RouteDriver` wie Verkehr und Polizei. Ihre Stufe von 1 bis 3 steht
+  am Start und ändert sich nie. Wer vorne liegt, nimmt bis zu 35 % Tempo heraus. Nach dem Rennen verschwinden sie außer
+  Sicht. Mara wartet währenddessen weiter am Canyon.
+- **Umwege und Staus:** Verfehlt ein Gegner ein Tor, wendet er. Steckt er 10 s fest und der Spieler sieht ihn nicht,
+  geht es hinter dem Stau weiter.
+- **Drift:** Punkte für Winkel mal Tempo. Kurz aufeinander folgende Drifts sind eine Serie, je länger, desto höher ihr
+  Faktor bis 5. Sie zählt erst, wenn sie zu Ende ist. Eine Berührung kostet die Punkte der Serie. Ein Zeitlimit
+  verhindert, dass man auf der Stelle Punkte sammelt.
 - **Polizei** bleibt im Dienst, anders als im Duell. Wer gefasst wird, verliert das Rennen. Während einer Verfolgung
   beginnt keines.
-- **Passt die Strecke nicht mehr** zu den bearbeiteten Straßen, startet das Spiel ohne Sprint und meldet den Grund.
-  Sonst ließe sich der Fehler im Editor nicht mehr beheben.
-- **Vorläufig:** Strecke, Tempo des Gegners und 300 Respekt für einen Sieg.
+- **Passt eine Strecke nicht mehr** zu den bearbeiteten Straßen, fehlt nur dieses Rennen, und das Spiel meldet den
+  Grund. Sonst ließe sich der Fehler im Editor nicht mehr beheben.
+- **Licht:** Nur die zwei nächsten Gegner werfen Licht auf die Straße, mit niedriger Qualität einer.
+- **Vorläufig:** Zeiten, Zielpunkte, Tempo der Gegner und 300 Respekt für einen Sieg.
 
 ### Mara
 - **Ablauf:** `Boss` legt fest, wann Mara wartet, annimmt und verliert. Strecke und Regeln kommen unverändert von `Race`

@@ -10,26 +10,53 @@ namespace RacingGame.Hud;
 internal static class MapMarkers
 {
     public const uint HideoutColor = HudColors.Green;
-    public const uint RaceColor = HudColors.Orange;
+    public const uint GateColor = HudColors.Orange;
     public const uint MaraColor = HudColors.Magenta;
     public const uint TargetColor = HudColors.Cyan;
+    public const uint OpponentColor = HudColors.Red;
     public const uint PoliceColor = HudColors.Blue;
 
     // How often the lights of the hunters change between red and blue in a second.
     private const float FlashRate = 3f;
 
-    /// <summary>Draws the hideout, the start or the gates of the race, Mara and the target of the player.</summary>
+    /// <returns>The letter on the sign of a race.</returns>
+    public static string GetLetter(StreetRaceKind kind) => kind switch
+    {
+        StreetRaceKind.Sprint => "S",
+        StreetRaceKind.Circuit => "R",
+        StreetRaceKind.Checkpoint => "K",
+        StreetRaceKind.Drift => "D",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
+    };
+
+    /// <returns>The color of a kind of race on maps and displays.</returns>
+    public static uint GetColor(StreetRaceKind kind) => kind switch
+    {
+        StreetRaceKind.Sprint => HudColors.Orange,
+        StreetRaceKind.Circuit => HudColors.LightBlue,
+        StreetRaceKind.Checkpoint => HudColors.Yellow,
+        StreetRaceKind.Drift => HudColors.Pink,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
+    };
+
+    /// <summary>Draws the hideout, the starts or gates of the races, Mara and the target of the player.</summary>
     public static void DrawPlaces(HudCanvas canvas, MapPainter painter, GameScene scene)
     {
-        if (scene.Sprint is { } sprint)
+        if (scene.StreetRaces is { } races)
         {
-            if (sprint.Current is { Phase: not SprintPhase.Finished } current)
+            if (races.Current is { Phase: not StreetRacePhase.Finished } race)
             {
-                DrawGates(canvas, painter, sprint.Course.Gates[current.PlayerGate..]);
+                // The gates of the next laps are at the same places.
+                var end = Math.Min(race.PlayerGate + race.Course.GatesPerLap, race.Course.Gates.Length);
+                DrawGates(canvas, painter, race.Course.Gates[race.PlayerGate..end]);
             }
             else
             {
-                DrawPlace(canvas, painter, sprint.Course.Gates[0].Pose.Position, "S", RaceColor, staysAtEdge: false);
+                foreach (var offered in races.Events)
+                {
+                    var kind = offered.Plan.Kind;
+                    DrawPlace(canvas, painter, offered.Start, GetLetter(kind), GetColor(kind), staysAtEdge: false);
+                }
             }
         }
 
@@ -53,7 +80,7 @@ internal static class MapMarkers
         }
     }
 
-    /// <summary>Draws the police and the opponent of a race.</summary>
+    /// <summary>Draws the police and the opponents of a race.</summary>
     public static void DrawCars(HudCanvas canvas, MapPainter painter, GameScene scene)
     {
         var isRed = canvas.Time * FlashRate % 1f < 0.5f;
@@ -68,11 +95,20 @@ internal static class MapMarkers
             }
         }
 
-        var isRacing = scene.Race is { Duel: not null } || scene.Sprint is { UsesOpponent: true };
-
-        if (isRacing && scene.Opponent is { } opponent)
+        if (scene.Race is { Duel: not null } && scene.Opponent is { } mara)
         {
-            DrawVehicle(canvas, painter, opponent, MaraColor, staysAtEdge: true);
+            DrawVehicle(canvas, painter, mara, MaraColor, staysAtEdge: true);
+        }
+
+        if (scene.StreetRaces is { Current: not null } races)
+        {
+            foreach (var opponent in races.Opponents)
+            {
+                if (opponent.IsActive)
+                {
+                    DrawVehicle(canvas, painter, opponent, OpponentColor, staysAtEdge: true);
+                }
+            }
         }
     }
 
@@ -115,7 +151,7 @@ internal static class MapMarkers
 
     public static uint GetRouteColor(RouteGuide guide) => guide.IsInRace ? HudColors.Amber : TargetColor;
 
-    private static void DrawGates(HudCanvas canvas, MapPainter painter, ReadOnlySpan<SprintGate> gates)
+    private static void DrawGates(HudCanvas canvas, MapPainter painter, ReadOnlySpan<RaceGate> gates)
     {
         for (var i = gates.Length - 1; i >= 0; i--)
         {
@@ -123,7 +159,7 @@ internal static class MapMarkers
             if (painter.TryGetPoint(gates[i].Pose.Position, margin: 10f, staysAtEdge: i == 0, out var point))
             {
                 canvas.FillCircle(point, i == 0 ? 9f : 6f, 0xFF000000);
-                canvas.FillCircle(point, i == 0 ? 7f : 4f, i == 0 ? RaceColor : HudColors.Amber);
+                canvas.FillCircle(point, i == 0 ? 7f : 4f, i == 0 ? GateColor : HudColors.Amber);
             }
         }
     }

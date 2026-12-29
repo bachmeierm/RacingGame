@@ -61,8 +61,8 @@ public sealed class Respect
 
     public void AddNearMiss() => Add(Settings.NearMiss);
 
-    /// <summary>For a won sprint.</summary>
-    public void AddSprint() => Add(Settings.Sprint);
+    /// <summary>For a won race in the city.</summary>
+    public void AddRace() => Add(Settings.Race);
 
     /// <summary>The player has won the duel, which makes the quarter theirs.</summary>
     public void BeatMara() => HasBeatenMara = true;

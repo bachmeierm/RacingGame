@@ -116,10 +116,10 @@ Lack mit Spiegelung. Alle Autos entstehen aus demselben Generator und wurden des
   | Sprint | von A nach B gegen Gegner |
   | Rundkurs | mehrere Runden gegen Gegner |
   | Kontrollpunkt | allein gegen die Uhr, jeder Punkt gibt Zeit dazu |
-  | Drift | Punkte für Winkel, Tempo und Dauer, eine Berührung beendet die Serie |
+  | Drift | Punkte für Winkel, Tempo und Dauer, eine Berührung beendet die Serie und kostet ihre Punkte |
 
-- **Verteilung:** mindestens zwei Rennen je Zone, jeder Typ mindestens dreimal im Viertel **(Vorschlag)**.
-- **Gegner:** bis zu drei zugleich **(Vorschlag)**. Spätere Rennen haben stärkere Autos. Ihre Stufe ist fest und vor dem
+- **Verteilung:** mindestens zwei Rennen je Zone, jeder Typ mindestens dreimal im Viertel.
+- **Gegner:** bis zu drei zugleich. Spätere Rennen haben stärkere Autos. Ihre Stufe ist fest und vor dem
   Rennen zu sehen, niemand wächst heimlich mit.
 - **Alte Spielstände:** Wer Mara schon besiegt hat, besitzt alle Zonen und alle Freischaltungen.
 

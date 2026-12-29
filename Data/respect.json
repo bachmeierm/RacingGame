@@ -2,7 +2,7 @@
   "escapePerHeatLevel": 100,
   "wreck": 50,
   "nearMiss": 5,
-  "sprint": 300,
+  "race": 300,
   "maraUnlock": 1000,
   "hideoutX": -1450,
   "hideoutZ": -2191

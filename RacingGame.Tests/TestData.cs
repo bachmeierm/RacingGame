@@ -64,11 +64,11 @@ internal static class TestData
     public static RespectSettings RespectSettings { get; } =
         new SettingsFile<RespectSettings>(DataFolder.GetPath("respect.json")).Load();
 
-    public static SprintSettings SprintSettings { get; } =
-        new SettingsFile<SprintSettings>(DataFolder.GetPath("sprint.json")).Load();
+    public static StreetRaceSettings StreetRaceSettings { get; } =
+        new SettingsFile<StreetRaceSettings>(DataFolder.GetPath("street-races.json")).Load();
 
-    public static SprintPoint[] SprintPoints { get; } =
-        JsonFile.Load<SprintPoint[]>(DataFolder.GetPath("sprint-course.json"));
+    public static StreetRacePlan[] StreetRacePlans { get; } =
+        JsonFile.Load<StreetRacePlan[]>(DataFolder.GetPath("street-race-events.json"));
 
     public static SoundSettings SoundSettings { get; } =
         new SettingsFile<SoundSettings>(DataFolder.GetPath("sound.json")).Load();

@@ -101,10 +101,12 @@ internal sealed class CarSound
         body.Scrape = scrape;
         UpdateTires(vehicle, tireSettings);
 
-        engineVoice.Place(position, velocity, settings.EngineVolume, pitch);
-        tireVoice.Place(position, velocity, settings.TireVolume, pitch);
-        exhaustVoice.Place(position, velocity, settings.ExhaustVolume, pitch);
-        bodyVoice.Place(position, velocity, settings.ImpactVolume, pitch);
+        // Cars that are not in the world are silent.
+        var volume = vehicle.IsActive ? 1f : 0f;
+        engineVoice.Place(position, velocity, settings.EngineVolume * volume, pitch);
+        tireVoice.Place(position, velocity, settings.TireVolume * volume, pitch);
+        exhaustVoice.Place(position, velocity, settings.ExhaustVolume * volume, pitch);
+        bodyVoice.Place(position, velocity, settings.ImpactVolume * volume, pitch);
     }
 
     public void Mute()
