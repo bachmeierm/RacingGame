@@ -12,18 +12,35 @@ internal readonly record struct Lot(
     float Height,
     uint Seed)
 {
+    /// <summary>Matches <see cref="Building.Taper"/>.</summary>
+    public float Taper { get; init; }
+
+    /// <summary>Matches <see cref="Building.Clearance"/>.</summary>
+    public float Clearance { get; init; }
+
     public Vector2 Side => new(Front.Y, -Front.X);
 
-    public Vector2 GetCorner(int index) => Center +
-        Side * (index is 0 or 3 ? -HalfWidth : HalfWidth) + Front * (index < 2 ? -HalfDepth : HalfDepth);
+    // The normal of the right side in the directions of Side and Front.
+    private Vector2 SideNormal => Vector2.Normalize(new Vector2(2f * HalfDepth, -Taper));
+
+    public Vector2 GetCorner(int index)
+    {
+        var halfWidth = index < 2 ? HalfWidth - Taper : HalfWidth;
+
+        return Center + Side * (index is 0 or 3 ? -halfWidth : halfWidth) +
+               Front * (index < 2 ? -HalfDepth : HalfDepth);
+    }
 
     /// <param name="point">Any point.</param>
     /// <param name="margin">Enlarges the plan at every side.</param>
     public bool Contains(Vector2 point, float margin)
     {
         var offset = point - Center;
-        return MathF.Abs(Vector2.Dot(offset, Side)) < HalfWidth + margin &&
-               MathF.Abs(Vector2.Dot(offset, Front)) < HalfDepth + margin;
+        var ahead = Vector2.Dot(offset, Front);
+
+        // Both sides are the same, so the right one is enough.
+        return MathF.Abs(ahead) < HalfDepth + margin &&
+               GetSideDistance(MathF.Abs(Vector2.Dot(offset, Side)), ahead) < margin;
     }
 
     /// <returns>True if less than a distance is between both plans.</returns>
@@ -33,19 +50,23 @@ internal readonly record struct Lot(
     /// <returns>True if one of the sides of the first plan has all corners of the second one behind it.</returns>
     private static bool IsSeparated(in Lot first, in Lot second, float distance)
     {
-        foreach (var (axis, halfSize) in
-                 (ReadOnlySpan<(Vector2, float)>)[(first.Side, first.HalfWidth), (first.Front, first.HalfDepth)])
-        {
-            var center = Vector2.Dot(second.Center - first.Center, axis);
-            var reach = MathF.Abs(Vector2.Dot(second.Side, axis)) * second.HalfWidth +
-                        MathF.Abs(Vector2.Dot(second.Front, axis)) * second.HalfDepth;
+        var (front, back) = (float.PositiveInfinity, float.PositiveInfinity);
+        var (right, left) = (float.PositiveInfinity, float.PositiveInfinity);
 
-            if (MathF.Abs(center) >= halfSize + reach + distance)
-            {
-                return true;
-            }
+        for (var i = 0; i < 4; i++)
+        {
+            var offset = second.GetCorner(i) - first.Center;
+            var (along, ahead) = (Vector2.Dot(offset, first.Side), Vector2.Dot(offset, first.Front));
+            front = MathF.Min(front, ahead - first.HalfDepth);
+            back = MathF.Min(back, -ahead - first.HalfDepth);
+            right = MathF.Min(right, first.GetSideDistance(along, ahead));
+            left = MathF.Min(left, first.GetSideDistance(-along, ahead));
         }
 
-        return false;
+        return MathF.Max(MathF.Max(front, back), MathF.Max(right, left)) >= distance;
     }
+
+    /// <returns>How far a place is beyond the right side, negative on the inner side.</returns>
+    private float GetSideDistance(float along, float ahead) =>
+        Vector2.Dot(new Vector2(along - HalfWidth, ahead - HalfDepth), SideNormal);
 }

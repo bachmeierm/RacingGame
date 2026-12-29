@@ -14,5 +14,5 @@
   "fogHeight": 160,
   "fogPatchiness": 0.7,
   "fogBrightness": 0.08,
-  "fogLampBrightness": 1.2
+  "fogLampBrightness": 0.6
 }

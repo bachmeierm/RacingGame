@@ -47,26 +47,27 @@ public static class BuildingPlanner
     {
         // Not GetHashCode, which may change with the version of .NET.
         var random = new Random((int)(point.X * 7919) ^ (int)(point.Z * 104729));
-        var lots = new LotFinder(block, random);
+        var plan = new LotPlan(block, random);
+        var lots = new LotFinder(plan);
 
         switch (point.Style)
         {
             case BlockStyle.Neon:
-                lots.LineStreets(BuildingKind.Tower, rules);
+                CloseStreets(BuildingKind.Tower, BuildingKind.YardWall);
                 lots.FillCourtyard(BuildingKind.Tower, rules);
                 break;
 
             case BlockStyle.OldTown:
-                lots.LineStreets(BuildingKind.TownHouse, rules);
+                CloseStreets(BuildingKind.TownHouse, BuildingKind.YardWall);
                 lots.FillCourtyard(BuildingKind.TownHouse, rules);
                 break;
 
             case BlockStyle.Promenade:
-                lots.LineStreets(BuildingKind.Hotel, rules);
+                CloseStreets(BuildingKind.Hotel, BuildingKind.YardWall);
                 break;
 
             case BlockStyle.Harbor:
-                lots.LineStreets(BuildingKind.Hall, rules);
+                CloseStreets(BuildingKind.Hall, BuildingKind.Fence);
                 lots.AddCranes();
                 lots.StackContainers();
                 break;
@@ -80,7 +81,10 @@ public static class BuildingPlanner
                 throw new ArgumentException($"{point.Style} is not a style.");
         }
 
-        return [.. lots.Lots.Select(lot => CreateBuilding(lot, origin, terrain))];
+        return [.. plan.Lots.Select(lot => CreateBuilding(lot, origin, terrain))];
+
+        void CloseStreets(BuildingKind kind, BuildingKind wall) =>
+            new RowPlanner(plan, kind, wall, rules).CloseStreets();
     }
 
     private static Building CreateBuilding(in Lot lot, WorldPosition origin, HeightField terrain)
@@ -88,7 +92,11 @@ public static class BuildingPlanner
         var center = new Vector3(lot.Center.X, 0f, lot.Center.Y);
         var front = new Vector3(lot.Front.X, 0f, lot.Front.Y);
         var building = new Building(
-            lot.Kind, default, front, lot.HalfWidth, lot.HalfDepth, lot.Height, Foundation: 0f, lot.Seed);
+            lot.Kind, default, front, lot.HalfWidth, lot.HalfDepth, lot.Height, Foundation: 0f, lot.Seed)
+        {
+            Taper = lot.Taper,
+            Clearance = lot.Clearance
+        };
         var floor = GetHeight(building.GetOffset(0f, 1f));
         var lowest = floor;
 

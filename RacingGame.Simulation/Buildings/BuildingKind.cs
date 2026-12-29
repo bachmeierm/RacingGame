@@ -23,6 +23,12 @@ public enum BuildingKind
     /// <summary>The wall around a garden.</summary>
     GardenWall,
 
+    /// <summary>A wall that closes a row of houses.</summary>
+    YardWall,
+
+    /// <summary>A fence of corrugated metal around a yard in the harbor.</summary>
+    Fence,
+
     /// <summary>The mast of a crane, whose arm is only visible.</summary>
     Crane
 }

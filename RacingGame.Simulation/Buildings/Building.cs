@@ -2,7 +2,9 @@ using System.Numerics;
 
 namespace RacingGame.Simulation.Buildings;
 
-/// <summary>A box that cannot be moved. How it looks follows from its kind and its seed.</summary>
+/// <summary>
+/// A box that cannot be moved. Its back can be shorter than its front. How it looks follows from its kind and its seed.
+/// </summary>
 /// <param name="Kind">What it is.</param>
 /// <param name="Position">The center of its floor, at the height of the ground in front of it.</param>
 /// <param name="Front">The level and normalized direction from the center to the front.</param>
@@ -21,6 +23,16 @@ public readonly record struct Building(
     float Foundation,
     uint Seed)
 {
+    /// <summary>
+    /// How much shorter half of the back is than half of the front in meters, so that rows fit around corners.
+    /// </summary>
+    public float Taper { get; init; }
+
+    /// <summary>
+    /// How high above the floor the building begins in meters. Cars fit below it. 0 if it stands on the ground.
+    /// </summary>
+    public float Clearance { get; init; }
+
     /// <summary>The direction along the front, to the right when looking at it.</summary>
     public Vector3 Side => new(Front.Z, 0f, -Front.X);
 
@@ -28,5 +40,5 @@ public readonly record struct Building(
     /// <param name="ahead">From -1 at the back to 1 at the front.</param>
     /// <returns>The offset from <see cref="Position"/>.</returns>
     public Vector3 GetOffset(float along, float ahead) =>
-        Side * (along * HalfWidth) + Front * (ahead * HalfDepth);
+        Side * (along * (HalfWidth - Taper * (1f - ahead) / 2f)) + Front * (ahead * HalfDepth);
 }

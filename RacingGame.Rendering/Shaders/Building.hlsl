@@ -14,6 +14,7 @@ static const uint VillaFacade = 6;
 static const uint Tiles = 7;
 static const uint Sign = 8;
 static const uint Lattice = 9;
+static const uint Glow = 10;
 
 // Must match BuildingVertex.cs.
 struct Vertex
@@ -112,9 +113,10 @@ Windows GetWindows(uint surface, uint seed)
             break;
 
         case HouseFacade:
-            windows.Cell = float2(2.5, 3.1);
-            windows.From = float2(0.8, 0.9);
-            windows.To = float2(1.7, 2.4);
+            // Single windows, tall and narrow ones, or wide ones.
+            windows.Cell = float2(variant < 0.4 ? 2.5 : variant < 0.7 ? 1.9 : 3.4, 3.1);
+            windows.From = variant < 0.4 ? float2(0.8, 0.9) : variant < 0.7 ? float2(0.55, 0.5) : float2(0.8, 1);
+            windows.To = variant < 0.4 ? float2(1.7, 2.4) : variant < 0.7 ? float2(1.35, 2.6) : float2(2.6, 2.3);
             windows.GroundFloor = 3.4;
             windows.LitShare = 0.28;
             windows.Light = warm * 0.6;
@@ -346,6 +348,12 @@ float4 FragmentMain(VertexOutput input) : SV_Target
     float3 emission = 0;
     bool hasWindows = (input.Surface >= TowerFacade && input.Surface <= HallFacade) ||
         input.Surface == VillaFacade;
+
+    if (input.Surface == Glow)
+    {
+        // Nearly white in the middle, like the tubes of a sign.
+        return float4(ApplyFog(view, input.Color * 4 + 0.5, input.CameraOffset, input.Position.xy), 1);
+    }
 
     if (input.Surface == Sign)
     {
