@@ -31,6 +31,14 @@ public sealed record PoliceSettings
     [ValueRange(5f, 300f, "s")]
     public required float RoadBlockInterval { get; init; }
 
+    /// <summary>The share of the grip that is left with flat tires.</summary>
+    [ValueRange(0.2f, 1f)]
+    public required float FlatTireGrip { get; init; }
+
+    /// <summary>The force that slows down flat tires relative to their load.</summary>
+    [ValueRange(0f, 0.5f)]
+    public required float FlatTireResistance { get; init; }
+
     /// <summary>The most police cars that hunt at the same time.</summary>
     [ValueRange(1f, 8f)]
     public required int MaxCars { get; init; }

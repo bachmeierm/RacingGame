@@ -15,6 +15,7 @@ internal sealed class GameSounds : IDisposable
     // How loud a car that knocks over an object or breaks a guardrail crashes.
     private const float KnockOverStrength = 0.35f;
     private const float BreakStrength = 1f;
+    private const float BurstStrength = 0.8f;
 
     // A knocked over object belongs to the car within this distance in meters.
     private const float KnockOverReach = 4f;
@@ -32,6 +33,7 @@ internal sealed class GameSounds : IDisposable
     private readonly RadioSynthesizer radio = new();
     private readonly Voice radioVoice;
     private bool wasRoadBlockAnnounced;
+    private bool hadFlatTires;
     private readonly WindSynthesizer wind = new();
     private readonly Voice windVoice;
     private SoundSettings settings;
@@ -106,6 +108,14 @@ internal sealed class GameSounds : IDisposable
         }
 
         wasRoadBlockAnnounced = isRoadBlockAnnounced;
+        var hasFlatTires = scene.Police is { HasFlatTires: true };
+
+        if (hasFlatTires && !hadFlatTires)
+        {
+            cars[GameScene.PlayerIndex].Strike(BurstStrength);
+        }
+
+        hadFlatTires = hasFlatTires;
 
         for (var i = 0; i < cars.Length; i++)
         {

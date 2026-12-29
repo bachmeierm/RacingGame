@@ -29,6 +29,9 @@ internal sealed class GameScene
     // The lamps of the other police cars only glow, because each light costs time in every pixel.
     private const int MaxLitPoliceCars = 2;
 
+    private const int SpikeStripCount = 1;
+    private const float SpikeStripHeight = 0.05f;
+
     // The same traffic after every start makes problems repeatable.
     private const int TrafficSeed = 1;
 
@@ -360,6 +363,11 @@ internal sealed class GameScene
         next += AddRailParts(arePosts: true, cameraPosition, interpolationAmount, instances.AsSpan(next));
         next += AddCarParts(cameraPosition, interpolationAmount, instances.AsSpan(next));
 
+        if (Police?.RoadBlock.Spikes is { } spikes)
+        {
+            instances[next++] = CreateSpikes(spikes, cameraPosition);
+        }
+
         return instances.AsSpan(0, next);
     }
 
@@ -516,7 +524,23 @@ internal sealed class GameScene
         instances = new BoxInstance[
             objects.Boxes.Length + World.Props.Length +
             (Torches == null ? 0 : Torches.Count) + roadsideView.InstanceCapacity + postCount +
-            GameWorld.MaxFragmentCount];
+            GameWorld.MaxFragmentCount + SpikeStripCount];
+    }
+
+    /// <returns>A flat box with warning stripes, because single nails would be too small to see.</returns>
+    private static BoxInstance CreateSpikes(in SpikeStrip spikes, WorldPosition cameraPosition)
+    {
+        // The stripes follow each other along Z.
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f);
+
+        return new BoxInstance(
+            spikes.Pose.Position - cameraPosition,
+            spikes.Pose.Orientation * turn,
+            new Vector3(SpikeStrip.HalfDepth, SpikeStripHeight, spikes.HalfLength),
+            new Vector3(0.02f),
+            new Vector3(0.5f, 0.35f, 0.02f),
+            Emission: Vector3.Zero,
+            Reflection: 4f);
     }
 
     private static BoxInstance CreateInstance(in Pose pose, Vector3 halfSize, Vector3 color, WorldPosition origin) =>

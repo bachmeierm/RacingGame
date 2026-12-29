@@ -6,6 +6,8 @@
   "minDamageKmh": 10,
   "wreckKmh": 100,
   "roadBlockInterval": 25,
+  "flatTireGrip": 0.65,
+  "flatTireResistance": 0.15,
   "maxCars": 5,
   "ramSpeedKmh": 18,
   "maxSpeedKmh": 230,

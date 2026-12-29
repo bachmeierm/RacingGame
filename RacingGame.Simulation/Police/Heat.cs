@@ -13,6 +13,7 @@ public sealed class Heat(PoliceSettings settings)
     // From this level on, several cars hunt and hit the player on purpose.
     private const int TeamLevel = 2;
     private const int RoadBlockLevel = 3;
+    private const int SpikeLevel = 4;
 
     private float amount;
 
@@ -28,6 +29,8 @@ public sealed class Heat(PoliceSettings settings)
     public bool CanRam => Level >= TeamLevel;
 
     public bool HasRoadBlocks => Level >= RoadBlockLevel;
+
+    public bool HasSpikes => Level >= SpikeLevel;
 
     /// <summary>Must be called once in every step of a pursuit.</summary>
     /// <param name="state">The time only counts while the police knows where the player is.</param>

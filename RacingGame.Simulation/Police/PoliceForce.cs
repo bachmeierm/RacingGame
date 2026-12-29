@@ -86,6 +86,9 @@ public sealed class PoliceForce
 
     public RoadBlock RoadBlock { get; }
 
+    /// <summary>Whether the player has driven over nails. The tires are repaired after the pursuit.</summary>
+    public bool HasFlatTires { get; private set; }
+
     /// <summary>How the last pursuit ended.</summary>
     public PursuitEvent LastResult { get; private set; }
 
@@ -153,6 +156,8 @@ public sealed class PoliceForce
         {
             Heat.Step(Pursuit.State);
         }
+
+        UpdateTires();
 
         foreach (var car in cars)
         {
@@ -239,9 +244,27 @@ public sealed class PoliceForce
         RoadBlock.TryVanish(Pursuit.State != PursuitState.None);
 
         if (Pursuit.State == PursuitState.Chase && Heat.HasRoadBlocks &&
-            timeSinceRoadBlock > settings.RoadBlockInterval && RoadBlock.TryAppear())
+            timeSinceRoadBlock > settings.RoadBlockInterval && RoadBlock.TryAppear(Heat.HasSpikes))
         {
             timeSinceRoadBlock = 0f;
+        }
+    }
+
+    private void UpdateTires()
+    {
+        var isPursuit = Pursuit.State != PursuitState.None;
+
+        if (isPursuit && !HasFlatTires && RoadBlock.Spikes is { } spikes && spikes.IsTouchedBy(player))
+        {
+            HasFlatTires = true;
+            player.TireGrip = settings.FlatTireGrip;
+            player.TireResistance = settings.FlatTireResistance;
+        }
+        else if (!isPursuit && HasFlatTires)
+        {
+            HasFlatTires = false;
+            player.TireGrip = 1f;
+            player.TireResistance = 0f;
         }
     }
 

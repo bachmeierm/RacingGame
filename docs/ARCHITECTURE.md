@@ -523,6 +523,10 @@ bewusst eng:
   stehen. Umfallen, Funken und Klang kommen deshalb ohne eigenen Code. Der Verkehr sieht sie nicht und fährt hindurch.
 - **Sperrwagen** sind keine Verfolger: Sie zählen nicht für gefasst und entkommen, lassen sich aber zerstören. Eine
   Sperre verschwindet nach 30 s oder mit dem Ende der Verfolgung, aber nur außer Sicht.
+- **Nagelbänder:** ab Heat 4 an Sperren, wo neben einer nagelfreien Spur von 2,75 m noch mindestens 0,8 m bleiben, also
+  auf Straßen ab etwa 6,9 m. Das Band liegt im scheinbar offenen Teil, die Absperrungen stehen auf der sicheren Spur.
+- **Platte Reifen** haben weniger Haftung und mehr Rollwiderstand (`Vehicle.TireGrip`, `TireResistance`), bis die
+  Verfolgung endet. Nur der Spieler fährt sich Reifen platt. Ohne Schaden rechnet das Fahrmodell unverändert.
 - **Funk:** `RadioSynthesizer` kündigt jede Sperre mit zwei Pieptönen und unverständlicher Stimme an, dazu ein Text.
 - **Lichter:** Nur die zwei nächsten Wagen mit Blaulicht haben echte Lichter, denn jedes kostet in jedem Pixel Zeit. Die anderen
   leuchten nur selbst.

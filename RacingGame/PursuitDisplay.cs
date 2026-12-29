@@ -78,6 +78,10 @@ internal sealed class PursuitDisplay
         {
             DrawText(smallFont, top, "STREIFENWAGEN ZERSTÖRT", Green);
         }
+        else if (police.HasFlatTires)
+        {
+            DrawText(smallFont, top, "REIFEN PLATT", Red);
+        }
     }
 
     /// <summary>One box for each level. The next one fills up.</summary>

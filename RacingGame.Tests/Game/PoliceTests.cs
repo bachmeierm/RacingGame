@@ -231,6 +231,7 @@ public sealed class PoliceTests
     public void RoadBlocksAppearOutOfSightAndAlwaysLeaveAGap()
     {
         var count = 0;
+        var spikeCount = 0;
         var narrowest = float.PositiveInfinity;
 
         for (var seed = 1; seed <= 3; seed++)
@@ -247,6 +248,7 @@ public sealed class PoliceTests
                 if (block.IsActive && !wasActive)
                 {
                     count++;
+                    spikeCount += block.Spikes == null ? 0 : 1;
                     Assert.That(game.Police.HasNewRoadBlock);
                     Assert.That(game.CanPlayerSee(block.Position), Is.False);
                     Assert.That((block.Position - game.PlayerPosition).Length(), Is.LessThan(320f));
@@ -258,7 +260,8 @@ public sealed class PoliceTests
             }
         }
 
-        TestContext.Out.WriteLine($"{count} road blocks, narrowest gap {narrowest:F1} m");
+        TestContext.Out.WriteLine($"{count} road blocks, {spikeCount} with nails, narrowest gap {narrowest:F1} m");
+        Assert.That(spikeCount, Is.GreaterThan(0));
         Assert.That(count, Is.GreaterThanOrEqualTo(4));
         Assert.That(narrowest, Is.GreaterThan(TestData.CarSettings.BodyWidth + 0.7f));
     }
@@ -277,6 +280,22 @@ public sealed class PoliceTests
     }
 
     [Test]
+    public void NailsFlattenTheTiresUntilThePursuitEnds()
+    {
+        // This player escapes long enough to meet nails.
+        var game = new Chase(seed: 2, heatTime: 1f, []);
+        game.StartPursuit();
+        game.WaitForSpikes();
+        game.DriveOverSpikes();
+        Assert.That(game.Police.HasFlatTires);
+        Assert.That(game.PlayerTireGrip, Is.EqualTo(TestData.PoliceSettings.FlatTireGrip));
+
+        game.Police.Step(isOnDuty: false);
+        Assert.That(game.Police.HasFlatTires, Is.False);
+        Assert.That(game.PlayerTireGrip, Is.EqualTo(1f));
+    }
+
+    [Test]
     public void RoadBlocksGetClearedAfterThePursuit()
     {
         var game = new Chase(seed: 1, heatTime: 1f, []);
@@ -288,6 +307,7 @@ public sealed class PoliceTests
 
         Assert.That(game.Police.RoadBlock.IsActive, Is.False);
         Assert.That(game.CountBarriers(), Is.Zero);
+        Assert.That(game.Police.RoadBlock.Spikes, Is.Null);
     }
 
     [Test]
@@ -372,6 +392,8 @@ public sealed class PoliceTests
         public PoliceForce Police { get; }
 
         public WorldPosition PlayerPosition => Player.Body.Pose.Position;
+
+        public float PlayerTireGrip => Player.TireGrip;
 
         /// <summary>The first active police car, the only one until the heat rises.</summary>
         public PoliceCar PatrolCar
@@ -570,7 +592,32 @@ public sealed class PoliceTests
             Assert.That(Police.RoadBlock.IsActive);
         }
 
-        /// <returns>The widest part of the street without a police car in meters.</returns>
+        public void WaitForSpikes()
+        {
+            for (var i = 0; i < 60 * StepsPerSecond && Police.RoadBlock.Spikes == null; i++)
+            {
+                Step(maxSpeed: 25f);
+            }
+
+            Assert.That(Police.RoadBlock.Spikes, Is.Not.Null);
+        }
+
+        public void DriveOverSpikes()
+        {
+            var pose = Police.RoadBlock.Spikes!.Value.Pose;
+            var forward = Vector3.Transform(-Vector3.UnitZ, pose.Orientation);
+            var up = Vector3.UnitY * Vehicle.RecoveryHeight;
+            Player.Reset(pose with { Position = pose.Position + (up - forward * 12f) }, forward * 30f);
+            Player.Input = default;
+
+            for (var i = 0; i < StepsPerSecond / 2; i++)
+            {
+                Police.Step(isOnDuty: true);
+                world.Step();
+            }
+        }
+
+        /// <returns>The widest part of the street without police cars and nails in meters.</returns>
         public float GetWidestGap()
         {
             var sample = GetRoadBlockSample();
@@ -579,7 +626,7 @@ public sealed class PoliceTests
             for (var across = -sample.Width / 2f; across <= sample.Width / 2f; across += 0.05f)
             {
                 var point = sample.Center + sample.Right * across;
-                width = IsBlockedByCar(point) ? 0f : width + 0.05f;
+                width = IsBlockedByCar(point) || HasSpikes(point) ? 0f : width + 0.05f;
                 widest = MathF.Max(widest, width);
             }
 
@@ -628,6 +675,19 @@ public sealed class PoliceTests
         }
 
         private RoadSample GetRoadBlockSample() => GetClosest(Police.RoadBlock.Position);
+
+        private bool HasSpikes(WorldPosition point)
+        {
+            if (Police.RoadBlock.Spikes is not { } spikes)
+            {
+                return false;
+            }
+
+            var offset = Vector3.Transform(
+                point - spikes.Pose.Position, Quaternion.Conjugate(spikes.Pose.Orientation));
+
+            return MathF.Abs(offset.X) < spikes.HalfLength;
+        }
 
         private bool IsBlockedByCar(WorldPosition point)
         {

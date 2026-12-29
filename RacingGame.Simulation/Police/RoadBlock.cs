@@ -25,6 +25,10 @@ public sealed class RoadBlock
 
     private const float BarrierSpacing = 1.35f;
 
+    // Beside the nails, a lane of this width stays free of them. Shorter strips are not worth it. In meters.
+    private const float FreeLane = 2.75f;
+    private const float MinStripLength = 0.8f;
+
     // How long a road block waits for the player in seconds.
     private const float WaitTime = 30f;
 
@@ -41,6 +45,7 @@ public sealed class RoadBlock
     private readonly Random random;
     private RoadSample place;
     private float age;
+    private SpikeStrip? spikes;
 
     /// <param name="map">The streets.</param>
     /// <param name="world">The world, whose roadside contains <see cref="CreateBarriers"/>.</param>
@@ -70,6 +75,9 @@ public sealed class RoadBlock
     /// <summary>The middle of the street. Only valid while there is a road block.</summary>
     public WorldPosition Position => place.Center;
 
+    /// <summary>The nails on the street, or null if there are none.</summary>
+    public SpikeStrip? Spikes => spikes;
+
     /// <returns>The barriers, which must be the last objects beside the road. They only appear in road blocks.</returns>
     public static StandingObject[] CreateBarriers()
     {
@@ -82,8 +90,9 @@ public sealed class RoadBlock
     }
 
     /// <summary>Tries to block a street that the player may reach soon, out of sight. Needs several calls.</summary>
+    /// <param name="hasSpikes">Whether nails lie on a part of the street, if it is wide enough.</param>
     /// <returns>True if there is a new road block.</returns>
-    internal bool TryAppear()
+    internal bool TryAppear(bool hasSpikes)
     {
         if (IsActive || !TryFindPlace(out var found) || !IsFree(found.Center) ||
             Visibility.CanSee(world, player.Body.Pose.Position, found.Center))
@@ -94,7 +103,7 @@ public sealed class RoadBlock
         place = found;
         age = 0f;
         IsActive = true;
-        Build();
+        Build(hasSpikes);
 
         return true;
     }
@@ -118,6 +127,7 @@ public sealed class RoadBlock
         }
 
         IsActive = false;
+        spikes = null;
 
         foreach (var car in cars)
         {
@@ -130,7 +140,7 @@ public sealed class RoadBlock
         }
     }
 
-    private void Build()
+    private void Build(bool hasSpikes)
     {
         var length = player.Settings.BodyLength;
         var carCount = place.Width < MinWidthForTwo ? 1 : 2;
@@ -151,6 +161,18 @@ public sealed class RoadBlock
             {
                 gapEnd = edge - length;
             }
+        }
+
+        var stripLength = gapEnd - gapStart - FreeLane;
+
+        if (hasSpikes && stripLength > MinStripLength)
+        {
+            // The part that looks open has the nails. The barriers fill the safe lane.
+            var isStripLeft = random.Next(2) == 0;
+            var stripStart = isStripLeft ? gapStart : gapEnd - stripLength;
+            spikes = new SpikeStrip(
+                GetPose(stripStart + stripLength / 2f, height: 0f, turn: false), stripLength / 2f);
+            (gapStart, gapEnd) = isStripLeft ? (gapStart + stripLength, gapEnd) : (gapStart, gapEnd - stripLength);
         }
 
         var height = StandingObject.GetHalfSize(RoadsideKind.PoliceBarrier).Y;
