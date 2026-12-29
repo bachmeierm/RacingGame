@@ -14,6 +14,7 @@ das Spiel. Dieses eine Duell soll deshalb schon Atmosphäre haben und nicht nur 
 - Start und Ziel, abgesteckt mit funkensprühenden Fackeln
 - Nacht mit Nebel, Mond und der Stadt in der Ferne
 - Editor im Spiel für Strecke, Gelände und Leitplanken
+- Details, die das Duell lebendig machen: Straßenrand, Bewuchs, Reifenspuren, Qualm, Auspuffflammen und ein HUD
 
 ## Nicht enthalten
 Polizei, Stadt, Kreuzungen, Verkehr, Sound, Menüs, Streaming, Tuning, Story. Die Autos bleiben Kästen,
@@ -161,6 +162,21 @@ Die Regeln orientieren sich an Carbon. Die Zahlen stehen in `Data/duel.json` und
 - Dafür entsteht der Render Graph, siehe `../ARCHITECTURE.md`.
 - Die Grafikstufen Low bis Ultra beginnen hier mit den ersten Effekten, die sich abstufen lassen.
 
+## Details
+Nach der ersten Abnahme wirkte der Canyon noch zu leer. Diese Punkte gehören deshalb noch zum Duell. Alle Formen
+berechnet das Spiel selbst, fremde Assets kommen nicht dazu.
+
+- **Leitplanken:** ein schlankes, gewelltes Blech an Pfosten statt massiver Kästen. Wann eine Planke bricht, bleibt
+  gleich.
+- **Reifen:** Bremsspuren auf der Straße, Qualm beim Driften und harten Bremsen, Staub auf Kies und Dreck
+- **HUD:** ein runder Tacho mit Drehzahl, Gang, Tempo und Boost-Vorrat
+- **Gänge** berechnet das Spiel aus Tempo und Gas, nur für Anzeige, Auspuff und später den Sound. Das Fahrgefühl ändern
+  sie nicht.
+- **Auspuff:** blaue Flammen beim Boost, Fehlzündungen beim Schalten und Gaswegnehmen
+- **Straßenrand:** Kurvenschilder, Warnbarken und einzelne Laternen, im Editor platzierbar. Sie lassen sich umfahren,
+  fliegen dann weg und bremsen kaum.
+- **Natur:** Bäume, Büsche und Felsbrocken auf den leeren Flächen. Bäume und große Felsen sind fest.
+
 ## Schritte
 Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig. Nach jedem Block entscheidet der Fahrer, ob die
 Richtung stimmt.
@@ -184,12 +200,25 @@ Richtung stimmt.
 10. ✔ **Render Graph, HDR, Bloom, Tonemapping,** dazu Kantenglättung und die Grafikstufen
 11. ✔ **Licht und Nebel:** Mond, Scheinwerfer, Nebel, Stadt in der Ferne
 12. ✔ **Fackeln** an Start und Ziel, Funken mit Bloom abstimmen
-13. **Abstimmung und Abnahme**, dazu die Entscheidung über die Physik
+13. ✔ **Messungen** für die Abnahme, dazu die Entscheidung über die Physik
+
+**Block D: Details**
+
+14. **Leitplanken** mit gewelltem Blech und Pfosten
+15. **Reifen:** Bremsspuren, Qualm und Staub
+16. **HUD** mit Tacho, Drehzahl, Gang und Boost
+17. **Auspuff:** Boost-Flammen und Fehlzündungen
+18. **Straßenrand:** Schilder, Barken und Laternen, im Editor platzierbar
+19. **Natur** und die Abnahme des Meilensteins
+
+Danach ist der Umfang geschlossen: Neue Ideen kommen in die Planung von Meilenstein 3, nur Fehler werden noch behoben.
 
 ## Risiken
 - **Kollision mit Dreiecken** war das größte technische Risiko und kam deshalb zuerst. Die eigene Physik trägt und
   bleibt, siehe `../ARCHITECTURE.md`.
 - **Umfang:** Der Meilenstein ist deutlich größer als der erste. Jeder Block ergibt für sich etwas Spielbares.
+- **Leistung:** Bäume, Laternen und Qualm kosten am meisten. Die Bildraten der Abnahme gelten weiter und werden nach
+  Block D neu gemessen.
 
 ## Abnahme
 Automatisch getestet:
