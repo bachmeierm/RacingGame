@@ -45,6 +45,9 @@ public struct RigidBody
 
     public float Friction { get; }
 
+    /// <summary>A disabled body neither moves nor touches anything.</summary>
+    public bool IsDisabled { get; set; }
+
     /// <summary>True for cars. Everything else bounces off breakable barriers, however fast it is.</summary>
     public bool BreaksBarriers { get; init; }
 

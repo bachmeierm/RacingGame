@@ -4,5 +4,6 @@ namespace RacingGame.Cars;
 internal enum CarModel
 {
     Player,
-    Rival
+    Rival,
+    Traffic
 }

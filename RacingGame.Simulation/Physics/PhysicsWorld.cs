@@ -26,6 +26,9 @@ public sealed class PhysicsWorld
     // Finds contacts a little early, so that resting bodies keep theirs.
     private const float ContactMargin = 0.01f;
 
+    // Long rays look for triangles in pieces of this length in meters. They overlap by the margin above.
+    private const float RaySectionLength = 16f;
+
     /// <summary>The acceleration of falling bodies in m/s².</summary>
     internal static readonly Vector3 Gravity = new(0f, -9.81f, 0f);
 
@@ -129,7 +132,11 @@ public sealed class PhysicsWorld
         for (var i = 0; i < bodyCount; i++)
         {
             previousPoses[i] = bodies[i].Pose;
-            bodies[i].LinearVelocity += Gravity * TimeStep;
+
+            if (!bodies[i].IsDisabled)
+            {
+                bodies[i].LinearVelocity += Gravity * TimeStep;
+            }
         }
 
         FindContacts();
@@ -171,20 +178,25 @@ public sealed class PhysicsWorld
             }
         }
 
-        var center = origin + direction * (maxDistance / 2f);
-        var halfSize = Vector3.Abs(direction) * (maxDistance / 2f);
-
-        foreach (var mesh in staticMeshes)
+        // The box around a long, diagonal ray would contain whole blocks of the city.
+        for (var start = 0f; start < closest.Distance; start += RaySectionLength)
         {
-            if (mesh.BlocksRays)
+            var halfLength = MathF.Min(RaySectionLength, maxDistance - start) / 2f;
+            var center = origin + direction * (start + halfLength);
+            var halfSize = Vector3.Abs(direction) * halfLength + new Vector3(ContactMargin);
+
+            foreach (var mesh in staticMeshes)
             {
-                hasHit |= TryHitCloser(mesh.FindNear(center, halfSize), center - origin, direction, ref closest);
+                if (mesh.BlocksRays)
+                {
+                    hasHit |= TryHitCloser(mesh.FindNear(center, halfSize), center - origin, direction, ref closest);
+                }
             }
-        }
 
-        if (terrain != null)
-        {
-            hasHit |= TryHitCloser(terrain.FindNear(center, halfSize), center - origin, direction, ref closest);
+            if (terrain != null)
+            {
+                hasHit |= TryHitCloser(terrain.FindNear(center, halfSize), center - origin, direction, ref closest);
+            }
         }
 
         return hasHit;
@@ -229,6 +241,11 @@ public sealed class PhysicsWorld
 
         for (var i = 0; i < bodyCount; i++)
         {
+            if (bodies[i].IsDisabled)
+            {
+                continue;
+            }
+
             FindStaticContacts(i);
 
             for (var j = 0; j < Math.Min(i, permanentBodyCount); j++)
@@ -381,6 +398,11 @@ public sealed class PhysicsWorld
     {
         ref readonly var body = ref bodies[bodyIndex];
         ref readonly var obstacle = ref bodies[obstacleIndex];
+
+        if (obstacle.IsDisabled)
+        {
+            return;
+        }
 
         var center = obstacle.Pose.Position - body.Pose.Position;
         var margin = ContactMargin + GetMaxMovement(body) + GetMaxMovement(obstacle);

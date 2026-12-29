@@ -6,6 +6,7 @@ using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Traffic;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Sound;
 using RacingGame.Tuning;
@@ -47,6 +48,9 @@ internal static class TestData
 
     public static ExhaustSettings ExhaustSettings { get; } =
         new SettingsFile<ExhaustSettings>(DataFolder.GetPath("exhaust.json")).Load();
+
+    public static TrafficSettings TrafficSettings { get; } =
+        new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();
 
     public static SoundSettings SoundSettings { get; } =
         new SettingsFile<SoundSettings>(DataFolder.GetPath("sound.json")).Load();

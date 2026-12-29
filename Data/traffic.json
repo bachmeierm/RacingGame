@@ -1,0 +1,9 @@
+{
+  "carCount": 14,
+  "speedKmh": 50,
+  "gripUse": 0.25,
+  "minDistance": 90,
+  "maxDistance": 350,
+  "crashSpeedKmh": 8,
+  "shockTime": 4
+}

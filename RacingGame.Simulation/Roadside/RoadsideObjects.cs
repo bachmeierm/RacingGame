@@ -57,7 +57,8 @@ internal sealed class RoadsideObjects
         {
             for (var vehicle = 0; vehicle < vehicleCount && !areKnockedOver[i]; vehicle++)
             {
-                if (Touches(physics.GetBody(vehicle), objects[i], out var offset))
+                if (!physics.GetBody(vehicle).IsDisabled &&
+                    Touches(physics.GetBody(vehicle), objects[i], out var offset))
                 {
                     KnockOver(i, ref physics.GetBody(vehicle), offset);
                 }

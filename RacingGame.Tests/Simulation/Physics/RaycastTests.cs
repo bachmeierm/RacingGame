@@ -44,6 +44,29 @@ public sealed class RaycastTests
     }
 
     [Test]
+    public void ALongRayHitsTheFirstOfTwoWalls(
+        [Values(0.5f, 15.999f, 16f, 16.001f, 47.99f, 48f, 130.3f, 299f)] float distance,
+        [Values(0f, 0.2f, 0.7853982f)] float yaw)
+    {
+        var origin = new WorldPosition(-1234.567, 20, 2345.678);
+        var direction = Vector3.Transform(-Vector3.UnitZ, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw));
+        var walls = new PhysicsWorld([], [], [CreateWall(distance), CreateWall(distance + 0.5f)]);
+
+        Assert.That(walls.TryCastRay(origin, direction, maxDistance: 300f, out var hit));
+        Assert.That(hit.Distance, Is.EqualTo(distance).Within(1e-3f));
+        Assert.That(walls.TryCastRay(origin, direction, distance - 0.1f, out _), Is.False);
+
+        TriangleMesh CreateWall(float wallDistance)
+        {
+            var right = Vector3.Cross(direction, Vector3.UnitY) * 3f;
+            var up = Vector3.UnitY * 3f;
+
+            return new TriangleMesh(
+                origin + direction * wallDistance, [-right - up, right - up, right + up, up - right], [0, 1, 2, 0, 2, 3]);
+        }
+    }
+
+    [Test]
     public void NormalFollowsTheOrientationOfTheBox()
     {
         const float angle = 0.3f;

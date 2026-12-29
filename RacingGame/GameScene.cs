@@ -5,12 +5,14 @@ using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Drivers;
+using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Streets;
+using RacingGame.Simulation.Traffic;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
@@ -23,16 +25,31 @@ internal sealed class GameScene
 
     private const int OpponentIndex = 1;
 
+    // The same traffic after every start makes problems repeatable.
+    private const int TrafficSeed = 1;
+
     private static readonly Vector3 PylonColor = new(0.9f, 0.08f, 0.25f);
     private static readonly Vector3 PlayerColor = new(0.02f, 0.13f, 0.5f);
     private static readonly Vector3 OpponentColor = new(0.38f, 0.015f, 0.02f);
     private static readonly Vector3 ParkedCarColor = new(0.45f, 0.45f, 0.5f);
 
+    private static readonly Vector3[] TrafficColors =
+    [
+        new(0.55f, 0.55f, 0.55f),
+        new(0.03f, 0.03f, 0.035f),
+        new(0.2f, 0.22f, 0.25f),
+        new(0.3f, 0.04f, 0.03f),
+        new(0.05f, 0.12f, 0.16f),
+        new(0.35f, 0.28f, 0.16f)
+    ];
+
     private readonly Road road;
     private readonly SceneObjects objects;
     private readonly RoadsideView roadsideView;
     private readonly SpotLight[] lights;
-    private readonly int litCarCount;
+    private readonly int racerCount;
+    private readonly int trafficCount;
+    private readonly CityTraffic? traffic;
     private readonly Exhaust[] exhausts;
     private readonly ParticleInstance[] flames;
     private BoxInstance[] instances = [];
@@ -55,6 +72,7 @@ internal sealed class GameScene
     /// <param name="opponentSettings">How the opponent drives, or null if there is none.</param>
     /// <param name="duelSettings">The rules of a duel, only needed with an opponent.</param>
     /// <param name="torchSettings">The torches at start and finish of a duel, only needed with an opponent.</param>
+    /// <param name="trafficSettings">The traffic in the city, or null if there is none.</param>
     public GameScene(
         VehicleSettings carSettings,
         BarrierSettings barrierSettings,
@@ -69,15 +87,19 @@ internal sealed class GameScene
         ExhaustSettings exhaustSettings,
         DriverSettings? opponentSettings = null,
         DuelSettings? duelSettings = null,
-        TorchSettings? torchSettings = null)
+        TorchSettings? torchSettings = null,
+        TrafficSettings? trafficSettings = null)
     {
         this.road = road;
         this.objects = objects;
+        racerCount = opponentSettings == null ? 1 : 2;
+        trafficCount = streets == null || trafficSettings == null ? 0 : trafficSettings.CarCount;
 
         VehicleStart[] cars =
         [
             new VehicleStart(carSettings, playerStart, Vector3.Zero),
             .. opponentSettings == null ? [] : GetOpponentStart(carSettings, road, playerStart),
+            .. Enumerable.Repeat(new VehicleStart(carSettings, playerStart, Vector3.Zero), trafficCount),
             .. objects.ParkedCars.Select(pose => new VehicleStart(carSettings, pose, Vector3.Zero))
         ];
 
@@ -96,12 +118,11 @@ internal sealed class GameScene
             barrierSettings,
             roadside);
         roadsideView = new RoadsideView(World);
-        litCarCount = opponentSettings == null ? 1 : 2;
-        lights = new SpotLight[litCarCount * (CarLights.Count + 1) + Torches.Count];
-        exhausts = new Exhaust[litCarCount];
-        flames = new ParticleInstance[litCarCount * Exhaust.MaxFlameCount];
+        lights = new SpotLight[racerCount * (CarLights.Count + 1) + Torches.Count];
+        exhausts = new Exhaust[racerCount];
+        flames = new ParticleInstance[racerCount * Exhaust.MaxFlameCount];
 
-        for (var i = 0; i < litCarCount; i++)
+        for (var i = 0; i < racerCount; i++)
         {
             exhausts[i] = new Exhaust(World.Vehicles[i], exhaustSettings);
         }
@@ -114,6 +135,13 @@ internal sealed class GameScene
             Torches = new Torches(road, Race, torchSettings);
         }
 
+        if (streets != null && trafficSettings != null)
+        {
+            var map = new RoadMap(streets, road);
+            traffic = new CityTraffic(map, World, racerCount, trafficSettings, TrafficSeed);
+            RiskyDriving = new RiskyDriving(map, World, Player);
+        }
+
         ResizeInstances(World.RailParts);
     }
 
@@ -121,6 +149,12 @@ internal sealed class GameScene
 
     /// <summary>The race against the opponent, or null if there is none.</summary>
     public Race? Race { get; }
+
+    /// <summary>What the player risks in the traffic, or null without traffic.</summary>
+    public RiskyDriving? RiskyDriving { get; }
+
+    /// <summary>The cars of the traffic. Only some of them are active.</summary>
+    public ReadOnlySpan<Vehicle> TrafficCars => World.Vehicles.Slice(racerCount, trafficCount);
 
     /// <summary>The torches of the race, or null if there is none.</summary>
     public Torches? Torches { get; }
@@ -147,12 +181,17 @@ internal sealed class GameScene
     {
         if (index == PlayerIndex)
         {
-            return new CarLook(CarModel.Player, PlayerColor, HasLights(index));
+            return new CarLook(CarModel.Player, PlayerColor, HasLights: true);
         }
 
-        return index == OpponentIndex && Race != null
-            ? new CarLook(CarModel.Rival, OpponentColor, HasLights(index))
-            : new CarLook(CarModel.Player, ParkedCarColor, HasLights(index));
+        if (index < racerCount)
+        {
+            return new CarLook(CarModel.Rival, OpponentColor, HasLights: true);
+        }
+
+        return index < racerCount + trafficCount
+            ? new CarLook(CarModel.Traffic, TrafficColors[index % TrafficColors.Length], HasLights: true)
+            : new CarLook(CarModel.Player, ParkedCarColor, HasLights: false);
     }
 
     private static List<TriangleMesh> CreateCityCollision(StreetNetwork? streets, ReadOnlySpan<Building> buildings)
@@ -176,7 +215,9 @@ internal sealed class GameScene
     public void Step()
     {
         Race?.Update();
+        traffic?.Step(Player.Body.Pose.Position);
         World.Step();
+        RiskyDriving?.Step();
     }
 
     /// <summary>Lets the cars backfire. Must be called after every step.</summary>
@@ -302,13 +343,14 @@ internal sealed class GameScene
         WorldPosition cameraPosition,
         float interpolationAmount)
     {
-        for (var i = 0; HasLights(i); i++)
+        // The lamps of the traffic only glow. Each light costs time in every pixel, and the streets are bright.
+        for (var i = 0; i < racerCount; i++)
         {
             var target = lights.AsSpan(i * CarLights.Count, CarLights.Count);
             CarLights.Write(World.Vehicles[i], settings, cameraPosition, interpolationAmount, target);
         }
 
-        var count = litCarCount * CarLights.Count;
+        var count = racerCount * CarLights.Count;
 
         foreach (var exhaust in exhausts)
         {
@@ -330,9 +372,6 @@ internal sealed class GameScene
                 Race.GetOpponentPose(road, road.FindClosestSample(player.Position), isBehind: false),
                 Vector3.Zero)
         ];
-
-    /// <summary>Parked cars come after those that drive and are dark.</summary>
-    private bool HasLights(int carIndex) => carIndex < litCarCount;
 
     /// <summary>Adds either the posts or the beams of the breakable guardrails, no matter whether broken.</summary>
     /// <returns>Their number.</returns>

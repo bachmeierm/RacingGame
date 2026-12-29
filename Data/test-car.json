@@ -42,6 +42,8 @@
   "boostAcceleration": 6,
   "boostDuration": 4,
   "boostFromDrift": 0.2,
+  "boostFromOncoming": 0.12,
+  "boostFromNearMiss": 0.15,
   "boostFromSpeed": 0.05,
   "boostFromSpeedStartKmh": 150
 }

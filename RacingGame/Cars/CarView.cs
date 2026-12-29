@@ -31,7 +31,7 @@ internal sealed class CarView
     /// <param name="scene">The vehicles and their looks.</param>
     /// <param name="cameraPosition">The origin of the result.</param>
     /// <param name="interpolationAmount">The time between the last two steps of the simulation, from 0 to 1.</param>
-    /// <returns>The bodies and then the wheels of all cars. Only valid until the next call.</returns>
+    /// <returns>The bodies and then the wheels of all active cars. Only valid until the next call.</returns>
     public ReadOnlySpan<CarInstance> CreateInstances(
         GameScene scene,
         WorldPosition cameraPosition,
@@ -42,14 +42,17 @@ internal sealed class CarView
 
         for (var i = 0; i < vehicles.Length; i++)
         {
-            instances[next++] = CreateBody(vehicles[i], scene.GetCarLook(i), cameraPosition, interpolationAmount);
+            if (vehicles[i].IsActive)
+            {
+                instances[next++] = CreateBody(vehicles[i], scene.GetCarLook(i), cameraPosition, interpolationAmount);
+            }
         }
 
         foreach (var vehicle in vehicles)
         {
             var radius = vehicle.Settings.WheelRadius / WheelShape.Radius;
 
-            for (var wheel = 0; wheel < Vehicle.WheelCount; wheel++)
+            for (var wheel = 0; wheel < Vehicle.WheelCount && vehicle.IsActive; wheel++)
             {
                 var pose = vehicle.GetInterpolatedWheelPose(wheel, interpolationAmount);
                 instances[next++] = new CarInstance(
@@ -70,6 +73,7 @@ internal sealed class CarView
     {
         CarModel.Player => CarDesigns.Player,
         CarModel.Rival => CarDesigns.Rival,
+        CarModel.Traffic => CarDesigns.Traffic,
         _ => throw new ArgumentOutOfRangeException(nameof(model), model, message: null)
     };
 

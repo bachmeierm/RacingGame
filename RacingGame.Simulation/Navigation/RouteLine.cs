@@ -55,6 +55,9 @@ public sealed class RouteLine : IDrivingLine
     /// <returns>The index of the way that the point belongs to.</returns>
     public int GetWay(int point) => places[point].Way;
 
+    /// <param name="point">The index of a point that is not in a turn.</param>
+    public MapPlace GetPlace(int point) => places[point];
+
     /// <param name="point">The index of a point.</param>
     /// <returns>True between two ways.</returns>
     public bool IsInTurn(int point) => places[point].Sample == InTurn;

@@ -95,7 +95,7 @@ bewusst eng:
 - **Entschieden am Ende von Meilenstein 2:** Es bleibt bei der eigenen Physik. Im echten Canyon ging bei 960 Crashs mit
   300 km/h kein Auto durch Straße, Fels oder Planke, und ein Schritt braucht im Schnitt höchstens 0,08 von 0,5 ms. Ein
   Wechsel zu BepuPhysics 2 hieße, Positionen in `float` zu rechnen und das Fahrgefühl neu abzustimmen.
-- **Noch nicht geprüft:** viele Autos gleichzeitig. Das wird mit dem Verkehr getestet und gemessen.
+- **Viele Autos gleichzeitig** sind mit dem Verkehr gemessen, siehe dort.
 - Räder sind Raycasts, keine eigenen Körper: stabiler bei hohem Tempo und leichter abzustimmen.
 - **Durchtunneln:** Kontakte entstehen schon, bevor sich Körper berühren, und begrenzen die Annäherung pro Schritt.
 - **Ohne Kreiselmoment:** Es ist explizit gerechnet instabil, und ohne bleiben Autos im Sprung ruhiger. Dafür ist die
@@ -483,6 +483,20 @@ bewusst eng:
   der Stil nur folgen soll, bestimmen allein das Tempo.
 - **Grenzen:** Fahrer kennen nur andere Autos, keine losen Teile. Gewendet wird nur am Ende einer Straße oder auf
   Befehl. Höfe und Durchgänge gehören nicht zum Netz.
+
+### Verkehr: wenige Autos, immer in der Nähe
+- **Wiederverwendet:** Die 14 Autos entstehen beim Laden. Wer weit weg ist oder feststeckt, verschwindet und taucht in
+  einer anderen Straße wieder auf. Inaktive Autos kosten weder Physik noch Zeichnen.
+- **Nie im Blick:** Ein Strahl vom Spieler zum Auto entscheidet, ob es verdeckt ist. Die Blickrichtung zählt nicht, weil
+  man sich jederzeit umsehen kann. Lange Strahlen suchen in Stücken von 16 m, sonst kostete einer über 4 ms.
+- **Kreuzungen:** Immer nur ein Zivilist überquert eine Kreuzung, Ampeln und Vorfahrt entfallen. Ohne diese Regel gab es
+  in 8 Läufen zu je 5 Minuten 10 statt 5 Rempler. Preis: Der Verkehr ist im Schnitt 3 bis 4 km/h langsamer.
+- **Aufprall:** Wer hart getroffen wird, bremst, steht einige Sekunden und fährt dann weiter.
+- **Risiko:** `RiskyDriving` lädt den Boost im Gegenverkehr und beim knappen Vorbeifahren. Eine Berührung zählt nicht.
+- **Grenzen:** Die Lampen des Verkehrs leuchten nur selbst und werfen kein Licht, weil jede bewegte Lampe in jedem
+  Pixel Zeit kostet. Zu hören ist nur der Motor. In den 6 m engen Gassen kommen leichte Rempler vor.
+- **Gemessen** in der Stadt mit 14 Autos und schnell fahrendem Spieler (Release, Ryzen 7 3700X): im Schnitt 0,48 ms pro
+  Schritt, 99,9 % unter 0,74 ms, höchstens 1,0 ms. Jedes Auto kostet etwa 0,03 ms.
 
 ### Duell: Regeln getrennt vom Ablauf
 - `Duel` kennt nur die Regeln. Es bekommt pro Schritt Abstand, Ziel und Abstürze und braucht weder Autos noch Straße,

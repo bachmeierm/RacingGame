@@ -44,4 +44,23 @@ internal static class CarDesigns
         WingHeight = 0.24f,
         HasTaillampBar = true
     };
+
+    /// <summary>A high sedan that nobody turns around for.</summary>
+    public static readonly CarDesign Traffic = new()
+    {
+        BodySize = new Vector3(1.8f, 0.7f, 4.2f),
+        Top = new Curve((-2.1f, 0.2f), (-1.9f, 0.3f), (-0.9f, 0.4f), (0.4f, 0.42f), (1.4f, 0.44f), (2.1f, 0.4f)),
+        Side = new Curve((-2.1f, 0.74f), (-1.85f, 0.83f), (-1.3f, 0.85f), (1.3f, 0.86f), (1.9f, 0.84f), (2.1f, 0.77f)),
+        Roof = new Curve((-1.0f, 0.38f), (-0.25f, 0.9f), (0.3f, 0.95f), (0.85f, 0.9f), (1.5f, 0.42f)),
+        SillWidth = 0.77f,
+        RoofWidth = 0.6f,
+        RoofStart = -0.25f,
+        RoofEnd = 0.88f,
+        AxleDistance = 1.3f,
+        AxleHeight = -0.17f,
+        ArchRadius = 0.38f,
+        FlareWidth = 0.02f,
+        WingHeight = 0f,
+        HasTaillampBar = false
+    };
 }

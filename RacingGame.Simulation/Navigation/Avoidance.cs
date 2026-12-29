@@ -38,11 +38,17 @@ internal static class Avoidance
     /// <param name="tracker">The car and its line.</param>
     /// <param name="vehicles">All cars, also the own one.</param>
     /// <param name="style">How the car drives.</param>
+    /// <param name="passesBelowSpeed">Slower cars are passed, the others are followed, in m/s.</param>
     /// <param name="offset">How far right of the line the car wants to drive right now, in meters.</param>
     /// <param name="sideSpeed">How fast the car can change its offset in m/s.</param>
     /// <returns>The offset and the highest speed for the next moment.</returns>
     public static DriverOrder Decide(
-        LineTracker tracker, ReadOnlySpan<Vehicle> vehicles, RouteStyle style, float offset, float sideSpeed)
+        LineTracker tracker,
+        ReadOnlySpan<Vehicle> vehicles,
+        RouteStyle style,
+        float passesBelowSpeed,
+        float offset,
+        float sideSpeed)
     {
         Span<Obstacle> storage = stackalloc Obstacle[MaxObstacles];
         var count = 0;
@@ -53,7 +59,8 @@ internal static class Avoidance
 
         foreach (var other in vehicles)
         {
-            if (other == own || count == MaxObstacles || !TryFind(tracker, other, out var obstacle, out var point))
+            if (other == own || !other.IsActive || count == MaxObstacles ||
+                !TryFind(tracker, other, out var obstacle, out var point))
             {
                 continue;
             }
@@ -65,7 +72,7 @@ internal static class Avoidance
                 continue;
             }
 
-            if (obstacle.Speed >= style.PassesBelowSpeed)
+            if (obstacle.Speed >= passesBelowSpeed)
             {
                 if (obstacle.Blocks(offset))
                 {

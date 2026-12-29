@@ -12,6 +12,7 @@ using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roadside;
+using RacingGame.Simulation.Traffic;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Sound;
 using RacingGame.Tuning;
@@ -33,6 +34,7 @@ internal sealed class Game : IDisposable
 
     private readonly SceneObjects objects;
     private readonly bool hasOpponent;
+    private readonly TrafficSettings trafficSettings;
     private readonly IWindow window;
     private readonly IInputContext input;
     private readonly UserInterface userInterface;
@@ -110,6 +112,7 @@ internal sealed class Game : IDisposable
         var trackData = track.Files.Load();
         objects = track.Objects;
         hasOpponent = track.HasOpponent;
+        trafficSettings = new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();
         chaseCamera = new ChaseCamera(cameraSettings);
         crashEffects = new CrashEffects(particles);
         slowMotion = new SlowMotion(slowMotionFile.Load());
@@ -402,7 +405,8 @@ internal sealed class Game : IDisposable
         exhaustSettings,
         hasOpponent ? opponentSettings : null,
         duelSettings,
-        torchSettings);
+        torchSettings,
+        trafficSettings);
 
     private bool ShouldClose()
     {
