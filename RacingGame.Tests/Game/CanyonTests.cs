@@ -130,7 +130,8 @@ public sealed class CanyonTests
     {
         // The editor leaves out what is too close to the road.
         Assert.That(nature, Has.Length.EqualTo(Track.CreateCanyon().Files.Load().Nature.Length));
-        Assert.That(nature.All(item => item.Position.Y > 0));
+        Assert.That(nature, Is.Not.Empty);
+        Assert.That(nature.Min(item => item.Position.Y), Is.Positive);
     }
 
     /// <summary>

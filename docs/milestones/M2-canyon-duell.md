@@ -185,6 +185,7 @@ berechnet das Spiel selbst, fremde Assets kommen nicht dazu.
 - **Natur:** dunkle Kiefern, dazwischen einzelne kahle Bäume, Büsche und Felsbrocken. Das passt zu Küste, Fels und
   düsterer Stimmung. Sie stehen in lockeren Gruppen mit Lücken, damit Stadt, Meer und die nächsten Kurven sichtbar
   bleiben. Bäume und große Felsen sind fest. Büsche bremsen nicht und bleiben stehen, nur Blätter wirbeln auf.
+  Der erste, berechnete Entwurf hat 4168 Kiefern, 856 kahle Bäume, 1602 Felsen und 3718 Büsche.
 
 ## Schritte
 Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig. Nach jedem Block entscheidet der Fahrer, ob die
