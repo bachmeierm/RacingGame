@@ -28,6 +28,9 @@ public sealed class Vehicle
     private const float DriftYawRate = 12f;
     private const float MaxDriftYawSpeed = 2.5f;
 
+    // The share of the grip from which on brakes begin to lock a wheel. Only visible, the force stays the same.
+    private const float LockingBrakeShare = 0.7f;
+
     // Drift assist and boost need this many wheels on the ground.
     private const int MinGroundedWheels = 2;
 
@@ -139,6 +142,31 @@ public sealed class Vehicle
     /// <returns>How far the spring is compressed in meters, 0 while the wheel is in the air.</returns>
     public float GetCompression(int wheel) => Settings.SuspensionLength - wheels[wheel].SuspensionLength;
 
+    /// <param name="wheel">Front left, front right, rear left, rear right.</param>
+    /// <param name="contact">Where the tire touches the ground.</param>
+    /// <returns>False while the wheel is in the air.</returns>
+    public bool TryGetTireContact(int wheel, out TireContact contact)
+    {
+        ref readonly var state = ref wheels[wheel];
+
+        if (!state.IsGrounded)
+        {
+            contact = default;
+            return false;
+        }
+
+        ref readonly var body = ref physics.GetBody(bodyIndex);
+        var offset = GetContact(body, state);
+        contact = new TireContact(
+            body.Pose.Position + offset,
+            state.Ground.Normal,
+            body.GetVelocityAt(offset),
+            state.SlipSpeed,
+            state.Ground.IsLoose);
+
+        return true;
+    }
+
     /// <param name="amount">0 for the state before the last step, 1 for the current one.</param>
     public Pose GetInterpolatedPose(float amount) => physics.GetInterpolatedPose(bodyIndex, amount);
 
@@ -188,6 +216,7 @@ public sealed class Vehicle
         foreach (ref var wheel in wheels.AsSpan())
         {
             wheel.Load = 0f;
+            wheel.SlipSpeed = 0f;
 
             if (wheel.IsGrounded)
             {
@@ -222,11 +251,11 @@ public sealed class Vehicle
         demand = demand with { Drive = demand.Drive * EnginePower };
         var beforeTires = body;
 
-        foreach (ref readonly var wheel in wheels.AsSpan())
+        foreach (ref var wheel in wheels.AsSpan())
         {
             if (wheel.Load > 0f)
             {
-                ApplyTire(ref body, start, wheel, demand, loadShare: wheel.Load / totalLoad);
+                ApplyTire(ref body, start, ref wheel, demand, loadShare: wheel.Load / totalLoad);
             }
         }
 
@@ -363,7 +392,7 @@ public sealed class Vehicle
     private void ApplyTire(
         ref RigidBody body,
         in RigidBody start,
-        in Wheel wheel,
+        ref Wheel wheel,
         in WheelDemand demand,
         float loadShare)
     {
@@ -407,6 +436,8 @@ public sealed class Vehicle
         var lateral = MathF.Min(lateralShare * grip, MathF.Abs(sideSpeed) * stoppingForce);
         var sideForce = -MathF.CopySign(lateral, sideSpeed);
 
+        wheel.SlipSpeed = GetSlipSpeed(forwardSpeed, sideSpeed, peakSlipAngle, brakeShare: brake / grip);
+
         // Both directions share the same grip.
         var total = MathF.Sqrt(forwardForce * forwardForce + sideForce * sideForce);
         var impulseScale = (total > grip ? grip / total : 1f) * PhysicsWorld.TimeStep;
@@ -416,6 +447,20 @@ public sealed class Vehicle
 
         body.ApplyImpulse(forward * (forwardForce * impulseScale), contact);
         body.ApplyImpulse(side * (sideForce * impulseScale), sideContact);
+    }
+
+    /// <summary>
+    /// Estimates how fast the rubber slides, because the wheels themselves never lock. Up to the angle with the most
+    /// grip, a tire only bends.
+    /// </summary>
+    private static float GetSlipSpeed(float forwardSpeed, float sideSpeed, float peakSlipAngle, float brakeShare)
+    {
+        var bending = MathF.Tan(peakSlipAngle) * MathF.Abs(forwardSpeed);
+        var sideSlip = MathF.Max(MathF.Abs(sideSpeed) - bending, 0f);
+        var locking = Math.Clamp((brakeShare - LockingBrakeShare) / (1f - LockingBrakeShare), 0f, 1f);
+        var forwardSlip = locking * MathF.Abs(forwardSpeed);
+
+        return MathF.Sqrt(sideSlip * sideSlip + forwardSlip * forwardSlip);
     }
 
     /// <summary>

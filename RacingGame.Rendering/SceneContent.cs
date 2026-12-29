@@ -16,6 +16,9 @@ public readonly ref struct SceneContent
 
     public required ReadOnlySpan<MeshInstance> Meshes { get; init; }
 
+    /// <summary>The marks of tires on the ground.</summary>
+    public required ReadOnlySpan<SkidMarkInstance> SkidMarks { get; init; }
+
     /// <summary>The particles in the order of drawing, those that hide others last.</summary>
     public required ReadOnlySpan<ParticleInstance> Particles { get; init; }
 

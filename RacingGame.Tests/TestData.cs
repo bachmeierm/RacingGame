@@ -37,6 +37,9 @@ internal static class TestData
     public static TorchSettings TorchSettings { get; } =
         new SettingsFile<TorchSettings>(DataFolder.GetPath("torches.json")).Load();
 
+    public static TireEffectSettings TireEffectSettings { get; } =
+        new SettingsFile<TireEffectSettings>(DataFolder.GetPath("tires.json")).Load();
+
     public static Road Road { get; } = new(RoadFile.Load(DataFolder.GetPath("test-road.json")));
 
     /// <summary>The terrain with the road cut into it.</summary>

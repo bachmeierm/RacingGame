@@ -19,25 +19,22 @@ internal sealed class ParticleSystem
     private const float SparkExposure = 0.045f;
     private const float SparkRadius = 0.014f;
 
-    // The share of the speed that dust loses per second, and how it rises.
-    private const float DustDrag = 2.5f;
-    private const float DustRise = 0.4f;
-    private const float DustRadius = 0.35f;
-    private const float DustGrowth = 1.6f;
-    private const float DustOpacity = 0.5f;
-
-    private const float SmokeRise = 1.2f;
-    private const float SmokeRadius = 0.25f;
-    private const float SmokeGrowth = 2.2f;
-    private const float SmokeOpacity = 0.12f;
+    // The share of the speed that clouds lose per second.
+    private const float CloudDrag = 2.5f;
 
     // Much brighter than anything the moon lights, so that sparks glow. The color only shows because the cool one is
     // darker: tone mapping turns everything that is very bright white.
     private static readonly Vector3 HotColor = new Vector3(1f, 0.52f, 0.14f) * 12f;
     private static readonly Vector3 CoolColor = new Vector3(1f, 0.16f, 0.015f) * 2f;
 
-    private static readonly Vector3 DustColor = new(0.3f, 0.26f, 0.21f);
-    private static readonly Vector3 SmokeColor = new(0.45f, 0.45f, 0.45f);
+    private static readonly CloudLook Dust = new(
+        new Vector3(0.3f, 0.26f, 0.21f), Opacity: 0.5f, Radius: 0.35f, Growth: 1.6f, Rise: 0.4f);
+
+    private static readonly CloudLook Smoke = new(
+        new Vector3(0.45f), Opacity: 0.12f, Radius: 0.25f, Growth: 2.2f, Rise: 1.2f);
+
+    private static readonly CloudLook TireSmoke = new(
+        new Vector3(0.45f), Opacity: 0.28f, Radius: 0.4f, Growth: 2.8f, Rise: 1.4f);
 
     private readonly Particle[] particles = new Particle[Capacity];
     private readonly ParticleInstance[] instances = new ParticleInstance[Capacity];
@@ -47,12 +44,20 @@ internal sealed class ParticleSystem
     /// <param name="position">Where it starts.</param>
     /// <param name="velocity">Its initial velocity in m/s.</param>
     /// <param name="lifetime">When it disappears, in seconds.</param>
-    public void Add(ParticleKind kind, WorldPosition position, Vector3 velocity, float lifetime)
+    /// <param name="groundNormal">The normal of the ground at the start, or zero if there is none nearby.</param>
+    public void Add(
+        ParticleKind kind,
+        WorldPosition position,
+        Vector3 velocity,
+        float lifetime,
+        Vector3 groundNormal = default)
     {
         particles[next] = new Particle
         {
             Kind = kind,
             Position = position,
+            Ground = position,
+            GroundNormal = groundNormal,
             Velocity = velocity,
             Lifetime = lifetime
         };
@@ -67,7 +72,7 @@ internal sealed class ParticleSystem
     /// <param name="deltaTime">The time that has passed in the game in seconds.</param>
     public void Update(float deltaTime)
     {
-        var drag = MathF.Exp(-DustDrag * deltaTime);
+        var drag = MathF.Exp(-CloudDrag * deltaTime);
 
         foreach (ref var particle in particles.AsSpan())
         {
@@ -85,7 +90,7 @@ internal sealed class ParticleSystem
             else
             {
                 particle.Velocity *= drag;
-                particle.Velocity.Y += (particle.Kind == ParticleKind.Smoke ? SmokeRise : DustRise) * deltaTime;
+                particle.Velocity.Y += GetCloudLook(particle.Kind).Rise * deltaTime;
             }
 
             particle.Position += particle.Velocity * deltaTime;
@@ -100,6 +105,7 @@ internal sealed class ParticleSystem
 
         // Sparks glow through smoke and dust.
         AddInstances(ParticleKind.Smoke, cameraPosition, ref count);
+        AddInstances(ParticleKind.TireSmoke, cameraPosition, ref count);
         AddInstances(ParticleKind.Dust, cameraPosition, ref count);
         AddInstances(ParticleKind.Spark, cameraPosition, ref count);
 
@@ -121,22 +127,37 @@ internal sealed class ParticleSystem
                 SparkRadius,
                 particle.Velocity * SparkExposure,
                 new Vector4(color, 1f - age * age),
+                Ground: Vector4.Zero,
                 IsLit: 0);
         }
 
-        if (particle.Kind == ParticleKind.Smoke)
-        {
-            return new ParticleInstance(
-                position,
-                SmokeRadius + SmokeGrowth * age,
-                Vector3.Zero,
-                new Vector4(SmokeColor, SmokeOpacity * (1f - age)),
-                IsLit: 1);
-        }
-
-        var radius = DustRadius + DustGrowth * age;
+        ref readonly var look = ref GetCloudLook(particle.Kind);
         return new ParticleInstance(
-            position, radius, Vector3.Zero, new Vector4(DustColor, DustOpacity * (1f - age)), IsLit: 1);
+            position,
+            look.Radius + look.Growth * age,
+            Vector3.Zero,
+            new Vector4(look.Color, look.Opacity * (1f - age)),
+            new Vector4(
+                particle.GroundNormal, -Vector3.Dot(particle.GroundNormal, particle.Ground - cameraPosition)),
+            IsLit: 1);
+    }
+
+    private static ref readonly CloudLook GetCloudLook(ParticleKind kind)
+    {
+        switch (kind)
+        {
+            case ParticleKind.Dust:
+                return ref Dust;
+
+            case ParticleKind.Smoke:
+                return ref Smoke;
+
+            case ParticleKind.TireSmoke:
+                return ref TireSmoke;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null);
+        }
     }
 
     private void AddInstances(ParticleKind kind, WorldPosition cameraPosition, ref int count)
@@ -150,12 +171,24 @@ internal sealed class ParticleSystem
         }
     }
 
+    /// <param name="Color">The linear RGB color.</param>
+    /// <param name="Opacity">The opacity in the middle at the beginning. It falls to zero during the lifetime.</param>
+    /// <param name="Radius">The radius at the beginning in meters.</param>
+    /// <param name="Growth">How much larger the radius is at the end.</param>
+    /// <param name="Rise">The upward acceleration in m/s².</param>
+    private readonly record struct CloudLook(Vector3 Color, float Opacity, float Radius, float Growth, float Rise);
+
     /// <summary>Uses fields, because the values change in place.</summary>
     private struct Particle
     {
         public ParticleKind Kind;
         public WorldPosition Position;
         public Vector3 Velocity;
+
+        // A point on the ground and its normal. The normal is zero if there is no ground nearby.
+        public WorldPosition Ground;
+        public Vector3 GroundNormal;
+
         public float Age;
         public float Lifetime;
 

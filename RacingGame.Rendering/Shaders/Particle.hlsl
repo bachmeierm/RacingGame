@@ -8,6 +8,7 @@ struct Particle
     float Radius;
     float3 Stretch;
     float4 Color;
+    float4 Ground;
     uint IsLit;
 };
 
@@ -27,22 +28,30 @@ struct VertexOutput
 {
     float4 Position : SV_Position;
     float2 Corner : CORNER;
-    float3 CameraOffset : TEXCOORD0;
-    nointerpolation float4 Color : COLOR;
+    float4 Color : COLOR;
+
+    // The height above the ground, 1 where the particle has its full opacity.
+    float Height : HEIGHT;
 };
 
-// Dust has no surface, so light from every direction counts in full. The moon only reaches a part of it.
-float3 ShadeDust(ViewConstants view, float3 color, float3 position)
+// Clouds have no surface, so light from every direction counts in full. The moon only reaches a part of them.
+float3 ShadeCloud(ViewConstants view, float3 color, float3 position)
 {
-    float3 light = view.MoonColor * 0.5 + view.SkyColor;
+    // The most light of lamps that a cloud reflects. Smoke right in front of headlights would blind the player.
+    static const float maxLampLight = 1.6;
+
+    float3 lampLight = 0;
 
     for (uint i = 0; i < view.LightCount; i++)
     {
         float3 toLight;
-        light += GetArrivingLight(LightBuffers[view.LightBuffer][view.FirstLight + i], position, toLight);
+        lampLight += GetArrivingLight(LightBuffers[view.LightBuffer][view.FirstLight + i], position, toLight);
     }
 
-    return color * light;
+    float brightest = max(lampLight.r, max(lampLight.g, lampLight.b));
+    lampLight /= 1 + brightest / maxLampLight;
+
+    return color * (view.MoonColor * 0.5 + view.SkyColor + lampLight);
 }
 
 VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
@@ -84,13 +93,31 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_Instan
     VertexOutput output;
     output.Position = mul(view.ViewProjection, float4(position, 1));
     output.Corner = corner;
-    output.CameraOffset = position;
     output.Color = particle.Color;
     output.Color.a *= particle.Radius / radius;
+    output.Height = any(particle.Ground.xyz)
+        ? (dot(particle.Ground.xyz, position) + particle.Ground.w) / (radius * 0.6)
+        : 1;
 
     if (particle.IsLit)
     {
-        output.Color.rgb = ShadeDust(view, particle.Color.rgb, particle.Position);
+        // The camera follows the car through its own clouds. Close ones would cover the whole picture.
+        static const float invisibleDistance = 1.5;
+        static const float fullDistance = 5.5;
+
+        output.Color.rgb = ShadeCloud(view, particle.Color.rgb, particle.Position);
+        output.Color.a *= smoothstep(invisibleDistance, fullDistance, length(particle.Position));
+    }
+
+    // Overlapping clouds cover the picture many times, so fog for every pixel would be expensive. It hardly changes
+    // within a particle. Its grid has no cells behind the camera.
+    float2 screen = output.Position.xy / max(output.Position.w, 0.01) * float2(0.5, -0.5) + 0.5;
+    output.Color.rgb = ApplyFog(view, output.Color.rgb, position, saturate(screen) / view.PixelSize);
+
+    if (output.Color.a <= 0)
+    {
+        // Without an area, nothing is drawn.
+        output.Position = 0;
     }
 
     return output;
@@ -98,10 +125,9 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_Instan
 
 float4 FragmentMain(VertexOutput input) : SV_Target
 {
-    ViewConstants view = ViewBuffers[constants.ViewBuffer][constants.ViewIndex];
     float falloff = saturate(1 - dot(input.Corner, input.Corner));
 
-    float3 color = ApplyFog(view, input.Color.rgb, input.CameraOffset, input.Position.xy);
+    float opacity = input.Color.a * falloff * falloff * saturate(input.Height);
 
-    return float4(color, input.Color.a * falloff * falloff);
+    return float4(input.Color.rgb, opacity);
 }

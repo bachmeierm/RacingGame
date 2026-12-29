@@ -9,5 +9,8 @@ internal enum ParticleKind
     Dust,
 
     /// <summary>Like dust, but brighter, thinner and larger.</summary>
-    Smoke
+    Smoke,
+
+    /// <summary>A dense, bright cloud that spreads quickly.</summary>
+    TireSmoke
 }

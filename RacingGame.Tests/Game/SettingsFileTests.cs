@@ -80,6 +80,15 @@ public sealed class SettingsFileTests
     }
 
     [Test]
+    public void SavingTheShippedTireEffectsKeepsTheFile()
+    {
+        new SettingsFile<TireEffectSettings>(path).Save(TestData.TireEffectSettings);
+
+        var shipped = File.ReadAllText(DataFolder.GetPath("tires.json")).ReplaceLineEndings("\n");
+        Assert.That(File.ReadAllText(path), Is.EqualTo(shipped));
+    }
+
+    [Test]
     public void ChoicesCanBeChangedLikeNumbers()
     {
         var quality = Setting.GetAll(typeof(GraphicsSettings)).Single(setting => setting.Name == "Quality");

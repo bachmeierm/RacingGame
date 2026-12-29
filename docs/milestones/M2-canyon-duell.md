@@ -205,7 +205,7 @@ Richtung stimmt.
 **Block D: Details**
 
 14. ✔ **Leitplanken** mit gewelltem Blech und Pfosten
-15. **Reifen:** Bremsspuren, Qualm und Staub
+15. ✔ **Reifen:** Bremsspuren, Qualm und Staub
 16. **HUD** mit Tacho, Drehzahl, Gang und Boost
 17. **Auspuff:** Boost-Flammen und Fehlzündungen
 18. **Straßenrand:** Schilder, Barken und Laternen, im Editor platzierbar
