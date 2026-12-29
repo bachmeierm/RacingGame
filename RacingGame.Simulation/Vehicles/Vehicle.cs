@@ -76,6 +76,15 @@ public sealed class Vehicle
     /// <summary>The factor for the force of the engine. Grip, brakes and boost stay the same.</summary>
     public float EnginePower { get; set; } = 1f;
 
+    /// <summary>The factor for the grip of all tires, less than 1 for damaged ones.</summary>
+    public float TireGrip { get; set; } = 1f;
+
+    /// <summary>
+    /// The force that slows down each tire relative to its load, in addition to the usual resistance. Damaged tires roll
+    /// badly.
+    /// </summary>
+    public float TireResistance { get; set; }
+
     /// <summary>
     /// Where the vehicle last stood with all wheels on firm ground, which is the road or the test area.
     /// </summary>
@@ -445,13 +454,13 @@ public sealed class Vehicle
 
         // More force than this would not stop the movement but reverse it.
         var stoppingForce = Settings.Mass * loadShare / PhysicsWorld.TimeStep;
-        var grip = (wheel.IsFront ? Settings.FrontGrip : Settings.RearGrip) * wheel.Load;
-        var resistance = 0f;
+        var grip = (wheel.IsFront ? Settings.FrontGrip : Settings.RearGrip) * TireGrip * wheel.Load;
+        var resistance = TireResistance * wheel.Load;
 
         if (wheel.Ground.IsLoose)
         {
             grip *= Settings.LooseGrip;
-            resistance = Settings.LooseResistance * wheel.Load;
+            resistance += Settings.LooseResistance * wheel.Load;
         }
 
         var isHandbraked = Input.Handbrake && !wheel.IsFront;

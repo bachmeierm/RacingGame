@@ -68,10 +68,19 @@ internal sealed class PursuitDisplay
             DrawBar(top, pursuit.EscapeProgress, Green);
         }
 
-        if (police.HasNewWreck)
+        top.Y += (BarHeight + BarSpacing) * scale;
+
+        if (police.HasNewRoadBlock)
         {
-            top.Y += (BarHeight + BarSpacing) * scale;
+            DrawText(smallFont, top, "FUNK: STRASSENSPERRE VORAUS", Yellow);
+        }
+        else if (police.HasNewWreck)
+        {
             DrawText(smallFont, top, "STREIFENWAGEN ZERSTÖRT", Green);
+        }
+        else if (police.HasFlatTires)
+        {
+            DrawText(smallFont, top, "REIFEN PLATT", Red);
         }
     }
 

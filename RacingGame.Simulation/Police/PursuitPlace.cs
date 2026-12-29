@@ -13,5 +13,8 @@ internal enum PursuitPlace
     Right,
 
     /// <summary>Further behind, ready to take the place of another car.</summary>
-    Reserve
+    Reserve,
+
+    /// <summary>In front of the player, slower than them.</summary>
+    Ahead
 }

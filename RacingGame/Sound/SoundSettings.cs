@@ -45,6 +45,9 @@ internal sealed record SoundSettings
     [ValueRange(0f, 1f)]
     public required float SirenVolume { get; init; }
 
+    [ValueRange(0f, 1f)]
+    public required float RadioVolume { get; init; }
+
     /// <summary>The share of noise in every combustion.</summary>
     [ValueRange(0f, 1f)]
     public required float EngineRoughness { get; init; }

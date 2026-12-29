@@ -55,6 +55,20 @@ public sealed class CarNoiseTests
     }
 
     [Test]
+    public void TheRadioIsOnlyHeardDuringACall()
+    {
+        var radio = new RadioSynthesizer();
+        Assert.That(GetLoudness(Render(radio, seconds: 0.2f)), Is.LessThan(Silence));
+
+        radio.Call();
+        Assert.That(GetLoudness(Render(radio, seconds: 0.3f)), Is.GreaterThan(Silence));
+        Assert.That(GetLoudness(Render(radio, seconds: 1f)), Is.GreaterThan(Silence));
+
+        Render(radio, seconds: 0.6f);
+        Assert.That(GetLoudness(Render(radio, seconds: 0.3f)), Is.LessThan(Silence));
+    }
+
+    [Test]
     public void WindGetsLouderAndBrighterWithTheSpeed()
     {
         var wind = new WindSynthesizer();

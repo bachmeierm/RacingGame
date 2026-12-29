@@ -15,6 +15,7 @@ internal sealed class GameSounds : IDisposable
     // How loud a car that knocks over an object or breaks a guardrail crashes.
     private const float KnockOverStrength = 0.35f;
     private const float BreakStrength = 1f;
+    private const float BurstStrength = 0.8f;
 
     // A knocked over object belongs to the car within this distance in meters.
     private const float KnockOverReach = 4f;
@@ -29,6 +30,10 @@ internal sealed class GameSounds : IDisposable
     private readonly CarSound[] cars;
     private readonly TrafficSound[] traffic;
     private readonly PoliceSound[] police;
+    private readonly RadioSynthesizer radio = new();
+    private readonly Voice radioVoice;
+    private bool wasRoadBlockAnnounced;
+    private bool hadFlatTires;
     private readonly WindSynthesizer wind = new();
     private readonly Voice windVoice;
     private SoundSettings settings;
@@ -43,6 +48,7 @@ internal sealed class GameSounds : IDisposable
         this.settings = settings;
         device.Volume = settings.Volume;
         windVoice = device.AddVoice(wind, WindDistance);
+        radioVoice = device.AddVoice(radio, WindDistance);
         cars = new CarSound[scene.Exhausts.Length];
 
         for (var i = 0; i < cars.Length; i++)
@@ -94,6 +100,23 @@ internal sealed class GameSounds : IDisposable
     /// <summary>Must be called after every step of the simulation.</summary>
     public void Step(GameScene scene)
     {
+        var isRoadBlockAnnounced = scene.Police is { HasNewRoadBlock: true };
+
+        if (isRoadBlockAnnounced && !wasRoadBlockAnnounced)
+        {
+            radio.Call();
+        }
+
+        wasRoadBlockAnnounced = isRoadBlockAnnounced;
+        var hasFlatTires = scene.Police is { HasFlatTires: true };
+
+        if (hasFlatTires && !hadFlatTires)
+        {
+            cars[GameScene.PlayerIndex].Strike(BurstStrength);
+        }
+
+        hadFlatTires = hasFlatTires;
+
         for (var i = 0; i < cars.Length; i++)
         {
             cars[i].Step(scene.World.Vehicles[i], scene.Exhausts[i]);
@@ -179,12 +202,14 @@ internal sealed class GameSounds : IDisposable
 
         wind.Speed = cameraVelocity.Length();
         windVoice.Place(Vector3.Zero, Vector3.Zero, settings.WindVolume, pitch);
+        radioVoice.Place(Vector3.Zero, Vector3.Zero, settings.RadioVolume, pitch);
     }
 
     /// <summary>Silences the game while it stands still.</summary>
     public void Mute()
     {
         windVoice.Mute();
+        radioVoice.Mute();
 
         foreach (var car in police)
         {

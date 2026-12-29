@@ -13,6 +13,8 @@ public sealed class PoliceCar
     private const float HearingDistance = 20f;
     private const float EyeHeight = 1.2f;
 
+    private static readonly VehicleInput Parked = new(0f, 0f, 0f, Handbrake: true);
+
     private readonly GameWorld world;
     private readonly Vehicle player;
     private readonly PoliceSettings settings;
@@ -21,7 +23,12 @@ public sealed class PoliceCar
     private readonly CarDamage damage;
 
     internal PoliceCar(
-        GameWorld world, Vehicle player, PoliceSettings settings, Civilian calmDriver, PursuitDriver pursuitDriver)
+        GameWorld world,
+        Vehicle player,
+        PoliceSettings settings,
+        Civilian calmDriver,
+        PursuitDriver pursuitDriver,
+        bool isSuv)
     {
         this.world = world;
         this.player = player;
@@ -29,15 +36,25 @@ public sealed class PoliceCar
         this.calmDriver = calmDriver;
         this.pursuitDriver = pursuitDriver;
         damage = new CarDamage(settings);
+        IsSuv = isSuv;
         calmDriver.Vanish();
     }
 
     public Vehicle Vehicle => calmDriver.Vehicle;
 
+    /// <summary>Whether this is one of the heavy cars for the last heat level.</summary>
+    public bool IsSuv { get; }
+
     /// <summary>How long the car has been hunting the player in seconds, or 0 if it is not.</summary>
     public float HuntingTime { get; private set; }
 
     public bool IsHunting => HuntingTime > 0f;
+
+    /// <summary>Whether the car stands in a road block.</summary>
+    public bool IsBlocking { get; private set; }
+
+    /// <summary>How long the beacons have been on in seconds, or 0 while they are off.</summary>
+    public float AlarmTime { get; private set; }
 
     /// <summary>From 0 for a new car to 1 for a wreck.</summary>
     public float Damage => damage.Amount;
@@ -66,6 +83,15 @@ public sealed class PoliceCar
         damage.Reset(Vehicle);
     }
 
+    /// <summary>Stands still at a place until <see cref="Vanish"/>.</summary>
+    internal void Block(in Pose pose)
+    {
+        Vehicle.Reset(pose, Vector3.Zero);
+        Vehicle.Input = Parked;
+        damage.Reset(Vehicle);
+        IsBlocking = true;
+    }
+
     /// <summary>Must be called once in every step while the car is active.</summary>
     /// <param name="isTouched">Whether the player touched the car in the last step.</param>
     /// <returns>True if the car has just become a wreck.</returns>
@@ -85,8 +111,9 @@ public sealed class PoliceCar
 
         calmDriver.Pause();
         Vehicle.EnginePower = 1f;
-        Vehicle.Input = new VehicleInput(0f, 0f, 0f, Handbrake: true);
+        Vehicle.Input = Parked;
         HuntingTime = 0f;
+        IsBlocking = false;
         IsSeeing = false;
 
         return true;
@@ -96,6 +123,8 @@ public sealed class PoliceCar
     {
         calmDriver.Vanish();
         HuntingTime = 0f;
+        AlarmTime = 0f;
+        IsBlocking = false;
         IsSeeing = false;
     }
 
@@ -120,7 +149,9 @@ public sealed class PoliceCar
     /// <param name="canRam">Whether the car may hit the player on purpose.</param>
     internal void Step(Pursuit pursuit, PursuitPlace place, bool canRam)
     {
-        if (IsWrecked)
+        AlarmTime = IsHunting || IsBlocking ? AlarmTime + PhysicsWorld.TimeStep : 0f;
+
+        if (IsWrecked || IsBlocking)
         {
             return;
         }

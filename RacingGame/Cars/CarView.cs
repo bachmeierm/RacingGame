@@ -15,7 +15,8 @@ internal sealed class CarView
 
     private readonly int wheelShape;
     private readonly BodyShape[] bodyShapes;
-    private readonly int[] beaconShapes;
+    private readonly int[] patrolBeacons;
+    private readonly int[] suvBeacons;
     private readonly CarInstance[] instances;
 
     /// <summary>Uploads all shapes, so only call this while loading.</summary>
@@ -27,11 +28,8 @@ internal sealed class CarView
         wheelShape = renderer.AddCarShape(wheel.Vertices, wheel.Indices);
         bodyShapes = [.. Enum.GetValues<CarModel>().Select(GetDesign).Select(
             design => AddBody(renderer, CarBodyShape.Create(design), design))];
-        beaconShapes =
-        [
-            AddBody(renderer, CarBodyShape.CreateBeacon(CarDesigns.Patrol, side: -1f), CarDesigns.Patrol).Number,
-            AddBody(renderer, CarBodyShape.CreateBeacon(CarDesigns.Patrol, side: 1f), CarDesigns.Patrol).Number
-        ];
+        patrolBeacons = AddBeacons(renderer, CarDesigns.Patrol);
+        suvBeacons = AddBeacons(renderer, CarDesigns.Suv);
         instances = new CarInstance[vehicleCapacity * (PartsPerCar + PoliceBeacons.Count)];
     }
 
@@ -76,14 +74,16 @@ internal sealed class CarView
         foreach (var police in scene.PoliceCars)
         {
             var pose = police.Vehicle.GetInterpolatedPose(interpolationAmount);
+            var beacons = police.IsSuv ? suvBeacons : patrolBeacons;
+            var design = police.IsSuv ? CarDesigns.Suv : CarDesigns.Patrol;
 
-            for (var i = 0; i < beaconShapes.Length && police.Vehicle.IsActive; i++)
+            for (var i = 0; i < beacons.Length && police.Vehicle.IsActive; i++)
             {
                 instances[next++] = new CarInstance(
-                    beaconShapes[i],
+                    beacons[i],
                     pose.Position - cameraPosition,
                     pose.Orientation,
-                    police.Vehicle.Settings.BodySize / CarDesigns.Patrol.BodySize,
+                    police.Vehicle.Settings.BodySize / design.BodySize,
                     Color: Vector3.Zero,
                     PoliceBeacons.GetGlow(i, police),
                     TaillampGlow: Vector3.Zero);
@@ -99,8 +99,15 @@ internal sealed class CarView
         CarModel.Rival => CarDesigns.Rival,
         CarModel.Traffic => CarDesigns.Traffic,
         CarModel.Patrol => CarDesigns.Patrol,
+        CarModel.Suv => CarDesigns.Suv,
         _ => throw new ArgumentOutOfRangeException(nameof(model), model, message: null)
     };
+
+    private static int[] AddBeacons(Renderer renderer, CarDesign design) =>
+    [
+        AddBody(renderer, CarBodyShape.CreateBeacon(design, side: -1f), design).Number,
+        AddBody(renderer, CarBodyShape.CreateBeacon(design, side: 1f), design).Number
+    ];
 
     private static BodyShape AddBody(Renderer renderer, CarShape shape, CarDesign design)
     {

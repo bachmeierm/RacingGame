@@ -38,6 +38,18 @@ internal sealed class PursuitDriver : IWayChooser
     private const float SideDistance = 2.6f;
     private const float ReserveDistance = 14f;
 
+    // A car that drives ahead of the player passes them this far to the side, and decides for a side this far behind
+    // them. Then it stays this far in front, and steers towards a place even further ahead, in meters.
+    private const float PassingOffset = 2.6f;
+    private const float SideChoiceDistance = 8f;
+    private const float PassedDistance = 6f;
+    private const float AheadDistance = 8f;
+    private const float AheadAim = 15f;
+
+    // How much faster it passes, and how much slower it is afterwards, in m/s.
+    private const float PassingSpeed = 9f;
+    private const float BlockingSpeed = 3f;
+
     // A player who is slower than this in m/s is not rammed but surrounded.
     private const float MinRamSpeed = 6f;
 
@@ -239,25 +251,17 @@ internal sealed class PursuitDriver : IWayChooser
         var body = Vehicle.Body;
         var distance = offset.Length();
         var speed = Vehicle.ForwardSpeed;
-        var playerVelocity = player.Body.LinearVelocity;
-        var aim = offset + playerVelocity * MathF.Min(distance / MathF.Max(speed, 1f), MaxLeadTime);
-
-        if (order.Place is PursuitPlace.Left or PursuitPlace.Right)
-        {
-            var side = order.Place == PursuitPlace.Left ? -SideDistance : SideDistance;
-            aim += Vector3.Transform(Vector3.UnitX, player.Body.Pose.Orientation) * side;
-        }
+        var (aim, wanted) = order.Place == PursuitPlace.Ahead
+            ? GetWayAhead(player, offset)
+            : GetWayTo(player, offset, speed, order);
+        wanted = MathF.Min(wanted, settings.MaxSpeedKmh / 3.6f);
 
         var local = Vector3.Transform(aim, Quaternion.Conjugate(body.Pose.Orientation));
         var angle = MathF.Atan2(local.X, -local.Z);
 
-        var away = Vector3.Dot(playerVelocity, offset / MathF.Max(distance, 1f));
-        var rams = order.CanRam && order.Place != PursuitPlace.Reserve && playerVelocity.Length() > MinRamSpeed;
-        var gap = distance - (order.Place == PursuitPlace.Reserve ? ReserveDistance : rams ? 0f : StopDistance);
-        var wanted = MathF.Max(away + gap * ApproachGain + (rams ? settings.RamSpeedKmh / 3.6f : 0f), 0f);
-        wanted = MathF.Min(wanted, settings.MaxSpeedKmh / 3.6f);
-
-        var isStuck = body.LinearVelocity.Length() < StuckSpeed && distance > settings.CaughtDistance;
+        // Whoever wants to stand is not stuck.
+        var isStuck = body.LinearVelocity.Length() < StuckSpeed && wanted > StuckSpeed &&
+                      distance > settings.CaughtDistance;
         slowTime = isStuck ? slowTime + PhysicsWorld.TimeStep : 0f;
         backOffTime = slowTime > StuckTime ? BackOffTime : backOffTime - PhysicsWorld.TimeStep;
 
@@ -279,6 +283,59 @@ internal sealed class PursuitDriver : IWayChooser
         var pedals = (wanted - speed) * PedalGain;
         Vehicle.Input = new VehicleInput(
             Math.Clamp(pedals, 0f, 1f), Math.Clamp(-pedals, 0f, 1f), Math.Clamp(steering, -1f, 1f));
+    }
+
+    /// <returns>The place to steer at relative to the car, and the speed.</returns>
+    private (Vector3 Aim, float Speed) GetWayTo(Vehicle player, Vector3 offset, float speed, in PursuitOrder order)
+    {
+        var distance = offset.Length();
+        var velocity = player.Body.LinearVelocity;
+        var aim = offset + velocity * MathF.Min(distance / MathF.Max(speed, 1f), MaxLeadTime);
+
+        if (order.Place is PursuitPlace.Left or PursuitPlace.Right)
+        {
+            var side = order.Place == PursuitPlace.Left ? -SideDistance : SideDistance;
+            aim += Vector3.Transform(Vector3.UnitX, player.Body.Pose.Orientation) * side;
+        }
+
+        var away = Vector3.Dot(velocity, offset / MathF.Max(distance, 1f));
+        var rams = order.CanRam && order.Place != PursuitPlace.Reserve && velocity.Length() > MinRamSpeed;
+        var gap = distance - (order.Place == PursuitPlace.Reserve ? ReserveDistance : rams ? 0f : StopDistance);
+
+        return (aim, MathF.Max(away + gap * ApproachGain + (rams ? settings.RamSpeedKmh / 3.6f : 0f), 0f));
+    }
+
+    /// <returns>The same for a car that passes the player and then slows them down.</returns>
+    private (Vector3 Aim, float Speed) GetWayAhead(Vehicle player, Vector3 offset)
+    {
+        var body = player.Body;
+        var speed = body.LinearVelocity.Length();
+        var direction = speed > MinRamSpeed
+            ? body.LinearVelocity / speed
+            : Vector3.Transform(-Vector3.UnitZ, body.Pose.Orientation);
+        var right = Vector3.Normalize(Vector3.Cross(direction, Vector3.UnitY));
+
+        // Where the car is, seen from the player.
+        var ahead = -Vector3.Dot(offset, direction);
+        var across = -Vector3.Dot(offset, right);
+
+        if (ahead > PassedDistance)
+        {
+            return (offset + direction * (ahead + AheadAim),
+                MathF.Max(speed + (AheadDistance - ahead) * ApproachGain - BlockingSpeed, 0f));
+        }
+
+        var side = ahead > -SideChoiceDistance ? across : GetFreeSide(body.Pose.Position, direction, right);
+
+        return (offset + direction * AheadAim + right * MathF.CopySign(PassingOffset, side), speed + PassingSpeed);
+    }
+
+    /// <returns>The side of the player with more street, positive for the right one.</returns>
+    private float GetFreeSide(WorldPosition position, Vector3 direction, Vector3 right)
+    {
+        var place = map.Find(position, direction);
+
+        return Vector3.Dot(map.Ways[place.Way].GetSample(place.Sample).Center - position, right);
     }
 
     /// <summary>Keeps the car away from everybody except the player.</summary>

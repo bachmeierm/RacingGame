@@ -516,8 +516,25 @@ bewusst eng:
 - **Folgen:** Ein Wrack erhöht den Heat um eine halbe Stufe, rollt aus und bleibt als Hindernis liegen, bis es außer
   Sicht und 120 m entfernt ist. Erst dann wird sein Platz für neue Wagen frei. Abgefallene Teile nutzen denselben
   begrenzten Vorrat wie die Trümmer der Leitplanken. Respekt dafür folgt in Schritt 17.
-- **Lichter:** Nur die zwei nächsten Verfolger haben echte Lichter, denn jedes kostet in jedem Pixel Zeit. Die anderen
-  leuchten nur selbst.
+- **Straßensperren:** ab Heat 3, höchstens eine zugleich, nur auf Straßen des Viertels. `RoadBlock` fährt in Gedanken
+  einen zufälligen Weg vor dem Spieler ab und sperrt dort außer Sicht. Bis 10,5 m Breite steht ein Wagen quer, darüber
+  zwei. Es bleiben immer mindestens 2,7 m frei, die nur leichte Absperrungen füllen. Eine kostet kaum Tempo.
+- **Absperrungen** sind Straßenobjekte wie Schilder und Lampen, die von Anfang an existieren, aber erst an einer Sperre
+  stehen. Umfallen, Funken und Klang kommen deshalb ohne eigenen Code. Der Verkehr sieht sie nicht und fährt hindurch.
+- **Sperrwagen** sind keine Verfolger: Sie zählen nicht für gefasst und entkommen, lassen sich aber zerstören. Eine
+  Sperre verschwindet nach 30 s oder mit dem Ende der Verfolgung, aber nur außer Sicht.
+- **Nagelbänder:** ab Heat 4 an Sperren, wo neben einer nagelfreien Spur von 2,75 m noch mindestens 0,8 m bleiben, also
+  auf Straßen ab etwa 6,9 m. Das Band liegt im scheinbar offenen Teil, die Absperrungen stehen auf der sicheren Spur.
+- **Platte Reifen** haben weniger Haftung und mehr Rollwiderstand (`Vehicle.TireGrip`, `TireResistance`), bis die
+  Verfolgung endet. Nur der Spieler fährt sich Reifen platt. Ohne Schaden rechnet das Fahrmodell unverändert.
+- **SUVs:** ab Heat 4 kommen neue Wagen zuerst als einer von zwei SUVs. Sie haben 1,7-fache Masse und passend härtere
+  Federn, sonst dieselben Fahrwerte und dieselbe Größe im Physikmodell.
+- **Einkesseln:** ab Heat 4 überholt ein Wagen den Spieler auf der Seite mit mehr Straße und bremst ihn von vorne aus.
+  Er behält den Auftrag, solange er den Spieler sieht. In Testfahrten fuhr in 26 % der Zeit ein Wagen vor dem Spieler,
+  ohne den Auftrag in 0 %.
+- **Funk:** `RadioSynthesizer` kündigt jede Sperre mit zwei Pieptönen und unverständlicher Stimme an, dazu ein Text.
+- **Lichter:** Nur die zwei nächsten Wagen mit Blaulicht haben echte Lichter, denn jedes kostet in jedem Pixel Zeit.
+  Die anderen leuchten nur selbst.
 - **Duelle:** Während eines Duells ist die Polizei außer Dienst, während einer Verfolgung beginnt kein Duell.
 - **Blaulicht:** zwei eigene Formen, die wie Scheinwerfer glühen, dazu ein echtes Licht. Der Shader bleibt gleich.
 - **Vorläufig:** alle Werte in `Data/police.json`, Klang der Sirene, Form und Farbe des Streifenwagens. Eine Streife
@@ -525,8 +542,8 @@ bewusst eng:
 - **Grenze:** Ein Verfolger, der auf einer Gehwegkante aufsitzt, fällt für diese Verfolgung aus. Danach verschwindet er,
   sobald ihn niemand sieht.
 - **Gemessen** in der Stadt mit 14 Autos und Verfolgung bis Heat 3 (Release, Ryzen 7 3700X, 1 Fahrt): im Schnitt
-  0,53 ms pro Schritt, 99,9 % unter 0,93 ms, einzelne Schritte bis 2,1 ms. Im Spiel bei Heat 4 mit 5 Wagen im Schnitt
-  0,71 ms.
+  0,53 ms pro Schritt, 99,9 % unter 0,93 ms, einzelne Schritte bis 2,1 ms. Im Spiel bei Heat 4 mit
+  Sperren, SUV und Einkesseln im Schnitt 0,74 ms, 99,9 % unter 1,3 ms, einzelne Schritte bis 1,9 ms (4800 Schritte).
 - **Debug-Build:** braucht bei Heat 4 etwa 3,7 ms pro Schritt. Mit der Darstellung reicht das nicht mehr für Echtzeit,
   das Spiel läuft dann in Zeitlupe mit etwa 10 FPS. Zum Spielen ist der Release-Build nötig.
 

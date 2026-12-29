@@ -78,6 +78,24 @@ public sealed class RoadsideObjectsTests
     }
 
     [Test]
+    public void BarriersOfThePoliceOnlyStandAfterTheyWerePlaced()
+    {
+        var pose = new Pose(new WorldPosition(0, 0.5, -Distance), Quaternion.Identity);
+        var world = new GameWorld([], [], [], roadside: [new StandingObject(RoadsideKind.PoliceBarrier, pose)]);
+        Assert.That(world.IsKnockedOver(0));
+
+        world.RestoreTrack();
+        Assert.That(world.IsKnockedOver(0));
+
+        world.PlaceRoadside(0, pose with { Position = new WorldPosition(3, 0.5, 0) });
+        Assert.That(world.IsKnockedOver(0), Is.False);
+        Assert.That(world.Roadside[0].Pose.Position.X, Is.EqualTo(3));
+
+        world.RemoveRoadside(0);
+        Assert.That(world.IsKnockedOver(0));
+    }
+
+    [Test]
     public void MoreObjectsThanFragmentsFitWithoutAllocating()
     {
         var objects = Enumerable.Range(0, GameWorld.MaxFragmentCount + 20).Select(i => new RoadsideObject(
@@ -123,7 +141,18 @@ public sealed class RoadsideObjectsTests
             new Pose(
                 new WorldPosition(item.X, StandingObject.GetHalfSize(item.Kind).Y, item.Z), Quaternion.Identity)));
 
-        return new GameWorld([], [start], [], roadside: standing.ToArray());
+        var world = new GameWorld([], [start], [], roadside: standing.ToArray());
+
+        for (var i = 0; i < objects.Length; i++)
+        {
+            // Barriers only stand where the police has put them.
+            if (objects[i].Kind == RoadsideKind.PoliceBarrier)
+            {
+                world.PlaceRoadside(i, world.Roadside[i].Pose);
+            }
+        }
+
+        return world;
     }
 
     private static void Step(GameWorld world, int steps)

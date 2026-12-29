@@ -119,7 +119,7 @@ internal sealed class Game : IDisposable
         policeSettings = new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
         chaseCamera = new ChaseCamera(cameraSettings);
         crashEffects = new CrashEffects(particles);
-        wreckEffects = new WreckEffects(particles, crashEffects, policeSettings.MaxCars);
+        wreckEffects = new WreckEffects(particles, crashEffects, PoliceForce.GetCarCount(policeSettings));
         slowMotion = new SlowMotion(slowMotionFile.Load());
 
         window = Window.Create(WindowOptions.DefaultVulkan with

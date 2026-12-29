@@ -36,6 +36,10 @@ internal static class RoadsideBoxes
         Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.PI / 2f) *
         Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f);
 
+    // The same for boards that lie on their side.
+    private static readonly Quaternion StripesSideways =
+        Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f);
+
     /// <param name="kind">What to draw.</param>
     /// <param name="pose">The center and orientation of its collision box.</param>
     /// <param name="isLit">Whether a lamp is on.</param>
@@ -75,6 +79,10 @@ internal static class RoadsideBoxes
 
             case RoadsideKind.HarborLamp:
                 AddHarborLamp(ref writer, isLit);
+                break;
+
+            case RoadsideKind.PoliceBarrier:
+                AddPoliceBarrier(ref writer);
                 break;
 
             default:
@@ -146,6 +154,22 @@ internal static class RoadsideBoxes
                 new Vector3(0.02f, 0.14f, stripeHeight / 2f),
                 StripesUpwards);
         }
+    }
+
+    private static void AddPoliceBarrier(ref Writer writer)
+    {
+        const float stripeWidth = 1.2f / StripesPerBoard;
+
+        for (var i = 0; i < StripesPerBoard; i++)
+        {
+            writer.AddStriped(
+                new Vector3(-0.6f + (i + 0.5f) * stripeWidth, 0.32f, 0f),
+                new Vector3(0.02f, 0.14f, stripeWidth / 2f),
+                StripesSideways);
+        }
+
+        writer.Add(new Vector3(-0.5f, -0.15f, 0f), new Vector3(0.03f, 0.35f, 0.12f), Steel);
+        writer.Add(new Vector3(0.5f, -0.15f, 0f), new Vector3(0.03f, 0.35f, 0.12f), Steel);
     }
 
     private static void AddLantern(ref Writer writer, bool isLit)

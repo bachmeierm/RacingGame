@@ -36,7 +36,7 @@ internal static class PoliceBeacons
     {
         light = default;
 
-        if (!police.IsHunting)
+        if (police.AlarmTime == 0f)
         {
             return false;
         }
@@ -45,7 +45,7 @@ internal static class PoliceBeacons
         light = new SpotLight(
             pose.Position + Vector3.UnitY * LightHeight - cameraPosition,
             -Vector3.UnitY,
-            Color * LightBrightness * GetBrightness(police.HuntingTime),
+            Color * LightBrightness * GetBrightness(police.AlarmTime),
             LightRange,
             OuterCosine,
             InnerCosine);
@@ -53,7 +53,7 @@ internal static class PoliceBeacons
     }
 
     private static bool IsLit(int beacon, PoliceCar police) =>
-        police.IsHunting && (int)(police.HuntingTime * FlashesPerSecond * Count) % Count == beacon;
+        police.AlarmTime > 0f && (int)(police.AlarmTime * FlashesPerSecond * Count) % Count == beacon;
 
     /// <returns>A pulse for every flash.</returns>
     private static float GetBrightness(float time) =>
