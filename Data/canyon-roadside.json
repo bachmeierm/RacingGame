@@ -599,6 +599,24 @@
       "x": -1159.23,
       "z": -1143.41,
       "yawDegrees": 270
+    },
+    {
+      "kind": "lantern",
+      "x": -1159.23,
+      "z": -1235,
+      "yawDegrees": 270
+    },
+    {
+      "kind": "lantern",
+      "x": -1211.8,
+      "z": -1374,
+      "yawDegrees": 90
+    },
+    {
+      "kind": "lantern",
+      "x": -1200.8,
+      "z": -1411.7,
+      "yawDegrees": 61
     }
   ]
 }

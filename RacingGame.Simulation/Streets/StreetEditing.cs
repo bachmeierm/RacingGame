@@ -48,11 +48,14 @@ public static class StreetEditing
     /// <param name="plan">The old plan.</param>
     /// <param name="street">The street that gets another bend.</param>
     /// <param name="bend">The index of the new bend.</param>
-    /// <param name="point">Where it is.</param>
+    /// <param name="point">Where it is. Everything else is copied from its neighbor.</param>
     public static StreetPlan InsertBend(StreetPlan plan, int street, int bend, StreetPoint point)
     {
         var line = plan.Streets[street];
-        return SetStreet(plan, street, line with { Points = [.. line.Points[..bend], point, .. line.Points[bend..]] });
+        var neighbor = line.Points.ElementAtOrDefault(Math.Max(bend - 1, 0));
+        var added = point with { Country = neighbor.Country };
+
+        return SetStreet(plan, street, line with { Points = [.. line.Points[..bend], added, .. line.Points[bend..]] });
     }
 
     /// <summary>
@@ -66,7 +69,7 @@ public static class StreetEditing
 
         return changed with
         {
-            Junctions = [.. plan.Junctions, line.Points[bend]],
+            Junctions = [.. plan.Junctions, line.Points[bend] with { Country = null }],
             Streets = [.. changed.Streets, line with { Start = junction, Points = line.Points[(bend + 1)..] }]
         };
     }

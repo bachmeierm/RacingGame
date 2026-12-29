@@ -244,14 +244,15 @@ public sealed class BreakableRailTests
     {
         foreach (var part in BreakableRails.CreateParts(CreateRoad(RoadBarrier.BreakableGuardrail)))
         {
-            // The road runs straight along Z at a height of 20 m.
+            // The road runs straight along Z at a height of 20 m. Both ends of the rails bend away from it.
+            const float maxBend = 0.3f;
             var towardsRoad = Vector3.Transform(Vector3.UnitX, part.Pose.Orientation);
             var distance = Math.Abs(part.Pose.Position.X);
 
             Assert.That(towardsRoad.X * part.Pose.Position.X, Is.Negative);
             Assert.That(distance - part.HalfSize.X, Is.GreaterThan(RailDistance - 0.001));
             Assert.That(
-                distance + part.HalfSize.X, Is.LessThan(RailDistance + RoadProfile.GuardrailThickness + 0.001));
+                distance + part.HalfSize.X, Is.LessThan(RailDistance + RoadProfile.GuardrailThickness + maxBend));
             Assert.That(
                 part.Pose.Position.Y + part.HalfSize.Y, Is.LessThan(20 + RoadProfile.GuardrailHeight + 0.001));
             Assert.That(part.Pose.Position.Y - part.HalfSize.Y, Is.GreaterThan(20 - 0.001));

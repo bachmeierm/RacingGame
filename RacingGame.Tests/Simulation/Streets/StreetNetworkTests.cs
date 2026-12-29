@@ -154,6 +154,49 @@ public sealed class StreetNetworkTests
             [default, new StreetPoint(12, 0, 0)], [new StreetLine(0, 1, 10f, 2f, [])], []));
     }
 
+    [Test]
+    public void ACountryRoadHasShouldersAndRailsAndJoinsTheCity()
+    {
+        var network = new StreetNetwork(Plan with { Streets = CreateCountryRoad(RoadBarrier.Guardrail) });
+        Assert.That(network.Streets[4].IsCountryRoad);
+        Assert.That(network.Streets[0].IsCountryRoad, Is.False);
+
+        var world = new PhysicsWorld([], [], [network.CreateCollision()]);
+        var sample = network.Streets[4].Road.Samples[30];
+        AssertGround(world, sample.Center + sample.Right * 7f, sample.Center.Y, 0.3f);
+        AssertGround(
+            world, sample.Center + sample.Right * 9.1f, sample.Center.Y + RoadProfile.GuardrailHeight, 0.3f);
+
+        foreach (var end in (RoadSample[])[network.Streets[4].Road.Samples[0], network.Streets[4].Road.Samples[^1]])
+        {
+            AssertGround(world, end.Center + end.Forward * 0.1f, end.Center.Y, 0.08f);
+            AssertGround(world, end.Center + end.Forward * -0.1f, end.Center.Y, 0.08f);
+        }
+    }
+
+    [Test]
+    public void ACountryRoadNeedsAllPointsAndFixedRails()
+    {
+        AssertInvalid(Plan with { Streets = CreateCountryRoad(RoadBarrier.BreakableGuardrail) });
+
+        var streets = CreateCountryRoad(RoadBarrier.None);
+        streets[4] = streets[4] with { Points = [streets[4].Points[0], new StreetPoint(665, 20, -395)] };
+        AssertInvalid(Plan with { Streets = streets });
+    }
+
+    /// <summary>Turns the street with the curve into a country road.</summary>
+    private static StreetLine[] CreateCountryRoad(RoadBarrier barrier)
+    {
+        var side = new RoadSide(RoadShoulder.Gravel, ShoulderWidth: 3f, barrier, SlopeWidth: 10f);
+        var streets = Plan.Streets.ToArray();
+        streets[4] = streets[4] with
+        {
+            Points = [streets[4].Points[0] with { Country = new CountryProfile(BankDegrees: 0f, side, side) }]
+        };
+
+        return streets;
+    }
+
     private static RoadPoint CreateRoadPoint(double z)
     {
         var side = new RoadSide(RoadShoulder.Hatched, 0f, RoadBarrier.None, SlopeWidth: 1f);

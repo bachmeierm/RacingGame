@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Runtime.InteropServices;
 using RacingGame.Simulation.Physics;
 
 namespace RacingGame.Simulation.Roads;
@@ -32,7 +31,8 @@ public static class RoadProfile
     private const float BuriedHeight = 0.25f;
 
     // Where a guardrail meets a rock face, it bends away from the road and ends deep inside of the rock. The rock in
-    // turn ends inside of the guardrail. An end near the surface would catch cars that scrape along.
+    // turn ends inside of the guardrail. An end near the surface would catch cars that scrape along. At the ends of
+    // the road, where the rail of another road may continue, guardrails bend away as well.
     private const int GuardrailOverlap = 5;
     private const int RockOverlap = 1;
     private const float GuardrailBend = 0.05f;
@@ -131,14 +131,15 @@ public static class RoadProfile
         var hasLastOverlap = last < end && GetShape(samples[last], isLeft) == neighbor;
         var firstOverlap = hasFirstOverlap ? Math.Min(overlap, first) : 0;
         var lastOverlap = hasLastOverlap ? Math.Min(overlap, end - last) : 0;
+        var freeLength = isRock ? 0 : Math.Min(GuardrailOverlap, (last - first) / 2);
 
         return new RoadBody(
             shape,
             isLeft,
             first - firstOverlap,
             last + lastOverlap,
-            firstOverlap,
-            lastOverlap);
+            first == 0 ? freeLength : firstOverlap,
+            last == end ? freeLength : lastOverlap);
     }
 
     /// <summary>Gets a cross-section with clockwise corners when looking along the road.</summary>
@@ -208,11 +209,22 @@ public static class RoadProfile
         return count;
     }
 
-    /// <summary>Creates one mesh from all bodies, with the pieces of <see cref="BreakableRails"/>.</summary>
+    /// <returns>One mesh from all bodies, with the pieces of <see cref="BreakableRails"/>.</returns>
     public static TriangleMesh CreateCollision(Road road)
     {
+        var origin = road.Samples[road.Samples.Length / 2].Center;
+        var surface = CreateSurface(road, origin, isClosed: true);
+
+        return new TriangleMesh(origin, surface.Vertices, surface.Indices, surface.IsLoose, surface.Pieces);
+    }
+
+    /// <summary>Creates the triangles of all bodies, with the pieces of <see cref="BreakableRails"/>.</summary>
+    /// <param name="road">The road.</param>
+    /// <param name="origin">The origin of the result.</param>
+    /// <param name="isClosed">Whether the slab has a face at each end. Without, it can join another surface.</param>
+    internal static RoadSurface CreateSurface(Road road, WorldPosition origin, bool isClosed)
+    {
         var samples = road.Samples;
-        var origin = samples[samples.Length / 2].Center;
         var vertices = new List<Vector3>();
         var indices = new List<int>();
         var isLoose = new List<bool>();
@@ -231,8 +243,9 @@ public static class RoadProfile
                 vertices.AddRange(corners[..count]);
             }
 
-            Connect(first, body.Last - body.First + 1, count, indices);
-            AddPieces(body, count, railPieces, pieces);
+            var hasEnds = isClosed || body.Shape != RoadShape.Slab;
+            Connect(first, body.Last - body.First + 1, count, hasEnds, indices);
+            AddPieces(body, count, hasEnds, railPieces, pieces);
 
             if (body.Shape == RoadShape.Slab)
             {
@@ -243,16 +256,16 @@ public static class RoadProfile
         // All other triangles are firm.
         isLoose.AddRange(new bool[indices.Count / 3 - isLoose.Count]);
 
-        return new TriangleMesh(
-            origin,
-            vertices.ToArray(),
-            indices.ToArray(),
-            CollectionsMarshal.AsSpan(isLoose),
-            CollectionsMarshal.AsSpan(pieces));
+        return new RoadSurface([.. vertices], [.. indices], [.. isLoose], [.. pieces]);
     }
 
     /// <summary>Adds one value for each triangle of a body, in the order of <see cref="Connect"/>.</summary>
-    private static void AddPieces(in RoadBody body, int cornerCount, List<RailPiece> railPieces, List<int> result)
+    private static void AddPieces(
+        in RoadBody body,
+        int cornerCount,
+        bool hasEnds,
+        List<RailPiece> railPieces,
+        List<int> result)
     {
         var numbers = new int[body.Last - body.First];
         Array.Fill(numbers, TriangleMesh.NoPiece);
@@ -270,7 +283,7 @@ public static class RoadProfile
             result.AddRange(Enumerable.Repeat(number, cornerCount * 2));
         }
 
-        for (var corner = 0; corner < cornerCount - 2; corner++)
+        for (var corner = 0; hasEnds && corner < cornerCount - 2; corner++)
         {
             result.AddRange([numbers[0], numbers[^1]]);
         }
@@ -309,8 +322,8 @@ public static class RoadProfile
         }
     }
 
-    /// <summary>Closes the surface around consecutive cross-sections.</summary>
-    private static void Connect(int first, int crossSections, int cornerCount, List<int> indices)
+    /// <summary>Creates the surface around consecutive cross-sections.</summary>
+    private static void Connect(int first, int crossSections, int cornerCount, bool hasEnds, List<int> indices)
     {
         var last = first + (crossSections - 1) * cornerCount;
 
@@ -325,7 +338,7 @@ public static class RoadProfile
             }
         }
 
-        for (var corner = 0; corner < cornerCount - 2; corner++)
+        for (var corner = 0; hasEnds && corner < cornerCount - 2; corner++)
         {
             var center = cornerCount - 1;
             indices.AddRange([first + center, first + corner + 1, first + corner]);

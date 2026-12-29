@@ -11,12 +11,15 @@ internal static class StreetMeshes
     // Moves the markings of an end out of sight, because nobody stops at a dead end.
     private const float HiddenMarkings = 20f;
 
-    /// <returns>One mesh for each street and each junction.</returns>
+    /// <returns>One mesh for each junction and each street that is no country road.</returns>
     public static IEnumerable<StreetMesh> Create(StreetNetwork network)
     {
         for (var i = 0; i < network.Streets.Length; i++)
         {
-            yield return CreateStreet(network, network.Streets[i]);
+            if (!network.Streets[i].IsCountryRoad)
+            {
+                yield return CreateStreet(network, network.Streets[i]);
+            }
         }
 
         for (var i = 0; i < network.Junctions.Length; i++)
