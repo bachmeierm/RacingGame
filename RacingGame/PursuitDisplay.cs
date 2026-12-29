@@ -22,16 +22,16 @@ internal sealed class PursuitDisplay
     private const uint Shadow = 0xC0000000;
 
     private readonly float scale;
-    private readonly ImFontPtr font;
-    private readonly ImFontPtr smallFont;
+    private readonly HudText largeText;
+    private readonly HudText smallText;
 
     /// <param name="scale">Enlarges everything on displays with a high resolution.</param>
     /// <param name="addFont">Adds the built-in font in a size in pixels.</param>
     public PursuitDisplay(float scale, Func<float, ImFontPtr> addFont)
     {
         this.scale = scale;
-        font = addFont(MathF.Round(FontSize * scale));
-        smallFont = addFont(MathF.Round(SmallFontSize * scale));
+        largeText = new HudText(FontSize, scale, addFont);
+        smallText = new HudText(SmallFontSize, scale, addFont);
     }
 
     /// <param name="windowSize">The size of the window in pixels.</param>
@@ -46,18 +46,18 @@ internal sealed class PursuitDisplay
             if (police.HasNewResult)
             {
                 var isCaught = police.LastResult == PursuitEvent.Caught;
-                DrawText(font, top, isCaught ? "GEFASST" : "ENTKOMMEN", isCaught ? Red : Green);
+                largeText.DrawCentered(top, isCaught ? "GEFASST" : "ENTKOMMEN", isCaught ? Red : Green);
             }
 
             return;
         }
 
         var isChase = pursuit.State == PursuitState.Chase;
-        DrawText(font, top, isChase ? "VERFOLGUNG" : "SIE SUCHEN DICH", isChase ? Red : Yellow);
+        largeText.DrawCentered(top, isChase ? "VERFOLGUNG" : "SIE SUCHEN DICH", isChase ? Red : Yellow);
 
-        top.Y += font.FontSize + BarSpacing * scale;
+        top.Y += largeText.Height + BarSpacing * scale;
         DrawHeat(top, police.Heat);
-        top.Y += smallFont.FontSize + BarSpacing * scale;
+        top.Y += smallText.Height + BarSpacing * scale;
 
         if (pursuit.CaughtProgress > 0f)
         {
@@ -72,15 +72,15 @@ internal sealed class PursuitDisplay
 
         if (police.HasNewRoadBlock)
         {
-            DrawText(smallFont, top, "FUNK: STRASSENSPERRE VORAUS", Yellow);
+            smallText.DrawCentered(top, "FUNK: STRASSENSPERRE VORAUS", Yellow);
         }
         else if (police.HasNewWreck)
         {
-            DrawText(smallFont, top, "STREIFENWAGEN ZERSTÖRT", Green);
+            smallText.DrawCentered(top, "STREIFENWAGEN ZERSTÖRT", Green);
         }
         else if (police.HasFlatTires)
         {
-            DrawText(smallFont, top, "REIFEN PLATT", Red);
+            smallText.DrawCentered(top, "REIFEN PLATT", Red);
         }
     }
 
@@ -88,20 +88,18 @@ internal sealed class PursuitDisplay
     private void DrawHeat(Vector2 top, Heat heat)
     {
         const string title = "HEAT";
-        ImGui.PushFont(smallFont);
-        var textWidth = ImGui.CalcTextSize(title).X;
-        ImGui.PopFont();
+        var textWidth = smallText.GetWidth(title);
 
-        var size = smallFont.FontSize * 0.7f;
+        var size = smallText.Height * 0.7f;
         var step = size * 1.4f;
         var left = top.X - (textWidth + step * (Heat.MaxLevel + 0.5f)) / 2f;
-        DrawText(smallFont, new Vector2(left + textWidth / 2f, top.Y), title, Yellow);
+        smallText.DrawCentered(new Vector2(left + textWidth / 2f, top.Y), title, Yellow);
 
         var drawList = ImGui.GetBackgroundDrawList();
 
         for (var i = 0; i < Heat.MaxLevel; i++)
         {
-            var start = new Vector2(left + textWidth + step * (i + 0.5f), top.Y + (smallFont.FontSize - size) / 2f);
+            var start = new Vector2(left + textWidth + step * (i + 0.5f), top.Y + (smallText.Height - size) / 2f);
             var filled = i < heat.Level ? 1f : i == heat.Level ? heat.Progress : 0f;
             drawList.AddRectFilled(start, start + new Vector2(size), Shadow);
             drawList.AddRectFilled(
@@ -109,20 +107,6 @@ internal sealed class PursuitDisplay
                 start + new Vector2(size),
                 i < heat.Level ? Red : Yellow);
         }
-    }
-
-    private static void DrawText(ImFontPtr font, Vector2 top, ReadOnlySpan<char> text, uint color)
-    {
-        ImGui.PushFont(font);
-        var width = ImGui.CalcTextSize(text).X;
-        ImGui.PopFont();
-
-        var position = new Vector2(MathF.Round(top.X - width / 2f), MathF.Round(top.Y));
-        var drawList = ImGui.GetBackgroundDrawList();
-        drawList.PushTextureID(font.ContainerAtlas.TexID);
-        drawList.AddText(font, font.FontSize, position + new Vector2(font.FontSize / 13f), Shadow, text);
-        drawList.AddText(font, font.FontSize, position, color, text);
-        drawList.PopTextureID();
     }
 
     private void DrawBar(Vector2 top, float progress, uint color)

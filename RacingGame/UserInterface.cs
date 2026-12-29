@@ -8,8 +8,8 @@ using Silk.NET.Input;
 namespace RacingGame;
 
 /// <summary>
-/// Shows the speedometer, the duel, risky driving, pursuits, respect, debug information and the editor with Dear ImGui.
-/// F1 opens and closes the debug information. Only debug information and editor may allocate.
+/// Shows the speedometer, the duel, risky driving, pursuits, respect, the sprint, debug information and the editor with
+/// Dear ImGui. F1 opens and closes the debug information. Only debug information and editor may allocate.
 /// </summary>
 internal sealed class UserInterface : IDisposable
 {
@@ -22,6 +22,7 @@ internal sealed class UserInterface : IDisposable
     private readonly RiskDisplay riskDisplay;
     private readonly PursuitDisplay pursuitDisplay;
     private readonly RespectDisplay respectDisplay;
+    private readonly SprintDisplay sprintDisplay;
     private readonly Speedometer speedometer = new();
     private readonly float scale;
     private bool isOpen = true;
@@ -46,6 +47,7 @@ internal sealed class UserInterface : IDisposable
         riskDisplay = new RiskDisplay(scale, size => AddFont(io.Fonts, size));
         pursuitDisplay = new PursuitDisplay(scale, size => AddFont(io.Fonts, size));
         respectDisplay = new RespectDisplay(scale, size => AddFont(io.Fonts, size));
+        sprintDisplay = new SprintDisplay(scale, size => AddFont(io.Fonts, size));
         ImGui.GetStyle().ScaleAllSizes(scale);
 
         ImGuiKeyboard.Connect(keyboard, isActive: () => HasWindows);
@@ -111,6 +113,11 @@ internal sealed class UserInterface : IDisposable
                 respectDisplay.Draw(windowSize, scene.Night, scene.Player.Body.Pose);
             }
 
+            if (scene.Sprint != null)
+            {
+                sprintDisplay.Draw(windowSize, scene.Sprint, scene.Player.Body.Pose);
+            }
+
             if (scene.Race is { Duel: { } duel } race)
             {
                 duelDisplay.Draw(windowSize, duel, race.RemainingDistance);
@@ -153,7 +160,7 @@ internal sealed class UserInterface : IDisposable
         ImGui.Text("Drive: gamepad or WASD. Back on the road: Y or R");
         ImGui.Text("Handbrake: A or Space. Boost: B or left Shift");
         ImGui.Text("Free camera: F2, then WASD, Q/E, Shift and right mouse button");
-        ImGui.Text("Duel: Enter or Start. Opponent ahead or behind: F4");
+        ImGui.Text("Sprint and duel: Enter or Start. Opponent ahead or behind: F4");
         ImGui.Text("Editor: F3. Fullscreen: F11");
         ImGui.End();
     }

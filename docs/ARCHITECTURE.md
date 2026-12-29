@@ -561,6 +561,19 @@ bewusst eng:
   neben dem Laden die einzige Stelle im Spiel, die Speicher anfordern darf.
 - **Beschädigte Datei:** Das Spiel startet nicht und nennt die Datei, statt sie stillschweigend zu überschreiben.
 
+### Sprint-Rennen
+- **Strecke:** Tore in `Data/sprint-course.json`, vom Start bis zum Ziel. Jedes liegt auf der nächsten Straße. Zwischen
+  zwei Toren ist der Weg frei, Abkürzungen sind also erlaubt. Die erste Strecke ist 2,9 km lang und führt durch
+  Neon-Allee, Promenade und Hafen.
+- **Regeln:** `Sprint` kennt nur Tore, Reihenfolge und Zeit. `SprintRace` stellt die Autos auf und fährt den Gegner.
+- **Gegner:** nutzt das Auto, das sonst im Canyon wartet, und denselben `RouteDriver` wie Verkehr und Polizei. Liegt er
+  vorne, nimmt er bis zu 35 % Tempo heraus. Nach dem Rennen verlässt er die Stadt außer Sicht.
+- **Polizei** bleibt im Dienst, anders als im Duell. Wer gefasst wird, verliert das Rennen. Während einer Verfolgung
+  beginnt keines.
+- **Passt die Strecke nicht mehr** zu den bearbeiteten Straßen, startet das Spiel ohne Sprint und meldet den Grund.
+  Sonst ließe sich der Fehler im Editor nicht mehr beheben.
+- **Vorläufig:** Strecke, Tempo des Gegners und 300 Respekt für einen Sieg.
+
 ### Duell: Regeln getrennt vom Ablauf
 - `Duel` kennt nur die Regeln. Es bekommt pro Schritt Abstand, Ziel und Abstürze und braucht weder Autos noch Straße,
   deshalb lässt sich jede Regel einzeln testen. `Race` stellt die Autos auf, misst die Lage und sperrt die Eingabe.

@@ -177,6 +177,12 @@ public sealed class Race
         world.RestoreTrack();
     }
 
+    /// <summary>Puts the opponent back at the start after it was needed somewhere else.</summary>
+    public void OnOpponentReturned()
+    {
+        PlaceOpponent(road.Samples[DuelStartSample + StartDistance].GetPose(Vehicle.RecoveryHeight));
+    }
+
     /// <summary>
     /// Applies the rules and sets the input of the opponent for the next step. Replaces that of the player while the
     /// cars have to stand.

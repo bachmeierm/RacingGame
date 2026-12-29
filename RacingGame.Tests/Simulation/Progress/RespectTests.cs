@@ -10,6 +10,7 @@ public sealed class RespectTests
         EscapePerHeatLevel = 100,
         Wreck = 50,
         NearMiss = 5,
+        Sprint = 300,
         HideoutX = 0f,
         HideoutZ = 0f
     };
