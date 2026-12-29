@@ -1,0 +1,217 @@
+using System.Numerics;
+using NUnit.Framework;
+using RacingGame.Simulation;
+using RacingGame.Simulation.Navigation;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Streets;
+using RacingGame.Simulation.Vehicles;
+
+namespace RacingGame.Tests.Game;
+
+/// <summary>Drives through the shipped quarter without buildings.</summary>
+[Parallelizable(ParallelScope.All)]
+public sealed class RoadMapTests
+{
+    private static readonly RouteStyle Calm = new(Lane: 0, CornerCut: 0f, LookAhead: 100f, GripUse: 0.4f,
+        PassesBelowSpeed: 1f);
+    private static readonly RouteStyle Fast = new(RouteStyle.MiddleOfRoad, CornerCut: 12f, LookAhead: 280f,
+        GripUse: 0.8f, PassesBelowSpeed: float.PositiveInfinity);
+
+    private static readonly Road Canyon = new(Track.CreateCanyon().Files.Load().Points);
+    private static readonly StreetNetwork Streets = new(Track.CreateCanyon().Files.Load().Streets!);
+    private static readonly RoadMap Map = new(Streets, Canyon);
+
+    [Test]
+    public void EveryPlaceInTheCityCanBeReachedFromEveryOther()
+    {
+        var cityWays = Streets.Streets.Length * 2;
+
+        for (var from = 0; from < cityWays; from++)
+        {
+            for (var to = 0; to < cityWays; to++)
+            {
+                // The only street to the canyon has to be left in the direction of the city.
+                if (Map.Ways[from].End == 0 || Map.Ways[to].Start == 0)
+                {
+                    continue;
+                }
+
+                var way = from;
+                var count = 0;
+
+                while (way != to || count == 0)
+                {
+                    var next = Map.GetNext(way, to);
+                    Assert.That(next, Is.Not.EqualTo(RoadMap.None), $"{from} to {to}");
+                    Assert.That(Map.Ways[next].Start, Is.EqualTo(Map.Ways[way].End));
+                    Assert.That(next, Is.Not.EqualTo(RoadMap.GetOpposite(way)));
+                    way = next;
+                    Assert.That(++count, Is.LessThan(60), $"{from} to {to}");
+                }
+            }
+        }
+    }
+
+    [Test]
+    public void ARouteIsAsLongAsItsWays()
+    {
+        var from = new MapPlace(20, 10);
+        var target = new MapPlace(200, 30);
+        var distance = Map.Ways[from.Way].Length - Map.Ways[from.Way].GetSample(from.Sample).Distance +
+                       Map.Ways[target.Way].GetSample(target.Sample).Distance;
+
+        for (var way = Map.GetNext(from.Way, target.Way); way != target.Way; way = Map.GetNext(way, target.Way))
+        {
+            distance += Map.Ways[way].Length;
+        }
+
+        Assert.That(Map.GetDistance(from, target), Is.EqualTo(distance).Within(0.01f));
+    }
+
+    [Test]
+    public void APlaceIsFoundOnTheWayInTheDirectionOfTravel([Values(7, 60, 231, 258, 259)] int way)
+    {
+        var sample = Map.Ways[way].GetSample(40);
+        var place = Map.Find(sample.Center + sample.Right * 2f, sample.Forward);
+
+        Assert.That(place.Way, Is.EqualTo(way));
+        Assert.That(place.Sample, Is.EqualTo(40).Within(1));
+    }
+
+    [Test]
+    public void DriversStayOnTheStreets([Values] bool isFast, [Values(1, 2, 3)] int seed)
+    {
+        var (world, driver) = CreateDrive(isFast ? Fast : Calm, seed);
+        var maxSpeed = isFast ? 60f : 14f;
+        var distance = 0f;
+
+        for (var i = 0; i < 180 * 240; i++)
+        {
+            driver.Update(world.Vehicles, maxSpeed);
+            world.Step();
+            distance += driver.Vehicle.Body.LinearVelocity.Length() * PhysicsWorld.TimeStep;
+
+            var point = driver.Line.Points[driver.Closest];
+            var across = Vector3.Dot(driver.Vehicle.Body.Pose.Position - point.Position, point.Right);
+            Assert.That(across, Is.InRange(-point.RoomLeft - 1f, point.RoomRight + 1f),
+                $"Second {i / 240}, way {driver.Way}, speed {driver.Vehicle.ForwardSpeed}");
+        }
+
+        TestContext.Out.WriteLine($"{distance:F0} m");
+        Assert.That(distance, Is.GreaterThan(isFast ? 3000f : 1500f));
+    }
+
+    [Test]
+    public void ADriverPassesACarThatStandsInTheWay([Values] bool isFast)
+    {
+        var place = Map.Find(Streets.Streets[60].Road.Samples[20].Center, Streets.Streets[60].Road.Samples[20].Forward);
+        var way = Map.Ways[place.Way];
+        var style = isFast ? Fast : Calm;
+        var obstacle = way.GetSample(way.SampleCount / 2);
+        var pose = obstacle.GetPose(Vehicle.RecoveryHeight);
+        var world = CreateWorld(
+            way.GetSample(place.Sample).GetPose(Vehicle.RecoveryHeight),
+            pose with { Position = pose.Position + obstacle.Right * style.GetOffset(obstacle.Width) });
+        var driver = new RouteDriver(Map, world.Vehicles[0], style, new RandomWays(Map, seed: 1));
+        world.Vehicles[1].Input = Input.Standing;
+
+        for (var i = 0; i < 40 * 240; i++)
+        {
+            driver.Update(world.Vehicles, isFast ? 40f : 14f);
+            world.Step();
+            Assert.That(world.Vehicles[1].Body.LinearVelocity.Length(), Is.LessThan(1f), $"Hit after {i / 240f} s");
+        }
+
+        Assert.That((world.Vehicles[0].Body.Pose.Position - pose.Position).Length(), Is.GreaterThan(50f));
+    }
+
+    [Test]
+    public void ADriverStopsWhereTheStreetIsBlocked()
+    {
+        var road = Streets.Streets[60].Road;
+        var middle = road.Samples[road.Samples.Length / 2];
+        var cars = new List<Pose> { road.Samples[20].GetPose(Vehicle.RecoveryHeight) };
+
+        for (var across = -middle.Width / 2f + 1f; across < middle.Width / 2f; across += 2f)
+        {
+            var pose = middle.GetPose(Vehicle.RecoveryHeight);
+            cars.Add(pose with { Position = pose.Position + middle.Right * across });
+        }
+
+        var world = CreateWorld([.. cars]);
+        var driver = new RouteDriver(Map, world.Vehicles[0], Fast, new RandomWays(Map, seed: 1));
+
+        foreach (var car in world.Vehicles[1..])
+        {
+            car.Input = Input.Standing;
+        }
+
+        for (var i = 0; i < 12 * 240; i++)
+        {
+            driver.Update(world.Vehicles, 40f);
+            world.Step();
+        }
+
+        foreach (var car in world.Vehicles[1..])
+        {
+            Assert.That(car.Body.LinearVelocity.Length(), Is.LessThan(0.5f));
+        }
+    }
+
+    [Test]
+    public void DrivingDoesNotAllocate()
+    {
+        var (world, driver) = CreateDrive(Fast, seed: 4);
+        driver.Update(world.Vehicles, 60f);
+        world.Step();
+        var allocated = Allocations.StartMeasuring();
+
+        for (var i = 0; i < 30 * 240; i++)
+        {
+            driver.Update(world.Vehicles, 60f);
+            world.Step();
+        }
+
+        Assert.That(GC.GetAllocatedBytesForCurrentThread() - allocated, Is.Zero);
+    }
+
+    private static (GameWorld World, RouteDriver Driver) CreateDrive(RouteStyle style, int seed)
+    {
+        var way = new Random(seed).Next(2, Streets.Streets.Length * 2);
+        var world = CreateWorld(Map.Ways[way].GetSample(20).GetPose(Vehicle.RecoveryHeight));
+
+        return (world, new RouteDriver(Map, world.Vehicles[0], style, new RandomWays(Map, seed)));
+    }
+
+    // Every test needs its own mesh, because its queries are not thread-safe.
+    private static GameWorld CreateWorld(params Pose[] cars) => new(
+        [],
+        [.. cars.Select(pose => new VehicleStart(TestData.CarSettings, pose, Vector3.Zero))],
+        [],
+        [Streets.CreateCollision()]);
+
+    private static class Input
+    {
+        public static VehicleInput Standing { get; } = new(0f, 0f, 0f, Handbrake: true);
+    }
+
+    private sealed class RandomWays(RoadMap map, int seed) : IWayChooser
+    {
+        private readonly Random random = new(seed);
+
+        public int ChooseNext(int way)
+        {
+            var ways = map.GetWaysAfter(way);
+            int next;
+
+            do
+            {
+                next = ways[random.Next(ways.Length)];
+            }
+            while (next == RoadMap.GetOpposite(way) || map.Ways[next].End == 0);
+
+            return next;
+        }
+    }
+}

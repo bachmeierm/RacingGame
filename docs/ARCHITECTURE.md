@@ -465,10 +465,24 @@ bewusst eng:
   so dieselbe Fahrweise mit anderen Zahlen. Vor engen Kurven geht der Versatz auf null zurück, weil die Linie dort
   knapp ist.
 - **Fehler** entstehen aus einer festen Zufallsfolge, damit gleiche Eingaben das gleiche Ergebnis liefern.
-- **Grenze:** Er kennt genau einen Rivalen und keine anderen Hindernisse. Verkehr braucht später mehr.
+- **Grenze:** Der Gegner im Duell kennt genau einen Rivalen. In der Stadt fährt deshalb ein `RouteDriver`, siehe unten.
 - **Gemessen** im Canyon mit zwei Autos samt Taktik (Release): im Schnitt 30 µs pro Schritt, höchstens 0,25 ms. Nur in
   der ersten Fahrt nach dem Start übersetzt .NET noch Code: Einzelne Schritte dauern dann einmalig bis zu 5 ms, der
   allererste bis zu 14 ms.
+
+### Wege durch die Stadt: Tabelle und rollende Linie
+- **Wegenetz:** Jede Straße hat zwei Wege, einen je Richtung. Die Straße zum Canyon gehört dazu. Beim Laden entsteht für
+  jedes Paar von Wegen der kürzeste Weg. Danach ist „wohin an der nächsten Kreuzung?“ ein Zugriff auf eine Tabelle von
+  rund 400 kB. Eine Suche während der Fahrt entfällt, und jeder Verfolger kann sein Ziel ständig wechseln.
+- **Rollende Linie:** `RouteLine` hängt vorne Punkte an und verwirft sie hinten. Wohin es weitergeht, entscheidet ein
+  `IWayChooser`: für den Verkehr der Zufall, für die Polizei ihr Ziel. Die Linie reicht immer weiter als der Bremsweg.
+- **Gleicher Fahrer:** `RouteDriver` benutzt denselben `Driver` und dieselbe Tempoplanung wie das Duell. Spur,
+  Kurvenschneiden und genutzter Grip stehen in einem `RouteStyle`.
+- **Ausweichen:** Jedes Auto im Weg sperrt einen Streifen quer zur Linie. Der Fahrer nimmt den nächsten freien Versatz
+  innerhalb der Fahrbahn. Reichen Platz oder Zeit nicht, bremst er so, dass er dahinter zum Stehen kommt. Autos, denen
+  der Stil nur folgen soll, bestimmen allein das Tempo.
+- **Grenzen:** Fahrer kennen nur andere Autos, keine losen Teile. Gewendet wird nur am Ende einer Straße oder auf
+  Befehl. Höfe und Durchgänge gehören nicht zum Netz.
 
 ### Duell: Regeln getrennt vom Ablauf
 - `Duel` kennt nur die Regeln. Es bekommt pro Schritt Abstand, Ziel und Abstürze und braucht weder Autos noch Straße,

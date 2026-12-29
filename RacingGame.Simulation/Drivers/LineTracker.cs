@@ -11,7 +11,7 @@ internal sealed class LineTracker
 
     /// <param name="vehicle">The vehicle to follow.</param>
     /// <param name="line">The line.</param>
-    public LineTracker(Vehicle vehicle, RacingLine line)
+    public LineTracker(Vehicle vehicle, IDrivingLine line)
     {
         Vehicle = vehicle;
         Line = line;
@@ -21,7 +21,7 @@ internal sealed class LineTracker
     public Vehicle Vehicle { get; }
 
     /// <summary>Can be replaced at any time by another line along the same road.</summary>
-    public RacingLine Line { get; set; }
+    public IDrivingLine Line { get; set; }
 
     /// <summary>The index of the closest point of the line.</summary>
     public int Closest { get; private set; }
@@ -65,6 +65,9 @@ internal sealed class LineTracker
             Closest--;
         }
     }
+
+    /// <summary>Keeps the place when the line loses points at its start.</summary>
+    public void RemovePoints(int count) => Closest = Math.Max(Closest - count, 0);
 
     /// <returns>The point of the line that is this far ahead of the vehicle, at most its end.</returns>
     public ref readonly RacingLinePoint GetPointAhead(float distance)
