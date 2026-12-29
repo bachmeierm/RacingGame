@@ -90,7 +90,7 @@ internal sealed class ShadowRenderer(GraphicsDevice device, BoxRenderer boxRende
             return;
         }
 
-        boxRenderer.DrawDepth(commands, views[map], content.Boxes);
+        boxRenderer.DrawDepth(commands, views[map], content);
         meshRenderer.DrawDepth(commands, views[map], content.Scene.Meshes);
     }
 }

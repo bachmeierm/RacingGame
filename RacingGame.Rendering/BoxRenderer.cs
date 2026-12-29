@@ -3,7 +3,7 @@ using RacingGame.RHI;
 
 namespace RacingGame.Rendering;
 
-/// <summary>Draws any number of boxes with one instanced draw.</summary>
+/// <summary>Draws any number of boxes and guardrail beams with one instanced draw per shape.</summary>
 internal sealed class BoxRenderer : IDisposable
 {
     private const int FaceCount = 6;
@@ -13,8 +13,8 @@ internal sealed class BoxRenderer : IDisposable
     private readonly GraphicsDevice device;
     private readonly ScenePipeline pipeline;
     private readonly PipelineHandle depthPipeline;
-    private readonly BufferHandle vertices;
-    private readonly BufferHandle indices;
+    private readonly Shape box;
+    private readonly Shape railBeam;
 
     public BoxRenderer(GraphicsDevice device, PixelFormat colorFormat)
     {
@@ -27,38 +27,38 @@ internal sealed class BoxRenderer : IDisposable
         depthPipeline = ShaderLibrary.CreateGraphicsPipeline(
             device, "Box", new GraphicsPipelineDescription { UsesDepth = true });
 
-        vertices = device.CreateBuffer<Vertex>(CreateVertices(), "Box vertices");
-        indices = device.CreateBuffer<ushort>(CreateIndices(), "Box indices");
+        box = CreateShape(CreateBoxVertices(), "Box");
+        railBeam = CreateShape(CreateRailBeamVertices(), "Rail beam");
     }
 
     /// <summary>Must be called before drawing and whenever the number of samples changes.</summary>
     public void CreatePipeline(SampleCount sampleCount) => pipeline.Create(sampleCount);
 
-    /// <summary>Copies the boxes of a frame to the GPU, where several passes draw them.</summary>
-    public FrameData<BoxInstance> Upload(ReadOnlySpan<BoxInstance> boxes)
+    /// <summary>Copies the instances of a frame to the GPU, where several passes draw them.</summary>
+    public FrameData<BoxInstance> Upload(ReadOnlySpan<BoxInstance> instances)
     {
-        if (boxes.IsEmpty)
+        if (instances.IsEmpty)
         {
             return default;
         }
 
-        var instances = device.AllocateFrameData<BoxInstance>(boxes.Length);
-        boxes.CopyTo(instances.Elements);
+        var result = device.AllocateFrameData<BoxInstance>(instances.Length);
+        instances.CopyTo(result.Elements);
 
-        return instances;
+        return result;
     }
 
-    public void Draw(CommandList commands, in GpuView view, in FrameData<BoxInstance> boxes) =>
-        Draw(commands, view, boxes, pipeline.Handle);
+    public void Draw(CommandList commands, in GpuView view, in FrameContent content) =>
+        Draw(commands, view, content, pipeline.Handle);
 
     /// <summary>Draws only depth, for a shadow map.</summary>
-    public void DrawDepth(CommandList commands, in GpuView view, in FrameData<BoxInstance> boxes) =>
-        Draw(commands, view, boxes, depthPipeline);
+    public void DrawDepth(CommandList commands, in GpuView view, in FrameContent content) =>
+        Draw(commands, view, content, depthPipeline);
 
     public void Dispose()
     {
-        device.Destroy(indices);
-        device.Destroy(vertices);
+        Destroy(railBeam);
+        Destroy(box);
         device.Destroy(depthPipeline);
         pipeline.Dispose();
     }
@@ -66,26 +66,54 @@ internal sealed class BoxRenderer : IDisposable
     private void Draw(
         CommandList commands,
         in GpuView view,
-        in FrameData<BoxInstance> instances,
+        in FrameContent content,
         PipelineHandle boundPipeline)
+    {
+        commands.BindPipeline(boundPipeline);
+        Draw(commands, view, box, content.Boxes);
+        Draw(commands, view, railBeam, content.RailBeams);
+    }
+
+    private static void Draw(
+        CommandList commands,
+        in GpuView view,
+        in Shape shape,
+        in FrameData<BoxInstance> instances)
     {
         if (instances.Elements.IsEmpty)
         {
             return;
         }
 
-        commands.BindPipeline(boundPipeline);
-        commands.BindIndexBuffer(indices);
+        commands.BindIndexBuffer(shape.Indices);
         commands.SetConstants(new Constants(
             view.Buffer,
             view.Index,
-            vertices.Index,
+            shape.Vertices.Index,
             instances.Buffer.Index,
             instances.FirstElement));
-        commands.DrawIndexed(FaceCount * IndicesPerFace, (uint)instances.Elements.Length);
+        commands.DrawIndexed(shape.IndexCount, (uint)instances.Elements.Length);
     }
 
-    private static Vertex[] CreateVertices()
+    /// <param name="vertices">Four counterclockwise corners for each side.</param>
+    /// <param name="name">The name for debugging.</param>
+    private Shape CreateShape(Vertex[] vertices, string name)
+    {
+        var indices = CreateIndices(vertices.Length / VerticesPerFace);
+
+        return new Shape(
+            device.CreateBuffer<Vertex>(vertices, $"{name} vertices"),
+            device.CreateBuffer<ushort>(indices, $"{name} indices"),
+            (uint)indices.Length);
+    }
+
+    private void Destroy(in Shape shape)
+    {
+        device.Destroy(shape.Indices);
+        device.Destroy(shape.Vertices);
+    }
+
+    private static Vertex[] CreateBoxVertices()
     {
         ReadOnlySpan<Vector3> normals =
         [
@@ -111,10 +139,47 @@ internal sealed class BoxRenderer : IDisposable
         return result;
     }
 
-    private static ushort[] CreateIndices()
+    /// <summary>Stretches the outline of the beam along Z and closes both ends.</summary>
+    private static Vertex[] CreateRailBeamVertices()
+    {
+        var outline = RailBeamShape.Outline;
+        var result = new List<Vertex>();
+
+        for (var i = 0; i < outline.Length; i++)
+        {
+            var current = outline[i];
+            var next = outline[(i + 1) % outline.Length];
+            var normal = Vector3.Normalize(new Vector3(current.Y - next.Y, next.X - current.X, 0f));
+
+            result.Add(new Vertex(new Vector3(current, 1f), normal));
+            result.Add(new Vertex(new Vector3(next, 1f), normal));
+            result.Add(new Vertex(new Vector3(next, -1f), normal));
+            result.Add(new Vertex(new Vector3(current, -1f), normal));
+        }
+
+        for (var i = 0; i < outline.Length / 2 - 1; i++)
+        {
+            var (front, nextFront) = (outline[i], outline[i + 1]);
+            var (back, nextBack) = (outline[^(i + 1)], outline[^(i + 2)]);
+
+            result.Add(new Vertex(new Vector3(front, 1f), Vector3.UnitZ));
+            result.Add(new Vertex(new Vector3(back, 1f), Vector3.UnitZ));
+            result.Add(new Vertex(new Vector3(nextBack, 1f), Vector3.UnitZ));
+            result.Add(new Vertex(new Vector3(nextFront, 1f), Vector3.UnitZ));
+
+            result.Add(new Vertex(new Vector3(front, -1f), -Vector3.UnitZ));
+            result.Add(new Vertex(new Vector3(nextFront, -1f), -Vector3.UnitZ));
+            result.Add(new Vertex(new Vector3(nextBack, -1f), -Vector3.UnitZ));
+            result.Add(new Vertex(new Vector3(back, -1f), -Vector3.UnitZ));
+        }
+
+        return [.. result];
+    }
+
+    private static ushort[] CreateIndices(int faceCount)
     {
         ReadOnlySpan<int> corners = [0, 1, 2, 0, 2, 3];
-        var result = new ushort[FaceCount * IndicesPerFace];
+        var result = new ushort[faceCount * IndicesPerFace];
 
         for (var i = 0; i < result.Length; i++)
         {
@@ -124,7 +189,9 @@ internal sealed class BoxRenderer : IDisposable
         return result;
     }
 
-    // The structs must match Box.hlsl.
+    private readonly record struct Shape(BufferHandle Vertices, BufferHandle Indices, uint IndexCount);
+
+    // The structs below must match Box.hlsl.
 
     private readonly record struct Vertex(Vector3 Position, Vector3 Normal);
 

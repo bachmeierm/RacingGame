@@ -120,7 +120,10 @@ bewusst eng:
   ineinander über.
 - **Körper:** Fahrbahn, Leitplanken und Felswände sind geschlossene Körper in einem gemeinsamen Netz. Die Fahrbahn
   reicht unter dem Rand hindurch, damit keine bündigen Kanten entstehen. Kollision und Bild nutzen dieselben
-  Querschnitte.
+  Querschnitte, außer bei Leitplanken.
+- **Leitplanken:** Für die Kollision sind sie eine glatte, geschlossene Wand, zu sehen sind gewellte Bleche und Pfosten.
+  Beides ist gleich hoch und gleich dick, deshalb berühren Autos genau das, was man sieht. Nur der Spalt unter dem Blech
+  ist dicht. Echte Pfosten würden schrammende Autos hängen lassen.
 - **Randstreifen:** gehören zur Fahrbahn und liegen ohne Stufe neben ihr. Ihre Breite geht zwischen den Kontrollpunkten
   weich über, die Planke folgt. Die Schraffur ist wie die Markierungen aus dem Netz geschnitten.
 - **Loser Untergrund:** Kies, Dreck und Gelände bieten weniger Haftung und bremsen, die Sperrfläche fährt sich wie
@@ -132,8 +135,8 @@ bewusst eng:
 - **Übergang zwischen Fels und Planke:** Die Planke biegt nach außen und endet tief im Fels, der Fels endet in der
   Planke. Läge ein Ende dicht unter der Oberfläche, blieben schrammende Autos daran hängen.
 - **Brechende Leitplanken:** Form und Kollision sind die der festen Planken, beide gehen nahtlos ineinander über.
-  Gezeichnet werden sie als Quader statt im Netz, denn eine heile Planke besteht aus genau den Teilen, in die sie
-  zerbricht.
+  Gezeichnet werden sie als einzelne Instanzen statt im Netz, denn eine heile Planke besteht aus genau den Blechen und
+  Pfosten, in die sie zerbricht.
 - **Zurücksetzen:** Jedes Auto merkt sich, wo es zuletzt mit allen Rädern auf festem Untergrund stand. Erst beim
   Zurücksetzen wird dazu die nächste Stelle der Straße gesucht, der Schritt bleibt billig. Wer auf einem tieferen
   Straßenstück landet und weiterfährt, kommt deshalb dorthin zurück.

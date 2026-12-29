@@ -28,6 +28,7 @@ internal sealed class GameScene
     private readonly SpotLight[] lights;
     private readonly int litCarCount;
     private BoxInstance[] instances = [];
+    private BoxInstance[] railBeams = [];
 
     // The guardrails of an edited road that is not part of the world yet.
     private RailPart[]? previewedRails;
@@ -81,7 +82,7 @@ internal sealed class GameScene
             Torches = new Torches(road, Race, torchSettings);
         }
 
-        ResizeInstances(World.RailParts.Length);
+        ResizeInstances(World.RailParts);
     }
 
     public GameWorld World { get; }
@@ -143,12 +144,14 @@ internal sealed class GameScene
     public void PreviewGuardrails(Road road)
     {
         previewedRails = BreakableRails.CreateParts(road);
-        ResizeInstances(previewedRails.Length);
+        ResizeInstances(previewedRails);
     }
 
     /// <param name="cameraPosition">The origin of the result.</param>
     /// <param name="interpolationAmount">The time between the last two steps of the simulation, from 0 to 1.</param>
-    /// <returns>The boxes relative to the camera. Only valid until the next call.</returns>
+    /// <returns>
+    /// The boxes relative to the camera, including the posts of breakable guardrails. Only valid until the next call.
+    /// </returns>
     public ReadOnlySpan<BoxInstance> CreateInstances(WorldPosition cameraPosition, float interpolationAmount)
     {
         for (var i = 0; i < objects.Boxes.Length; i++)
@@ -179,20 +182,18 @@ internal sealed class GameScene
             next += Torches.Count;
         }
 
-        if (previewedRails != null)
-        {
-            foreach (ref readonly var part in previewedRails.AsSpan())
-            {
-                instances[next++] = RailBoxes.CreateInstance(part, part.Pose, cameraPosition);
-            }
-        }
-        else
-        {
-            AddGuardrails(cameraPosition, interpolationAmount, ref next);
-        }
+        next += AddRailParts(arePosts: true, cameraPosition, interpolationAmount, instances.AsSpan(next));
 
         return instances.AsSpan(0, next);
     }
+
+    /// <param name="cameraPosition">The origin of the result.</param>
+    /// <param name="interpolationAmount">The time between the last two steps of the simulation, from 0 to 1.</param>
+    /// <returns>
+    /// The beams of the breakable guardrails relative to the camera. Only valid until the next call.
+    /// </returns>
+    public ReadOnlySpan<BoxInstance> CreateRailBeams(WorldPosition cameraPosition, float interpolationAmount) =>
+        railBeams.AsSpan(0, AddRailParts(arePosts: false, cameraPosition, interpolationAmount, railBeams));
 
     /// <param name="settings">How bright the lights are.</param>
     /// <param name="cameraPosition">The origin of the result.</param>
@@ -238,28 +239,52 @@ internal sealed class GameScene
         return index == OpponentIndex && Race != null ? OpponentColor : ParkedCarColor;
     }
 
-    private void AddGuardrails(WorldPosition cameraPosition, float interpolationAmount, ref int next)
+    /// <summary>Adds either the posts or the beams of the breakable guardrails, no matter whether broken.</summary>
+    /// <returns>Their number.</returns>
+    private int AddRailParts(
+        bool arePosts,
+        WorldPosition cameraPosition,
+        float interpolationAmount,
+        Span<BoxInstance> target)
     {
-        foreach (ref readonly var part in World.RailParts)
+        var count = 0;
+
+        foreach (ref readonly var part in previewedRails ?? World.RailParts)
         {
-            if (!World.IsBroken(part))
+            if (part.IsPost == arePosts && (previewedRails != null || !World.IsBroken(part)))
             {
-                instances[next++] = RailBoxes.CreateInstance(part, part.Pose, cameraPosition);
+                target[count++] = RailBoxes.CreateInstance(part, part.Pose, cameraPosition);
             }
         }
 
-        for (var i = 0; i < World.FragmentCount; i++)
+        for (var i = 0; previewedRails == null && i < World.FragmentCount; i++)
         {
-            var pose = World.GetInterpolatedFragmentPose(i, interpolationAmount);
-            instances[next++] = RailBoxes.CreateInstance(World.GetFragmentPart(i), pose, cameraPosition);
+            ref readonly var part = ref World.GetFragmentPart(i);
+
+            if (part.IsPost == arePosts)
+            {
+                var pose = World.GetInterpolatedFragmentPose(i, interpolationAmount);
+                target[count++] = RailBoxes.CreateInstance(part, pose, cameraPosition);
+            }
         }
+
+        return count;
     }
 
-    private void ResizeInstances(int railPartCount)
+    private void ResizeInstances(ReadOnlySpan<RailPart> railParts)
     {
+        var postCount = 0;
+
+        foreach (ref readonly var part in railParts)
+        {
+            postCount += part.IsPost ? 1 : 0;
+        }
+
+        // Fragments stay in the world after their guardrail was restored, so they need their own room.
+        railBeams = new BoxInstance[railParts.Length - postCount + GameWorld.MaxFragmentCount];
         instances = new BoxInstance[
             objects.Boxes.Length + World.Vehicles.Length * TestCar.InstanceCount + World.Props.Length +
-            (Torches == null ? 0 : Torches.Count) + railPartCount + GameWorld.MaxFragmentCount];
+            (Torches == null ? 0 : Torches.Count) + postCount + GameWorld.MaxFragmentCount];
     }
 
     private static BoxInstance CreateInstance(in Pose pose, Vector3 halfSize, Vector3 color, WorldPosition origin) =>

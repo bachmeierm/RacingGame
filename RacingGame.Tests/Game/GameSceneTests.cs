@@ -10,15 +10,15 @@ namespace RacingGame.Tests.Game;
 
 public sealed class GameSceneTests
 {
-    // Two sides with 100 m and two rows of parts with a length of 1 m.
-    private const int RailPartCount = 400;
+    // Two sides with 100 m, a beam every meter and a post every other one.
+    private const int RailPartCount = 300;
 
     [Test]
     public void EveryPartOfAGuardrailIsShownExactlyOnce()
     {
         var road = CreateRoad(RoadBarrier.BreakableGuardrail);
         var scene = CreateScene(road);
-        var before = scene.CreateInstances(default, 1f).Length;
+        var before = CountInstances(scene);
         Assert.That(scene.World.RailParts.Length, Is.EqualTo(RailPartCount));
 
         scene.Player.Reset(road.Samples[50].GetPose(height: 0.5f), new Vector3(20f, 0f, -20f));
@@ -30,7 +30,7 @@ public sealed class GameSceneTests
 
         Assert.That(scene.World.FragmentCount, Is.Positive);
         var allocated = Allocations.StartMeasuring();
-        var after = scene.CreateInstances(default, 1f).Length;
+        var after = CountInstances(scene);
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - allocated, Is.Zero);
         Assert.That(after, Is.EqualTo(before));
     }
@@ -40,7 +40,7 @@ public sealed class GameSceneTests
     {
         var road = CreateRoad(RoadBarrier.BreakableGuardrail);
 
-        foreach (var part in BreakableRails.CreateParts(road))
+        foreach (var part in BreakableRails.CreateParts(road).Where(part => !part.IsPost))
         {
             var box = RailBoxes.CreateInstance(part, part.Pose, default);
 
@@ -152,12 +152,15 @@ public sealed class GameSceneTests
     public void ThePreviewReplacesTheGuardrailsOfTheWorld()
     {
         var scene = CreateScene(CreateRoad(RoadBarrier.BreakableGuardrail));
-        var before = scene.CreateInstances(default, 1f).Length;
+        var before = CountInstances(scene);
 
         scene.PreviewGuardrails(CreateRoad(RoadBarrier.Guardrail));
 
-        Assert.That(scene.CreateInstances(default, 1f).Length, Is.EqualTo(before - RailPartCount));
+        Assert.That(CountInstances(scene), Is.EqualTo(before - RailPartCount));
     }
+
+    private static int CountInstances(GameScene scene) =>
+        scene.CreateInstances(default, 1f).Length + scene.CreateRailBeams(default, 1f).Length;
 
     private static Road CreateRoad(RoadBarrier barrier)
     {
