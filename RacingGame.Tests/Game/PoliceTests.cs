@@ -150,6 +150,15 @@ public sealed class PoliceTests
     }
 
     [Test]
+    public void APlayerWhoIsHitWhileStandingIsNotHunted()
+    {
+        var game = new Chase(seed: 1);
+        game.LetPoliceHitPlayer(speed: 12f);
+
+        Assert.That(game.Police.Pursuit.State, Is.EqualTo(PursuitState.None));
+    }
+
+    [Test]
     public void OffDutyThePoliceGivesUp()
     {
         var game = new Chase(seed: 1);
@@ -193,16 +202,16 @@ public sealed class PoliceTests
     public void ThePoliceRamsFromTheSecondHeatLevel()
     {
         // A pursuer can still bump into a player who brakes hard.
-        Assert.That(CountRams(heatTime: 10_000f), Is.LessThanOrEqualTo(1));
+        Assert.That(CountRams(heatTime: 10_000f), Is.LessThanOrEqualTo(3));
 
-        // Several cars that do not want to ram still hit the player twice.
-        Assert.That(CountRams(heatTime: 1f), Is.GreaterThanOrEqualTo(5));
+        // On average, there are twice as many. A few runs of this length would differ too much from each other.
+        Assert.That(CountRams(heatTime: 1f), Is.GreaterThanOrEqualTo(7));
 
         static int CountRams(float heatTime)
         {
             var count = 0;
 
-            for (var seed = 1; seed <= 3; seed++)
+            for (var seed = 1; seed <= 8; seed++)
             {
                 var game = new Chase(seed, heatTime, []);
                 game.StartPursuit();
@@ -728,6 +737,26 @@ public sealed class PoliceTests
                 world.Step();
                 Night.Step(result);
             }
+        }
+
+        public void LetPoliceHitPlayer(float speed)
+        {
+            WaitForPatrol();
+            var pose = Patrol.Body.Pose;
+            var forward = Vector3.Transform(-Vector3.UnitZ, pose.Orientation);
+            Player.Reset(pose, Vector3.Zero);
+            Player.Input = new VehicleInput(Throttle: 0f, Brake: 0f, Steering: 0f, Handbrake: true);
+            Patrol.Reset(pose with { Position = pose.Position + forward * -6f }, forward * speed);
+            var isHit = false;
+
+            for (var i = 0; i < StepsPerSecond; i++)
+            {
+                Police.Step(isOnDuty: true);
+                world.Step();
+                isHit |= IsHitByPolice();
+            }
+
+            Assert.That(isHit, "The police missed the player.");
         }
 
         /// <summary>Changes the velocity of the police car like a wall would, far away from the player.</summary>

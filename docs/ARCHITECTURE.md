@@ -518,6 +518,8 @@ bewusst eng:
 ### Polizei: Regeln getrennt vom Fahren
 - **Regeln:** `Pursuit` entscheidet allein aus Sichtkontakt, Abstand und Tempo über Beginn, Suche, gefasst und
   entkommen. So lassen sich die Regeln ohne Welt testen.
+- **Rammen** heißt, dass der Spieler sich vor dem Stoß auf das andere Auto zubewegt hat. Wer steht und angefahren
+  wird, bekommt keine Verfolgung.
 - **Streife:** fährt wie ein Zivilist und beachtet die Kreuzungen. Erst eine Verfolgung wechselt den Fahrer.
 - **Sicht:** nach vorne bis 150 m, wenn nichts dazwischen steht, ganz nah auch nach hinten. Geprüft wird alle 0,1 s.
 - **Jagd:** über das Straßennetz zum zuletzt bekannten Ort, ab 35 m mit Sichtkontakt direkt auf den Spieler zu. Ist der
