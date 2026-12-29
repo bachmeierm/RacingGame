@@ -558,7 +558,10 @@ internal sealed class Game : IDisposable
             Particles = particles.CreateInstances(cameraPose.Position),
             Flames = scene.CreateFlames(cameraPose.Position, simulationTime.InterpolationAmount),
             Lights = scene.CreateLights(
-                atmosphereSettings, cameraPose.Position, simulationTime.InterpolationAmount),
+                atmosphereSettings,
+                renderer.Quality,
+                cameraPose.Position,
+                simulationTime.InterpolationAmount),
             WetGround = wetGround.Update(editor.Streets, cameraPose.Position, deltaTime),
             LampOrigin = lampView.GetOrigin(cameraPose.Position),
             BrokenLamps = isEditing ? default : lampView.GetBrokenLamps(scene.World)

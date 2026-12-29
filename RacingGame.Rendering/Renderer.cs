@@ -126,9 +126,14 @@ public sealed class Renderer : IDisposable
     /// <param name="vertices">The corners.</param>
     /// <param name="indices">Three corners for each triangle, counterclockwise when seen from the front.</param>
     /// <param name="hasGrid">Draws the grid of the ground on top of the colors.</param>
+    /// <param name="coarseIndices">Fewer triangles for the shadows of distant things, or none if there are few.</param>
     /// <returns>The number for <see cref="MeshInstance"/>.</returns>
-    public int AddMesh(ReadOnlySpan<MeshVertex> vertices, ReadOnlySpan<ushort> indices, bool hasGrid) =>
-        meshRenderer.Add(vertices, indices, hasGrid);
+    public int AddMesh(
+        ReadOnlySpan<MeshVertex> vertices,
+        ReadOnlySpan<ushort> indices,
+        bool hasGrid,
+        ReadOnlySpan<ushort> coarseIndices = default) =>
+        meshRenderer.Add(vertices, indices, hasGrid, coarseIndices);
 
     /// <summary>Removes a mesh, whose number may then be used for another one.</summary>
     /// <param name="mesh">The number returned by <see cref="AddMesh"/>.</param>
@@ -296,15 +301,12 @@ public sealed class Renderer : IDisposable
     private GpuView CreateView(in SceneContent scene, out GpuView? mirrorView)
     {
         var camera = scene.Camera;
-        var lights = scene.Lights;
         var aspectRatio = (float)swapchain.Width / swapchain.Height;
         var viewRotation = Matrix4x4.CreateFromQuaternion(Quaternion.Conjugate(camera.Orientation));
         var halfHeight = MathF.Tan(camera.VerticalFieldOfView / 2f);
         var viewProjection = viewRotation * Projection.CreatePerspective(camera.VerticalFieldOfView, aspectRatio);
 
         var shadowMaps = shadowRenderer.PrepareFrame(graph, scene, aspectRatio, Atmosphere.MoonDirection);
-        var lightData = lights.IsEmpty ? default : device.AllocateFrameData<SpotLight>(lights.Length);
-        lights.CopyTo(lightData.Elements);
 
         var right = Vector3.Transform(Vector3.UnitX, camera.Orientation) * (halfHeight * aspectRatio);
         var up = Vector3.Transform(Vector3.UnitY, camera.Orientation) * halfHeight;
@@ -314,6 +316,11 @@ public sealed class Renderer : IDisposable
         var mirrorProjection = hasMirror
             ? Mirror.CreateProjection(viewProjection, (right + up + forward).Length(), ground)
             : default;
+        var lightData = UploadLights(
+            scene.Lights,
+            new Frustum(viewProjection),
+            hasMirror ? new Frustum(mirrorProjection) : null,
+            out var lightCount);
 
         var constants = new ViewConstants(
             viewProjection,
@@ -327,7 +334,7 @@ public sealed class Renderer : IDisposable
             Atmosphere.SkyColor,
             lightData.Buffer.Index,
             lightData.FirstElement,
-            (uint)lights.Length,
+            (uint)lightCount,
             shadowMaps.Buffer.Index,
             shadowMaps.FirstElement,
             shadowRenderer.Sampler,
@@ -359,6 +366,38 @@ public sealed class Renderer : IDisposable
             : null;
 
         return UploadView(constants);
+    }
+
+    /// <summary>Uploads the lights that reach something visible. Each one costs time in every pixel.</summary>
+    /// <param name="lights">All lights.</param>
+    /// <param name="frustum">What the camera sees.</param>
+    /// <param name="mirrorFrustum">What it sees in wet streets, or null without them.</param>
+    /// <param name="count">Receives the number of uploaded lights.</param>
+    private FrameData<SpotLight> UploadLights(
+        ReadOnlySpan<SpotLight> lights, in Frustum frustum, in Frustum? mirrorFrustum, out int count)
+    {
+        count = 0;
+
+        if (lights.IsEmpty)
+        {
+            return default;
+        }
+
+        var result = device.AllocateFrameData<SpotLight>(lights.Length);
+
+        for (var i = 0; i < lights.Length; i++)
+        {
+            ref readonly var light = ref lights[i];
+
+            // The first one always stays the first, because the shadow map belongs to it.
+            if (i == 0 || frustum.CanSee(light.Position, light.Range) ||
+                mirrorFrustum?.CanSee(light.Position, light.Range) == true)
+            {
+                result.Elements[count++] = light;
+            }
+        }
+
+        return result;
     }
 
     private GpuView UploadView(in ViewConstants constants)

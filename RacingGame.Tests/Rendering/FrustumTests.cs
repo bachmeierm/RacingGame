@@ -21,4 +21,17 @@ public sealed class FrustumTests
     {
         Assert.That(Frustum.CanSee(new Vector3(x, y, z), radius: 1f), Is.EqualTo(isVisible));
     }
+
+    [TestCase(-45f, true)]
+    [TestCase(-60.5f, true)]
+    [TestCase(-61.5f, false)]
+    [TestCase(-5000f, false)]
+    public void ALampSeesNothingBeyondItsRange(float z, bool isVisible)
+    {
+        var light = new SpotLight(
+            new Vector3(0f, 0f, -10f), -Vector3.UnitZ, Vector3.One, Range: 50f, OuterCosine: 0.7f, InnerCosine: 0.9f);
+        var frustum = new Frustum(ShadowProjection.CreateForLight(light, texelsPerSide: 1024, out _), light);
+
+        Assert.That(frustum.CanSee(new Vector3(0f, 0f, z), radius: 1f), Is.EqualTo(isVisible));
+    }
 }

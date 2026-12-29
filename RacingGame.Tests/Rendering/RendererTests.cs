@@ -258,7 +258,8 @@ public sealed class RendererTests : GpuFixture
                 SkidMarks = skidMarks.CreateInstances(camera.Position, lifetime: 100f),
                 Particles = particles.CreateInstances(camera.Position),
                 Flames = scene.CreateFlames(camera.Position, interpolationAmount: 0f),
-                Lights = scene.CreateLights(TestData.AtmosphereSettings, camera.Position, interpolationAmount: 0f),
+                Lights = scene.CreateLights(
+                    TestData.AtmosphereSettings, GraphicsQuality.High, camera.Position, interpolationAmount: 0f),
                 WetGround = new Plane(Vector3.UnitY, (float)camera.Position.Y),
                 LampOrigin = lampView.GetOrigin(camera.Position),
                 BrokenLamps = brokenLamps

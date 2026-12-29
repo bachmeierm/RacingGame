@@ -27,8 +27,12 @@ internal sealed class GameScene
 
     private const int OpponentIndex = 1;
 
+    // Like the torches. From further away, the light of the opponent on the road is not visible any more.
+    private const float MaxLightDistance = 450f;
+
     // The lamps of the other police cars only glow, because each light costs time in every pixel.
     private const int MaxLitPoliceCars = 2;
+    private const int MaxLitPoliceCarsOnLowQuality = 1;
 
     private const int SpikeStripCount = 1;
     private const float SpikeStripHeight = 0.05f;
@@ -549,6 +553,7 @@ internal sealed class GameScene
     }
 
     /// <param name="settings">How bright the lights are.</param>
+    /// <param name="quality">Low quality has fewer lights.</param>
     /// <param name="cameraPosition">The origin of the result.</param>
     /// <param name="interpolationAmount">The time between the last two steps of the simulation, from 0 to 1.</param>
     /// <returns>
@@ -556,17 +561,26 @@ internal sealed class GameScene
     /// </returns>
     public ReadOnlySpan<SpotLight> CreateLights(
         AtmosphereSettings settings,
+        GraphicsQuality quality,
         WorldPosition cameraPosition,
         float interpolationAmount)
     {
+        var maxLitPoliceCars = quality >= GraphicsQuality.High ? MaxLitPoliceCars : MaxLitPoliceCarsOnLowQuality;
+
         // The lamps of the traffic only glow. Each light costs time in every pixel, and the streets are bright.
+        var count = 0;
+
         for (var i = 0; i < racerCount; i++)
         {
-            var target = lights.AsSpan(i * CarLights.Count, CarLights.Count);
-            CarLights.Write(World.Vehicles[i], settings, cameraPosition, interpolationAmount, target);
-        }
+            var vehicle = World.Vehicles[i];
 
-        var count = racerCount * CarLights.Count;
+            if (i == PlayerIndex || (vehicle.Body.Pose.Position - cameraPosition).Length() < MaxLightDistance)
+            {
+                CarLights.Write(
+                    vehicle, settings, cameraPosition, interpolationAmount, lights.AsSpan(count, CarLights.Count));
+                count += CarLights.Count;
+            }
+        }
 
         foreach (var exhaust in exhausts)
         {
@@ -580,7 +594,7 @@ internal sealed class GameScene
 
         foreach (var car in PoliceCars)
         {
-            if (Police!.GetAlarmRank(car) < MaxLitPoliceCars &&
+            if (Police!.GetAlarmRank(car) < maxLitPoliceCars &&
                 PoliceBeacons.TryGetLight(car, cameraPosition, interpolationAmount, out var beaconLight))
             {
                 CarLights.Write(

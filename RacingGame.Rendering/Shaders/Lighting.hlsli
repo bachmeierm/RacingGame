@@ -12,8 +12,16 @@ float3 GetArrivingLight(SpotLight light, float3 position, out float3 toLight)
     float3 offset = light.Position - position;
     float squaredDistance = dot(offset, offset);
     toLight = offset / sqrt(max(squaredDistance, 1e-4));
+    float cosine = dot(-toLight, light.Direction);
 
-    float cone = smoothstep(light.OuterCosine, light.InnerCosine, dot(-toLight, light.Direction));
+    // Most lamps do not reach most positions.
+    [branch]
+    if (squaredDistance >= light.Range * light.Range || cosine <= light.OuterCosine)
+    {
+        return 0;
+    }
+
+    float cone = smoothstep(light.OuterCosine, light.InnerCosine, cosine);
     cone *= cone;
     float rangeFade = saturate(1 - squaredDistance / (light.Range * light.Range));
     float falloff = 1 / (1 + squaredDistance / (halfBrightDistance * halfBrightDistance));
@@ -67,8 +75,14 @@ float3 ShadeSurface(ViewConstants view, float3 color, float3 normal, float3 posi
         SpotLight lamp = GetLamp(view, lamps, i);
         float3 arriving = GetArrivingLight(lamp, position, toLight) * GetLampFacing(normal, toLight);
 
+        [branch]
+        if (!any(arriving > 0))
+        {
+            continue;
+        }
+
         // Only the first moving lamp has a shadow map.
-        if (i == 0 && lamps.MovingCount > 0 && any(arriving > 0))
+        if (i == 0 && lamps.MovingCount > 0)
         {
             arriving *= GetLampVisibility(view, position, normal, toLight, length(lamp.Position - position));
         }
