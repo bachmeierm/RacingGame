@@ -12,9 +12,8 @@ dotnet test
 dotnet run --project RacingGame
 ```
 
-The game starts in the canyon. `dotnet run --project RacingGame -- --city` starts in the quarter
-at its foot. `--test-track` opens the test track with ramps and
-pylons instead.
+The game starts at the hideout in the quarter. `dotnet run --project RacingGame -- --canyon` starts at the top of the
+canyon, where the duel begins. `--test-track` opens the test track with ramps and pylons instead.
 
 Performance tests only run on request:
 ```

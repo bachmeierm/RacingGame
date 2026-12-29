@@ -10,6 +10,7 @@ using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Police;
+using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Streets;
@@ -84,6 +85,7 @@ internal sealed class GameScene
     /// <param name="torchSettings">The torches at start and finish of a duel, only needed with an opponent.</param>
     /// <param name="trafficSettings">The traffic in the city, or null if there is none.</param>
     /// <param name="policeSettings">The police, which needs traffic, or null if there is none.</param>
+    /// <param name="respect">Receives what the player earns with traffic and police, or null for nothing.</param>
     public GameScene(
         VehicleSettings carSettings,
         BarrierSettings barrierSettings,
@@ -100,7 +102,8 @@ internal sealed class GameScene
         DuelSettings? duelSettings = null,
         TorchSettings? torchSettings = null,
         TrafficSettings? trafficSettings = null,
-        PoliceSettings? policeSettings = null)
+        PoliceSettings? policeSettings = null,
+        Respect? respect = null)
     {
         this.road = road;
         this.streets = streets;
@@ -167,6 +170,11 @@ internal sealed class GameScene
                     trafficSettings,
                     policeSettings,
                     TrafficSeed);
+
+                if (respect != null)
+                {
+                    Night = new Night(Player, RiskyDriving, Police, new Hideout(map, respect.Settings), respect);
+                }
             }
         }
 
@@ -183,6 +191,9 @@ internal sealed class GameScene
 
     /// <summary>The police, or null if there is none.</summary>
     public PoliceForce? Police { get; }
+
+    /// <summary>What the player earns in the city, or null if there is nothing.</summary>
+    public Night? Night { get; }
 
     /// <summary>The police cars. Only some of them are active.</summary>
     public ReadOnlySpan<PoliceCar> PoliceCars => Police == null ? [] : Police.Cars;
@@ -262,7 +273,8 @@ internal sealed class GameScene
         traffic?.Step(Player.Body.Pose.Position);
 
         // Duels are not disturbed.
-        var isCaught = Police?.Step(isOnDuty: Race is not { Duel: not null }) == PursuitEvent.Caught;
+        var pursuit = Police?.Step(isOnDuty: Race is not { Duel: not null }) ?? PursuitEvent.None;
+        var isCaught = pursuit == PursuitEvent.Caught;
 
         if (isCaught)
         {
@@ -271,6 +283,7 @@ internal sealed class GameScene
 
         World.Step();
         RiskyDriving?.Step();
+        Night?.Step(pursuit);
 
         return isCaught;
     }
@@ -370,6 +383,12 @@ internal sealed class GameScene
         if (Police?.RoadBlock.Spikes is { } spikes)
         {
             instances[next++] = CreateSpikes(spikes, cameraPosition);
+        }
+
+        if (Night != null)
+        {
+            HideoutMarker.Write(Night.Hideout, cameraPosition, instances.AsSpan(next, HideoutMarker.Count));
+            next += HideoutMarker.Count;
         }
 
         return instances.AsSpan(0, next);
@@ -528,7 +547,7 @@ internal sealed class GameScene
         instances = new BoxInstance[
             objects.Boxes.Length + World.Props.Length +
             (Torches == null ? 0 : Torches.Count) + roadsideView.InstanceCapacity + postCount +
-            GameWorld.MaxFragmentCount + SpikeStripCount];
+            GameWorld.MaxFragmentCount + SpikeStripCount + HideoutMarker.Count];
     }
 
     /// <returns>A flat box with warning stripes, because single nails would be too small to see.</returns>

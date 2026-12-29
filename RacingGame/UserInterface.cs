@@ -8,8 +8,8 @@ using Silk.NET.Input;
 namespace RacingGame;
 
 /// <summary>
-/// Shows the speedometer, the duel, risky driving, pursuits, debug information and the editor with Dear ImGui. F1
-/// opens and closes the debug information. Only debug information and editor may allocate.
+/// Shows the speedometer, the duel, risky driving, pursuits, respect, debug information and the editor with Dear ImGui.
+/// F1 opens and closes the debug information. Only debug information and editor may allocate.
 /// </summary>
 internal sealed class UserInterface : IDisposable
 {
@@ -21,6 +21,7 @@ internal sealed class UserInterface : IDisposable
     private readonly DuelDisplay duelDisplay;
     private readonly RiskDisplay riskDisplay;
     private readonly PursuitDisplay pursuitDisplay;
+    private readonly RespectDisplay respectDisplay;
     private readonly Speedometer speedometer = new();
     private readonly float scale;
     private bool isOpen = true;
@@ -44,6 +45,7 @@ internal sealed class UserInterface : IDisposable
         duelDisplay = new DuelDisplay(scale, size => AddFont(io.Fonts, size));
         riskDisplay = new RiskDisplay(scale, size => AddFont(io.Fonts, size));
         pursuitDisplay = new PursuitDisplay(scale, size => AddFont(io.Fonts, size));
+        respectDisplay = new RespectDisplay(scale, size => AddFont(io.Fonts, size));
         ImGui.GetStyle().ScaleAllSizes(scale);
 
         ImGuiKeyboard.Connect(keyboard, isActive: () => HasWindows);
@@ -102,6 +104,11 @@ internal sealed class UserInterface : IDisposable
             if (scene.Police != null)
             {
                 pursuitDisplay.Draw(windowSize, scene.Police);
+            }
+
+            if (scene.Night != null && scene.Race is not { Duel: not null })
+            {
+                respectDisplay.Draw(windowSize, scene.Night, scene.Player.Body.Pose);
             }
 
             if (scene.Race is { Duel: { } duel } race)

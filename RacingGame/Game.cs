@@ -11,6 +11,7 @@ using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Police;
+using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Traffic;
@@ -66,6 +67,9 @@ internal sealed class Game : IDisposable
     private readonly FrameClock frameClock = new();
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
+    private readonly SaveFile saveFile = new(SaveFile.DefaultPath);
+    private readonly Respect respect;
+
     private GameScene scene;
     private TireEffects tireEffects;
     private BushEffects bushEffects;
@@ -83,6 +87,7 @@ internal sealed class Game : IDisposable
     private float cameraFieldOfView;
     private long allocatedBytes;
     private double playedTime;
+    private int storedRespect;
 
     /// <param name="track">Where to drive.</param>
     /// <param name="onValidationMessage">Receives messages of the Vulkan validation, which is off if this is null.</param>
@@ -117,6 +122,9 @@ internal sealed class Game : IDisposable
         hasOpponent = track.HasOpponent;
         trafficSettings = new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();
         policeSettings = new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
+        storedRespect = saveFile.Load().Respect;
+        respect = new Respect(
+            new SettingsFile<RespectSettings>(DataFolder.GetPath("respect.json")).Load(), storedRespect);
         chaseCamera = new ChaseCamera(cameraSettings);
         crashEffects = new CrashEffects(particles);
         wreckEffects = new WreckEffects(particles, crashEffects, PoliceForce.GetCarCount(policeSettings));
@@ -242,10 +250,13 @@ internal sealed class Game : IDisposable
         editorControls = new EditorControls(keyboard, mouse, editor);
 
         scene = CreateScene(
-            carSettings,
-            track.StartsInCity && editor.Streets != null
-                ? editor.Streets.GetStartPose()
-                : editor.Road.Samples[PlayerStartSample].GetPose(Vehicle.RecoveryHeight));
+            carSettings, editor.Road.Samples[PlayerStartSample].GetPose(Vehicle.RecoveryHeight));
+
+        if (track.StartsInCity && scene.Night != null)
+        {
+            scene.Player.Reset(scene.Night.Hideout.StartPose, Vector3.Zero);
+        }
+
         carView = new CarView(renderer, scene.World.Vehicles.Length);
         tireEffects = CreateTireEffects();
         bushEffects = new BushEffects(particles, editor.Nature);
@@ -412,7 +423,8 @@ internal sealed class Game : IDisposable
         duelSettings,
         torchSettings,
         trafficSettings,
-        policeSettings);
+        policeSettings,
+        respect);
 
     private bool ShouldClose()
     {
@@ -613,6 +625,14 @@ internal sealed class Game : IDisposable
                     slowMotion.Start();
                 }
             }
+        }
+
+        if (respect.Saved != storedRespect)
+        {
+            // Happens only while the car stands in the hideout, so the time for the disk does not matter. A failure is
+            // reported once and tried again with the next save.
+            storedRespect = respect.Saved;
+            saveFile.TrySave(new SaveGame { Respect = storedRespect });
         }
     }
 
