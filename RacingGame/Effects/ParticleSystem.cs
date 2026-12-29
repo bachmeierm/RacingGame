@@ -17,7 +17,7 @@ internal sealed class ParticleSystem
 
     // Sparks are drawn as long as the way they fly in this time in seconds, like on a photo.
     private const float SparkExposure = 0.045f;
-    private const float SparkRadius = 0.018f;
+    private const float SparkRadius = 0.014f;
 
     // The share of the speed that dust loses per second, and how it rises.
     private const float DustDrag = 2.5f;
@@ -31,9 +31,10 @@ internal sealed class ParticleSystem
     private const float SmokeGrowth = 2.2f;
     private const float SmokeOpacity = 0.12f;
 
-    // Much brighter than anything the moon lights, so that sparks glow.
-    private static readonly Vector3 HotColor = new Vector3(1f, 0.6f, 0.2f) * 12f;
-    private static readonly Vector3 CoolColor = new Vector3(0.9f, 0.18f, 0.02f) * 3f;
+    // Much brighter than anything the moon lights, so that sparks glow. The color only shows because the cool one is
+    // darker: tone mapping turns everything that is very bright white.
+    private static readonly Vector3 HotColor = new Vector3(1f, 0.52f, 0.14f) * 12f;
+    private static readonly Vector3 CoolColor = new Vector3(1f, 0.16f, 0.015f) * 2f;
 
     private static readonly Vector3 DustColor = new(0.3f, 0.26f, 0.21f);
     private static readonly Vector3 SmokeColor = new(0.45f, 0.45f, 0.45f);
@@ -112,7 +113,9 @@ internal sealed class ParticleSystem
 
         if (particle.Kind == ParticleKind.Spark)
         {
-            var color = Vector3.Lerp(HotColor, CoolColor, age);
+            // Small pieces of metal lose most of their heat at the beginning.
+            var heat = (1f - age) * (1f - age);
+            var color = Vector3.Lerp(CoolColor, HotColor, heat);
             return new ParticleInstance(
                 position,
                 SparkRadius,

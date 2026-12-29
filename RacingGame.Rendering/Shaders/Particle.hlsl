@@ -73,15 +73,20 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_Instan
         along = cross(across, toParticle);
     }
 
+    // Sparks that are thinner than a pixel would flicker. They become wider and more transparent instead.
+    float pixelSize = 2 * length(view.Up) * view.PixelSize.y * length(particle.Position);
+    float radius = max(particle.Radius, pixelSize * 0.75);
+
     float3 position = particle.Position +
-                      across * (corner.x * particle.Radius) +
-                      along * (corner.y * (particle.Radius + halfLength));
+                      across * (corner.x * radius) +
+                      along * (corner.y * (radius + halfLength));
 
     VertexOutput output;
     output.Position = mul(view.ViewProjection, float4(position, 1));
     output.Corner = corner;
     output.CameraOffset = position;
     output.Color = particle.Color;
+    output.Color.a *= particle.Radius / radius;
 
     if (particle.IsLit)
     {
