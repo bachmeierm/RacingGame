@@ -69,6 +69,8 @@ internal sealed class Civilian : IWayChooser
             phase: number);
     }
 
+    public RouteDriver Driver => driver;
+
     public Vehicle Vehicle => driver.Vehicle;
 
     /// <summary>How long the car has not been able to move, in seconds.</summary>
@@ -94,19 +96,21 @@ internal sealed class Civilian : IWayChooser
         return RoadMap.None;
     }
 
-    /// <returns>Where the car stands in its lane.</returns>
-    public Pose GetPose(MapPlace place)
-    {
-        var sample = map.Ways[place.Way].GetSample(place.Sample);
-        var pose = sample.GetPose(Vehicle.RecoveryHeight);
-
-        return pose with { Position = pose.Position + sample.Right * driver.Style.GetOffset(sample.Width) };
-    }
-
     /// <summary>Starts to drive in the middle of a street.</summary>
     public void Appear(MapPlace place)
     {
-        Vehicle.Reset(GetPose(place), map.Ways[place.Way].GetSample(place.Sample).Forward * speed);
+        Vehicle.Reset(driver.GetPose(place), map.Ways[place.Way].GetSample(place.Sample).Forward * speed);
+        Resume(place);
+    }
+
+    /// <summary>Drives on from where the car is, for example after somebody else has driven it.</summary>
+    public void Resume() => Resume(driver.FindPlace());
+
+    /// <summary>Lets others cross the junction that this driver has asked for.</summary>
+    public void Pause() => ReleaseJunction();
+
+    private void Resume(MapPlace place)
+    {
         driver.Restart(place);
         shock = 0f;
         passing = 0f;

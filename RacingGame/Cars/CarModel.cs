@@ -5,5 +5,6 @@ internal enum CarModel
 {
     Player,
     Rival,
-    Traffic
+    Traffic,
+    Patrol
 }

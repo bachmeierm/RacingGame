@@ -4,6 +4,7 @@ using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Traffic;
@@ -51,6 +52,9 @@ internal static class TestData
 
     public static TrafficSettings TrafficSettings { get; } =
         new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();
+
+    public static PoliceSettings PoliceSettings { get; } =
+        new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
 
     public static SoundSettings SoundSettings { get; } =
         new SettingsFile<SoundSettings>(DataFolder.GetPath("sound.json")).Load();

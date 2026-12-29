@@ -10,6 +10,7 @@ using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Traffic;
@@ -35,6 +36,7 @@ internal sealed class Game : IDisposable
     private readonly SceneObjects objects;
     private readonly bool hasOpponent;
     private readonly TrafficSettings trafficSettings;
+    private readonly PoliceSettings policeSettings;
     private readonly IWindow window;
     private readonly IInputContext input;
     private readonly UserInterface userInterface;
@@ -113,6 +115,7 @@ internal sealed class Game : IDisposable
         objects = track.Objects;
         hasOpponent = track.HasOpponent;
         trafficSettings = new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();
+        policeSettings = new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
         chaseCamera = new ChaseCamera(cameraSettings);
         crashEffects = new CrashEffects(particles);
         slowMotion = new SlowMotion(slowMotionFile.Load());
@@ -406,7 +409,8 @@ internal sealed class Game : IDisposable
         hasOpponent ? opponentSettings : null,
         duelSettings,
         torchSettings,
-        trafficSettings);
+        trafficSettings,
+        policeSettings);
 
     private bool ShouldClose()
     {
@@ -580,14 +584,18 @@ internal sealed class Game : IDisposable
             RecoverPlayer();
         }
 
-        if (vehicleControls.WantsDuel && scene.Race?.Continue() == true)
+        if (vehicleControls.WantsDuel && scene.TryContinueDuel())
         {
             OnPlayerMoved();
         }
 
         for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
         {
-            scene.Step();
+            if (scene.Step())
+            {
+                OnPlayerMoved();
+            }
+
             crashEffects.Update(scene.World);
             tireEffects.Update(scene.World);
             bushEffects.Update(scene.World);

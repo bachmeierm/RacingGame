@@ -1,0 +1,260 @@
+using System.Numerics;
+using RacingGame.Simulation.Navigation;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Vehicles;
+
+namespace RacingGame.Simulation.Police;
+
+/// <summary>
+/// Hunts the player. Far away it follows the streets, close to a visible player it drives straight at them. Without a
+/// trace, it looks around at random behind the place where the player was seen last.
+/// </summary>
+internal sealed class PursuitDriver : IWayChooser
+{
+    // Looking for the street of the player searches the whole city, so it does not happen in every step.
+    private const int StepsPerSearch = 24;
+
+    private const float LookAhead = 280f;
+    private const float CornerCut = 10f;
+
+    // Drives straight at the player within the first distance in meters and until the second one.
+    private const float DirectDistance = 35f;
+    private const float MaxDirectDistance = 50f;
+    private const float MaxHeightDifference = 4f;
+
+    // Closer than this in meters to where the player was seen last, there is nothing to find any more.
+    private const float ReachedDistance = 25f;
+
+    // Turning around has to save this distance in meters, and works below this speed in m/s.
+    private const float MinTurnAroundGain = 60f;
+    private const float TurnAroundSpeed = 4f;
+
+    // The distance between the centers of the cars at which the pursuer stops, and the additional speed in m/s for each
+    // meter that is left.
+    private const float StopDistance = 5.5f;
+    private const float ApproachGain = 0.8f;
+
+    // The pursuer aims at where the player will be after this time in seconds at most.
+    private const float MaxLeadTime = 0.6f;
+
+    private const float SteeringGain = 2f;
+    private const float PedalGain = 0.5f;
+
+    // A slow car with the player further to the side than this in radians reverses.
+    private const float ReverseAngle = 1.4f;
+    private const float ReverseSpeed = 6f;
+
+    // A car that is slower than this in m/s for this time in seconds is stuck and backs off for a while.
+    private const float StuckSpeed = 1f;
+    private const float StuckTime = 1f;
+    private const float BackOffTime = 1.2f;
+
+    private readonly RoadMap map;
+    private readonly PoliceSettings settings;
+    private readonly Random random;
+    private readonly RouteDriver route;
+    private MapPlace target;
+    private int stepsToSearch;
+    private bool isDirect;
+    private bool isTurningAround;
+    private bool hasReachedTarget;
+    private float slowTime;
+    private float backOffTime;
+
+    /// <param name="map">The streets and the canyon.</param>
+    /// <param name="vehicle">The car to drive.</param>
+    /// <param name="settings">How the police drives.</param>
+    /// <param name="random">Decides where to look for the player.</param>
+    public PursuitDriver(RoadMap map, Vehicle vehicle, PoliceSettings settings, Random random)
+    {
+        this.map = map;
+        this.settings = settings;
+        this.random = random;
+        route = new RouteDriver(
+            map,
+            vehicle,
+            new RouteStyle(
+                RouteStyle.MiddleOfRoad, CornerCut, LookAhead, settings.GripUse, float.PositiveInfinity),
+            this);
+    }
+
+    private Vehicle Vehicle => route.Vehicle;
+
+    int IWayChooser.ChooseNext(int way)
+    {
+        if (!hasReachedTarget && map.GetNext(way, target.Way) is var next && next != RoadMap.None)
+        {
+            return next;
+        }
+
+        var ways = map.GetWaysAfter(way);
+        var first = random.Next(ways.Length);
+
+        for (var i = 0; i < ways.Length; i++)
+        {
+            var candidate = ways[(first + i) % ways.Length];
+
+            if (candidate != RoadMap.GetOpposite(way) && map.IsStreet(candidate) && !map.IsDeadEnd(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return RoadMap.None;
+    }
+
+    /// <summary>Starts to hunt from where the car is.</summary>
+    public void Start(WorldPosition position, Vector3 velocity)
+    {
+        hasReachedTarget = false;
+        target = map.Find(position, velocity);
+        stepsToSearch = 0;
+        isDirect = false;
+        isTurningAround = false;
+        slowTime = 0f;
+        backOffTime = 0f;
+        route.Restart();
+    }
+
+    /// <summary>Sets the input of the car for the next step.</summary>
+    /// <param name="vehicles">All cars.</param>
+    /// <param name="player">The car to hunt.</param>
+    /// <param name="pursuit">What the police knows.</param>
+    /// <param name="isSeen">Whether this car sees the player now.</param>
+    public void Step(ReadOnlySpan<Vehicle> vehicles, Vehicle player, Pursuit pursuit, bool isSeen)
+    {
+        var offset = player.Body.Pose.Position - Vehicle.Body.Pose.Position;
+        var wasDirect = isDirect;
+        isDirect = isSeen && MathF.Abs(offset.Y) < MaxHeightDifference &&
+                   offset.Length() < (isDirect ? MaxDirectDistance : DirectDistance);
+
+        if (isDirect)
+        {
+            DriveAt(player, offset);
+            return;
+        }
+
+        if (wasDirect)
+        {
+            Start(pursuit.LastKnownPosition, player.Body.LinearVelocity);
+        }
+
+        if (stepsToSearch-- == 0)
+        {
+            stepsToSearch = StepsPerSearch - 1;
+            FindTarget(pursuit);
+        }
+
+        if (isTurningAround && Vehicle.Body.LinearVelocity.Length() < TurnAroundSpeed)
+        {
+            isTurningAround = false;
+            route.Restart(map.GetOpposite(FindOwnPlace()));
+        }
+
+        route.Update(vehicles, isTurningAround ? 0f : settings.MaxSpeedKmh / 3.6f);
+    }
+
+    private void FindTarget(Pursuit pursuit)
+    {
+        var known = pursuit.LastKnownPosition;
+        var hadReachedTarget = hasReachedTarget;
+        var isNear = (known - Vehicle.Body.Pose.Position).Length() < ReachedDistance;
+        hasReachedTarget = pursuit.State == PursuitState.Search && (hasReachedTarget || isNear);
+
+        if (hasReachedTarget)
+        {
+            isTurningAround = false;
+
+            if (!hadReachedTarget)
+            {
+                route.ChooseAgain();
+            }
+
+            return;
+        }
+
+        var previous = target;
+        var own = FindOwnPlace();
+        target = map.Find(known, Vector3.UnitX);
+        var ahead = GetDistance(own, ref target);
+        var otherTarget = target;
+        var behind = GetDistance(map.GetOpposite(own), ref otherTarget);
+
+        if (!route.IsInTurn && behind + MinTurnAroundGain < ahead)
+        {
+            target = otherTarget;
+            isTurningAround = true;
+            return;
+        }
+
+        isTurningAround = false;
+
+        if (target.Way != previous.Way || hadReachedTarget)
+        {
+            route.ChooseAgain();
+        }
+    }
+
+    /// <returns>
+    /// The place of the car in the direction of its route. While it turns around, the car itself still faces the other
+    /// direction.
+    /// </returns>
+    private MapPlace FindOwnPlace()
+    {
+        var place = route.FindPlace();
+        return place.Way == RoadMap.GetOpposite(route.Way) ? map.GetOpposite(place) : place;
+    }
+
+    /// <param name="from">The start.</param>
+    /// <param name="to">The place to reach in any direction. Receives the direction with the shorter route.</param>
+    private float GetDistance(MapPlace from, ref MapPlace to)
+    {
+        var opposite = map.GetOpposite(to);
+        var distance = map.GetDistance(from, to);
+        var oppositeDistance = map.GetDistance(from, opposite);
+
+        if (oppositeDistance < distance)
+        {
+            to = opposite;
+        }
+
+        return MathF.Min(distance, oppositeDistance);
+    }
+
+    private void DriveAt(Vehicle player, Vector3 offset)
+    {
+        var body = Vehicle.Body;
+        var distance = offset.Length();
+        var speed = Vehicle.ForwardSpeed;
+        var playerVelocity = player.Body.LinearVelocity;
+        var aim = offset + playerVelocity * MathF.Min(distance / MathF.Max(speed, 1f), MaxLeadTime);
+        var local = Vector3.Transform(aim, Quaternion.Conjugate(body.Pose.Orientation));
+        var angle = MathF.Atan2(local.X, -local.Z);
+
+        var away = Vector3.Dot(playerVelocity, offset / MathF.Max(distance, 1f));
+        var wanted = MathF.Max(away + (distance - StopDistance) * ApproachGain, 0f);
+        wanted = MathF.Min(wanted, settings.MaxSpeedKmh / 3.6f);
+
+        var isStuck = body.LinearVelocity.Length() < StuckSpeed && distance > settings.CaughtDistance;
+        slowTime = isStuck ? slowTime + PhysicsWorld.TimeStep : 0f;
+        backOffTime = slowTime > StuckTime ? BackOffTime : backOffTime - PhysicsWorld.TimeStep;
+
+        if (backOffTime > 0f ||
+            (MathF.Abs(angle) > ReverseAngle && speed < ReverseSpeed && distance > settings.CaughtDistance))
+        {
+            // Backwards, the front turns away from the side to which the wheels point.
+            Vehicle.Input = new VehicleInput(Throttle: 0f, Brake: 1f, Math.Clamp(-angle * SteeringGain, -1f, 1f));
+            return;
+        }
+
+        if (wanted < StuckSpeed && MathF.Abs(speed) < StuckSpeed)
+        {
+            Vehicle.Input = new VehicleInput(Throttle: 0f, Brake: 0f, Steering: 0f, Handbrake: true);
+            return;
+        }
+
+        var pedals = (wanted - speed) * PedalGain;
+        Vehicle.Input = new VehicleInput(
+            Math.Clamp(pedals, 0f, 1f), Math.Clamp(-pedals, 0f, 1f), Math.Clamp(angle * SteeringGain, -1f, 1f));
+    }
+}

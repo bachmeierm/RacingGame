@@ -127,6 +127,32 @@ public sealed class RoadMapTests
     }
 
     [Test]
+    public void ADriverInFrontOfAWallBacksOff()
+    {
+        var sample = Streets.Streets[60].Road.Samples[30];
+        var pose = sample.GetPose(Vehicle.RecoveryHeight);
+        var wall = new StaticBox(
+            pose with { Position = pose.Position + sample.Forward * 2.7f }, new Vector3(4f, 2f, 0.5f));
+        var world = new GameWorld(
+            [wall],
+            [new VehicleStart(TestData.CarSettings, pose, Vector3.Zero)],
+            [],
+            [Streets.CreateCollision()]);
+        var driver = new RouteDriver(Map, world.Vehicles[0], Fast, new RandomWays(Map, seed: 1));
+        var farthest = 0f;
+
+        for (var i = 0; i < 10 * 240; i++)
+        {
+            driver.Update(world.Vehicles, 20f);
+            world.Step();
+            farthest = MathF.Max(
+                farthest, Vector3.Dot(pose.Position - world.Vehicles[0].Body.Pose.Position, sample.Forward));
+        }
+
+        Assert.That(farthest, Is.GreaterThan(1f));
+    }
+
+    [Test]
     public void ADriverStopsWhereTheStreetIsBlocked()
     {
         var road = Streets.Streets[60].Road;

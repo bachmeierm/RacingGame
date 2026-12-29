@@ -37,6 +37,24 @@ public sealed class CarNoiseTests
     }
 
     [Test]
+    public void TheSirenRisesAndIsSilentWhenItIsOff()
+    {
+        var siren = new SirenSynthesizer();
+        Assert.That(GetLoudness(Render(siren, seconds: 0.2f)), Is.LessThan(Silence));
+
+        siren.IsOn = true;
+        var low = Render(siren, seconds: 0.3f);
+        Render(siren, seconds: 0.65f);
+        var high = Render(siren, seconds: 0.3f);
+        Assert.That(GetLoudness(low), Is.GreaterThan(Silence));
+        Assert.That(GetBrightness(high), Is.GreaterThan(1.3f * GetBrightness(low)));
+
+        siren.IsOn = false;
+        Render(siren, seconds: 0.2f);
+        Assert.That(GetLoudness(Render(siren, seconds: 0.2f)), Is.LessThan(Silence));
+    }
+
+    [Test]
     public void WindGetsLouderAndBrighterWithTheSpeed()
     {
         var wind = new WindSynthesizer();

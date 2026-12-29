@@ -498,6 +498,22 @@ bewusst eng:
 - **Gemessen** in der Stadt mit 14 Autos und schnell fahrendem Spieler (Release, Ryzen 7 3700X): im Schnitt 0,48 ms pro
   Schritt, 99,9 % unter 0,74 ms, höchstens 1,0 ms. Jedes Auto kostet etwa 0,03 ms.
 
+### Polizei: Regeln getrennt vom Fahren
+- **Regeln:** `Pursuit` entscheidet allein aus Sichtkontakt, Abstand und Tempo über Beginn, Suche, gefasst und
+  entkommen. So lassen sich die Regeln ohne Welt testen.
+- **Streife:** fährt wie ein Zivilist und beachtet die Kreuzungen. Erst eine Verfolgung wechselt den Fahrer.
+- **Sicht:** nach vorne bis 150 m, wenn nichts dazwischen steht, ganz nah auch nach hinten. Geprüft wird alle 0,1 s.
+- **Jagd:** über das Straßennetz zum zuletzt bekannten Ort, ab 35 m mit Sichtkontakt direkt auf den Spieler zu. Ist der
+  Ort erreicht und leer, sucht der Wagen in zufälligen Straßen weiter.
+- **Duelle:** Während eines Duells ist die Polizei außer Dienst, während einer Verfolgung beginnt kein Duell.
+- **Blaulicht:** zwei eigene Formen, die wie Scheinwerfer glühen, dazu ein echtes Licht. Der Shader bleibt gleich.
+- **Vorläufig:** alle Werte in `Data/police.json`, Klang der Sirene, Form und Farbe des Streifenwagens. Eine Streife
+  bemerkt einen Raser in 12 Testfahrten nach 10 bis 270 s.
+- **Grenze:** Ein Verfolger, der auf dem Dach liegt oder auf einer Gehwegkante aufsitzt, fällt für diese Verfolgung aus.
+  Danach verschwindet er, sobald ihn niemand sieht.
+- **Gemessen** in der Stadt mit 14 Autos und Verfolgung (Release, Ryzen 7 3700X, 1 Fahrt): im Schnitt 0,49 ms pro
+  Schritt, 99,9 % unter 0,78 ms, einzelne Schritte bis 1,8 ms.
+
 ### Duell: Regeln getrennt vom Ablauf
 - `Duel` kennt nur die Regeln. Es bekommt pro Schritt Abstand, Ziel und Abstürze und braucht weder Autos noch Straße,
   deshalb lässt sich jede Regel einzeln testen. `Race` stellt die Autos auf, misst die Lage und sperrt die Eingabe.
