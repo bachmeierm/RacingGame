@@ -31,7 +31,9 @@ internal sealed class UserInterface : IDisposable
     private readonly StreetDisplay streetDisplay = new();
     private Minimap? minimap;
     private MapScreen? mapScreen;
+    private readonly PauseMenu pauseMenu = new();
     private bool showsMap;
+    private bool showsMenu;
     private readonly Fade fade = new();
     private readonly Speedometer speedometer = new();
     private readonly float scale;
@@ -103,7 +105,21 @@ internal sealed class UserInterface : IDisposable
         return mapScreen;
     }
 
-    public void CloseMap() => showsMap = false;
+    /// <summary>Shows the pause menu on top of the displays.</summary>
+    public PauseMenu OpenMenu()
+    {
+        pauseMenu.Open();
+        showsMenu = true;
+
+        return pauseMenu;
+    }
+
+    /// <summary>Hides the big map and the menu.</summary>
+    public void CloseScreens()
+    {
+        showsMap = false;
+        showsMenu = false;
+    }
 
     /// <summary>Hides that the player was moved to another place.</summary>
     public void StartFade() => fade.Start();
@@ -136,6 +152,10 @@ internal sealed class UserInterface : IDisposable
             if (showsMap)
             {
                 mapScreen!.Draw(canvas, scene);
+            }
+            else if (showsMenu)
+            {
+                pauseMenu.Draw(canvas);
             }
             else
             {
@@ -222,8 +242,8 @@ internal sealed class UserInterface : IDisposable
         ImGui.Text("Drive: gamepad or WASD. Back on the road: Y or R");
         ImGui.Text("Handbrake: A or Space. Boost: B or left Shift");
         ImGui.Text("Free camera: F2, then WASD, Q/E, Shift and right mouse button");
-        ImGui.Text("Sprint and duel: Enter or Start. Opponent ahead or behind: F4");
-        ImGui.Text("Map: M or Back. Editor: F3. Fullscreen: F11");
+        ImGui.Text("Sprint and duel: Enter or X. Opponent ahead or behind: F4");
+        ImGui.Text("Menu: Escape or Start. Map: M or Back. Editor: F3. Fullscreen: F11");
         ImGui.End();
     }
 

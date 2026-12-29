@@ -47,6 +47,7 @@ Karosserie, Story, Fußgänger, Musik.
 - **Öffnen** mit Esc oder der Menü-Taste. Das Spiel und alle Geräusche halten an.
 - **Inhalt (Vorschlag):** Weiter, Karte, Rennen neu starten oder abbrechen, Einstellungen, Beenden. Einstellungen sind
   Grafikstufe, Lautstärke und Vollbild, sie bleiben nach dem Beenden erhalten.
+- **Folge:** Rennen und Duell startet am Controller jetzt X, denn die Menü-Taste (Start) öffnet das Menü.
 - **Bedienung** vollständig mit Controller, Tastatur und Maus. Karte und Werkstatt nutzen dieselben Menüs.
 - **Kein Ausweg:** Wer beendet, verliert die ungesicherte Beute der Nacht, wie bisher. Das Menü warnt davor.
 

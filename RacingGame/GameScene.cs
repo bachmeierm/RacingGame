@@ -438,6 +438,50 @@ internal sealed class GameScene
         }
     }
 
+    /// <summary>Whether a sprint or a duel is not decided yet.</summary>
+    public bool IsInRace =>
+        Sprint?.Current is { Phase: not SprintPhase.Finished } || Race?.Duel is { Phase: not DuelPhase.Finished };
+
+    /// <summary>Whether the race can start again. The police does not wait for that.</summary>
+    public bool CanRestartRace =>
+        IsInRace && Police is not { Pursuit.State: not PursuitState.None } &&
+        (Sprint?.Current == null || Sprint.CanRestart);
+
+    /// <summary>Starts the current race again. Allocates memory.</summary>
+    public void RestartRace()
+    {
+        if (Sprint?.Current != null)
+        {
+            Sprint.Restart();
+        }
+        else
+        {
+            Race?.Restart();
+        }
+    }
+
+    /// <summary>Ends the current race without a winner.</summary>
+    /// <returns>True if the player was moved.</returns>
+    public bool GiveUpRace()
+    {
+        if (Sprint?.Current is { } sprint)
+        {
+            sprint.Lose();
+            return false;
+        }
+
+        if (Boss != null)
+        {
+            Boss.GiveUp();
+        }
+        else
+        {
+            Race?.GiveUp();
+        }
+
+        return true;
+    }
+
     /// <summary>Leads the player to a place, or stops that with null.</summary>
     public void SetTarget(WorldPosition? position)
     {
