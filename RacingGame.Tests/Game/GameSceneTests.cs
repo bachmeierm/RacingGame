@@ -36,6 +36,20 @@ public sealed class GameSceneTests
     }
 
     [Test]
+    public void BreakableGuardrailsHaveStripesInTwoColorsAndDoNotGlow()
+    {
+        var road = CreateRoad(RoadBarrier.BreakableGuardrail);
+
+        foreach (var part in BreakableRails.CreateParts(road))
+        {
+            var box = RailBoxes.CreateInstance(part, part.Pose, default);
+
+            Assert.That(box.StripeColor, Is.Not.EqualTo(box.Color));
+            Assert.That(box.Emission, Is.EqualTo(Vector3.Zero));
+        }
+    }
+
+    [Test]
     public void TheRecoveredPlayerStandsOnTheRoadWhereTheyLeftItAndTheGuardrailIsRepaired()
     {
         var road = CreateRoad(RoadBarrier.BreakableGuardrail);

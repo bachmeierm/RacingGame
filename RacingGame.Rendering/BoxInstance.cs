@@ -15,16 +15,14 @@ public readonly record struct BoxInstance(
     Vector3 HalfSize,
     Vector3 Color,
     Vector3 StripeColor,
-    Vector3 Emission = default)
+    Vector3 Emission)
 {
-    /// <summary>Creates a box with a single color.</summary>
-    public BoxInstance(
-        Vector3 position,
-        Quaternion rotation,
-        Vector3 halfSize,
-        Vector3 color,
-        Vector3 emission = default)
-        : this(position, rotation, halfSize, color, color, emission)
+    /// <summary>Creates a box with a single color that gives off no light.</summary>
+    /// <remarks>
+    /// Has no optional color. The compiler would silently mix it up with the stripes of the other constructor.
+    /// </remarks>
+    public BoxInstance(Vector3 position, Quaternion rotation, Vector3 halfSize, Vector3 color)
+        : this(position, rotation, halfSize, color, color, Emission: Vector3.Zero)
     {
     }
 }

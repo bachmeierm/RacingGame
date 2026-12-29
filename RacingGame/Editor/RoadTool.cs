@@ -65,7 +65,10 @@ internal sealed class RoadTool(EditHistory<TrackData> history)
             var offset = GetHandle(points[i]) - cameraPosition;
             var color = Selection.Contains(i) ? SelectedColor : HandleColor;
             var size = new Vector3(GetHandleSize(offset));
-            markers.Add(new BoxInstance(offset, Quaternion.Identity, size, color, emission: color * MarkerGlow));
+            markers.Add(new BoxInstance(offset, Quaternion.Identity, size, color) with
+            {
+                Emission = color * MarkerGlow
+            });
         }
     }
 
