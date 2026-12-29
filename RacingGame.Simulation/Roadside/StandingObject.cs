@@ -12,14 +12,29 @@ public readonly record struct StandingObject(RoadsideKind Kind, Pose Pose)
     /// <summary>Half of the edge lengths of the collision box.</summary>
     public Vector3 HalfSize => GetHalfSize(Kind);
 
+    /// <returns>True if a car cannot knock it over.</returns>
+    public static bool IsSolid(RoadsideKind kind) =>
+        kind is RoadsideKind.CityLantern or RoadsideKind.StreetLamp or RoadsideKind.HarborLamp;
+
     /// <summary>Half of the edge lengths of the collision box. The arms of lamps are not part of it.</summary>
     public static Vector3 GetHalfSize(RoadsideKind kind) => kind switch
     {
         RoadsideKind.LeftCurveSign or RoadsideKind.RightCurveSign => new Vector3(0.4f, 0.8f, 0.05f),
         RoadsideKind.WarningBoard => new Vector3(0.18f, 0.6f, 0.1f),
-        RoadsideKind.Lantern => new Vector3(0.08f, 2.75f, 0.08f),
+        RoadsideKind.Lantern or RoadsideKind.CityLantern => new Vector3(0.08f, 2.75f, 0.08f),
         RoadsideKind.StreetLamp => new Vector3(0.1f, 4f, 0.1f),
         RoadsideKind.HarborLamp => new Vector3(0.12f, 5.5f, 0.12f),
+        RoadsideKind.TrashCan => new Vector3(0.3f, 0.55f, 0.35f),
+        RoadsideKind.NewspaperBox => new Vector3(0.25f, 0.6f, 0.22f),
+        RoadsideKind.Bench => new Vector3(0.9f, 0.42f, 0.3f),
+        RoadsideKind.Hydrant => new Vector3(0.18f, 0.42f, 0.18f),
+        RoadsideKind.StreetSign => new Vector3(0.3f, 1.25f, 0.05f),
+        RoadsideKind.Fence => new Vector3(1f, 0.55f, 0.04f),
+        RoadsideKind.Barrel => new Vector3(0.3f, 0.45f, 0.3f),
+        RoadsideKind.ShelterFrame => new Vector3(2f, 1.25f, 0.7f),
+        RoadsideKind.ShelterWall => new Vector3(1.85f, 1.05f, 0.05f),
+        RoadsideKind.StallFrame => new Vector3(1.4f, 1.2f, 0.7f),
+        RoadsideKind.StallTable => new Vector3(1.2f, 0.5f, 0.45f),
         RoadsideKind.PoliceBarrier => new Vector3(0.6f, 0.5f, 0.12f),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
     };

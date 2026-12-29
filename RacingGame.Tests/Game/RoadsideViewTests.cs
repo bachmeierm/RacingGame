@@ -17,7 +17,7 @@ public sealed class RoadsideViewTests
         [
             CreateObject(RoadsideKind.Lantern, z: -200),
             CreateObject(RoadsideKind.WarningBoard, z: -220),
-            CreateObject(RoadsideKind.StreetLamp, z: -10)
+            CreateObject(RoadsideKind.Lantern, z: -10)
         ];
         var world = CreateWorld(objects);
         var lampObjects = new List<int>();

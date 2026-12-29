@@ -41,6 +41,24 @@ internal sealed class FragmentPool
         next = (next + 1) % Capacity;
     }
 
+    /// <summary>Removes a fragment if it still exists.</summary>
+    public void Remove(in Fragment fragment)
+    {
+        var index = Fragments.IndexOf(fragment);
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        // The last one takes its place.
+        var last = Fragments.Length - 1;
+        fragments[index] = fragments[last];
+        physics.ResetBody(firstBody + index, physics.Bodies[firstBody + last]);
+        physics.RemoveBodiesFrom(firstBody + last);
+        next = last;
+    }
+
     public void Clear()
     {
         physics.RemoveBodiesFrom(firstBody);

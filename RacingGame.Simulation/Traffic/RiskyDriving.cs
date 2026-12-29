@@ -5,7 +5,9 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Traffic;
 
-/// <summary>Rewards the player with boost for driving on the wrong side and for passing others closely.</summary>
+/// <summary>
+/// Rewards the player with boost for driving on the wrong side, passing others closely and knocking things over.
+/// </summary>
 public sealed class RiskyDriving
 {
     /// <summary>How long a near miss is worth a message, in seconds.</summary>
@@ -70,6 +72,14 @@ public sealed class RiskyDriving
         if (IsOncoming)
         {
             player.AddBoost(player.Settings.BoostFromOncoming * PhysicsWorld.TimeStep);
+        }
+
+        foreach (ref readonly var impact in world.KnockOvers)
+        {
+            if (world.Vehicles[impact.Vehicle] == player)
+            {
+                player.AddBoost(player.Settings.BoostFromKnockOver);
+            }
         }
 
         for (var i = 0; i < distancesAhead.Length; i++)

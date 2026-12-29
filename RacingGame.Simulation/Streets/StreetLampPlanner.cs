@@ -65,7 +65,7 @@ public static class StreetLampPlanner
 
     private static RoadsideKind GetKind(BlockStyle? left, BlockStyle? right, float width) =>
         IsOnly(BlockStyle.Harbor, left, right) ? RoadsideKind.HarborLamp
-        : width >= MinWideStreet ? RoadsideKind.StreetLamp : RoadsideKind.Lantern;
+        : width >= MinWideStreet ? RoadsideKind.StreetLamp : RoadsideKind.CityLantern;
 
     private static StandingObject CreateLamp(in RoadSample sample, RoadsideKind kind, bool isLeft)
     {

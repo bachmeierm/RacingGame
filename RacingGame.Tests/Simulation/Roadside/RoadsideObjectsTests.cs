@@ -21,6 +21,7 @@ public sealed class RoadsideObjectsTests
         [Values(40f, 120f, 300f)] float speedKmh,
         [Values(0f, 0.8f)] float side)
     {
+        Assume.That(StandingObject.IsSolid(kind), Is.False);
         var world = CreateWorld(speedKmh, new RoadsideObject(kind, side, -Distance, YawDegrees: 0f));
         var free = CreateWorld(speedKmh);
         var seconds = Distance / (speedKmh / 3.6f) + 1.5f;
@@ -52,12 +53,54 @@ public sealed class RoadsideObjectsTests
     public void ObjectsNextToTheCarKeepStanding([Values] RoadsideKind kind)
     {
         // The car is less than 2 m wide.
-        var world = CreateWorld(speedKmh: 300f, new RoadsideObject(kind, X: 1.6, -Distance, YawDegrees: 0f));
+        var side = 1.1f + StandingObject.GetHalfSize(kind).X;
+        var world = CreateWorld(speedKmh: 300f, new RoadsideObject(kind, side, -Distance, YawDegrees: 0f));
         Step(world, steps: StepsPerSecond);
 
         Assert.That(world.Vehicles[0].Body.Pose.Position.Z, Is.LessThan(-Distance - 5));
         Assert.That(world.IsKnockedOver(0), Is.False);
         Assert.That(world.Fragments.IsEmpty);
+    }
+
+    [Test]
+    public void ALampOfTheCityStopsACar(
+        [Values(RoadsideKind.CityLantern, RoadsideKind.StreetLamp, RoadsideKind.HarborLamp)] RoadsideKind kind)
+    {
+        var world = CreateWorld(speedKmh: 60f, new RoadsideObject(kind, X: 0, -Distance, YawDegrees: 0f));
+        Step(world, steps: 3 * StepsPerSecond);
+
+        Assert.That(world.Vehicles[0].Body.Pose.Position.Z, Is.GreaterThan(-Distance));
+        Assert.That(world.IsKnockedOver(0), Is.False);
+        Assert.That(world.Fragments.IsEmpty);
+    }
+
+    [Test]
+    public void EverythingStandsAgainAsSoonAsThePlayerIsFarAway()
+    {
+        RoadsideObject[] objects =
+        [
+            new(RoadsideKind.TrashCan, X: 0, -Distance, YawDegrees: 0f),
+            new(RoadsideKind.Bench, X: 0, -Distance - 5, YawDegrees: 0f),
+            new(RoadsideKind.Hydrant, X: 500, -Distance, YawDegrees: 0f)
+        ];
+        var world = CreateWorld(speedKmh: 100f, objects);
+        Step(world, steps: StepsPerSecond);
+        Assert.That(world.Fragments.Length, Is.EqualTo(2));
+
+        Restore(new WorldPosition(300, 0, -Distance));
+        Assert.That(world.IsKnockedOver(0) && world.IsKnockedOver(1));
+
+        Restore(new WorldPosition(500, 0, -Distance));
+        Assert.That(world.IsKnockedOver(0) || world.IsKnockedOver(1), Is.False);
+        Assert.That(world.Fragments.IsEmpty);
+
+        void Restore(WorldPosition player)
+        {
+            for (var i = 0; i < objects.Length; i++)
+            {
+                world.RestoreDistantRoadside(player);
+            }
+        }
     }
 
     [Test]

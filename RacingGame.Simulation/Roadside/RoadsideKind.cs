@@ -13,11 +13,41 @@ public enum RoadsideKind
 
     Lantern,
 
-    /// <summary>A high lamp for wide streets.</summary>
+    /// <summary>A lantern on a sidewalk, which stops a car.</summary>
+    CityLantern,
+
+    /// <summary>A high lamp for wide streets, which stops a car.</summary>
     StreetLamp,
 
-    /// <summary>A mast with cold light.</summary>
+    /// <summary>A mast with cold light, which stops a car.</summary>
     HarborLamp,
+
+    /// <summary>A bin with wheels.</summary>
+    TrashCan,
+
+    NewspaperBox,
+    Bench,
+    Hydrant,
+
+    /// <summary>A parking sign on a pole.</summary>
+    StreetSign,
+
+    /// <summary>A short piece of a fence. Many of them stand in a row.</summary>
+    Fence,
+
+    Barrel,
+
+    /// <summary>The roof of a bus shelter with its posts.</summary>
+    ShelterFrame,
+
+    /// <summary>The back of a bus shelter with a poster.</summary>
+    ShelterWall,
+
+    /// <summary>The awning of a market stall with its posts.</summary>
+    StallFrame,
+
+    /// <summary>The goods of a market stall.</summary>
+    StallTable,
 
     /// <summary>A light trestle with stripes. The police puts it on the road, so tracks never contain it.</summary>
     PoliceBarrier

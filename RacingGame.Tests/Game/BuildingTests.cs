@@ -6,6 +6,7 @@ using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Vehicles;
 
@@ -382,6 +383,47 @@ public sealed class BuildingTests
 
             float GetDistance(WorldPosition position) => ((position - road.Samples[
                 road.FindClosestSample(position)].Center) * new Vector3(1f, 0f, 1f)).Length();
+        }
+    }
+
+    [Test]
+    public void ThingsStandOnTheSidewalksAndApart()
+    {
+        var lamps = StreetLampPlanner.Place(streets);
+        var props = StreetPropPlanner.Place(streets, plan.Blocks, lamps, spans);
+        TestContext.Out.WriteLine(string.Join(", ", props.CountBy(prop => prop.Kind)));
+        Assert.That(props, Has.Length.InRange(3000, 9000));
+        Assert.That(props.Select(prop => prop.Kind).Distinct(), Is.SupersetOf(new[]
+        {
+            RoadsideKind.TrashCan, RoadsideKind.NewspaperBox, RoadsideKind.Bench, RoadsideKind.Hydrant,
+            RoadsideKind.StreetSign, RoadsideKind.Fence, RoadsideKind.Barrel, RoadsideKind.ShelterFrame,
+            RoadsideKind.StallFrame
+        }));
+
+        var posts = spans.Where(span => span.Kind == BuildingKind.GatePost).Select(post => post.Position)
+            .Concat(lamps.Select(lamp => lamp.Pose.Position)).ToArray();
+
+        foreach (var prop in props)
+        {
+            var road = streets.FindClosestRoad(prop.Pose.Position, TestData.Road);
+            ref readonly var sample = ref road.Samples[road.FindClosestSample(prop.Pose.Position)];
+            var foot = prop.Pose.Position + Vector3.UnitY * -prop.HalfSize.Y;
+
+            // Not even a corner is on the lanes.
+            foreach (var x in (float[])[-1f, 1f])
+            {
+                var corner = prop.Pose.Position +
+                             Vector3.Transform(new Vector3(x, 0f, 1f) * prop.HalfSize, prop.Pose.Orientation);
+                ref readonly var closest = ref road.Samples[road.FindClosestSample(corner)];
+                Assert.That(
+                    MathF.Abs(Vector3.Dot(corner - closest.Center, closest.Right)),
+                    Is.GreaterThan(sample.Width / 2f),
+                    prop.ToString());
+            }
+
+            Assert.That(foot.Y - sample.Center.Y, Is.EqualTo(CurbPoint.CurbHeight).Within(0.5), prop.ToString());
+            Assert.That(posts.All(post => (post - prop.Pose.Position) is var offset &&
+                new Vector2(offset.X, offset.Z).Length() > prop.HalfSize.Z + 0.1f), prop.ToString());
         }
     }
 
