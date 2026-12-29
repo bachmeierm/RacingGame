@@ -549,8 +549,10 @@ bewusst eng:
 - **Gemessen** in der Stadt mit 14 Autos und Verfolgung bis Heat 3 (Release, Ryzen 7 3700X, 1 Fahrt): im Schnitt
   0,53 ms pro Schritt, 99,9 % unter 0,93 ms, einzelne Schritte bis 2,1 ms. Im Spiel bei Heat 4 mit
   Sperren, SUV und Einkesseln im Schnitt 0,74 ms, 99,9 % unter 1,3 ms, einzelne Schritte bis 1,9 ms (4800 Schritte).
-- **Debug-Build:** braucht bei Heat 4 etwa 3,7 ms pro Schritt. Mit der Darstellung reicht das nicht mehr für Echtzeit,
-  das Spiel läuft dann in Zeitlupe mit etwa 10 FPS. Zum Spielen ist der Release-Build nötig.
+- **Debug-Build:** Unoptimiert brauchte die Simulation bei Heat 4 etwa 4,7 ms pro Schritt, zu viel für Echtzeit: Das
+  Spiel lief in Zeitlupe mit unter 10 FPS. `RacingGame.Simulation` ist deshalb auch im Debug-Build optimiert und
+  braucht dort 0,8 ms. **Preis:** Der Debugger zeigt in diesem Projekt nicht alle lokalen Variablen und springt beim
+  Durchgehen. Wer das braucht, schaltet `Optimize` im Projekt vorübergehend ab.
 
 ### Respekt und Spielstand
 - **Regeln:** `Respect` kennt nur Beträge: verdienen, verlieren, sichern. `Night` übersetzt, was im Viertel passiert, in

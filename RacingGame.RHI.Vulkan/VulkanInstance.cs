@@ -20,7 +20,8 @@ internal sealed unsafe class VulkanInstance : IDisposable
 
     /// <param name="surface">Names the instance extensions that the window needs.</param>
     /// <param name="onValidationMessage">Receives warnings and errors. Validation is off if this is null.</param>
-    public VulkanInstance(IVkSurface surface, Action<string>? onValidationMessage)
+    /// <param name="validateShaders">Also checks on the GPU what the shaders access, which is very slow.</param>
+    public VulkanInstance(IVkSurface surface, Action<string>? onValidationMessage, bool validateShaders)
     {
         Api = Vk.GetApi();
 
@@ -37,7 +38,7 @@ internal sealed unsafe class VulkanInstance : IDisposable
         }
 
         var messengerInfo = CreateMessengerInfo(messageHandler);
-        Handle = CreateInstance(Api, surface, validate, &messengerInfo);
+        Handle = CreateInstance(Api, surface, validate, validateShaders, &messengerInfo);
 
         if (validate)
         {
@@ -102,6 +103,7 @@ internal sealed unsafe class VulkanInstance : IDisposable
         Vk api,
         IVkSurface surface,
         bool validate,
+        bool validateShaders,
         DebugUtilsMessengerCreateInfoEXT* messengerInfo)
     {
         var surfaceExtensions = surface.GetRequiredExtensions(out var surfaceExtensionCount);
@@ -131,12 +133,13 @@ internal sealed unsafe class VulkanInstance : IDisposable
         };
 
         Bool32 enabled = true;
+        Bool32 checksShaders = validateShaders;
 
         // Bindless indices are only known to the shaders, so invalid ones can only be found on the GPU.
         var settings = stackalloc LayerSettingEXT[]
         {
             new LayerSettingEXT(layerName, synchronizationSetting, LayerSettingTypeEXT.Bool32Ext, 1, &enabled),
-            new LayerSettingEXT(layerName, shaderAccessSetting, LayerSettingTypeEXT.Bool32Ext, 1, &enabled)
+            new LayerSettingEXT(layerName, shaderAccessSetting, LayerSettingTypeEXT.Bool32Ext, 1, &checksShaders)
         };
 
         var layerSettings = new LayerSettingsCreateInfoEXT
