@@ -10,7 +10,8 @@ namespace RacingGame.Rendering;
 /// <param name="Color">The linear RGB color of the paint.</param>
 /// <param name="HeadlampGlow">The light that the headlamps give off, in linear RGB.</param>
 /// <param name="TaillampGlow">The light that the taillamps give off, in linear RGB.</param>
-/// <remarks>Must match Car.hlsl.</remarks>
+/// <param name="Surroundings">How strongly the paint mirrors the lights of a street, from 0 to 1.</param>
+/// <remarks>Must match Car.hlsli.</remarks>
 public readonly record struct CarInstance(
     int Shape,
     Vector3 Position,
@@ -18,4 +19,5 @@ public readonly record struct CarInstance(
     Vector3 Scale,
     Vector3 Color,
     Vector3 HeadlampGlow,
-    Vector3 TaillampGlow);
+    Vector3 TaillampGlow,
+    float Surroundings);

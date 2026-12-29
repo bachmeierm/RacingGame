@@ -8,8 +8,9 @@ internal sealed class CarShapeBuilder
 {
     private readonly List<CarVertex> vertices = [];
     private readonly List<ushort> indices = [];
+    private readonly List<ushort> glassIndices = [];
 
-    public CarShape Build() => new([.. vertices], [.. indices]);
+    public CarShape Build() => new([.. vertices], [.. indices, .. glassIndices], glassIndices.Count);
 
     /// <summary>
     /// Adds a side with four corners in the order of its outline. It faces the direction of its normals.
@@ -32,9 +33,11 @@ internal sealed class CarShapeBuilder
         var isTurned = Vector3.Dot(front, a.Normal + b.Normal + c.Normal + d.Normal) < 0f;
         ReadOnlySpan<int> order = isTurned ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
 
+        var target = material.IsGlass ? glassIndices : indices;
+
         foreach (var corner in order)
         {
-            indices.Add((ushort)(first + corner));
+            target.Add((ushort)(first + corner));
         }
     }
 
@@ -87,6 +90,87 @@ internal sealed class CarShapeBuilder
         AddBox(center, halfSize, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw), material);
         AddBox(
             center with { X = -center.X }, halfSize, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -yaw), material);
+    }
+
+    /// <summary>Adds a surface that is round around an axis, like a lamp or a pipe.</summary>
+    /// <param name="center">Its origin.</param>
+    /// <param name="rotation">Turns the axis, which points to +Z.</param>
+    /// <param name="profile">
+    /// Points along the axis with their radius, from the outer end to the inner one, and the material behind each.
+    /// </param>
+    /// <param name="segmentCount">The number of sides.</param>
+    public void AddTurned(
+        Vector3 center,
+        Quaternion rotation,
+        ReadOnlySpan<(float Along, float Radius, CarMaterial Material)> profile,
+        int segmentCount = 20)
+    {
+        for (var i = 0; i < profile.Length - 1; i++)
+        {
+            var (start, end) = (profile[i], profile[i + 1]);
+            var slope = Vector2.Normalize(new Vector2(end.Along - start.Along, start.Radius - end.Radius));
+
+            for (var j = 0; j < segmentCount; j++)
+            {
+                AddQuad(
+                    GetPoint(start.Along, start.Radius, j),
+                    GetPoint(end.Along, end.Radius, j),
+                    GetPoint(end.Along, end.Radius, j + 1),
+                    GetPoint(start.Along, start.Radius, j + 1),
+                    start.Material);
+            }
+
+            SurfacePoint GetPoint(float along, float radius, int segment)
+            {
+                var (sine, cosine) = MathF.SinCos(MathF.Tau * segment / segmentCount);
+
+                return new SurfacePoint(
+                    center + Vector3.Transform(new Vector3(cosine * radius, sine * radius, along), rotation),
+                    Vector3.Transform(new Vector3(cosine * slope.X, sine * slope.X, slope.Y), rotation));
+            }
+        }
+    }
+
+    public void AddEllipsoid(Vector3 center, Vector3 halfSize, CarMaterial material)
+    {
+        const int ringCount = 8;
+        const int segmentCount = 14;
+
+        for (var i = 0; i < ringCount; i++)
+        {
+            for (var j = 0; j < segmentCount; j++)
+            {
+                AddQuad(GetPoint(i, j), GetPoint(i, j + 1), GetPoint(i + 1, j + 1), GetPoint(i + 1, j), material);
+            }
+        }
+
+        SurfacePoint GetPoint(int ring, int segment)
+        {
+            var (height, radius) = MathF.SinCos(MathF.PI * ring / ringCount - MathF.PI / 2f);
+            var (sine, cosine) = MathF.SinCos(MathF.Tau * segment / segmentCount);
+            var direction = new Vector3(cosine * radius, height, sine * radius);
+
+            return new SurfacePoint(center + direction * halfSize, Vector3.Normalize(direction / halfSize));
+        }
+    }
+
+    /// <summary>Adds the same ellipsoid on the left and the right of the car.</summary>
+    public void AddMirroredEllipsoid(Vector3 center, Vector3 halfSize, CarMaterial material)
+    {
+        AddEllipsoid(center, halfSize, material);
+        AddEllipsoid(center with { X = -center.X }, halfSize, material);
+    }
+
+    /// <summary>Adds a ring around the Z axis, like a steering wheel.</summary>
+    public void AddRing(Vector3 center, Quaternion rotation, float radius, float thickness, CarMaterial material)
+    {
+        ReadOnlySpan<(float Along, float Radius, CarMaterial Material)> profile =
+        [
+            (0f, radius - thickness, material), (-thickness, radius, material), (0f, radius + thickness, material),
+            (thickness, radius, material), (0f, radius - thickness, material)
+        ];
+
+        AddTurned(center, rotation, profile);
     }
 
     private static Vector3 GetAxis(int index) =>

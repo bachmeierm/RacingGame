@@ -164,9 +164,10 @@ public sealed class Renderer : IDisposable
     /// <summary>Uploads the body or the wheel of a car. Only call this while loading.</summary>
     /// <param name="vertices">The corners.</param>
     /// <param name="indices">Three corners for each triangle, counterclockwise when seen from the front.</param>
+    /// <param name="glassIndexCount">How many of the last indices belong to windows.</param>
     /// <returns>The number for <see cref="CarInstance"/>.</returns>
-    public int AddCarShape(ReadOnlySpan<CarVertex> vertices, ReadOnlySpan<ushort> indices) =>
-        carRenderer.AddShape(vertices, indices);
+    public int AddCarShape(ReadOnlySpan<CarVertex> vertices, ReadOnlySpan<ushort> indices, int glassIndexCount) =>
+        carRenderer.AddShape(vertices, indices, glassIndexCount);
 
     /// <summary>Uploads the shape of a plant or a rock. Only call this while loading.</summary>
     /// <param name="vertices">The corners.</param>
@@ -422,11 +423,12 @@ public sealed class Renderer : IDisposable
         buildingRenderer.Draw(commands, view, content.Scene.Buildings);
         skyRenderer.Draw(commands, view);
         cityRenderer?.Draw(commands, view);
+        carRenderer.DrawGlass(commands, view, content);
     }
 
     private void DrawScene(CommandList commands, in FrameContent content)
     {
-        // Ground and sky come after the others, because they hide parts of them. Marks and particles
+        // Ground and sky come after the others, because they hide parts of them. Marks, windows of cars and particles
         // blend with what is behind.
         carRenderer.Draw(commands, content.View, content);
         boxRenderer.Draw(commands, content.View, content);
@@ -447,6 +449,7 @@ public sealed class Renderer : IDisposable
         skyRenderer.Draw(commands, content.View);
         cityRenderer?.Draw(commands, content.View);
         skidMarkRenderer.Draw(commands, content.View, content.Scene.SkidMarks);
+        carRenderer.DrawGlass(commands, content.View, content);
         particleRenderer.Draw(commands, content.View, content.Scene.Particles);
         particleRenderer.Draw(commands, content.View, content.Scene.Flames);
     }

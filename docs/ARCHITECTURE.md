@@ -269,10 +269,18 @@ bewusst eng:
 
 ### Automodelle: berechnet aus Linien
 - Ein `CarDesign` beschreibt ein Auto durch wenige Kurven: Haube, Seite und Dach entlang der Länge. `CarBodyShape`
-  spannt daraus eine glatte Haut und setzt Lampen, Lufteinlass, Spiegel und Flügel darauf. Eine neue Form ist ein neuer
-  Datensatz statt einer Modelldatei.
-- **Lack und Scheiben** spiegeln Himmel, Mond und alle Lampen, aber nicht die Umgebung selbst. Nachts sind Kanten nur
-  an solchen Reflexen zu erkennen, deshalb sind sie heller als in Wirklichkeit.
+  spannt daraus eine glatte Haut, `CarCabinShape`, `CarFrontShape` und `CarRearShape` ergänzen Kabine, Front und Heck.
+  Eine neue Form ist ein neuer Datensatz statt einer Modelldatei.
+- **Fugen** von Türen und Hauben sind schmale dunkle Streifen in der Haut, keine echten Spalten. `CarEnd` beschreibt
+  die gewölbte Fläche an Front und Heck, damit Lampen und Gitter ihr folgen.
+- **Scheiben** sind durchsichtig und liegen am Ende der Indizes jeder Form. Sie werden nach der ganzen Szene gezeichnet
+  und nicht nach Entfernung sortiert. Zwei Scheiben hintereinander mischen sich deshalb manchmal in falscher
+  Reihenfolge, was bei dunklem Glas nicht auffällt. Der Innenraum zeigt nur, was über der Fensterlinie liegt.
+- **Lack und Scheiben** spiegeln Himmel, Mond und alle Lampen. Nachts sind Kanten nur an solchen Reflexen zu erkennen,
+  deshalb sind sie heller als in Wirklichkeit.
+- **Die Straße im Lack ist erfunden:** `Car.hlsli` berechnet Fenster und Neonschilder, die fest in der Welt stehen und
+  beim Fahren über den Lack gleiten. Eine echte Spiegelung müsste die Stadt für jedes Auto noch einmal zeichnen.
+  `StreetSurroundings` blendet sie außerhalb der Stadt aus.
 - **Nur Optik:** Kollisionskasten und Räder kommen weiter aus den Fahrwerten. Weicht die Größe ab, wird die Form
   gestreckt.
 - Die Teile werden nach Form sortiert, sichtbare Nachbarn mit gleicher Form zeichnet ein Aufruf.
@@ -332,8 +340,8 @@ bewusst eng:
   schwebt, wenn sich darunter etwas ändert.
 - **Schilder** werfen das Licht einer Lampe zu ihr zurück wie echte Folie. Der Anteil ist begrenzt, sonst überstrahlt
   das Weiß den Pfeil.
-- **Laternen** werfen keine Schatten. Weiter als 350 m entfernt wird nur ihr Licht gezeichnet, nicht der Mast. Niedrige
-  Dinge verschwinden schon nach 180 m.
+- **Das Licht der Laternen** wirft keine Schatten. Weiter als 350 m entfernt wird nur ihr Licht gezeichnet, nicht der
+  Mast. Niedrige Dinge verschwinden schon nach 180 m.
 - **Kosten** im Canyon mit 100 Objekten: im Mittel 0,1 bis 0,3 ms GPU-Zeit, höchstens 8,9 ms für das ganze Bild auf
   Ultra (Release, RTX 2070, 2548 × 1414, 60 Stellen). In der Stadt ist zwischen einem Bild mit und ohne die 6600 Dinge
   kein Unterschied messbar: 9,5 ms auf High und 7,0 ms auf Low (3840 × 2160, Median aus drei Läufen).

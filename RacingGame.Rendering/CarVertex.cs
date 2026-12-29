@@ -8,7 +8,7 @@ namespace RacingGame.Rendering;
 /// <param name="Paint">1 where the color of the car replaces <paramref name="Color"/>, otherwise 0.</param>
 /// <param name="Gloss">How strongly the surface mirrors its surroundings, from 0 to 1.</param>
 /// <param name="Lamp">The lamp that lets this part shine.</param>
-/// <remarks>Must match Car.hlsl.</remarks>
+/// <remarks>Must match Car.hlsli.</remarks>
 public readonly record struct CarVertex(
     Vector3 Position,
     Vector3 Normal,

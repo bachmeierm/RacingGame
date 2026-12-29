@@ -104,7 +104,7 @@ Karosserie, Story, Fußgänger, Musik.
 
 ## Autos
 Mehr Form und Details, weiterhin berechnet: sauberere Linien, Innenraum hinter Glas, Spiegel, Lampen mit Tiefe,
-Lack mit Spiegelung. Der Fahrer beurteilt zuerst ein Auto, danach folgen die übrigen.
+Lack mit Spiegelung. Alle Autos entstehen aus demselben Generator und wurden deshalb zusammen umgebaut.
 
 ## Zonen und Rennen
 - **Zonen:** Jedes der sieben Miniviertel ist eine Zone und gehört am Anfang Mara. Wer die Rennen einer Zone gewinnt,

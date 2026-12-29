@@ -2,12 +2,13 @@ using System.Numerics;
 using NUnit.Framework;
 using RacingGame.Cars;
 using RacingGame.Rendering;
+using RacingGame.Simulation.Streets;
 
 namespace RacingGame.Tests.Game;
 
 public sealed class CarShapeTests
 {
-    private static readonly CarDesign[] Designs = 
+    private static readonly CarDesign[] Designs =
     [
         CarDesigns.Player, CarDesigns.Rival, CarDesigns.Traffic, CarDesigns.Patrol, CarDesigns.Suv
     ];
@@ -75,6 +76,36 @@ public sealed class CarShapeTests
                 body.Vertices.Where(vertex => vertex.Lamp == CarLamp.Taillamp).Select(vertex => vertex.Position.Z),
                 Is.Not.Empty.And.All.GreaterThan(1.5f));
         }
+    }
+
+    [Test]
+    public void OnlyTheLastTrianglesAreWindows()
+    {
+        foreach (var shape in Designs.Select(CarBodyShape.Create))
+        {
+            var colors = shape.Indices.Select(index => shape.Vertices[index].Color).ToArray();
+            var solidCount = shape.Indices.Length - shape.GlassIndexCount;
+
+            Assert.That(shape.GlassIndexCount, Is.Positive);
+            Assert.That(colors[solidCount..], Is.All.EqualTo(CarMaterial.Glass.Color));
+            Assert.That(colors[..solidCount], Has.None.EqualTo(CarMaterial.Glass.Color));
+        }
+    }
+
+    [Test]
+    public void ThePaintMirrorsTheStreetOnlyInTheCity()
+    {
+        var streets = new StreetNetwork(Track.CreateCanyon().Files.Load().Streets!);
+        var surroundings = new StreetSurroundings(streets);
+        var corners = streets.Blocks.ToArray()
+            .Where(block => block.Style != null)
+            .SelectMany(block => block.Outline.ToArray())
+            .ToArray();
+        var middle = corners.Aggregate(Vector3.Zero, (sum, corner) => sum + corner) / corners.Length;
+
+        Assert.That(surroundings.Get(streets.Origin + middle), Is.EqualTo(1f));
+        Assert.That(surroundings.Get(streets.Origin + middle + new Vector3(0f, 0f, 5000f)), Is.Zero);
+        Assert.That(new StreetSurroundings(null).Get(streets.Origin), Is.Zero);
     }
 
     [Test]
