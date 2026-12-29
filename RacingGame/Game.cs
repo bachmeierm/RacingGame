@@ -7,6 +7,7 @@ using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Races;
@@ -219,7 +220,12 @@ internal sealed class Game : IDisposable
 
         meshes = new SceneMeshes(renderer);
         natureView = new NatureView(renderer);
-        editor = new TrackEditor(track.Files, trackData, meshes, natureView);
+        editor = new TrackEditor(
+            track.Files,
+            trackData,
+            meshes,
+            natureView,
+            JsonFile.Load<BuildingSettings>(DataFolder.GetPath("buildings.json")));
         editorWindow = new EditorWindow(editor);
         editorControls = new EditorControls(keyboard, mouse, editor);
 
@@ -387,6 +393,7 @@ internal sealed class Game : IDisposable
         editor.Roadside,
         editor.Nature,
         editor.Streets,
+        editor.Buildings,
         start,
         exhaustSettings,
         hasOpponent ? opponentSettings : null,
@@ -505,6 +512,7 @@ internal sealed class Game : IDisposable
             Cars = carView.CreateInstances(scene, cameraPose.Position, simulationTime.InterpolationAmount),
             Meshes = meshes.CreateInstances(cameraPose.Position),
             Streets = meshes.CreateStreetInstances(cameraPose.Position),
+            Buildings = meshes.CreateBuildingInstances(cameraPose.Position),
             Nature = natureView.CreateBatches(cameraPose.Position),
             SkidMarks = tireEffects.CreateSkidMarks(cameraPose.Position),
             Particles = particles.CreateInstances(cameraPose.Position),

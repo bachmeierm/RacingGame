@@ -3,7 +3,7 @@ using System.Numerics;
 namespace RacingGame.Simulation.Physics;
 
 /// <summary>
-/// An immovable landscape of loose ground with one height per grid point, solid from above. The triangles are created
+/// An immovable landscape with one height per grid point, solid from above. The triangles are created
 /// when they are needed, because storing them would take about 30 times the memory of the heights.
 /// </summary>
 public sealed class HeightField
@@ -12,13 +12,23 @@ public sealed class HeightField
     public const float Spacing = 2f;
 
     private readonly float[] heights;
+    private readonly GroundKind[] ground;
 
     /// <param name="originX">The position of the first column.</param>
     /// <param name="originZ">The position of the first row.</param>
     /// <param name="columns">The number of grid points along X.</param>
     /// <param name="rows">The number of grid points along Z.</param>
     /// <param name="heights">The heights in meters, row by row. The height field takes ownership.</param>
-    public HeightField(double originX, double originZ, int columns, int rows, float[] heights)
+    /// <param name="ground">
+    /// What covers the cells, with one value per grid point for the cell behind it. Null for wild ground everywhere.
+    /// </param>
+    public HeightField(
+        double originX,
+        double originZ,
+        int columns,
+        int rows,
+        float[] heights,
+        GroundKind[]? ground = null)
     {
         if (columns < 2 || rows < 2 || heights.Length != (long)columns * rows)
         {
@@ -30,10 +40,16 @@ public sealed class HeightField
             throw new ArgumentException("The heights and the origin must be finite.");
         }
 
+        if (ground != null && ground.Length != heights.Length)
+        {
+            throw new ArgumentException($"{ground.Length} kinds of ground do not match {heights.Length} heights.");
+        }
+
         Origin = new WorldPosition(originX, 0, originZ);
         Columns = columns;
         Rows = rows;
         this.heights = heights;
+        this.ground = ground ?? new GroundKind[heights.Length];
     }
 
     /// <summary>The position of the first grid point at height 0.</summary>
@@ -45,6 +61,9 @@ public sealed class HeightField
 
     /// <summary>All heights, row by row.</summary>
     public ReadOnlySpan<float> Heights => heights;
+
+    /// <summary>What covers the cells, in the order of the heights.</summary>
+    public ReadOnlySpan<GroundKind> Ground => ground;
 
     /// <returns>The grid point relative to <see cref="Origin"/>.</returns>
     public Vector3 GetPoint(int column, int row) =>
@@ -199,7 +218,7 @@ public sealed class HeightField
                     GetMaxLean(a, b, normal, behindAb),
                     GetMaxLean(b, c, normal, behindBc),
                     GetMaxLean(c, a, normal, behindCa)),
-                IsLoose: true);
+                field.ground[row * field.Columns + column] != GroundKind.Paved);
         }
 
         private readonly float GetMaxLean(Vector3 start, Vector3 end, Vector3 normal, (int Column, int Row) behind)

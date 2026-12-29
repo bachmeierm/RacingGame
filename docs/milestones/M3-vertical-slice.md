@@ -40,6 +40,7 @@ Weitere Viertel und Canyons, Helikopter, Tuning, Geld, Garage, Schaden, Story, S
   das Meer, im Norden bleibt die ferne Stadt als Kulisse. Zwischen Viertel und Canyon gibt es keinen Ladebildschirm.
 - **Entstehung:** wie beim Canyon. Das Straßennetz kommt als berechneter Entwurf, Gebäude füllen die Blöcke nach
   Regeln. Im Editor ändert der Fahrer Straßen, Kreuzungen und einzelne Blöcke.
+- **Regeln zum Einstellen:** Größen und Abstände der Gebäude stehen je Stil in `Data/buildings.json`.
 - **Straßen:** eine schnelle Allee, normale Straßen und enge Gassen. Jedes Miniviertel hat Abkürzungen und Stellen, an
   denen man vor der Polizei abtauchen kann.
 - **Start:** Bis Schritt 17 beginnt das Spiel oben im Canyon, `--city` startet direkt im Viertel.

@@ -17,6 +17,7 @@ public sealed class Renderer : IDisposable
     private readonly CarRenderer carRenderer;
     private readonly MeshRenderer<MeshVertex> meshRenderer;
     private readonly MeshRenderer<StreetVertex> streetRenderer;
+    private readonly MeshRenderer<BuildingVertex> buildingRenderer;
     private readonly NatureRenderer natureRenderer;
     private readonly SkidMarkRenderer skidMarkRenderer;
     private readonly ParticleRenderer particleRenderer;
@@ -61,12 +62,13 @@ public sealed class Renderer : IDisposable
         carRenderer = new CarRenderer(device, SceneFormat);
         meshRenderer = new MeshRenderer<MeshVertex>(device, SceneFormat, "Mesh");
         streetRenderer = new MeshRenderer<StreetVertex>(device, SceneFormat, "Street");
+        buildingRenderer = new MeshRenderer<BuildingVertex>(device, SceneFormat, "Building");
         natureRenderer = new NatureRenderer(device, SceneFormat);
         skidMarkRenderer = new SkidMarkRenderer(device, SceneFormat);
         particleRenderer = new ParticleRenderer(device, SceneFormat);
         skyRenderer = new SkyRenderer(device, SceneFormat);
         shadowRenderer = new ShadowRenderer(
-            device, boxRenderer, carRenderer, meshRenderer, streetRenderer, natureRenderer);
+            device, boxRenderer, carRenderer, meshRenderer, streetRenderer, buildingRenderer, natureRenderer);
         fogRenderer = new FogRenderer(device);
         postProcessRenderer = new PostProcessRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
@@ -137,6 +139,17 @@ public sealed class Renderer : IDisposable
     /// <summary>Removes a part of the streets, whose number may then be used for another one.</summary>
     /// <param name="mesh">The number returned by <see cref="AddStreetMesh"/>.</param>
     public void RemoveStreetMesh(int mesh) => streetRenderer.Remove(mesh);
+
+    /// <summary>Uploads buildings. Only call this while loading or editing.</summary>
+    /// <param name="vertices">The corners.</param>
+    /// <param name="indices">Three corners for each triangle, counterclockwise when seen from the front.</param>
+    /// <returns>The number for <see cref="MeshInstance"/>, only valid for buildings.</returns>
+    public int AddBuildingMesh(ReadOnlySpan<BuildingVertex> vertices, ReadOnlySpan<ushort> indices) =>
+        buildingRenderer.Add(vertices, indices, hasGrid: false);
+
+    /// <summary>Removes buildings, whose number may then be used for others.</summary>
+    /// <param name="mesh">The number returned by <see cref="AddBuildingMesh"/>.</param>
+    public void RemoveBuildingMesh(int mesh) => buildingRenderer.Remove(mesh);
 
     /// <summary>Uploads the body or the wheel of a car. Only call this while loading.</summary>
     /// <param name="vertices">The corners.</param>
@@ -212,6 +225,7 @@ public sealed class Renderer : IDisposable
         particleRenderer.Dispose();
         skidMarkRenderer.Dispose();
         natureRenderer.Dispose();
+        buildingRenderer.Dispose();
         streetRenderer.Dispose();
         meshRenderer.Dispose();
         carRenderer.Dispose();
@@ -234,6 +248,7 @@ public sealed class Renderer : IDisposable
         carRenderer.CreatePipeline(sampleCount);
         meshRenderer.CreatePipeline(sampleCount);
         streetRenderer.CreatePipeline(sampleCount);
+        buildingRenderer.CreatePipeline(sampleCount);
         natureRenderer.CreatePipeline(sampleCount);
         skidMarkRenderer.CreatePipeline(sampleCount);
         particleRenderer.CreatePipeline(sampleCount);
@@ -312,6 +327,7 @@ public sealed class Renderer : IDisposable
         carRenderer.Draw(commands, content.View, content);
         boxRenderer.Draw(commands, content.View, content);
         natureRenderer.Draw(commands, content.View, content.Scene.Nature);
+        buildingRenderer.Draw(commands, content.View, content.Scene.Buildings);
         streetRenderer.Draw(commands, content.View, content.Scene.Streets);
         meshRenderer.Draw(commands, content.View, content.Scene.Meshes);
 

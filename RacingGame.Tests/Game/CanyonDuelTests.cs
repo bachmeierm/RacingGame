@@ -37,6 +37,7 @@ public sealed class CanyonDuelTests
             StandingObject.Place(track.Roadside, road, terrain),
             PlacedNature.Place(track.Nature, new RoadClearance(road, terrain, streets), terrain),
             streets,
+            buildings: [],
             road.Samples[300].GetPose(height: 0.5f),
             TestData.ExhaustSettings,
             driverSettings,

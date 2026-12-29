@@ -169,10 +169,23 @@ bewusst eng:
   einem Punkt im Block. So behält ein Block seinen Stil, wenn sich die Straßen um ihn ändern, und beim Teilen behält
   ihn die Seite mit dem Punkt.
 - **Prüfung beim Laden:** Zu spitze Winkel und zu kurze Straßen sind Fehler mit der Nummer der Kreuzung oder Straße.
-- **Anschluss an den Canyon:** Die erste Kreuzung liegt am Ende der Canyon-Straße, der Editor hält beide zusammen. Duell und Gegner kennen nur die
-  Canyon-Straße, deshalb bleiben beide in getrennten Dateien.
+- **Anschluss an den Canyon:** Die erste Kreuzung liegt am Ende der Canyon-Straße, der Editor hält beide zusammen.
+  Duell und Gegner kennen nur die Canyon-Straße, deshalb bleiben beide in getrennten Dateien.
 - **Kosten:** 129 Straßen mit 23 km brauchen beim Laden etwa 0,1 s. Ein Simulationsschritt mit einem Auto dauert im
   Mittel 0,06 ms (Release).
+
+### Gebäude: Regeln statt Entwurf
+- **Bebauung:** `BuildingPlanner` füllt jeden Block nach den Regeln seines Stils, von der Straße aus nach innen. Breite,
+  Tiefe, Höhe, Abstände und Durchfahrten stehen in `Data/buildings.json`. Der Zufall hängt nur am Punkt des Blocks.
+  Ein Block bekommt also immer dieselben Häuser, und eine Änderung an einem Block lässt alle anderen in Ruhe.
+- **Form:** Jedes Gebäude ist ein Quader. Dächer, Balkone und Aufbauten sind nur sichtbar und liegen über den Autos.
+- **Häuserreihen sind ein Körper.** Einzelne Quader würden schrammende Autos an jeder Fuge aufhalten. In einer Reihe
+  reicht die Kollision überall bis zum höchsten Dach, was nur die Kamera merken kann.
+- **Fassaden** rechnet der Shader aus dem Ort auf der Wand: Fenster, Läden, Türen und Tore. Texturen gibt es keine. In
+  der Ferne ersetzt der Mittelwert die einzelnen Fenster, damit nichts flimmert. Preis: Nische und Fenstertiefe fehlen.
+- **Boden:** Das Gelände kennt je Zelle eine Art: wild, Rasen oder befestigt. Befestigter Boden fährt sich wie Asphalt.
+- **Zeichnen:** ein Netz je Block. Mit allen Gebäuden braucht die GPU in der Stadt bei 2560 × 1440 im Mittel 2,7 ms auf
+  Low und 6,1 ms auf Ultra, höchstens 3,8 und 7,9 ms (Release, RTX 2070, 60 Stellen, ohne Straßenlampen und Spiegelung).
 
 ### Gelände: Höhenraster
 - **Kollision:** Die Dreiecke entstehen bei jeder Abfrage direkt aus den Höhen, samt Kanteninformation wie bei den

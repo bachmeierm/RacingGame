@@ -229,6 +229,7 @@ public sealed class RendererTests : GpuFixture
                 Cars = carView.CreateInstances(scene, camera.Position, interpolationAmount: 0f),
                 Meshes = meshes.CreateInstances(camera.Position),
                 Streets = meshes.CreateStreetInstances(camera.Position),
+                Buildings = meshes.CreateBuildingInstances(camera.Position),
                 Nature = natureView.CreateBatches(camera.Position),
                 SkidMarks = skidMarks.CreateInstances(camera.Position, lifetime: 100f),
                 Particles = particles.CreateInstances(camera.Position),

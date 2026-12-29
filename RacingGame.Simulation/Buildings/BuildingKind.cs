@@ -1,0 +1,25 @@
+namespace RacingGame.Simulation.Buildings;
+
+public enum BuildingKind
+{
+    /// <summary>A high building with shops in the ground floor.</summary>
+    Tower,
+
+    /// <summary>A narrow house of the old town.</summary>
+    TownHouse,
+
+    /// <summary>A wide building with balconies.</summary>
+    Hotel,
+
+    /// <summary>A flat hall of the harbor.</summary>
+    Hall,
+
+    /// <summary>Shipping containers on top of each other.</summary>
+    Containers,
+
+    /// <summary>A house in a garden.</summary>
+    Villa,
+
+    /// <summary>The wall around a garden.</summary>
+    GardenWall
+}

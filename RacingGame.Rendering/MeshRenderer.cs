@@ -133,7 +133,7 @@ internal sealed class MeshRenderer<TVertex>(GraphicsDevice device, PixelFormat c
         bool HasGrid,
         Sphere Bounds);
 
-    /// <remarks>Must match Mesh.hlsl and Street.hlsl.</remarks>
+    /// <remarks>Must match Mesh.hlsl, Street.hlsl and Building.hlsl.</remarks>
     private readonly record struct Constants(
         uint ViewBuffer,
         uint ViewIndex,

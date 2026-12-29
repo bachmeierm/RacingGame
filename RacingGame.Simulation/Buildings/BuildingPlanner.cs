@@ -1,0 +1,114 @@
+using System.Numerics;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Streets;
+
+namespace RacingGame.Simulation.Buildings;
+
+/// <summary>
+/// Fills blocks with buildings. The same block always gets the same ones, because all random numbers follow from its
+/// <see cref="BlockPoint"/>.
+/// </summary>
+public static class BuildingPlanner
+{
+    // The walls reach at least this far into the ground.
+    private const float MinFoundation = 1f;
+
+    /// <param name="network">The streets with their blocks. Blocks without a style stay empty.</param>
+    /// <param name="points">The points of the plan that belong to the blocks.</param>
+    /// <param name="terrain">The ground with the streets cut into it.</param>
+    /// <param name="settings">The rules for each style.</param>
+    /// <returns>The buildings of each block, in the order of the blocks.</returns>
+    public static Building[][] Place(
+        StreetNetwork network,
+        ReadOnlySpan<BlockPoint> points,
+        HeightField terrain,
+        BuildingSettings settings)
+    {
+        var result = new Building[network.Blocks.Length][];
+
+        for (var i = 0; i < result.Length; i++)
+        {
+            var block = network.Blocks[i];
+            result[i] = block.Point is { } point
+                ? FillBlock(block, points[point], network.Origin, terrain, settings.GetRules(points[point].Style))
+                : [];
+        }
+
+        return result;
+    }
+
+    private static Building[] FillBlock(
+        StreetBlock block,
+        in BlockPoint point,
+        WorldPosition origin,
+        HeightField terrain,
+        BlockRules rules)
+    {
+        // Not GetHashCode, which may change with the version of .NET.
+        var random = new Random((int)(point.X * 7919) ^ (int)(point.Z * 104729));
+        var lots = new LotFinder(block, random);
+
+        switch (point.Style)
+        {
+            case BlockStyle.Neon:
+                lots.LineStreets(BuildingKind.Tower, rules);
+                break;
+
+            case BlockStyle.OldTown:
+                lots.LineStreets(BuildingKind.TownHouse, rules);
+                break;
+
+            case BlockStyle.Promenade:
+                lots.LineStreets(BuildingKind.Hotel, rules);
+                break;
+
+            case BlockStyle.Harbor:
+                lots.LineStreets(BuildingKind.Hall, rules);
+                lots.StackContainers();
+                break;
+
+            case BlockStyle.Villas:
+                lots.LineStreets(BuildingKind.Villa, rules);
+                lots.AddGardenWalls();
+                break;
+
+            default:
+                throw new ArgumentException($"{point.Style} is not a style.");
+        }
+
+        return [.. lots.Lots.Select(lot => CreateBuilding(lot, origin, terrain))];
+    }
+
+    private static Building CreateBuilding(in Lot lot, WorldPosition origin, HeightField terrain)
+    {
+        var center = new Vector3(lot.Center.X, 0f, lot.Center.Y);
+        var front = new Vector3(lot.Front.X, 0f, lot.Front.Y);
+        var building = new Building(
+            lot.Kind, default, front, lot.HalfWidth, lot.HalfDepth, lot.Height, Foundation: 0f, lot.Seed);
+        var floor = GetHeight(building.GetOffset(0f, 1f));
+        var lowest = floor;
+
+        for (var along = -1; along <= 1; along++)
+        {
+            for (var ahead = -1; ahead <= 1; ahead++)
+            {
+                lowest = Math.Min(lowest, GetHeight(building.GetOffset(along, ahead)));
+            }
+        }
+
+        return building with
+        {
+            Position = (origin + center) with { Y = floor },
+            Foundation = floor - lowest + MinFoundation
+        };
+
+        float GetHeight(Vector3 offset)
+        {
+            var place = origin + center + offset;
+
+            return terrain.TryGetHeight(place.X, place.Z, out var height)
+                ? height
+                : throw new ArgumentException($"There is no terrain below the building at {place}.");
+        }
+    }
+}

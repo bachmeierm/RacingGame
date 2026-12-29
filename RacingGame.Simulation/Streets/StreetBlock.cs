@@ -7,8 +7,9 @@ namespace RacingGame.Simulation.Streets;
 /// The outer edges of the surrounding sidewalks relative to the origin of the network, counterclockwise seen from
 /// above.
 /// </param>
-/// <param name="Point">The index of the <see cref="BlockPoint"/> inside of it. Null for a block without a style.</param>
-public sealed record StreetBlock(Vector3[] Outline, int? Point)
+/// <param name="Point">The index of the <see cref="BlockPoint"/> inside of it, if there is one.</param>
+/// <param name="Style">The style of this point. Null for a block that stays empty.</param>
+public sealed record StreetBlock(Vector3[] Outline, int? Point = null, BlockStyle? Style = null)
 {
     /// <returns>A point inside of the outline, in the middle of its widest part.</returns>
     public Vector3 GetInnerPoint()

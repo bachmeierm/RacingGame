@@ -1,0 +1,282 @@
+#include "Bands.hlsli"
+#include "Fog.hlsli"
+#include "Lighting.hlsli"
+#include "Noise.hlsli"
+
+// Must match BuildingSurface.cs.
+static const uint Plain = 0;
+static const uint TowerFacade = 1;
+static const uint HouseFacade = 2;
+static const uint HotelFacade = 3;
+static const uint HallFacade = 4;
+static const uint Container = 5;
+static const uint VillaFacade = 6;
+static const uint Tiles = 7;
+
+// Must match BuildingVertex.cs.
+struct Vertex
+{
+    float3 Position;
+    float3 Normal;
+    float3 Color;
+    float2 Place;
+    float2 Size;
+    uint Surface;
+    uint Seed;
+};
+
+// Must match MeshRenderer.cs.
+struct Constants
+{
+    uint ViewBuffer;
+    uint ViewIndex;
+    uint VertexBuffer;
+    uint HasGrid;
+    float3 Position;
+};
+
+[[vk::binding(BufferBinding, 0)]] StructuredBuffer<Vertex> VertexBuffers[];
+[[vk::push_constant]] Constants constants;
+
+struct VertexOutput
+{
+    float4 Position : SV_Position;
+    float3 Normal : NORMAL;
+    float3 Color : COLOR;
+    float3 CameraOffset : TEXCOORD0;
+    float2 Place : TEXCOORD1;
+    nointerpolation float2 Size : TEXCOORD2;
+    nointerpolation uint Surface : SURFACE;
+    nointerpolation uint Seed : SEED;
+};
+
+VertexOutput VertexMain(uint vertexId : SV_VertexID)
+{
+    ViewConstants view = ViewBuffers[constants.ViewBuffer][constants.ViewIndex];
+    Vertex vertex = VertexBuffers[constants.VertexBuffer][vertexId];
+    float3 position = constants.Position + vertex.Position;
+
+    VertexOutput output;
+    output.Position = mul(view.ViewProjection, float4(position, 1));
+    output.Normal = vertex.Normal;
+    output.Color = vertex.Color;
+    output.CameraOffset = position;
+    output.Place = vertex.Place;
+    output.Size = vertex.Size;
+    output.Surface = vertex.Surface;
+    output.Seed = vertex.Seed;
+
+    return output;
+}
+
+// Windows that repeat along a wall. All lengths are in meters.
+struct Windows
+{
+    // The size of a cell with one window. The width is adjusted, so that a whole number of cells fits.
+    float2 Cell;
+
+    // The window inside of the cell.
+    float2 From;
+    float2 To;
+
+    // The height of the ground floor, which looks different.
+    float GroundFloor;
+
+    // The share of the windows with light behind them.
+    float LitShare;
+    float3 Light;
+};
+
+Windows GetWindows(uint surface, uint seed)
+{
+    static const float3 warm = float3(1, 0.62, 0.3);
+    static const float3 neutral = float3(1, 0.85, 0.62);
+    static const float3 cold = float3(0.62, 0.8, 1);
+
+    Windows windows;
+    float variant = GetRandom(uint3(seed & 0xFFF, 11, 3), 4096);
+
+    switch (surface)
+    {
+        case TowerFacade:
+            // Bands of glass, single windows or tall panes.
+            windows.Cell = variant < 0.35 ? float2(6, 3.5) : variant < 0.7 ? float2(2.6, 3.4) : float2(1.8, 3.8);
+            windows.From = variant < 0.35 ? float2(0.08, 1) : variant < 0.7 ? float2(0.5, 0.9) : float2(0.15, 0.3);
+            windows.To = variant < 0.35 ? float2(5.92, 2.9) : variant < 0.7 ? float2(2.1, 2.7) : float2(1.65, 3.5);
+            windows.GroundFloor = 5;
+            windows.LitShare = 0.12 + 0.22 * frac(variant * 7);
+            windows.Light = lerp(neutral, cold, step(0.5, frac(variant * 13))) * 0.55;
+            break;
+
+        case HouseFacade:
+            windows.Cell = float2(2.5, 3.1);
+            windows.From = float2(0.8, 0.9);
+            windows.To = float2(1.7, 2.4);
+            windows.GroundFloor = 3.4;
+            windows.LitShare = 0.28;
+            windows.Light = warm * 0.6;
+            break;
+
+        case HotelFacade:
+            windows.Cell = float2(4, 3.3);
+            windows.From = float2(0.4, 0.15);
+            windows.To = float2(3.6, 2.5);
+            windows.GroundFloor = 4.5;
+            windows.LitShare = 0.4;
+            windows.Light = neutral * 0.55;
+            break;
+
+        case VillaFacade:
+            windows.Cell = float2(4.2, 3);
+            windows.From = float2(0.7, 0.5);
+            windows.To = float2(3.5, 2.5);
+            windows.GroundFloor = 0;
+            windows.LitShare = 0.35;
+            windows.Light = warm * 0.5;
+            break;
+
+        default:
+            // Narrow windows below the roof of a hall.
+            windows.Cell = float2(5, 1000);
+            windows.From = float2(0.3, 6);
+            windows.To = float2(4.7, 7);
+            windows.GroundFloor = 0;
+            windows.LitShare = 0.3;
+            windows.Light = cold * 0.4;
+            break;
+    }
+
+    return windows;
+}
+
+// Adds the windows of the upper floors.
+void AddWindows(Windows windows, VertexOutput input, float2 footprint, inout float3 color, inout float3 emission)
+{
+    static const float3 glassColor = float3(0.012, 0.016, 0.022);
+
+    float columns = max(floor(input.Size.x / windows.Cell.x), 1);
+    float cellWidth = input.Size.x / columns;
+    float stretch = cellWidth / windows.Cell.x;
+    float height = input.Place.y - windows.GroundFloor;
+    float2 cell = float2(floor(input.Place.x / cellWidth), floor(height / windows.Cell.y));
+
+    // No windows are cut off at the top.
+    bool isInside = height > 0 && (cell.y + 1) * windows.Cell.y + windows.GroundFloor <= input.Size.y + 0.3;
+    float coverage =
+        GetBands(input.Place.x, windows.From.x * stretch, windows.To.x * stretch, cellWidth, footprint.x) *
+        GetBands(height, windows.From.y, windows.To.y, windows.Cell.y, footprint.y) * isInside;
+
+    // In the distance, the average replaces single windows that would flicker.
+    uint3 key = uint3(uint(cell.x) + (input.Seed & 0xFF), uint(max(cell.y, 0)) + (input.Seed >> 8 & 0xFF), 5);
+    float random = GetRandom(key, 4096);
+    float isLit = random < windows.LitShare;
+    float distance = saturate(max(footprint.x / cellWidth, footprint.y / windows.Cell.y) * 1.5 - 0.5);
+    float brightness = lerp(isLit * (0.35 + 1.3 * frac(random * 97)), windows.LitShare, distance);
+
+    color = lerp(color, glassColor, coverage);
+
+    // Blinds hang down to different heights.
+    float blindShare = frac(random * 31) * 0.9;
+    float fromTop = (cell.y * windows.Cell.y + windows.To.y - height) / (windows.To.y - windows.From.y);
+    float blinds = lerp(lerp(1, 0.45, GetBand(fromTop, 0, blindShare, footprint.y)), 0.8, distance);
+
+    emission += windows.Light * (coverage * brightness * blinds);
+}
+
+// Shop windows, doors and gates.
+void AddGroundFloor(VertexOutput input, float2 footprint, inout float3 color, inout float3 emission)
+{
+    static const float3 doorColor = float3(0.02, 0.014, 0.01);
+    float2 place = input.Place;
+    float seed = GetRandom(uint3(input.Seed & 0xFFF, 7, 1), 4096);
+
+    if (input.Surface == TowerFacade || input.Surface == HotelFacade)
+    {
+        // Every shop is a few panes wide and has its own light.
+        static const float shopWidth = 6;
+        float shops = max(floor(input.Size.x / shopWidth), 1);
+        float width = input.Size.x / shops;
+        float random = GetRandom(uint3(uint(place.x / width) + (input.Seed & 0xFFF), 3, 9), 4096);
+        float glass = GetBands(place.x, 0.3, width - 0.3, width, footprint.x) *
+            GetBand(place.y, 0.4, 3.4, footprint.y) *
+            (1 - GetBands(place.x, -0.04, 0.04, width / 3, footprint.x));
+        float3 light = random < 0.3 ? float3(1, 0.7, 0.4) : random < 0.6 ? float3(0.7, 0.9, 1) : float3(1, 0.95, 0.85);
+
+        color = lerp(color, 0.015, glass);
+        emission += light * (glass * (random > 0.25 ? 0.9 * random : 0.02));
+    }
+    else if (input.Surface == HouseFacade)
+    {
+        // A door and a window beside it.
+        float door = GetBand(place.x, 1, 2.1, footprint.x) * GetBand(place.y, 0, 2.3, footprint.y);
+        float window = GetBand(place.x, 3.2, max(input.Size.x - 1.2, 3.3), footprint.x) *
+            GetBand(place.y, 0.8, 2.4, footprint.y);
+        color = lerp(color, doorColor, max(door, window));
+        emission += float3(1, 0.6, 0.28) * (window * (seed < 0.4 ? 0.8 : 0.01));
+    }
+    else if (input.Surface == HallFacade)
+    {
+        // Rolling gates.
+        float gates = GetBands(place.x, 2, 7, 10, footprint.x) * GetBand(place.y, 0, 4.5, footprint.y) *
+            (place.x < floor(input.Size.x / 10) * 10);
+        float slats = GetBands(place.y, 0, 0.05, 0.3, footprint.y);
+        color = lerp(color, float3(0.12, 0.13, 0.14) * (1 - 0.5 * slats), gates);
+    }
+}
+
+float3 GetPlainColor(VertexOutput input, float2 footprint)
+{
+    float3 color = input.Color;
+
+    // Dirt runs down from the top and rises from the ground.
+    float dirt = GetNoise(float3(input.Place.x * 0.7 + (input.Seed & 0xFF), max(input.Place.y, 0) * 0.12, 0.5), 1024);
+    color *= 0.75 + 0.35 * dirt;
+    color *= lerp(0.7, 1, saturate(input.Place.y / 1.5));
+
+    if (input.Surface == HallFacade || input.Surface == Container)
+    {
+        color *= 1 - 0.35 * GetBands(input.Place.x, 0, 0.12, 0.28, footprint.x);
+    }
+
+    if (input.Surface == Container)
+    {
+        // The edges between stacked containers and their doors.
+        static const float containerHeight = 2.6;
+        color *= 1 - 0.7 * GetBands(input.Place.y, -0.05, 0.05, containerHeight, footprint.y);
+    }
+
+    if (input.Surface == Tiles)
+    {
+        color *= 1 - 0.45 * GetBands(input.Place.y, 0, 0.08, 0.34, footprint.y);
+        color *= 1 - 0.25 * GetBands(input.Place.x, 0, 0.05, 0.24, footprint.x);
+    }
+
+    if (input.Surface == HouseFacade || input.Surface == HotelFacade)
+    {
+        // A ledge between the floors.
+        float floorHeight = input.Surface == HouseFacade ? 3.1 : 3.3;
+        float groundFloor = input.Surface == HouseFacade ? 3.4 : 4.5;
+        float ledge = GetBands(input.Place.y - groundFloor, -0.08, 0.08, floorHeight, footprint.y);
+        color *= 1 + 0.25 * ledge;
+    }
+
+    return color;
+}
+
+float4 FragmentMain(VertexOutput input) : SV_Target
+{
+    ViewConstants view = ViewBuffers[constants.ViewBuffer][constants.ViewIndex];
+    float2 footprint = max(fwidth(input.Place), 1e-4);
+    float3 color = GetPlainColor(input, footprint);
+    float3 emission = 0;
+    bool hasWindows = input.Surface != Plain && input.Surface != Container && input.Surface != Tiles;
+
+    if (hasWindows)
+    {
+        AddWindows(GetWindows(input.Surface, input.Seed), input, footprint, color, emission);
+        AddGroundFloor(input, footprint, color, emission);
+    }
+
+    color = ShadeSurface(view, color, normalize(input.Normal), input.CameraOffset) + emission;
+    return float4(ApplyFog(view, color, input.CameraOffset, input.Position.xy), 1);
+}

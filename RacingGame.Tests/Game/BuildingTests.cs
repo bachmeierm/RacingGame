@@ -1,0 +1,178 @@
+using System.Numerics;
+using NUnit.Framework;
+using RacingGame.Rendering;
+using RacingGame.Simulation;
+using RacingGame.Simulation.Buildings;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Streets;
+using RacingGame.Simulation.Vehicles;
+
+namespace RacingGame.Tests.Game;
+
+/// <summary>Checks the buildings of the shipped quarter.</summary>
+public sealed class BuildingTests
+{
+    private const int StepsPerSecond = 240;
+
+    private readonly StreetPlan plan;
+    private readonly StreetNetwork streets;
+    private readonly HeightField terrain;
+    private readonly Building[][] blocks;
+
+    public BuildingTests()
+    {
+        var track = Track.CreateCanyon().Files.Load();
+        plan = track.Streets!;
+        streets = new StreetNetwork(plan);
+        terrain = TerrainFitting.Fit(track.Terrain, new Road(track.Points), streets);
+        blocks = BuildingPlanner.Place(streets, plan.Blocks, terrain, TestData.BuildingSettings);
+    }
+
+    [Test]
+    public void EveryBlockHasBuildingsThatStayInsideAndApart()
+    {
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            var block = streets.Blocks[i];
+            var buildings = blocks[i];
+            Assert.That(buildings, Has.Length.GreaterThan(2), $"Block {i}, {block.Style}");
+
+            for (var j = 0; j < buildings.Length; j++)
+            {
+                foreach (var corner in GetCorners(buildings[j]))
+                {
+                    var offset = corner - streets.Origin;
+                    Assert.That(block.Contains(offset.X, offset.Z), $"{buildings[j]} is not in its block.");
+
+                    for (var k = 0; k < buildings.Length; k++)
+                    {
+                        // Garden walls meet at the corners of the block.
+                        var areWalls = (buildings[j].Kind, buildings[k].Kind) ==
+                                       (BuildingKind.GardenWall, BuildingKind.GardenWall);
+                        Assert.That(
+                            j == k || areWalls || !IsInside(buildings[k], corner), $"{buildings[j]}, {buildings[k]}");
+                    }
+                }
+            }
+        }
+    }
+
+    [Test]
+    public void TheGroundReachesTheWallsEverywhere()
+    {
+        foreach (var building in blocks.SelectMany(buildings => buildings))
+        {
+            foreach (var corner in GetCorners(building))
+            {
+                Assert.That(terrain.TryGetHeight(corner.X, corner.Z, out var height));
+                Assert.That(building.Position.Y - building.Foundation, Is.LessThan(height), building.ToString());
+            }
+        }
+    }
+
+    [Test]
+    public void ABlockOnlyChangesWithItsOwnStyle()
+    {
+        var points = plan.Blocks.ToArray();
+        points[3] = points[3] with { Style = BlockStyle.Harbor };
+        points[4] = points[4] with { Style = BlockStyle.Neon };
+        var changed = BuildingPlanner.Place(streets, points, terrain, TestData.BuildingSettings);
+
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            if (streets.Blocks[i].Point is not (3 or 4))
+            {
+                Assert.That(changed[i], Is.EqualTo(blocks[i]));
+            }
+        }
+
+        var harbor = Array.FindIndex(streets.Blocks.ToArray(), block => block.Point == 3);
+        Assert.That(changed[harbor].Select(building => building.Kind), Has.Member(BuildingKind.Hall));
+    }
+
+    [Test]
+    public void TheVisibleWallsFaceOutwards()
+    {
+        foreach (var mesh in blocks.SelectMany(BuildingMeshes.Create))
+        {
+            for (var i = 0; i < mesh.Indices.Length; i += 3)
+            {
+                var (a, b, c) = (Get(i), Get(i + 1), Get(i + 2));
+                var normal = Vector3.Normalize(Vector3.Cross(b.Position - a.Position, c.Position - a.Position));
+                Assert.That(Vector3.Dot(normal, a.Normal), Is.GreaterThan(0.99f), a.Surface.ToString());
+            }
+
+            BuildingVertex Get(int index) => mesh.Vertices[mesh.Indices[index]];
+        }
+    }
+
+    [Test]
+    public void ACarSlidesAlongARowOfHousesWithoutGettingCaught()
+    {
+        // Houses side by side, whose fronts look to +Z.
+        var buildings = Enumerable.Range(0, 8).Select(i => new Building(
+            BuildingKind.TownHouse,
+            new WorldPosition(i * 10.02, 0, -6),
+            Vector3.UnitZ,
+            HalfWidth: 5f,
+            HalfDepth: 5f,
+            Height: 8f + i % 3,
+            Foundation: 1f,
+            Seed: 0)).ToArray();
+        var pose = new Pose(
+            new WorldPosition(0, 0.5, 1.4), Quaternion.CreateFromAxisAngle(Vector3.UnitY, -MathF.PI / 2f + 0.12f));
+        var velocity = Vector3.Transform(-Vector3.UnitZ, pose.Orientation) * 30f;
+        var world = new GameWorld(
+            [], [new VehicleStart(TestData.CarSettings, pose, velocity)], [], [BuildingCollision.Create(buildings)!]);
+        var car = world.Vehicles[0];
+
+        for (var step = 0; step < 4 * StepsPerSecond; step++)
+        {
+            var before = car.Body.LinearVelocity.X;
+            car.Input = new VehicleInput(Throttle: 0.5f, Brake: 0f, Steering: 0f);
+            world.Step();
+
+            if (car.Body.Pose.Position.X > 74)
+            {
+                return;
+            }
+
+            Assert.That(car.Body.Pose.Position.Z, Is.GreaterThan(-0.6), "The car is inside of a house.");
+            Assert.That(car.Body.LinearVelocity.X, Is.GreaterThan(before - 4f), $"{car.Body.Pose.Position}");
+        }
+
+        Assert.Fail($"The car was stopped at {car.Body.Pose.Position}.");
+    }
+
+    [Test]
+    public void PavedGroundIsFirmAndLawnIsLoose()
+    {
+        var world = new PhysicsWorld([], [], [], terrain);
+        var checkedBlocks = 0;
+
+        foreach (var block in streets.Blocks)
+        {
+            var place = streets.Origin + block.GetInnerPoint();
+            Assert.That(world.TryCastRay(
+                place with { Y = 200 }, -Vector3.UnitY, maxDistance: 300f, out var hit));
+            Assert.That(hit.IsLoose, Is.EqualTo(block.Style == BlockStyle.Villas), $"{block.Style} at {place}");
+            checkedBlocks++;
+        }
+
+        Assert.That(checkedBlocks, Is.EqualTo(plan.Blocks.Length));
+    }
+
+    private static WorldPosition[] GetCorners(Building building) =>
+    [
+        building.Position + building.GetOffset(-1f, -1f), building.Position + building.GetOffset(1f, -1f),
+        building.Position + building.GetOffset(1f, 1f), building.Position + building.GetOffset(-1f, 1f)
+    ];
+
+    private static bool IsInside(in Building building, WorldPosition position)
+    {
+        var offset = position - building.Position;
+        return MathF.Abs(Vector3.Dot(offset, building.Side)) < building.HalfWidth - 0.01f &&
+               MathF.Abs(Vector3.Dot(offset, building.Front)) < building.HalfDepth - 0.01f;
+    }
+}
