@@ -120,6 +120,57 @@ public sealed class CanyonTests
         }
     }
 
+    /// <summary>
+    /// Shoots cars into rock, guardrails and slopes everywhere in the canyon, half of them tumbling. The way of their
+    /// center must never cross a surface.
+    /// </summary>
+    [Test]
+    public void NoCarFallsThroughTheCanyonAtTopSpeed([Range(0, 15)] int seed)
+    {
+        const int crashes = 60;
+        const float speed = 300f / 3.6f;
+        var random = new Random(seed);
+        var start = new VehicleStart(TestData.CarSettings, road.Samples[0].GetPose(height: 0.5f), Vector3.Zero);
+        var world = new GameWorld(
+            [],
+            [start],
+            [],
+            [RoadProfile.CreateCollision(road)],
+            terrain,
+            BreakableRails.CreateParts(road),
+            TestData.BarrierSettings);
+        var car = world.Vehicles[0];
+
+        for (var crash = 0; crash < crashes; crash++)
+        {
+            var sample = road.Samples[random.Next(5, road.Samples.Length - 5)];
+            var isTumbling = crash % 2 == 0;
+            var pose = sample.GetPose(height: isTumbling ? 2.5f : 0.6f);
+            var turn = Quaternion.CreateFromAxisAngle(sample.Up, random.NextSingle() * MathF.Tau);
+            var direction = Vector3.Transform(sample.Forward, turn);
+            var tilt = isTumbling
+                ? Quaternion.CreateFromAxisAngle(sample.Forward, random.NextSingle() * MathF.Tau)
+                : Quaternion.Identity;
+            world.RestoreGuardrails();
+            pose = pose with { Orientation = Quaternion.Normalize(tilt * turn * pose.Orientation) };
+            car.Reset(pose, direction * speed);
+            car.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: random.NextSingle() * 2f - 1f);
+
+            for (var i = 0; i < 3 * StepsPerSecond; i++)
+            {
+                var before = car.Body.Pose.Position;
+                world.Step();
+                var movement = car.Body.Pose.Position - before;
+                var distance = movement.Length();
+
+                Assert.That(
+                    distance > 0f && world.TryCastRay(before, movement / distance, distance, out _),
+                    Is.False,
+                    $"Crash {crash} at {sample.Distance:F0} m, tumbling: {isTumbling}, after {i} steps.");
+            }
+        }
+    }
+
     [Test]
     public void AFastCarReachesTheEndOnTheRoad()
     {

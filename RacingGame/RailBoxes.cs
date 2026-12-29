@@ -20,6 +20,7 @@ internal static class RailBoxes
         // The stripes rise by half of their pattern over the height of a box. Swapping the colors continues them.
         var (first, second) = part.IsUpper ? (Black, Yellow) : (Yellow, Black);
 
-        return new BoxInstance(pose.Position - cameraPosition, pose.Orientation, part.HalfSize, first, second);
+        return new BoxInstance(
+            pose.Position - cameraPosition, pose.Orientation, part.HalfSize, first, second, Emission: Vector3.Zero);
     }
 }

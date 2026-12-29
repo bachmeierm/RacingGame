@@ -87,8 +87,10 @@ internal static class TestCar
                 bodyPosition + Vector3.Transform(offset, orientation),
                 orientation,
                 LampHalfSize,
-                isFront ? HeadlampColor : TaillampColor,
-                isFront ? headlampGlow : taillampGlow);
+                isFront ? HeadlampColor : TaillampColor) with
+            {
+                Emission = isFront ? headlampGlow : taillampGlow
+            };
         }
     }
 

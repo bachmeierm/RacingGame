@@ -187,24 +187,29 @@ Richtung stimmt.
 13. **Abstimmung und Abnahme**, dazu die Entscheidung über die Physik
 
 ## Risiken
-- **Kollision mit Dreiecken** ist das größte technische Risiko, deshalb kommt sie zuerst. Trägt die eigene Physik am Ende
-  nicht, wird BepuPhysics 2 neu bewertet.
+- **Kollision mit Dreiecken** war das größte technische Risiko und kam deshalb zuerst. Die eigene Physik trägt und
+  bleibt, siehe `../ARCHITECTURE.md`.
 - **Umfang:** Der Meilenstein ist deutlich größer als der erste. Jeder Block ergibt für sich etwas Spielbares.
 
 ## Abnahme
 Automatisch getestet:
 - Eine schleifende Karosserie rutscht über eine glatte Fläche aus vielen Dreiecken, ohne ruckartig langsamer zu werden
   oder abzuheben.
-- Kein Auto fällt durch Straße, Gelände oder feste Leitplanken, auch nicht mit 300 km/h.
+- Kein Auto fällt durch Straße, Gelände oder feste Leitplanken, auch nicht mit 300 km/h. Geprüft im echten Canyon mit
+  960 Crashs aus zufälliger Richtung, die Hälfte davon taumelnd.
 - Schwarz-gelbe Leitplanken halten leichte Berührungen aus und brechen bei harten.
 - Speichern und Laden ändert nichts an Strecke und Gelände.
 - Die KI fährt die Strecke zehnmal, ohne abzustürzen oder stecken zu bleiben, solange niemand sie bedrängt.
 - Simulation und Rendern allokieren im Spiel 0 Byte, solange der Editor zu ist.
 
 Gemessen:
-- höchstens 0,5 ms pro Simulationsschritt im Duell, auch während eine Leitplanke bricht
-- 1440p auf der RTX 2070: 144 FPS auf Low und Medium, mindestens 60 FPS auf High und Ultra
-- keine Meldungen der Vulkan-Validierung
+- höchstens 0,5 ms pro Simulationsschritt im Duell, auch während eine Leitplanke bricht. ✔ Release-Build: im Schnitt
+  0,03 bis 0,08 ms, beim Bruch höchstens 0,28 ms. Ausnahme ist die erste Fahrt nach dem Start: Solange .NET noch Code
+  übersetzt, dauern einzelne Schritte länger, in der Messung 13 von 12.875 und einer davon 12 ms.
+- 1440p auf der RTX 2070: 144 FPS auf Low und Medium, mindestens 60 FPS auf High und Ultra. ✔ GPU-Zeit an 60 Stellen
+  der ganzen Strecke (2548 × 1414): auf Low bis High im Schnitt 2,8 bis 3,5 ms und höchstens 4,9 ms, auf Ultra 6,3 ms
+  und höchstens 8,0 ms, also überall über 120 FPS. Dazu in 4K gemessen: 144 FPS auf High, rund 118 FPS auf Ultra.
+- keine Meldungen der Vulkan-Validierung ✔
 
 Vom Fahrer beurteilt:
 - Der Canyon wirkt düster und bedrohlich, der Abgrund macht Respekt.

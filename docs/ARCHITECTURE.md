@@ -54,6 +54,10 @@ RacingGame ──> Simulation
 - **Preis:** doppelt so viele Schritte. Bei 60 FPS sind es vier pro Frame, daher gilt ein Budget von 0,5 ms pro Schritt
   auch mit Verkehr und Polizei. Reicht das nicht, werden zuerst weit entfernte Autos vereinfacht.
 
+- **Frame-Uhr:** Der Monitor zeigt die Frames gleichmäßig, aber der Treiber gibt den Loop ungleichmäßig frei, zum
+  Beispiel abwechselnd nach 4 und 10 ms. Wer damit rechnet, ruckelt, obwohl kein Bild fehlt. `FrameClock` glättet die
+  gemessene Zeit und folgt auf Dauer genau der echten. Gemessen bei 144 Hz: statt 4 bis 18 ms rechnet das Spiel mit 6,4
+  bis 7,7 ms (1. bis 99. Perzentil, High). Preis: Ein echter Einbruch der Bildrate kommt erst nach rund 20 Frames an.
 - **Zeitlupe** ändert nicht den Schritt, sondern lässt ihn seltener laufen. Die Ergebnisse der Simulation bleiben damit
   gleich, und die Interpolation hält das Bild flüssig.
 
@@ -79,8 +83,10 @@ bewusst eng:
 - **Vorteil:** volle Kontrolle über das Fahrgefühl, `double`-Positionen und Allokationen.
 - **Risiko:** Kollisionen von Autos untereinander und mit Dreiecksnetzen haben viele Sonderfälle. Das kostet Zeit und
   Tests.
-- **Absicherung:** Der Umfang wächst mit den Meilensteinen. Ist die Kollision mit der Straße am Ende von Meilenstein 2
-  nicht robust, wird BepuPhysics 2 (Apache 2.0) neu bewertet. Bepu rechnet Positionen in `float`, das wäre dann zu lösen.
+- **Entschieden am Ende von Meilenstein 2:** Es bleibt bei der eigenen Physik. Im echten Canyon ging bei 960 Crashs mit
+  300 km/h kein Auto durch Straße, Fels oder Planke, und ein Schritt braucht im Schnitt höchstens 0,08 von 0,5 ms. Ein
+  Wechsel zu BepuPhysics 2 hieße, Positionen in `float` zu rechnen und das Fahrgefühl neu abzustimmen.
+- **Noch nicht geprüft:** viele Autos gleichzeitig. Das wird mit dem Verkehr getestet und gemessen.
 - Räder sind Raycasts, keine eigenen Körper: stabiler bei hohem Tempo und leichter abzustimmen.
 - **Durchtunneln:** Kontakte entstehen schon, bevor sich Körper berühren, und begrenzen die Annäherung pro Schritt.
 - **Ohne Kreiselmoment:** Es ist explizit gerechnet instabil, und ohne bleiben Autos im Sprung ruhiger. Dafür ist die
@@ -236,7 +242,7 @@ bewusst eng:
 - **Bewusst weggelassen:** Eine Glättung über mehrere Frames. Sie erlaubt gröbere Raster, zieht aber bei hohem Tempo
   Schlieren.
 - **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): 0,1 bis 0,6 ms GPU-Zeit auf Low bis High, 2,6 ms auf Ultra.
-  Alle Stufen laufen mit 144 FPS.
+  Low bis High laufen mit 144 FPS, Ultra an den teuersten Stellen mit etwa 120.
 
 ### Ferne: berechnet statt gemalt
 - **Stadt:** einige tausend Lichter als Flächen zur Kamera, in einem instanzierten Aufruf. Sie stehen fest in der Welt,
@@ -261,8 +267,8 @@ bewusst eng:
 - Kann die GPU weniger Samples, nimmt das Spiel so viele wie möglich.
 - Umschalten geht im laufenden Spiel im Tuning-Fenster unter „Graphics“. Dabei entstehen Pipelines und Texturen neu,
   das ist die eine Ausnahme von der Regel, sie nur beim Laden zu erstellen.
-- **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): alle Stufen 144 FPS und 0 Byte pro Frame. Szene, Bloom und
-  Tonemapping brauchen zusammen im Schnitt 0,8 bis 2,2 ms GPU-Zeit, einzelne Frames bis 4,5 ms.
+- **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): 0 Byte pro Frame. Alle Durchgänge zusammen brauchen im
+  Schnitt 2,8 ms GPU-Zeit auf Low, 3,1 auf Medium, 3,5 auf High und 6,3 auf Ultra, siehe Abnahme von Meilenstein 2.
 
 ### Drift: Zielwinkel statt reiner Reifenphysik
 - Im Drift bestimmen Gas und Lenkung einen Zielwinkel zwischen Fahrtrichtung und Karosserie. Die Hilfe dreht das Auto
