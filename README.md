@@ -35,4 +35,6 @@ dotnet test -c Release --filter "FullyQualifiedName~NobodyIsStuckForever"
 - [RHI](docs/RHI.md)
 - [Milestone 1](docs/milestones/M1-testfahrt.md)
 - [Milestone 2](docs/milestones/M2-canyon-duell.md)
+- [Milestone 3](docs/milestones/M3-vertical-slice.md)
+- [Milestone 4](docs/milestones/M4-stadt-und-garage.md)
 - [Guidelines for contributors and agents](AGENTS.md)

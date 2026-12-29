@@ -621,4 +621,4 @@ bewusst eng:
 ## Später zu klären
 | Frage | Spätestens |
 |---|---|
-| Kachelgröße und Streaming | Meilenstein 4 |
+| Kachelgröße und Streaming | Meilenstein 5 |

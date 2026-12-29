@@ -1,7 +1,7 @@
 # Meilenstein 3: Vertical Slice
 
-Status: alle Schritte umgesetzt. Offen sind das Urteil des Fahrers und die Bildrate auf Medium, siehe Abnahme. Die mit
-**(Vorschlag)** markierten Punkte gelten, bis der Fahrer sie ändert.
+Status: abgeschlossen. Der Fahrer hat den Meilenstein in `main` übernommen. Seine Kritik an Straßennetz, Bebauung und
+HUD ist die Grundlage von Meilenstein 4. Auf Medium fehlt Bildrate, siehe Abnahme.
 
 ## Ziel
 Der Core Loop im Kleinen: Du fährst nachts durch ein Viertel, sammelst Respekt, hängst die Polizei ab und forderst am
@@ -59,8 +59,8 @@ Fahren direkt vergleichen lassen. Vorschlag:
 | Villenhang | Mauern, Gärten, wenig Licht | bergauf, Kurven, Übergang zum Canyon |
 
 - **Stilprobe auf der ganzen Fläche:** Geplant waren zuerst wenige Blöcke je Stil. Weil Regeln die Blöcke füllen, steht
-  schon das ganze Viertel mit allen fünf Stilen. Der Fahrer entscheidet, welche bleiben. Ein Block wechselt seinen Stil
-  im Editor mit einem Klick, verworfene Arbeit entsteht dadurch nicht.
+  schon das ganze Viertel mit allen fünf Stilen. Der Fahrer hat entschieden, dass alle bleiben. Ein Block wechselt
+  seinen Stil im Editor mit einem Klick, verworfene Arbeit entsteht dadurch nicht.
 
 ## Licht und nasse Straßen
 - **Viele Lichter:** Laternen, Läden und Schilder sind echte Lampen. Jeder Pixel rechnet nur mit denen in seiner Nähe.
@@ -165,7 +165,7 @@ stimmt.
 - **Berechneter Look und Klang:** Autos, Häuser und Geräusche ohne fremde Assets können einfach wirken. Hörprobe,
   Automodelle und Stilprobe kommen deshalb jeweils vor dem, was auf ihnen aufbaut.
 - **Speicher:** Ohne Streaming muss alles gleichzeitig geladen sein. Reicht das nicht, zieht das Streaming aus
-  Meilenstein 4 vor oder das Viertel wird kleiner.
+  Meilenstein 5 vor oder das Viertel wird kleiner.
 
 ## Abnahme
 Automatisch getestet:

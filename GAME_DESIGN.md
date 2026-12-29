@@ -32,8 +32,10 @@ Garage → freie Fahrt → Events (Geld, Respekt) → Heat steigt → weiterfahr
                    |
               SÜD-CANYON
 ```
-- **Stil (Vorschlag):** Mittelmeer-Küstenstadt bei Nacht, Neon. Der Look der Viertel entscheidet sich in Meilenstein 3
-  an mehreren Minivierteln mit unterschiedlichem Stil und nassem, spiegelndem Asphalt.
+- **Stil:** Mittelmeer-Küstenstadt bei Nacht, Neon, nasser und spiegelnder Asphalt. Das Süd-Viertel besteht aus
+  Minivierteln mit eigenem Look: Neon-Allee, Altstadt, Promenade, Hafen und Villenhang, ab Meilenstein 4 auch Chinatown
+  und Universität. Jedes hat eigene Straßenformen und Wahrzeichen.
+- **Straßen:** Kurven, die Spaß machen, statt eines Rasters. Jede Straße hat einen Namen.
 - **City:** Neon-Zentrum, Altstadtgassen, Abkürzungen, Sprünge
 - **Küste (West):** Hafen, Promenade
 - **Nord:** Wald, enge Haarnadeln, technisch
@@ -59,13 +61,17 @@ Besetzung **(Vorschlag)**, die Reviere sind die Viertel in der jeweiligen Himmel
 
 Entschieden ist Mara: Sie besitzt das Süd-Viertel und ist der erste Boss, in Meilenstein 3.
 
+Das Viertel eines Bosses besteht aus Zonen, im Süden sind es die Miniviertel. Wer die Rennen einer Zone gewinnt,
+übernimmt sie. Gehören dir genug Zonen, kannst du den Boss herausfordern **(Vorschlag)**. Er muss zuerst in einem
+Rennen in der Stadt geschlagen werden, erst danach folgt das Duell im Canyon. Die Karte zeigt, was wem gehört.
+
 Besiegte Bosse können der Crew beitreten (Blocker, Scout, Fixer).
 
 ## Events
 - Zuerst: Canyon-Duell mit zwei Runden (verfolgen, dann führen). Es entsteht als Erstes, denn trägt das Duell, trägt
   das Spiel.
-- Danach: Sprint, Drift, Flucht
-- Später: Rundkurs, Takedown
+- Danach: Sprint, Rundkurs, Kontrollpunkt und Drift, wie in NFS Carbon
+- Später: Flucht, Takedown
 
 ## Polizei
 | Heat | Verhalten |
@@ -96,7 +102,13 @@ Der Boost lädt sich durch riskantes Fahren auf, wie in Burnout Paradise und NFS
 - Windschatten
 
 ## Tuning
-Zuerst Farbe, Felgen, Leistung. Später Bodykits und Vinyls.
+Leistung steht im Mittelpunkt: Motor, Turbo, Getriebe, Reifen, Bremsen, Fahrwerk und Boost. Neue Stufen schaltet man mit
+Rennen frei. Dazu kommen Farbe, Felgen, Spoiler und Hauben, später ganze Bodykits und Vinyls. Getunt wird in einer
+Werkstatt, in die man hineinfährt. Die Kamera schwingt wie in NFS Carbon zu dem Teil, das man auswählt, schnell und
+befriedigend.
+
+## HUD und Menüs
+Sauber und modern, aber nicht steril, mit dem Gefühl der Rennspiele der 90er, 2000er und 2010er.
 
 ## Schaden
 Zuerst Kratzer, Funken, Crash-Kamera. Später Verformung und abfallende Teile.
@@ -113,7 +125,8 @@ Zuerst Kratzer, Funken, Crash-Kamera. Später Verformung und abfallende Teile.
 2. **Canyon-Duell:** eine Canyon-Strecke mit Gelände und Editor, ein Gegner, Nachtstimmung
 3. **Vertical Slice:** Süd-Viertel mit Kreuzungen und dünnem Verkehr, Sound, Polizei bis Heat 4, Mara als
    Boss
-4. **Ausbau:** Küste, Nord, Ost, alle Bosse, Tuning, Story
+4. **Stadt und Garage:** Karte und HUD, Straßen mit Kurven, mehr Abwechslung in der Stadt, Geld, Garage und Tuning
+5. **Ausbau:** Küste, Nord, Ost, alle Bosse, Story. Wird vor Beginn weiter aufgeteilt.
 
 ## Vorerst nicht
 Multiplayer, Filmsequenzen, Tag-Nacht-Wechsel, echte Fahrzeugmarken.
