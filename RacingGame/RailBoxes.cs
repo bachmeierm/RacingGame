@@ -23,6 +23,13 @@ internal static class RailBoxes
 
         return part.IsPost
             ? new BoxInstance(position, pose.Orientation, part.HalfSize, Post)
-            : new BoxInstance(position, pose.Orientation, part.HalfSize, Yellow, Black, Emission: Vector3.Zero);
+            : new BoxInstance(
+                position,
+                pose.Orientation,
+                part.HalfSize,
+                Yellow,
+                Black,
+                Emission: Vector3.Zero,
+                Reflection: 0f);
     }
 }

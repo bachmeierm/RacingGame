@@ -52,7 +52,7 @@ public sealed class BreakableRailTests
 
         Assert.That(breaks, Is.InRange(1, 6));
         Assert.That(broken.Select(part => part.Piece).Distinct().Count(), Is.EqualTo(breaks));
-        Assert.That(world.FragmentCount, Is.EqualTo(broken.Length));
+        Assert.That(world.Fragments.Length, Is.EqualTo(broken.Length));
         Assert.That(broken.Select(part => part.Pose.Position.Z).Max() - broken.Min(part => part.Pose.Position.Z),
             Is.LessThan(25));
         Assert.That(car.Body.LinearVelocity.Length(), Is.InRange(before * 0.5f, before * 0.95f));
@@ -160,17 +160,17 @@ public sealed class BreakableRailTests
         var world = CreateWorld(side: 1f, speedKmh: 150f, shareOfLimit: 1.5f);
         var start = world.Vehicles[0].Body;
         Run(world, StepsPerSecond);
-        Assert.That(world.FragmentCount, Is.Positive);
+        Assert.That(world.Fragments.Length, Is.Positive);
 
-        world.RestoreGuardrails();
-        Assert.That(world.FragmentCount, Is.Zero);
+        world.RestoreTrack();
+        Assert.That(world.Fragments.Length, Is.Zero);
         Assert.That(world.RailParts.ToArray().Any(part => world.IsBroken(part)), Is.False);
 
         // Light enough to be held by an intact guardrail, but not by one that is already broken.
         world.Vehicles[0].Reset(start.Pose, new Vector3(4f, 0f, -30f));
         Run(world, StepsPerSecond);
         Assert.That(world.Vehicles[0].Body.Pose.Position.X, Is.LessThan(RailDistance));
-        Assert.That(world.FragmentCount, Is.Zero);
+        Assert.That(world.Fragments.Length, Is.Zero);
     }
 
     [Test]
@@ -190,9 +190,9 @@ public sealed class BreakableRailTests
         }
 
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
-        Assert.That(world.FragmentCount, Is.EqualTo(GameWorld.MaxFragmentCount));
+        Assert.That(world.Fragments.Length, Is.EqualTo(GameWorld.MaxFragmentCount));
 
-        for (var i = 0; i < world.FragmentCount; i++)
+        for (var i = 0; i < world.Fragments.Length; i++)
         {
             var position = world.GetInterpolatedFragmentPose(i, 1f).Position;
             Assert.That(double.IsFinite(position.X + position.Y + position.Z));
@@ -208,10 +208,10 @@ public sealed class BreakableRailTests
         Run(first, 2 * StepsPerSecond);
         Run(second, 2 * StepsPerSecond);
 
-        Assert.That(first.FragmentCount, Is.Positive);
+        Assert.That(first.Fragments.Length, Is.Positive);
         Assert.That(second.Vehicles[0].Body, Is.EqualTo(first.Vehicles[0].Body));
 
-        for (var i = 0; i < first.FragmentCount; i++)
+        for (var i = 0; i < first.Fragments.Length; i++)
         {
             Assert.That(
                 second.GetInterpolatedFragmentPose(i, 1f), Is.EqualTo(first.GetInterpolatedFragmentPose(i, 1f)));

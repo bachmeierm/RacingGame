@@ -6,6 +6,7 @@ using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
@@ -25,6 +26,7 @@ internal sealed class GameScene
 
     private readonly Road road;
     private readonly SceneObjects objects;
+    private readonly RoadsideView roadsideView;
     private readonly SpotLight[] lights;
     private readonly int litCarCount;
     private readonly Exhaust[] exhausts;
@@ -40,6 +42,7 @@ internal sealed class GameScene
     /// <param name="road">The road, already cut into the terrain.</param>
     /// <param name="terrain">The landscape.</param>
     /// <param name="objects">What else there is.</param>
+    /// <param name="roadside">What stands beside the road.</param>
     /// <param name="playerStart">Where the player starts.</param>
     /// <param name="exhaustSettings">The flames of the cars that drive.</param>
     /// <param name="opponentSettings">How the opponent drives, or null if there is none.</param>
@@ -51,6 +54,7 @@ internal sealed class GameScene
         Road road,
         HeightField terrain,
         SceneObjects objects,
+        ReadOnlySpan<StandingObject> roadside,
         Pose playerStart,
         ExhaustSettings exhaustSettings,
         DriverSettings? opponentSettings = null,
@@ -74,9 +78,11 @@ internal sealed class GameScene
             [RoadProfile.CreateCollision(road), .. objects.Collisions],
             terrain,
             BreakableRails.CreateParts(road),
-            barrierSettings);
+            barrierSettings,
+            roadside);
+        roadsideView = new RoadsideView(World);
         litCarCount = opponentSettings == null ? 1 : 2;
-        lights = new SpotLight[litCarCount * (CarLights.Count + 1) + Torches.Count];
+        lights = new SpotLight[litCarCount * (CarLights.Count + 1) + Torches.Count + RoadsideView.MaxLights];
         exhausts = new Exhaust[litCarCount];
         flames = new ParticleInstance[litCarCount * Exhaust.MaxFlameCount];
 
@@ -137,8 +143,8 @@ internal sealed class GameScene
 
     /// <summary>
     /// Puts the player back on the road where they left it, facing its end. Away from the road, the car only gets back
-    /// on its wheels. The opponent waits next to this place again and all guardrails are repaired, except in a round of
-    /// a duel.
+    /// on its wheels. The opponent waits next to this place again and the track is restored, except in a round of a
+    /// duel.
     /// </summary>
     /// <returns>False if the player must not recover now.</returns>
     public bool TryRecoverPlayer()
@@ -167,16 +173,17 @@ internal sealed class GameScene
         }
         else
         {
-            World.RestoreGuardrails();
+            World.RestoreTrack();
         }
 
         return true;
     }
 
-    /// <summary>Shows the intact guardrails of another road instead of those in the world. Allocates memory.</summary>
-    public void PreviewGuardrails(Road road)
+    /// <summary>Shows an intact track instead of guardrails and objects in the world. Allocates memory.</summary>
+    public void PreviewTrack(Road road, StandingObject[] roadside)
     {
         previewedRails = BreakableRails.CreateParts(road);
+        roadsideView.Preview(roadside);
         ResizeInstances(previewedRails);
     }
 
@@ -215,6 +222,7 @@ internal sealed class GameScene
             next += Torches.Count;
         }
 
+        next += roadsideView.WriteInstances(cameraPosition, interpolationAmount, instances.AsSpan(next));
         next += AddRailParts(arePosts: true, cameraPosition, interpolationAmount, instances.AsSpan(next));
 
         return instances.AsSpan(0, next);
@@ -271,6 +279,7 @@ internal sealed class GameScene
         }
 
         count += Torches?.WriteLights(cameraPosition, lights.AsSpan(count)) ?? 0;
+        count += roadsideView.WriteLights(settings, cameraPosition, lights.AsSpan(count));
 
         return lights.AsSpan(0, count);
     }
@@ -314,9 +323,16 @@ internal sealed class GameScene
             }
         }
 
-        for (var i = 0; previewedRails == null && i < World.FragmentCount; i++)
+        for (var i = 0; previewedRails == null && i < World.Fragments.Length; i++)
         {
-            ref readonly var part = ref World.GetFragmentPart(i);
+            ref readonly var fragment = ref World.Fragments[i];
+
+            if (fragment.Kind != FragmentKind.RailPart)
+            {
+                continue;
+            }
+
+            ref readonly var part = ref World.RailParts[fragment.Index];
 
             if (part.IsPost == arePosts)
             {
@@ -341,7 +357,8 @@ internal sealed class GameScene
         railBeams = new BoxInstance[railParts.Length - postCount + GameWorld.MaxFragmentCount];
         instances = new BoxInstance[
             objects.Boxes.Length + World.Vehicles.Length * TestCar.InstanceCount + World.Props.Length +
-            (Torches == null ? 0 : Torches.Count) + postCount + GameWorld.MaxFragmentCount];
+            (Torches == null ? 0 : Torches.Count) + roadsideView.InstanceCapacity + postCount +
+            GameWorld.MaxFragmentCount];
     }
 
     private static BoxInstance CreateInstance(in Pose pose, Vector3 halfSize, Vector3 color, WorldPosition origin) =>

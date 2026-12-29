@@ -25,9 +25,13 @@ public sealed class TrackEditorTests : GpuFixture
     public void SetUp()
     {
         folder = Directory.CreateTempSubdirectory("nightshift").FullName;
-        files = new TrackFiles(Path.Combine(folder, "road.json"), Path.Combine(folder, "terrain.bin"));
+        files = new TrackFiles(
+            Path.Combine(folder, "road.json"),
+            Path.Combine(folder, "terrain.bin"),
+            Path.Combine(folder, "roadside.json"));
         File.Copy(DataFolder.GetPath("test-road.json"), files.RoadPath);
         File.Copy(DataFolder.GetPath("test-terrain.bin"), files.TerrainPath);
+        File.Copy(DataFolder.GetPath("test-roadside.json"), files.RoadsidePath);
 
         ImGui.CreateContext();
         renderer = new Renderer(

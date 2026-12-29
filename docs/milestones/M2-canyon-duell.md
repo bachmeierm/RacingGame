@@ -97,8 +97,8 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - **Zeitlupe:** Bricht der Spieler durch, läuft die Zeit etwa eine Sekunde lang mit einem Viertel des Tempos und kommt
   dann weich zurück. Lenken geht weiter. Stärke und Dauer stehen im Tuning-Fenster, Tempo 1 schaltet sie ab.
 - **Nach dem Absturz:** Der Sturz läuft weiter, solange man zusehen will. **R** oder **Y** stellt das Auto auf die
-  Straße zurück, dorthin, wo es sie verlassen hat, in Fahrtrichtung und stehend. Alle Planken stehen dann wieder. Im Duell
-  verliert, wer abstürzt, siehe unten.
+  Straße zurück, dorthin, wo es sie verlassen hat, in Fahrtrichtung und stehend. Alle Planken und Schilder stehen
+  dann wieder. Im Duell verliert, wer abstürzt, siehe unten.
 
 ## Duell
 Die Regeln orientieren sich an Carbon. Die Zahlen stehen in `Data/duel.json` und im Tuning-Fenster unter „Duel“.
@@ -176,7 +176,7 @@ berechnet das Spiel selbst, fremde Assets kommen nicht dazu.
 - **Auspuff:** blaue Flammen beim Boost, Fehlzündungen beim Hochschalten und Gaswegnehmen. Beides
   beleuchtet die Umgebung. Der Gegner nutzt keinen Boost und hat deshalb nur Fehlzündungen.
 - **Straßenrand:** Kurvenschilder, Warnbarken und einzelne Laternen, im Editor platzierbar. Sie lassen sich umfahren,
-  fliegen dann weg und bremsen kaum.
+  fliegen dann weg und bremsen kaum. Laternen gehen dabei aus. Mit **R** und zu jeder Runde steht alles wieder.
 - **Natur:** Bäume, Büsche und Felsbrocken auf den leeren Flächen. Bäume und große Felsen sind fest.
 
 ## Schritte

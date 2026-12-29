@@ -2,6 +2,7 @@ using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 
 namespace RacingGame.Editor;
 
@@ -38,6 +39,7 @@ internal sealed class TrackEditor
         shown = track;
         Road = new Road(track.Points);
         Terrain = TerrainFitting.Fit(track.Terrain, Road);
+        Roadside = StandingObject.Place(track.Roadside, Road, Terrain);
         meshes.ShowRoad(Road);
         meshes.ShowTerrain(Terrain);
     }
@@ -49,6 +51,9 @@ internal sealed class TrackEditor
 
     /// <summary>The terrain with the road cut into it.</summary>
     public HeightField Terrain { get; private set; }
+
+    /// <summary>What stands beside the visible road. Every change creates a new array.</summary>
+    public StandingObject[] Roadside { get; private set; }
 
     public TerrainPaint TerrainPaint { get; }
 
@@ -232,8 +237,13 @@ internal sealed class TrackEditor
             }
         }
 
+        if (current.Points != shown.Points || current.Terrain != shown.Terrain)
+        {
+            Terrain = TerrainFitting.Fit(current.Terrain, Road);
+            meshes.ShowTerrain(Terrain);
+        }
+
+        Roadside = StandingObject.Place(current.Roadside, Road, Terrain);
         shown = current;
-        Terrain = TerrainFitting.Fit(current.Terrain, Road);
-        meshes.ShowTerrain(Terrain);
     }
 }

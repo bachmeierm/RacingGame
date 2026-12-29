@@ -9,6 +9,8 @@ internal sealed class CrashEffects(ParticleSystem particles)
 {
     private const int SparksPerBreak = 320;
     private const int DustPerBreak = 24;
+    private const int SparksPerKnockOver = 60;
+    private const float KnockOverRadius = 0.3f;
 
     // Sparks and dust of a break start this far around the impact in meters, because the whole piece bursts.
     private const float BreakRadius = 1.3f;
@@ -42,6 +44,11 @@ internal sealed class CrashEffects(ParticleSystem particles)
         {
             AddSparks(SparksPerBreak, impact.Position, BreakRadius, impact.Velocity, Vector3.UnitY * 2f);
             AddDust(DustPerBreak, impact.Position, BreakRadius, impact.Velocity * 0.5f);
+        }
+
+        foreach (ref readonly var impact in world.KnockOvers)
+        {
+            AddSparks(SparksPerKnockOver, impact.Position, KnockOverRadius, impact.Velocity, Vector3.UnitY * 2f);
         }
 
         foreach (var vehicle in world.Vehicles)

@@ -1,0 +1,56 @@
+using System.Numerics;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
+
+namespace RacingGame.Simulation.Roadside;
+
+/// <summary>A roadside object at its place on the ground.</summary>
+/// <param name="Kind">What it is.</param>
+/// <param name="Pose">The center of its collision box. The front is +Z.</param>
+public readonly record struct StandingObject(RoadsideKind Kind, Pose Pose)
+{
+    /// <summary>Half of the edge lengths of the collision box.</summary>
+    public Vector3 HalfSize => GetHalfSize(Kind);
+
+    /// <summary>Half of the edge lengths of the collision box. The arm of a lantern is not part of it.</summary>
+    public static Vector3 GetHalfSize(RoadsideKind kind) => kind switch
+    {
+        RoadsideKind.LeftCurveSign or RoadsideKind.RightCurveSign => new Vector3(0.4f, 0.8f, 0.05f),
+        RoadsideKind.WarningBoard => new Vector3(0.18f, 0.6f, 0.1f),
+        RoadsideKind.Lantern => new Vector3(0.08f, 2.75f, 0.08f),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
+    };
+
+    /// <summary>Puts objects upright on the road or the terrain.</summary>
+    /// <param name="objects">The objects.</param>
+    /// <param name="road">The road.</param>
+    /// <param name="terrain">The terrain with the road cut into it.</param>
+    public static StandingObject[] Place(ReadOnlySpan<RoadsideObject> objects, Road road, HeightField terrain)
+    {
+        var result = new StandingObject[objects.Length];
+
+        for (var i = 0; i < result.Length; i++)
+        {
+            ref readonly var item = ref objects[i];
+            var ground = new WorldPosition(item.X, GetGroundHeight(item.X, item.Z, road, terrain), item.Z);
+            var orientation = Quaternion.CreateFromAxisAngle(
+                Vector3.UnitY, float.DegreesToRadians(item.YawDegrees));
+
+            result[i] = new StandingObject(
+                item.Kind, new Pose(ground + Vector3.UnitY * GetHalfSize(item.Kind).Y, orientation));
+        }
+
+        return result;
+    }
+
+    private static double GetGroundHeight(double x, double z, Road road, HeightField terrain)
+    {
+        // Outside of the terrain lies the endless ground at height 0.
+        terrain.TryGetHeight(x, z, out var height);
+
+        // Close to the road, the terrain is nearly as high as the road.
+        ref readonly var sample = ref road.Samples[road.FindClosestSample(new WorldPosition(x, height, z))];
+
+        return RoadProfile.TryGetSurfaceHeight(sample, x, z, out var surface) ? Math.Max(surface, height) : height;
+    }
+}

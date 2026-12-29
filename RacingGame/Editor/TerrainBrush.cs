@@ -59,33 +59,6 @@ internal static class TerrainBrush
         return new HeightField(terrain.Origin.X, terrain.Origin.Z, terrain.Columns, terrain.Rows, heights);
     }
 
-    /// <returns>False outside of the terrain.</returns>
-    public static bool TryGetHeight(HeightField terrain, double x, double z, out float height)
-    {
-        var column = (x - terrain.Origin.X) / HeightField.Spacing;
-        var row = (z - terrain.Origin.Z) / HeightField.Spacing;
-
-        if (!(column >= 0 && row >= 0 && column < terrain.Columns - 1 && row < terrain.Rows - 1))
-        {
-            height = 0f;
-            return false;
-        }
-
-        var (firstColumn, firstRow) = ((int)column, (int)row);
-        var (alongX, alongZ) = ((float)(column - firstColumn), (float)(row - firstRow));
-        var a = terrain.GetPoint(firstColumn, firstRow).Y;
-        var b = terrain.GetPoint(firstColumn + 1, firstRow).Y;
-        var c = terrain.GetPoint(firstColumn, firstRow + 1).Y;
-        var d = terrain.GetPoint(firstColumn + 1, firstRow + 1).Y;
-
-        // The two triangles of a cell, divided like in HeightField.
-        height = alongZ > alongX
-            ? a + (c - a) * alongZ + (d - c) * alongX
-            : a + (b - a) * alongX + (d - b) * alongZ;
-
-        return true;
-    }
-
     private static (int First, int Last) GetRange(float center, float radius, int count) => (
         (int)Math.Clamp(MathF.Ceiling((center - radius) / HeightField.Spacing), 0f, count),
         (int)Math.Clamp(MathF.Floor((center + radius) / HeightField.Spacing), -1f, count - 1));

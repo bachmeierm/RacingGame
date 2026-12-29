@@ -174,7 +174,7 @@ public sealed class Race
 
         Duel = null;
         PlaceOpponent(GetOpponentPose(road, playerSample, startsBehind));
-        world.RestoreGuardrails();
+        world.RestoreTrack();
     }
 
     /// <summary>
@@ -258,14 +258,14 @@ public sealed class Race
 
         player.Reset(isPlayerChasing ? chaser : leader, Vector3.Zero);
         PlaceOpponent(isPlayerChasing ? leader : chaser);
-        world.RestoreGuardrails();
+        world.RestoreTrack();
     }
 
     private void StartFreely(int playerSample)
     {
         player.Reset(road.Samples[playerSample].GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
         PlaceOpponent(GetOpponentPose(road, playerSample, startsBehind));
-        world.RestoreGuardrails();
+        world.RestoreTrack();
     }
 
     private void PlaceOpponent(in Pose pose)

@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation;
@@ -8,14 +9,16 @@ namespace RacingGame.Simulation;
 /// <summary>Everything that moves according to the rules of the game.</summary>
 public sealed class GameWorld
 {
-    /// <summary>The largest possible <see cref="FragmentCount"/>.</summary>
-    public const int MaxFragmentCount = RailFragments.Capacity;
+    /// <summary>The largest possible number of <see cref="Fragments"/>.</summary>
+    public const int MaxFragmentCount = FragmentPool.Capacity;
 
     private readonly PhysicsWorld physics;
     private readonly Vehicle[] vehicles;
     private readonly int propCount;
     private readonly RailPart[] railParts;
-    private readonly RailFragments fragments;
+    private readonly FragmentPool fragments;
+    private readonly RailFragments railFragments;
+    private readonly RoadsideObjects roadside;
 
     /// <param name="staticBoxes">The immovable obstacles.</param>
     /// <param name="starts">The vehicles.</param>
@@ -24,6 +27,7 @@ public sealed class GameWorld
     /// <param name="terrain">The landscape, if there is one.</param>
     /// <param name="railParts">The parts of the breakable guardrails in the meshes.</param>
     /// <param name="barrierSettings">What guardrails withstand. Without a value, they never break.</param>
+    /// <param name="roadside">What stands beside the road until a vehicle knocks it over.</param>
     public GameWorld(
         ReadOnlySpan<StaticBox> staticBoxes,
         ReadOnlySpan<VehicleStart> starts,
@@ -31,7 +35,8 @@ public sealed class GameWorld
         ReadOnlySpan<TriangleMesh> staticMeshes = default,
         HeightField? terrain = null,
         ReadOnlySpan<RailPart> railParts = default,
-        BarrierSettings? barrierSettings = null)
+        BarrierSettings? barrierSettings = null,
+        ReadOnlySpan<StandingObject> roadside = default)
     {
         // The vehicles come first, followed by the props.
         var bodies = new RigidBody[starts.Length + props.Length];
@@ -45,11 +50,13 @@ public sealed class GameWorld
 
         propCount = props.Length;
         this.railParts = railParts.ToArray();
-        physics = new PhysicsWorld(staticBoxes, bodies, staticMeshes, terrain, RailFragments.Capacity)
+        physics = new PhysicsWorld(staticBoxes, bodies, staticMeshes, terrain, FragmentPool.Capacity)
         {
             BarrierSettings = barrierSettings
         };
-        fragments = new RailFragments(physics, this.railParts);
+        fragments = new FragmentPool(physics);
+        railFragments = new RailFragments(fragments, this.railParts);
+        this.roadside = new RoadsideObjects(physics, fragments, roadside);
         vehicles = new Vehicle[starts.Length];
 
         for (var i = 0; i < starts.Length; i++)
@@ -65,8 +72,14 @@ public sealed class GameWorld
     /// <summary>The parts of all breakable guardrails, no matter whether they are broken.</summary>
     public ReadOnlySpan<RailPart> RailParts => railParts;
 
-    /// <summary>The number of loose parts of broken guardrails.</summary>
-    public int FragmentCount => fragments.Count;
+    /// <summary>Everything that stands beside the road, no matter whether it was knocked over.</summary>
+    public ReadOnlySpan<StandingObject> Roadside => roadside.Objects;
+
+    /// <summary>What the loose parts of broken guardrails and the knocked over objects were before.</summary>
+    public ReadOnlySpan<Fragment> Fragments => fragments.Fragments;
+
+    /// <summary>The roadside objects that vehicles hit in the last step.</summary>
+    public ReadOnlySpan<KnockOver> KnockOvers => roadside.KnockOvers;
 
     /// <summary>The guardrail pieces that broke in the last step. The body index is that of the vehicle.</summary>
     public ReadOnlySpan<BarrierBreak> Breaks => physics.Breaks;
@@ -90,18 +103,18 @@ public sealed class GameWorld
     /// <returns>True if the piece of the part is broken.</returns>
     public bool IsBroken(in RailPart part) => physics.IsBroken(part.Piece);
 
-    /// <param name="index">Less than <see cref="FragmentCount"/>.</param>
-    /// <returns>The part that the fragment was in the intact guardrail.</returns>
-    public ref readonly RailPart GetFragmentPart(int index) => ref railParts[fragments.GetPart(index)];
+    /// <param name="index">The index in <see cref="Roadside"/>.</param>
+    public bool IsKnockedOver(int index) => roadside.IsKnockedOver(index);
 
-    /// <param name="index">Less than <see cref="FragmentCount"/>.</param>
+    /// <param name="index">The index in <see cref="Fragments"/>.</param>
     /// <param name="amount">0 for the state before the last step, 1 for the current one.</param>
     public Pose GetInterpolatedFragmentPose(int index, float amount) => fragments.GetInterpolatedPose(index, amount);
 
-    /// <summary>Repairs all guardrails and removes their loose parts.</summary>
-    public void RestoreGuardrails()
+    /// <summary>Repairs all guardrails, puts up what was knocked over and removes everything loose.</summary>
+    public void RestoreTrack()
     {
         physics.RestorePieces();
+        roadside.Restore();
         fragments.Clear();
     }
 
@@ -113,11 +126,12 @@ public sealed class GameWorld
             vehicle.ApplyForces();
         }
 
+        roadside.Step(vehicles.Length);
         physics.Step();
 
         foreach (ref readonly var impact in physics.Breaks)
         {
-            fragments.Add(impact);
+            railFragments.Add(impact);
         }
 
         foreach (var vehicle in vehicles)

@@ -4,6 +4,7 @@ using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Tests.Game;
@@ -28,7 +29,7 @@ public sealed class GameSceneTests
             scene.World.Step();
         }
 
-        Assert.That(scene.World.FragmentCount, Is.Positive);
+        Assert.That(scene.World.Fragments.Length, Is.Positive);
         var allocated = Allocations.StartMeasuring();
         var after = CountInstances(scene);
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - allocated, Is.Zero);
@@ -63,7 +64,7 @@ public sealed class GameSceneTests
             scene.World.Step();
         }
 
-        Assert.That(scene.World.FragmentCount, Is.Positive);
+        Assert.That(scene.World.Fragments.Length, Is.Positive);
         Assert.That(scene.Player.Body.Pose.Position.X, Is.GreaterThan(10));
 
         scene.TryRecoverPlayer();
@@ -72,7 +73,7 @@ public sealed class GameSceneTests
         Assert.That(position.X, Is.Zero.Within(0.001));
         Assert.That(position.Z, Is.InRange(-47, -39));
         Assert.That(Vector3.Transform(-Vector3.UnitZ, scene.Player.Body.Pose.Orientation).Z, Is.LessThan(-0.999f));
-        Assert.That(scene.World.FragmentCount, Is.Zero);
+        Assert.That(scene.World.Fragments.Length, Is.Zero);
         Assert.That(scene.World.RailParts.ToArray().Any(part => scene.World.IsBroken(part)), Is.False);
     }
 
@@ -154,9 +155,27 @@ public sealed class GameSceneTests
         var scene = CreateScene(CreateRoad(RoadBarrier.BreakableGuardrail));
         var before = CountInstances(scene);
 
-        scene.PreviewGuardrails(CreateRoad(RoadBarrier.Guardrail));
+        scene.PreviewTrack(CreateRoad(RoadBarrier.Guardrail), roadside: []);
 
         Assert.That(CountInstances(scene), Is.EqualTo(before - RailPartCount));
+    }
+
+    [Test]
+    public void RecoveringThePlayerPutsUpWhatWasKnockedOver()
+    {
+        var road = CreateRoad(RoadBarrier.None);
+        var item = new RoadsideObject(RoadsideKind.RightCurveSign, X: 0, Z: -30, YawDegrees: 0f);
+        var scene = CreateScene(
+            road, opponentSettings: null, StandingObject.Place([item], road, TestData.Terrain));
+        var before = CountInstances(scene);
+        scene.Player.Reset(road.Samples[10].GetPose(height: 0.5f), new Vector3(0f, 0f, -30f));
+        Simulate(scene, steps: 240);
+        Assert.That(scene.World.IsKnockedOver(0));
+        Assert.That(CountInstances(scene), Is.EqualTo(before));
+
+        scene.TryRecoverPlayer();
+
+        Assert.That(scene.World.IsKnockedOver(0), Is.False);
     }
 
     private static int CountInstances(GameScene scene) =>
@@ -178,12 +197,16 @@ public sealed class GameSceneTests
         }
     }
 
-    private static GameScene CreateScene(Road road, DriverSettings? opponentSettings = null) => new(
+    private static GameScene CreateScene(
+        Road road,
+        DriverSettings? opponentSettings = null,
+        params StandingObject[] roadside) => new(
         TestData.CarSettings,
         TestData.BarrierSettings,
         road,
         TestData.Terrain,
         new SceneObjects(),
+        roadside,
         road.Samples[5].GetPose(height: 0.5f),
         TestData.ExhaustSettings,
         opponentSettings,
