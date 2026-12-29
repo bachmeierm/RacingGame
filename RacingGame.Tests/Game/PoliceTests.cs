@@ -228,9 +228,89 @@ public sealed class PoliceTests
     }
 
     [Test]
+    public void RoadBlocksAppearOutOfSightAndAlwaysLeaveAGap()
+    {
+        var count = 0;
+        var narrowest = float.PositiveInfinity;
+
+        for (var seed = 1; seed <= 3; seed++)
+        {
+            var game = new Chase(seed, heatTime: 1f, []);
+            game.StartPursuit();
+            var wasActive = false;
+
+            for (var i = 0; i < 90 * StepsPerSecond; i++)
+            {
+                game.Step(maxSpeed: 25f);
+                var block = game.Police.RoadBlock;
+
+                if (block.IsActive && !wasActive)
+                {
+                    count++;
+                    Assert.That(game.Police.HasNewRoadBlock);
+                    Assert.That(game.CanPlayerSee(block.Position), Is.False);
+                    Assert.That((block.Position - game.PlayerPosition).Length(), Is.LessThan(320f));
+                    Assert.That(game.CountBarriers(), Is.GreaterThanOrEqualTo(2));
+                    narrowest = MathF.Min(narrowest, game.GetWidestGap());
+                }
+
+                wasActive = block.IsActive;
+            }
+        }
+
+        TestContext.Out.WriteLine($"{count} road blocks, narrowest gap {narrowest:F1} m");
+        Assert.That(count, Is.GreaterThanOrEqualTo(4));
+        Assert.That(narrowest, Is.GreaterThan(TestData.CarSettings.BodyWidth + 0.7f));
+    }
+
+    [Test]
+    public void ThePlayerBreaksThroughTheBarriers()
+    {
+        var game = new Chase(seed: 1, heatTime: 1f, []);
+        game.StartPursuit();
+        game.WaitForRoadBlock();
+        var (speed, distance) = game.DriveThroughRoadBlock(speed: 25f);
+
+        TestContext.Out.WriteLine($"{speed:F1} m/s after {distance:F0} m");
+        Assert.That(speed, Is.GreaterThan(21f));
+        Assert.That(distance, Is.GreaterThan(20f));
+    }
+
+    [Test]
+    public void RoadBlocksGetClearedAfterThePursuit()
+    {
+        var game = new Chase(seed: 1, heatTime: 1f, []);
+        game.StartPursuit();
+        game.WaitForRoadBlock();
+        game.Police.Step(isOnDuty: false);
+        game.HidePlayer();
+        game.RunOffDuty(seconds: 2f);
+
+        Assert.That(game.Police.RoadBlock.IsActive, Is.False);
+        Assert.That(game.CountBarriers(), Is.Zero);
+    }
+
+    [Test]
+    public void ThereAreNoRoadBlocksInTheCanyonOrBelowTheThirdHeatLevel()
+    {
+        var game = new Chase(seed: 1, heatTime: 1f, []);
+        game.StartPursuit();
+        game.PlacePlayer(Canyon.Samples[Canyon.Samples.Length / 2], isBackwards: true);
+        game.PlacePolice(Canyon.Samples[Canyon.Samples.Length / 2 + 20], isBackwards: true);
+        game.Run(seconds: 30f, _ => 22f);
+        Assert.That(game.Police.Heat.HasRoadBlocks);
+        Assert.That(game.Police.RoadBlock.IsActive, Is.False);
+
+        game = new Chase(seed: 1, heatTime: 10_000f, []);
+        game.StartPursuit();
+        game.Run(seconds: 60f, _ => 25f);
+        Assert.That(game.Police.RoadBlock.IsActive, Is.False);
+    }
+
+    [Test]
     public void ThePoliceDoesNotAllocate()
     {
-        var game = new Chase(seed: 2);
+        var game = new Chase(seed: 2, heatTime: 1f, []);
         game.StartPursuit();
         var allocated = Allocations.StartMeasuring();
 
@@ -263,14 +343,15 @@ public sealed class PoliceTests
             world = new GameWorld(
                 obstacles,
                 [.. Enumerable.Repeat(
-                    start, 1 + TestData.PoliceSettings.MaxCars + TestData.TrafficSettings.CarCount)],
+                    start, 1 + PoliceForce.GetCarCount(TestData.PoliceSettings) + TestData.TrafficSettings.CarCount)],
                 [],
                 [Streets.CreateCollision(), RoadProfile.CreateCollision(Canyon), BuildingCollision.Create(Buildings)!],
-                Terrain);
+                Terrain,
+                roadside: RoadBlock.CreateBarriers());
             var place = Streets.Streets[60].Road.Samples[60];
             Player.Reset(place.GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
             traffic = new CityTraffic(
-                Map, world, firstVehicle: 1 + TestData.PoliceSettings.MaxCars, TestData.TrafficSettings, seed);
+                Map, world, firstVehicle: 1 + PoliceForce.GetCarCount(TestData.PoliceSettings), TestData.TrafficSettings, seed);
             Police = new PoliceForce(
                 Map,
                 world,
@@ -463,6 +544,106 @@ public sealed class PoliceTests
             }
 
             return count;
+        }
+
+        public bool CanPlayerSee(WorldPosition position) => Visibility.CanSee(world, PlayerPosition, position);
+
+        public int CountBarriers()
+        {
+            var count = 0;
+
+            for (var i = 0; i < world.Roadside.Length; i++)
+            {
+                count += world.IsKnockedOver(i) ? 0 : 1;
+            }
+
+            return count;
+        }
+
+        public void WaitForRoadBlock()
+        {
+            for (var i = 0; i < 90 * StepsPerSecond && !Police.RoadBlock.IsActive; i++)
+            {
+                Step(maxSpeed: 25f);
+            }
+
+            Assert.That(Police.RoadBlock.IsActive);
+        }
+
+        /// <returns>The widest part of the street without a police car in meters.</returns>
+        public float GetWidestGap()
+        {
+            var sample = GetRoadBlockSample();
+            var (widest, width) = (0f, 0f);
+
+            for (var across = -sample.Width / 2f; across <= sample.Width / 2f; across += 0.05f)
+            {
+                var point = sample.Center + sample.Right * across;
+                width = IsBlockedByCar(point) ? 0f : width + 0.05f;
+                widest = MathF.Max(widest, width);
+            }
+
+            return widest;
+        }
+
+        /// <returns>The speed right behind the road block without using the pedals, and how far the car got.</returns>
+        public (float Speed, float Distance) DriveThroughRoadBlock(float speed)
+        {
+            var sample = GetRoadBlockSample();
+            var middle = Vector3.Zero;
+
+            for (var i = 0; i < world.Roadside.Length; i++)
+            {
+                middle += world.IsKnockedOver(i)
+                    ? Vector3.Zero
+                    : (world.Roadside[i].Pose.Position - sample.Center) / CountBarriers();
+            }
+
+            var pose = sample.GetPose(Vehicle.RecoveryHeight);
+            var start = pose.Position + (sample.Right * Vector3.Dot(middle, sample.Right) - sample.Forward * 14f);
+            Player.Reset(pose with { Position = start }, sample.Forward * speed);
+            Player.Input = default;
+
+            for (var i = 0; i < StepsPerSecond; i++)
+            {
+                world.Step();
+            }
+
+            return (Player.ForwardSpeed, (PlayerPosition - start).Length());
+        }
+
+        public void RunOffDuty(float seconds)
+        {
+            for (var i = 0; i < seconds * StepsPerSecond; i++)
+            {
+                Police.Step(isOnDuty: false);
+                world.Step();
+            }
+        }
+
+        private static RoadSample GetClosest(WorldPosition position)
+        {
+            var place = Map.Find(position, Vector3.UnitX);
+            return Map.Ways[place.Way].GetSample(place.Sample);
+        }
+
+        private RoadSample GetRoadBlockSample() => GetClosest(Police.RoadBlock.Position);
+
+        private bool IsBlockedByCar(WorldPosition point)
+        {
+            foreach (var car in Police.Cars)
+            {
+                var pose = car.Vehicle.Body.Pose;
+                var local = Vector3.Transform(point - pose.Position, Quaternion.Conjugate(pose.Orientation));
+                var size = car.Vehicle.Settings.BodySize / 2f;
+
+                if (car.IsBlocking && MathF.Abs(local.X) < size.X && MathF.Abs(local.Z) < size.Z)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private bool IsHitByPolice()

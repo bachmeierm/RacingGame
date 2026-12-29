@@ -17,5 +17,8 @@ public enum RoadsideKind
     StreetLamp,
 
     /// <summary>A mast with cold light.</summary>
-    HarborLamp
+    HarborLamp,
+
+    /// <summary>A light trestle with stripes. The police puts it on the road, so tracks never contain it.</summary>
+    PoliceBarrier
 }

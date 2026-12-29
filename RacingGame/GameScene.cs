@@ -104,7 +104,7 @@ internal sealed class GameScene
         this.objects = objects;
         racerCount = opponentSettings == null ? 1 : 2;
         trafficCount = streets == null || trafficSettings == null ? 0 : trafficSettings.CarCount;
-        policeCount = trafficCount == 0 || policeSettings == null ? 0 : policeSettings.MaxCars;
+        policeCount = trafficCount == 0 || policeSettings == null ? 0 : PoliceForce.GetCarCount(policeSettings);
 
         VehicleStart[] cars =
         [
@@ -127,7 +127,7 @@ internal sealed class GameScene
             terrain,
             BreakableRails.CreateParts(road),
             barrierSettings,
-            roadside);
+            policeCount == 0 ? roadside : [.. roadside, .. RoadBlock.CreateBarriers()]);
         roadsideView = new RoadsideView(World);
         lights = new SpotLight[(racerCount + MaxLitPoliceCars) * (CarLights.Count + 1) + Torches.Count];
         exhausts = new Exhaust[racerCount];
@@ -418,7 +418,7 @@ internal sealed class GameScene
 
         foreach (var car in PoliceCars)
         {
-            if (Police!.GetRank(car) < MaxLitPoliceCars &&
+            if (Police!.GetAlarmRank(car) < MaxLitPoliceCars &&
                 PoliceBeacons.TryGetLight(car, cameraPosition, interpolationAmount, out var beaconLight))
             {
                 CarLights.Write(

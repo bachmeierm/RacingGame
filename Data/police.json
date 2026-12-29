@@ -5,6 +5,7 @@
   "heatPerWreck": 0.5,
   "minDamageKmh": 10,
   "wreckKmh": 100,
+  "roadBlockInterval": 25,
   "maxCars": 5,
   "ramSpeedKmh": 18,
   "maxSpeedKmh": 230,

@@ -516,7 +516,15 @@ bewusst eng:
 - **Folgen:** Ein Wrack erhöht den Heat um eine halbe Stufe, rollt aus und bleibt als Hindernis liegen, bis es außer
   Sicht und 120 m entfernt ist. Erst dann wird sein Platz für neue Wagen frei. Abgefallene Teile nutzen denselben
   begrenzten Vorrat wie die Trümmer der Leitplanken. Respekt dafür folgt in Schritt 17.
-- **Lichter:** Nur die zwei nächsten Verfolger haben echte Lichter, denn jedes kostet in jedem Pixel Zeit. Die anderen
+- **Straßensperren:** ab Heat 3, höchstens eine zugleich, nur auf Straßen des Viertels. `RoadBlock` fährt in Gedanken
+  einen zufälligen Weg vor dem Spieler ab und sperrt dort außer Sicht. Bis 10,5 m Breite steht ein Wagen quer, darüber
+  zwei. Es bleiben immer mindestens 2,7 m frei, die nur leichte Absperrungen füllen. Eine kostet kaum Tempo.
+- **Absperrungen** sind Straßenobjekte wie Schilder und Lampen, die von Anfang an existieren, aber erst an einer Sperre
+  stehen. Umfallen, Funken und Klang kommen deshalb ohne eigenen Code. Der Verkehr sieht sie nicht und fährt hindurch.
+- **Sperrwagen** sind keine Verfolger: Sie zählen nicht für gefasst und entkommen, lassen sich aber zerstören. Eine
+  Sperre verschwindet nach 30 s oder mit dem Ende der Verfolgung, aber nur außer Sicht.
+- **Funk:** `RadioSynthesizer` kündigt jede Sperre mit zwei Pieptönen und unverständlicher Stimme an, dazu ein Text.
+- **Lichter:** Nur die zwei nächsten Wagen mit Blaulicht haben echte Lichter, denn jedes kostet in jedem Pixel Zeit. Die anderen
   leuchten nur selbst.
 - **Duelle:** Während eines Duells ist die Polizei außer Dienst, während einer Verfolgung beginnt kein Duell.
 - **Blaulicht:** zwei eigene Formen, die wie Scheinwerfer glühen, dazu ein echtes Licht. Der Shader bleibt gleich.

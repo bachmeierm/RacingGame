@@ -110,6 +110,15 @@ public sealed class GameWorld
     /// <param name="amount">0 for the state before the last step, 1 for the current one.</param>
     public Pose GetInterpolatedFragmentPose(int index, float amount) => fragments.GetInterpolatedPose(index, amount);
 
+    /// <summary>Puts an object beside the road somewhere else, no matter whether it was knocked over.</summary>
+    /// <param name="index">The index in <see cref="Roadside"/>.</param>
+    /// <param name="pose">The new place of its center.</param>
+    public void PlaceRoadside(int index, in Pose pose) => roadside.Place(index, pose);
+
+    /// <summary>Takes an object beside the road out of the world.</summary>
+    /// <param name="index">The index in <see cref="Roadside"/>.</param>
+    public void RemoveRoadside(int index) => roadside.Remove(index);
+
     /// <summary>Lets parts fall off a vehicle, which keeps its shape.</summary>
     public void BreakPartsOff(Vehicle vehicle) => CarDebris.Add(fragments, vehicle);
 

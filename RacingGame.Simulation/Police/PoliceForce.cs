@@ -26,16 +26,18 @@ public sealed class PoliceForce
     private readonly PoliceSettings settings;
     private readonly HiddenPlaces places;
     private readonly PoliceCar[] cars;
+    private readonly PoliceCar[] hunters;
     private int step;
     private int stepsSinceRam = StepsPerLook;
     private float timeSinceResult = float.PositiveInfinity;
     private float timeSinceWreck = float.PositiveInfinity;
+    private float timeSinceRoadBlock = float.PositiveInfinity;
 
     /// <param name="map">The streets and the canyon.</param>
     /// <param name="world">The world with all cars.</param>
     /// <param name="player">The car to watch.</param>
     /// <param name="firstVehicle">
-    /// The index of the first of <see cref="PoliceSettings.MaxCars"/> police cars. The others follow.
+    /// The index of the first of <see cref="GetCarCount"/> police cars. The others follow.
     /// </param>
     /// <param name="traffic">The traffic in which the police cars drive.</param>
     /// <param name="trafficSettings">How they drive on patrol.</param>
@@ -58,7 +60,7 @@ public sealed class PoliceForce
         places = new HiddenPlaces(map, world, random);
         Pursuit = new Pursuit(settings);
         Heat = new Heat(settings);
-        cars = new PoliceCar[settings.MaxCars];
+        cars = new PoliceCar[GetCarCount(settings)];
 
         for (var i = 0; i < cars.Length; i++)
         {
@@ -70,13 +72,19 @@ public sealed class PoliceForce
                 new Civilian(trafficSettings.CarCount + i, vehicle, map, traffic.Claims, trafficSettings, random),
                 new PursuitDriver(map, vehicle, settings, random, phase: i));
         }
+
+        hunters = cars[..settings.MaxCars];
+        RoadBlock = new RoadBlock(map, world, player, settings, cars[settings.MaxCars..], random);
     }
 
     public Pursuit Pursuit { get; }
 
     public Heat Heat { get; }
 
+    /// <summary>All cars, no matter whether they hunt or block a road.</summary>
     public ReadOnlySpan<PoliceCar> Cars => cars;
+
+    public RoadBlock RoadBlock { get; }
 
     /// <summary>How the last pursuit ended.</summary>
     public PursuitEvent LastResult { get; private set; }
@@ -87,6 +95,12 @@ public sealed class PoliceForce
     /// <summary>Whether a police car has just been wrecked.</summary>
     public bool HasNewWreck => timeSinceWreck < ResultTime;
 
+    /// <summary>Whether the radio has just announced a road block.</summary>
+    public bool HasNewRoadBlock => timeSinceRoadBlock < ResultTime;
+
+    /// <returns>The number of vehicles that the police needs.</returns>
+    public static int GetCarCount(PoliceSettings settings) => settings.MaxCars + RoadBlock.MaxCars;
+
     /// <summary>Lets the police act. Must be called before the step of the world.</summary>
     /// <param name="isOnDuty">False while the police ignores the player.</param>
     public PursuitEvent Step(bool isOnDuty)
@@ -96,14 +110,16 @@ public sealed class PoliceForce
         step = (step + 1) % StepsPerLook;
         TakeDamage();
 
-        for (var i = 0; i < cars.Length; i++)
+        for (var i = 0; i < hunters.Length; i++)
         {
-            if (step == i * StepsPerLook / cars.Length)
+            if (step == i * StepsPerLook / hunters.Length)
             {
-                cars[i].Look(isOnDuty);
-                Deploy(cars[i], isOnDuty);
+                hunters[i].Look(isOnDuty);
+                Deploy(hunters[i], isOnDuty);
             }
         }
+
+        UpdateRoadBlock();
 
         if (!isOnDuty && Pursuit.State != PursuitState.None)
         {
@@ -116,8 +132,9 @@ public sealed class PoliceForce
         if (result == PursuitEvent.Started)
         {
             Heat.Reset();
+            timeSinceRoadBlock = float.PositiveInfinity;
 
-            foreach (var car in cars)
+            foreach (var car in hunters)
             {
                 if (IsReady(car))
                 {
@@ -148,13 +165,27 @@ public sealed class PoliceForce
         return result;
     }
 
-    /// <returns>How many hunting cars are closer to the player.</returns>
-    public int GetRank(PoliceCar car)
+    /// <returns>How many cars with flashing beacons are closer to the player.</returns>
+    public int GetAlarmRank(PoliceCar car)
     {
         var distance = car.DistanceToPlayer;
         var rank = 0;
 
         foreach (var other in cars)
+        {
+            rank += other != car && other.AlarmTime > 0f && other.DistanceToPlayer < distance ? 1 : 0;
+        }
+
+        return rank;
+    }
+
+    /// <returns>How many hunting cars are closer to the player.</returns>
+    private int GetRank(PoliceCar car)
+    {
+        var distance = car.DistanceToPlayer;
+        var rank = 0;
+
+        foreach (var other in hunters)
         {
             rank += other != car && other.IsHunting && other.DistanceToPlayer < distance ? 1 : 0;
         }
@@ -194,9 +225,29 @@ public sealed class PoliceForce
         }
     }
 
+    private void UpdateRoadBlock()
+    {
+        timeSinceRoadBlock += PhysicsWorld.TimeStep;
+        RoadBlock.Step();
+
+        // In between the looks of two cars.
+        if (step != 1)
+        {
+            return;
+        }
+
+        RoadBlock.TryVanish(Pursuit.State != PursuitState.None);
+
+        if (Pursuit.State == PursuitState.Chase && Heat.HasRoadBlocks &&
+            timeSinceRoadBlock > settings.RoadBlockInterval && RoadBlock.TryAppear())
+        {
+            timeSinceRoadBlock = 0f;
+        }
+    }
+
     private void StopHunting()
     {
-        foreach (var car in cars)
+        foreach (var car in hunters)
         {
             if (car.IsHunting)
             {
@@ -212,7 +263,7 @@ public sealed class PoliceForce
         var isSeen = false;
         var distance = float.PositiveInfinity;
 
-        foreach (var car in cars)
+        foreach (var car in hunters)
         {
             if (IsReady(car))
             {
@@ -275,7 +326,7 @@ public sealed class PoliceForce
     {
         var count = 0;
 
-        foreach (var car in cars)
+        foreach (var car in hunters)
         {
             count += IsReady(car) ? 1 : 0;
         }

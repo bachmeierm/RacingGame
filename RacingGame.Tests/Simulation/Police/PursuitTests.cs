@@ -15,6 +15,7 @@ public sealed class PursuitTests
         HeatPerWreck = 0.5f,
         MinDamageKmh = 10f,
         WreckKmh = 100f,
+        RoadBlockInterval = 25f,
         MaxCars = 5,
         RamSpeedKmh = 18f,
         MaxSpeedKmh = 230f,

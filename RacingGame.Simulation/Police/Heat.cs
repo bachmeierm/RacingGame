@@ -12,6 +12,7 @@ public sealed class Heat(PoliceSettings settings)
 
     // From this level on, several cars hunt and hit the player on purpose.
     private const int TeamLevel = 2;
+    private const int RoadBlockLevel = 3;
 
     private float amount;
 
@@ -25,6 +26,8 @@ public sealed class Heat(PoliceSettings settings)
     public int CarCount => Math.Min(Level < TeamLevel ? 1 : Level + 1, settings.MaxCars);
 
     public bool CanRam => Level >= TeamLevel;
+
+    public bool HasRoadBlocks => Level >= RoadBlockLevel;
 
     /// <summary>Must be called once in every step of a pursuit.</summary>
     /// <param name="state">The time only counts while the police knows where the player is.</param>

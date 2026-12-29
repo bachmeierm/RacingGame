@@ -36,6 +36,12 @@ internal sealed class RoadsideObjects
         this.objects = objects.ToArray();
         areKnockedOver = new bool[objects.Length];
         knockOvers = new KnockOver[objects.Length];
+
+        for (var i = 0; i < objects.Length; i++)
+        {
+            // Nobody has put them up yet.
+            areKnockedOver[i] = objects[i].Kind == RoadsideKind.PoliceBarrier;
+        }
     }
 
     public ReadOnlySpan<StandingObject> Objects => objects;
@@ -45,7 +51,27 @@ internal sealed class RoadsideObjects
 
     public bool IsKnockedOver(int index) => areKnockedOver[index];
 
-    public void Restore() => Array.Clear(areKnockedOver);
+    /// <summary>Puts up everything that belongs to the road. Barriers of the police stay as they are.</summary>
+    public void Restore()
+    {
+        for (var i = 0; i < objects.Length; i++)
+        {
+            areKnockedOver[i] &= objects[i].Kind == RoadsideKind.PoliceBarrier;
+        }
+    }
+
+    /// <summary>Puts an object somewhere else, no matter whether it was knocked over.</summary>
+    public void Place(int index, in Pose pose)
+    {
+        objects[index] = objects[index] with { Pose = pose };
+        areKnockedOver[index] = false;
+    }
+
+    /// <summary>Takes an object out of the world.</summary>
+    public void Remove(int index)
+    {
+        areKnockedOver[index] = true;
+    }
 
     /// <summary>Knocks over everything that a vehicle touches. Must be called before the step of the physics.</summary>
     /// <param name="vehicleCount">The number of vehicles, which are the first bodies of the world.</param>

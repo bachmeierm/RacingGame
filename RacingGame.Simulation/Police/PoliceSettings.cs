@@ -27,7 +27,11 @@ public sealed record PoliceSettings
     [ValueRange(20f, 500f, "km/h")]
     public required float WreckKmh { get; init; }
 
-    /// <summary>The most police cars at the same time.</summary>
+    /// <summary>The time from one road block to the next.</summary>
+    [ValueRange(5f, 300f, "s")]
+    public required float RoadBlockInterval { get; init; }
+
+    /// <summary>The most police cars that hunt at the same time.</summary>
     [ValueRange(1f, 8f)]
     public required int MaxCars { get; init; }
 
