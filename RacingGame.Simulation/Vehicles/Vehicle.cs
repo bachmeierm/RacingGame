@@ -9,7 +9,7 @@ namespace RacingGame.Simulation.Vehicles;
 /// </summary>
 /// <remarks>
 /// Engine and brakes act directly on the ground, limited by the grip. The wheels do not spin or lock, their rotation is
-/// only visible.
+/// only visible. That includes a burnout, which does not change how the vehicle drives.
 /// </remarks>
 public sealed class Vehicle
 {
@@ -34,6 +34,12 @@ public sealed class Vehicle
     // The share of the grip from which on brakes begin to lock a wheel. Only visible, the force stays the same.
     private const float LockingBrakeShare = 0.7f;
 
+    // How fast the rear tires slide over the ground in a burnout with full throttle in m/s, and how quickly they reach
+    // that and catch grip again in 1/s.
+    private const float BurnoutSpeed = 16f;
+    private const float BurnoutRate = 6f;
+    private const float MinBurnoutSpeed = 0.1f;
+
     // Drift assist and boost need this many wheels on the ground.
     private const int MinGroundedWheels = 2;
 
@@ -46,6 +52,7 @@ public sealed class Vehicle
     private readonly Gearbox gearbox;
     private readonly Wheel[] wheels;
     private Drivetrain drivetrain;
+    private float burnoutSpeed;
 
     internal Vehicle(PhysicsWorld physics, int bodyIndex, VehicleSettings settings)
     {
@@ -161,6 +168,7 @@ public sealed class Vehicle
         drift.Reset();
         airControl.Reset();
         gearbox.Reset();
+        burnoutSpeed = 0f;
         LastFirmPosition = pose.Position;
         PlaceWheels();
     }
@@ -280,18 +288,22 @@ public sealed class Vehicle
 
         var slideAngle = GetSlideAngle(start);
 
+        // The brakes hold the vehicle, so the throttle must not reach the ground.
+        var input = Input.Burnout ? Input with { Throttle = 0f, Brake = 0f, Handbrake = true, Boost = false } : Input;
+
         boost.Update(
             Settings,
-            Input.Boost,
+            input.Boost,
             driftAngle: drift.IsActive && isGrounded ? slideAngle : 0f,
             speed: isGrounded ? forwardSpeed : 0f);
 
         // The boost includes full throttle.
-        var input = boost.IsActive ? Input with { Throttle = 1f } : Input;
+        input = boost.IsActive ? input with { Throttle = 1f } : input;
 
         drift.Update(Settings, input, slideAngle, forwardSpeed);
         UpdateSteering(start);
-        gearbox.Update(forwardSpeed, input);
+        gearbox.Update(forwardSpeed, Input.Burnout ? Input : input);
+        UpdateBurnout();
 
         var demand = drivetrain.GetDemand(input, forwardSpeed);
         demand = demand with { Drive = demand.Drive * EnginePower };
@@ -302,6 +314,7 @@ public sealed class Vehicle
             if (wheel.Load > 0f)
             {
                 ApplyTire(ref body, start, ref wheel, demand, loadShare: wheel.Load / totalLoad);
+                wheel.SlipSpeed = MathF.Max(wheel.SlipSpeed, wheel.IsFront ? 0f : burnoutSpeed);
             }
         }
 
@@ -354,7 +367,8 @@ public sealed class Vehicle
             {
                 var velocity = body.GetVelocityAt(mount + down * ground.Distance);
                 var forward = GetWheelForward(wheel, pose.Orientation);
-                wheel.RollSpeed = Vector3.Dot(velocity, forward) / Settings.WheelRadius;
+                var spin = wheel.IsFront ? 0f : burnoutSpeed;
+                wheel.RollSpeed = (Vector3.Dot(velocity, forward) + spin) / Settings.WheelRadius;
             }
 
             wheel.RollAngle = MathF.IEEERemainder(wheel.RollAngle + wheel.RollSpeed * PhysicsWorld.TimeStep, MathF.Tau);
@@ -397,6 +411,17 @@ public sealed class Vehicle
         foreach (ref var wheel in wheels.AsSpan())
         {
             wheel.PreviousSuspensionLength = wheel.SuspensionLength;
+        }
+    }
+
+    private void UpdateBurnout()
+    {
+        var target = Input.Burnout ? Input.Throttle * BurnoutSpeed : 0f;
+        burnoutSpeed += (target - burnoutSpeed) * BurnoutRate * PhysicsWorld.TimeStep;
+
+        if (target == 0f && burnoutSpeed < MinBurnoutSpeed)
+        {
+            burnoutSpeed = 0f;
         }
     }
 

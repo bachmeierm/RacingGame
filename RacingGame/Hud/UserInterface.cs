@@ -181,6 +181,12 @@ internal sealed class UserInterface : IDisposable
 
     private void DrawDisplays(GameScene scene)
     {
+        if (scene.IsInIntro)
+        {
+            StreetRaceDisplay.DrawIntro(canvas, scene.StreetRaces!.CurrentEvent!.Plan);
+            return;
+        }
+
         speedometer.Draw(canvas, scene.Player);
 
         if (scene.Location != null)

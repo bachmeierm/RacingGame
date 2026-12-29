@@ -4,6 +4,7 @@ using RacingGame.Editor;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Navigation;
+using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Streets;
@@ -267,6 +268,59 @@ public sealed class StreetRaceTests
     }
 
     [Test]
+    public void TheIntroShowsEveryCarAndEndsBehindThePlayer([Values] bool isAlone)
+    {
+        var game = new Game(seed: 1, isAlone ? GetEvent(StreetRaceKind.Drift) : GetFullEvent());
+        game.Start(hasIntro: true);
+        var chaseCamera = new ChaseCamera(TestData.CameraSettings);
+        var wasSmoking = new bool[game.Race.RacerCount];
+        var closest = Enumerable.Repeat(float.PositiveInfinity, game.Race.RacerCount).ToArray();
+        var last = default(WorldPosition);
+        var steps = 0;
+
+        for (; game.Race.Phase == StreetRacePhase.Intro; steps++)
+        {
+            var camera = GetCamera();
+            var movement = (camera.Position - last).Length();
+            Assert.That(steps == 0 || movement < 25f / StepsPerSecond, $"{movement * StepsPerSecond} m/s");
+            last = camera.Position;
+
+            for (var i = 0; i < closest.Length; i++)
+            {
+                var car = i == 0 ? game.Player : game.Races.Opponents[i - 1];
+                var pose = car.Body.Pose;
+                var local = Vector3.Transform(
+                    camera.Position - pose.Position, Quaternion.Conjugate(pose.Orientation));
+                var outside = Vector3.Max(Vector3.Abs(local) - car.Settings.BodySize / 2f, Vector3.Zero).Length();
+                Assert.That(outside, Is.GreaterThan(0.3f), $"The camera is in car {i} after {steps} steps.");
+                closest[i] = MathF.Min(closest[i], outside);
+                wasSmoking[i] |= car.TryGetTireContact(3, out var contact) && contact.SlipSpeed > 10f;
+            }
+
+            game.Step();
+        }
+
+        Assert.That((float)steps / StepsPerSecond, Is.EqualTo(game.Race.IntroTime).Within(0.1f));
+        Assert.That((last - chaseCamera.Pose.Position).Length(), Is.LessThan(0.1f));
+        Assert.That(closest, Has.All.LessThan(2.5f));
+        Assert.That(wasSmoking, Has.All.True);
+
+        Pose GetCamera()
+        {
+            chaseCamera.Update(
+                game.World,
+                game.Player.Body.Pose,
+                Vector3.Zero,
+                isBoosting: false,
+                lookInput: Vector2.Zero,
+                deltaTime: 1f / StepsPerSecond);
+
+            return RaceIntroCamera.Get(
+                game.Races, game.Player, interpolationAmount: 1f, chaseCamera.Pose, chaseCamera.FieldOfView).Pose;
+        }
+    }
+
+    [Test]
     public void ARaceOnlyStartsAtItsStart()
     {
         var game = new Game(seed: 1, Events[0]);
@@ -323,10 +377,20 @@ public sealed class StreetRaceTests
     }
 
     [Test]
-    public void ARaceDoesNotAllocate()
+    public void ARaceDoesNotAllocate([Values] bool isInIntro)
     {
         var game = new Game(seed: 1, GetFullEvent());
-        game.Start();
+        game.Start(hasIntro: isInIntro);
+
+        if (isInIntro)
+        {
+            StepAndShow();
+            var before = Allocations.StartMeasuring();
+            StepAndShow();
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
+            return;
+        }
+
         game.Skip(StreetRacePhase.Countdown);
 
         for (var i = 0; i < 5 * StepsPerSecond; i++)
@@ -342,6 +406,13 @@ public sealed class StreetRaceTests
         }
 
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - allocated, Is.Zero);
+
+        void StepAndShow()
+        {
+            game.Step();
+            RaceIntroCamera.Get(
+                game.Races, game.Player, interpolationAmount: 1f, game.Player.Body.Pose, endFieldOfView: 1f);
+        }
     }
 
     private static StreetRaceEvent GetEvent(StreetRaceKind kind) =>
@@ -400,7 +471,7 @@ public sealed class StreetRaceTests
             World.Step();
         }
 
-        public void Start()
+        public void Start(bool hasIntro = false)
         {
             for (var i = 0; i < 30 * StepsPerSecond && !Races.TryStart(); i++)
             {
@@ -408,6 +479,11 @@ public sealed class StreetRaceTests
             }
 
             Assert.That(Races.Current, Is.Not.Null, offered.Plan.Name);
+
+            if (!hasIntro)
+            {
+                Race.SkipIntro();
+            }
         }
 
         public void Skip(StreetRacePhase phase, VehicleInput input = default)

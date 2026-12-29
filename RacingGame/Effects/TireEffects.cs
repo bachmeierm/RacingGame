@@ -15,6 +15,11 @@ internal sealed class TireEffects(ParticleSystem particles, TireEffectSettings s
     // Slower wheels raise no dust, in m/s.
     private const float MinDustSpeed = 4f;
 
+    // All smoke of a standing tire is in the same place, so this share of it is enough. Every cloud costs time in each
+    // pixel that it covers. From this speed on in m/s, nothing is left out.
+    private const float StandingSmokeShare = 0.27f;
+    private const float FullSmokeSpeed = 8f;
+
     // The share of the velocity of the vehicle that the air behind the tires keeps.
     private const float MinSmokeDrift = 0.2f;
     private const float MaxSmokeDrift = 0.8f;
@@ -81,7 +86,11 @@ internal sealed class TireEffects(ParticleSystem particles, TireEffectSettings s
 
     private void AddSmoke(in TireContact contact, float strength)
     {
-        for (var count = GetCount(Settings.SmokePerSecond * strength * PhysicsWorld.TimeStep); count > 0; count--)
+        var share = float.Lerp(
+            StandingSmokeShare, 1f, MathF.Min(contact.Velocity.Length() / FullSmokeSpeed, 1f));
+        var expected = Settings.SmokePerSecond * strength * share * PhysicsWorld.TimeStep;
+
+        for (var count = GetCount(expected); count > 0; count--)
         {
             particles.Add(
                 ParticleKind.TireSmoke,

@@ -792,6 +792,16 @@ internal sealed class Game : IDisposable
 
             cameraPose = chaseCamera.Pose;
             cameraFieldOfView = chaseCamera.FieldOfView;
+
+            if (scene.IsInIntro)
+            {
+                (cameraPose, cameraFieldOfView) = RaceIntroCamera.Get(
+                    scene.StreetRaces!,
+                    player,
+                    simulationTime.InterpolationAmount,
+                    chaseCamera.Pose,
+                    chaseCamera.FieldOfView);
+            }
         }
     }
 }

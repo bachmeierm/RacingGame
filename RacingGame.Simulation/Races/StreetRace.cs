@@ -8,6 +8,9 @@ namespace RacingGame.Simulation.Races;
 /// </summary>
 public sealed class StreetRace
 {
+    // Without opponents, the car of the player is shown for longer.
+    private const int MinIntroCars = 2;
+
     private readonly StreetRacePlan plan;
     private readonly StreetRaceSettings settings;
     private readonly int[] nextGates;
@@ -16,11 +19,13 @@ public sealed class StreetRace
     /// <param name="plan">The rules of this race.</param>
     /// <param name="course">Its gates.</param>
     /// <param name="settings">The rules of all races.</param>
-    public StreetRace(StreetRacePlan plan, RaceCourse course, StreetRaceSettings settings)
+    /// <param name="hasIntro">Whether the race begins with the intro instead of the countdown.</param>
+    public StreetRace(StreetRacePlan plan, RaceCourse course, StreetRaceSettings settings, bool hasIntro)
     {
         this.plan = plan;
         this.settings = settings;
         Course = course;
+        Phase = hasIntro ? StreetRacePhase.Intro : StreetRacePhase.Countdown;
         TimeLeft = plan.TimeLimit;
         nextGates = new int[1 + plan.Opponents.Length];
         remaining = new float[nextGates.Length];
@@ -36,7 +41,13 @@ public sealed class StreetRace
     /// <summary>The time in seconds since the phase began.</summary>
     public float PhaseTime { get; private set; }
 
-    /// <summary>The time until the start in seconds, rounded up.</summary>
+    /// <summary>Whether all cars still stand at the start.</summary>
+    public bool IsWaiting => Phase is StreetRacePhase.Intro or StreetRacePhase.Countdown;
+
+    /// <summary>The length of the intro in seconds.</summary>
+    public float IntroTime => settings.IntroTimePerCar * Math.Max(RacerCount, MinIntroCars);
+
+    /// <summary>The time until the start in seconds, rounded up. Only valid during the countdown.</summary>
     public int Countdown => (int)MathF.Ceiling(settings.CountdownTime - PhaseTime);
 
     public int RacerCount => nextGates.Length;
@@ -89,7 +100,11 @@ public sealed class StreetRace
     {
         PhaseTime += PhysicsWorld.TimeStep;
 
-        if (Phase == StreetRacePhase.Countdown && PhaseTime >= settings.CountdownTime)
+        if (Phase == StreetRacePhase.Intro && PhaseTime >= IntroTime)
+        {
+            SkipIntro();
+        }
+        else if (Phase == StreetRacePhase.Countdown && PhaseTime >= settings.CountdownTime)
         {
             Enter(StreetRacePhase.Racing);
         }
@@ -98,6 +113,9 @@ public sealed class StreetRace
             Race(positions);
         }
     }
+
+    /// <summary>Begins the countdown. Only allowed during the intro.</summary>
+    public void SkipIntro() => Enter(StreetRacePhase.Countdown);
 
     /// <summary>The player gave up or was caught.</summary>
     public void Lose() => Finish(hasWon: false);

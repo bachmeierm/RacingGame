@@ -6,9 +6,11 @@ namespace RacingGame.Simulation.Vehicles;
 /// <param name="Steering">From -1 (left) to 1 (right).</param>
 /// <param name="Handbrake">Lets the rear wheels slide to start a drift.</param>
 /// <param name="Boost">Uses the stored boost.</param>
+/// <param name="Burnout">Holds the vehicle in its place, and the throttle only spins its rear wheels.</param>
 public readonly record struct VehicleInput(
     float Throttle,
     float Brake,
     float Steering,
     bool Handbrake = false,
-    bool Boost = false);
+    bool Boost = false,
+    bool Burnout = false);

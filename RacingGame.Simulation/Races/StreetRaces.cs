@@ -1,5 +1,4 @@
 using System.Numerics;
-using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Vehicles;
@@ -25,6 +24,15 @@ public sealed class StreetRaces
 
     // Nobody else may be this close to the starting places in meters.
     private const float FreeDistance = 6f;
+
+    // The drivers floor the pedal for this share of the time in seconds, and lift it for the rest. Each one starts a
+    // little later than the one before.
+    private const float RevTime = 1.3f;
+    private const float RevShare = 0.65f;
+    private const float RevDelay = 0.2f;
+
+    // This long before the start in seconds, nobody lifts any more.
+    private const float LaunchTime = 0.7f;
 
     private readonly RoadMap map;
     private readonly GameWorld world;
@@ -99,7 +107,10 @@ public sealed class StreetRaces
     /// <summary>Whether <see cref="Restart"/> is possible.</summary>
     public bool CanRestart => Current != null && IsStartFree(CurrentEvent!);
 
-    /// <summary>Puts all cars to the start and begins the countdown. Allocates memory.</summary>
+    /// <param name="slot">The place at the start. The opponents come first, the player is the last one.</param>
+    public static bool IsLeftSlot(int slot) => slot % 2 == 0;
+
+    /// <summary>Puts all cars to the start and begins the intro. Allocates memory.</summary>
     /// <returns>False if the player is not at a start or somebody is in the way.</returns>
     public bool TryStart()
     {
@@ -108,13 +119,13 @@ public sealed class StreetRaces
             return false;
         }
 
-        Start(offered);
+        Start(offered, hasIntro: true);
 
         return true;
     }
 
-    /// <summary>Puts all cars back to the start. Allocates memory.</summary>
-    public void Restart() => Start(CurrentEvent!);
+    /// <summary>Puts all cars back to the start and begins the countdown. Allocates memory.</summary>
+    public void Restart() => Start(CurrentEvent!, hasIntro: false);
 
     /// <summary>Must be called before every step of the world.</summary>
     /// <returns>True if the player has just won.</returns>
@@ -126,14 +137,9 @@ public sealed class StreetRaces
         {
             hasWon = StepRace(Current);
 
-            if (Current.Phase == StreetRacePhase.Countdown)
+            if (Current.IsWaiting)
             {
-                player.Input = Driver.Waiting;
-
-                foreach (var opponent in opponents)
-                {
-                    opponent.Input = Driver.Waiting;
-                }
+                Rev(Current);
 
                 return false;
             }
@@ -154,6 +160,33 @@ public sealed class StreetRaces
 
         return hasWon;
     }
+
+    /// <summary>All cars spin their tires at the start. During the countdown, the player does that.</summary>
+    private void Rev(StreetRace race)
+    {
+        for (var i = 0; i < opponents.Length; i++)
+        {
+            opponents[i].Input = GetBurnout(GetRevThrottle(race, i));
+        }
+
+        player.Input = GetBurnout(
+            race.Phase == StreetRacePhase.Countdown ? player.Input.Throttle : GetRevThrottle(race, racers.Length));
+    }
+
+    private float GetRevThrottle(StreetRace race, int slot)
+    {
+        if (race.Phase == StreetRacePhase.Countdown && race.PhaseTime > settings.CountdownTime - LaunchTime)
+        {
+            return 1f;
+        }
+
+        var time = race.PhaseTime - slot * RevDelay;
+
+        return time > 0f && time % RevTime < RevTime * RevShare ? 1f : 0f;
+    }
+
+    private static VehicleInput GetBurnout(float throttle) =>
+        new(throttle, Brake: 0f, Steering: 0f, Burnout: true);
 
     private bool StepRace(StreetRace race)
     {
@@ -176,10 +209,10 @@ public sealed class StreetRaces
         return before == StreetRacePhase.Racing && race is { Phase: StreetRacePhase.Finished, HasWon: true };
     }
 
-    private void Start(StreetRaceEvent offered)
+    private void Start(StreetRaceEvent offered, bool hasIntro)
     {
         CurrentEvent = offered;
-        Current = new StreetRace(offered.Plan, offered.Course, settings);
+        Current = new StreetRace(offered.Plan, offered.Course, settings, hasIntro);
         var levels = offered.Plan.Opponents;
         racers = new StreetRacer[levels.Length];
 
@@ -217,7 +250,7 @@ public sealed class StreetRaces
         var sample = way.GetSample(index);
         var pose = sample.GetPose(Vehicle.RecoveryHeight);
         var isAlone = offered.Plan.Opponents.Length == 0;
-        var side = isAlone ? 0f : slot % 2 == 0 ? -1f : 1f;
+        var side = isAlone ? 0f : IsLeftSlot(slot) ? -1f : 1f;
 
         return pose with { Position = pose.Position + sample.Right * (side * sample.Width / 4f) };
     }

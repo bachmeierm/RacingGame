@@ -1,4 +1,5 @@
 {
+  "introTimePerCar": 1.3,
   "countdownTime": 3,
   "gripUse": 0.72,
   "gripUsePerLevel": 0.08,

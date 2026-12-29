@@ -126,7 +126,7 @@ Lack mit Spiegelung. Alle Autos entstehen aus demselben Generator und wurden des
 ## Rennstart
 - **Kamerafahrt:** Sie zieht an den Autos der Gegner vorbei und endet hinter dem eigenen, dann läuft der Countdown.
   Motoren heulen auf, Reifen drehen durch und qualmen, der Auspuff knallt.
-- **Kurz:** etwa fünf Sekunden **(Vorschlag)**, mit einem Knopf zu überspringen, bei einer Wiederholung nur der
+- **Kurz:** höchstens gut fünf Sekunden, mit einem Knopf zu überspringen, bei einer Wiederholung nur der
   Countdown.
 - **Durchdrehende Reifen** gibt es im Fahrmodell nicht, damit das Auto leicht abzustimmen bleibt. Vor dem Start stehen
   die Autos fest, deshalb genügen dort Drehung, Qualm, Spuren und Klang ohne neue Physik.
