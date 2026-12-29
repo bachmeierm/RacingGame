@@ -1,6 +1,6 @@
 # Meilenstein 4: Eine Stadt mit Charakter und ein Grund weiterzufahren
 
-Status: Entwurf, noch nicht freigegeben. **(Vorschlag)** = noch nicht entschieden.
+Status: freigegeben, auch die mit **(Vorschlag)** markierten Punkte. Sie gelten, bis der Fahrer sie ändert.
 
 ## Ziel
 Man findet sich in der Stadt ohne Nachdenken zurecht, erkennt jede Ecke wieder und will ihre Kurven noch einmal fahren.
@@ -41,7 +41,7 @@ Karosserie, Story, Fußgänger, Musik.
   leuchtender Nadel, schräge Kanten, Neon-Akzente, etwas Glas und Metall, kurze und knackige Bewegungen
   **(Vorschlag)**. Der erste Schritt zeigt das am Tacho, bevor der Rest folgt.
 - **Schrift:** scharf statt der eingebauten Pixelschrift. Dafür kommt eine freie Schrift dazu, zum Beispiel unter der
-  SIL Open Font License **(Vorschlag)**. Der Fahrer gibt die konkrete Schrift frei.
+  SIL Open Font License **(Vorschlag)**. Der Fahrer urteilt darüber im Spiel.
 
 ## Pausemenü
 - **Öffnen** mit Esc oder der Menü-Taste. Das Spiel und alle Geräusche halten an.
@@ -172,8 +172,8 @@ Lack mit Spiegelung. Der Fahrer beurteilt zuerst ein Auto, danach folgen die üb
 - **Polizei** bleibt, wie sie ist. Tuning soll sich bei der Flucht wie ein Vorsprung anfühlen **(Vorschlag)**.
 
 ## Schritte
-Jeder Schritt wird einzeln freigegeben, geprüft und committet. Nach jedem Block entscheidet der Fahrer, ob die Richtung
-stimmt.
+Alle Schritte sind freigegeben und entstehen der Reihe nach. Jeder wird einzeln geprüft, committet und in `main`
+übernommen. Der Fahrer testet zwischendurch und ändert die Richtung, wenn ihm etwas nicht gefällt.
 
 **Block A: Man weiß, wo man ist**
 1. **HUD-Stil:** Schrift und Gestaltung zuerst am Tacho, danach an allen übrigen Anzeigen
