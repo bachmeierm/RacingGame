@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Streets;
@@ -37,12 +38,14 @@ public static class StreetPropPlanner
 
     /// <param name="network">The streets with their blocks.</param>
     /// <param name="points">The points of the plan that belong to the blocks.</param>
-    /// <param name="lamps">What already stands on the sidewalks.</param>
+    /// <param name="lamps">The lamps, which keep their place.</param>
+    /// <param name="plants">The plants, whose trunks keep their place.</param>
     /// <param name="spans">What spans the streets, with its posts.</param>
     public static StandingObject[] Place(
         StreetNetwork network,
         ReadOnlySpan<BlockPoint> points,
         ReadOnlySpan<StandingObject> lamps,
+        ReadOnlySpan<PlacedNature> plants,
         ReadOnlySpan<Building> spans)
     {
         var result = new List<StandingObject>();
@@ -51,6 +54,14 @@ public static class StreetPropPlanner
         foreach (ref readonly var lamp in lamps)
         {
             poles.Add(lamp.Pose.Position);
+        }
+
+        foreach (ref readonly var plant in plants)
+        {
+            if (PlacedNature.IsTree(plant.Kind))
+            {
+                poles.Add(plant.Position);
+            }
         }
 
         foreach (ref readonly var span in spans)
@@ -87,16 +98,18 @@ public static class StreetPropPlanner
     {
         BlockStyle.Neon =>
         [
-            PropGroup.NewspaperBoxes, PropGroup.TrashCan, PropGroup.Hydrant, PropGroup.Sign, PropGroup.Bench
+            PropGroup.NewspaperBoxes, PropGroup.TrashCan, PropGroup.Hydrant, PropGroup.Sign, PropGroup.Bench,
+            PropGroup.Planter
         ],
         BlockStyle.OldTown =>
         [
-            PropGroup.Bench, PropGroup.TrashCans, PropGroup.TrashCan, PropGroup.Hydrant, PropGroup.Sign, PropGroup.Stall
+            PropGroup.Planter, PropGroup.Planter, PropGroup.Bench, PropGroup.TrashCans, PropGroup.TrashCan,
+            PropGroup.Hydrant, PropGroup.Sign, PropGroup.Stall
         ],
         BlockStyle.Promenade =>
         [
             PropGroup.Bench, PropGroup.Bench, PropGroup.NewspaperBoxes, PropGroup.TrashCan, PropGroup.Hydrant,
-            PropGroup.Stall
+            PropGroup.Stall, PropGroup.Planter
         ],
         BlockStyle.Harbor => [PropGroup.Barrels, PropGroup.Barrels, PropGroup.TrashCans, PropGroup.Sign],
         BlockStyle.Villas => [PropGroup.TrashCans, PropGroup.TrashCan, PropGroup.Hydrant, PropGroup.Sign],

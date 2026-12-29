@@ -15,6 +15,9 @@ internal static class NatureShapes
     private const int BranchCount = 9;
     private const int BushLeafCount = 64;
     private const int OakCrownCount = 7;
+    private const int OakLeafCount = 26;
+    private const int StreetTreeLeafCount = 20;
+    private const int HedgeLeafCount = 60;
 
     private const float PineHeight = 9f;
     private const float PineCrownStart = 1.5f;
@@ -25,12 +28,17 @@ internal static class NatureShapes
     private const float OakHeight = 7.4f;
     private const float OakForkHeight = 2.5f;
     private const float OakCrownRadius = 1.75f;
+    private const float StreetTreeForkHeight = 2.4f;
+    private const float StreetTreeCrownRadius = 1.05f;
+    private const int StreetTreeCrownCount = 4;
     private const float PalmHeight = 7.5f;
     private const float PalmBend = 0.9f;
     private const int FrondCount = 13;
     private const float FrondLength = 3.1f;
     private const float FrondHalfWidth = 0.34f;
     private const float BushLeafWidth = 0.13f;
+    private const int IvyLeafCount = 150;
+    private const float IvyHalfWidth = 1.15f;
 
     private static readonly Vector3 PineColor = new(0.026f, 0.036f, 0.024f);
     private static readonly Vector3 PineTipColor = new(0.055f, 0.07f, 0.04f);
@@ -72,6 +80,18 @@ internal static class NatureShapes
 
             case NatureKind.Oak:
                 AddOak(builder, random);
+                break;
+
+            case NatureKind.StreetTree:
+                AddStreetTree(builder, random);
+                break;
+
+            case NatureKind.Hedge:
+                AddHedge(builder, random);
+                break;
+
+            case NatureKind.Ivy:
+                AddIvy(builder, random);
                 break;
 
             case NatureKind.Rock:
@@ -211,15 +231,105 @@ internal static class NatureShapes
             var height = (isTop ? OakHeight - 1.6f : OakForkHeight + 1.7f) * Vary(random, 0.12f);
             var center = new Vector3(cosine * distance, height, sine * distance);
             builder.AddTube(fork, center, 0.12f, 0.05f, sideCount: 4, BarkColor);
-            AddCrown(builder, random, center, OakCrownRadius * Vary(random, 0.18f));
+            AddCrown(builder, random, center, OakCrownRadius * Vary(random, 0.18f), OakLeafCount);
         }
     }
 
-    /// <summary>Overlapping leaves on a ball.</summary>
-    private static void AddCrown(Builder builder, Random random, Vector3 center, float radius)
+    /// <summary>A slender trunk below a few balls of leaves.</summary>
+    private static void AddStreetTree(Builder builder, Random random)
     {
-        const int leafCount = 26;
+        var fork = new Vector3(0f, StreetTreeForkHeight, 0f);
+        builder.AddTube(Vector3.UnitY * -BuriedHeight, fork, 0.13f, 0.09f, sideCount: 5, BarkColor);
 
+        for (var i = 0; i < StreetTreeCrownCount; i++)
+        {
+            // The last one is above the others.
+            var isTop = i == StreetTreeCrownCount - 1;
+            var (sine, cosine) = MathF.SinCos(i * 2.1f + random.NextSingle() * 0.5f);
+            var distance = isTop ? 0.1f : 0.65f * Vary(random, 0.2f);
+            var height = StreetTreeForkHeight + (isTop ? 2.1f : 1.05f) * Vary(random, 0.12f);
+            var center = new Vector3(cosine * distance, height, sine * distance);
+            builder.AddTube(fork, center, 0.06f, 0.03f, sideCount: 3, BarkColor);
+            AddCrown(builder, random, center, StreetTreeCrownRadius * Vary(random, 0.12f), StreetTreeLeafCount);
+        }
+    }
+
+    /// <summary>A dark box with leaves on its sides and its top.</summary>
+    private static void AddHedge(Builder builder, Random random)
+    {
+        var halfSize = new Vector3(1.02f, 0.55f, 0.28f);
+        var center = new Vector3(0f, 0.4f, 0f);
+        ReadOnlySpan<Vector3> normals =
+            [Vector3.UnitZ, Vector3.UnitY, -Vector3.UnitZ, Vector3.UnitY, Vector3.UnitX, -Vector3.UnitX];
+
+        foreach (var normal in normals)
+        {
+            var (up, across) = GetSide(normal);
+            var (a, b) = (across * halfSize, up * halfSize);
+            var middle = center + normal * halfSize;
+            var (c0, c1, c2, c3) = (middle - a - b, middle + a - b, middle + a + b, middle - a + b);
+            var color = BushColor * 0.5f;
+            builder.AddTriangle(c0, c1, c2, color, color, color);
+            builder.AddTriangle(c0, c2, c3, color, color, color);
+        }
+
+        for (var i = 0; i < HedgeLeafCount; i++)
+        {
+            // The ends touch the next piece, so they need fewer leaves.
+            var normal = normals[i % 12 < 10 ? i % 2 + i / 2 % 2 * 2 : 4 + i % 2];
+            var (up, across) = GetSide(normal);
+            var place = across * (random.NextSingle() * 2f - 1f) + up * (random.NextSingle() * 2f - 1f) + normal;
+            var middle = center + place * halfSize;
+            var size = 0.17f * Vary(random, 0.3f);
+            var shade = float.Lerp(0.55f, 1f, (middle.Y - center.Y) / halfSize.Y * 0.5f + 0.5f);
+            AddFlatLeaf(builder, random, middle, normal, size, BushTipColor * (shade * Vary(random, 0.25f)));
+        }
+
+        static (Vector3 Up, Vector3 Across) GetSide(Vector3 normal)
+        {
+            var up = normal.Y == 0f ? Vector3.UnitY : -Vector3.UnitZ;
+
+            return (up, Vector3.Cross(up, normal));
+        }
+    }
+
+    /// <summary>Leaves on a wall that is one meter high, fewer of them at the top.</summary>
+    private static void AddIvy(Builder builder, Random random)
+    {
+        var lean = (random.NextSingle() - 0.5f) * 0.6f;
+
+        for (var i = 0; i < IvyLeafCount; i++)
+        {
+            var height = MathF.Pow((i + random.NextSingle()) / IvyLeafCount, 1.2f);
+            var halfWidth = IvyHalfWidth * (1f - 0.55f * height) * Vary(random, 0.25f);
+            var x = (random.NextSingle() * 2f - 1f) * halfWidth + lean * height;
+            var middle = new Vector3(x, height - 0.05f, 0.012f + random.NextSingle() * 0.012f);
+            var color = Vector3.Lerp(OakColor, OakTipColor, random.NextSingle());
+            AddFlatLeaf(builder, random, middle, Vector3.UnitZ, 0.1f * Vary(random, 0.3f), color);
+        }
+    }
+
+    /// <summary>A leaf that points in a random direction along a surface and stands out from it a little.</summary>
+    private static void AddFlatLeaf(
+        Builder builder, Random random, Vector3 middle, Vector3 normal, float size, Vector3 color)
+    {
+        var across = Vector3.Normalize(Vector3.Cross(normal, GetRandomDirection(random)));
+        var up = Vector3.Cross(normal, across);
+        var lift = normal * (size * 0.3f);
+        builder.AddFrontLeaf(
+            middle - up * size,
+            middle - across * size + lift,
+            middle + up * size,
+            middle + across * size + lift,
+            normal,
+            color * 0.6f,
+            color,
+            color);
+    }
+
+    /// <summary>Overlapping leaves on a ball.</summary>
+    private static void AddCrown(Builder builder, Random random, Vector3 center, float radius, int leafCount)
+    {
         for (var i = 0; i < leafCount; i++)
         {
             var (sine, cosine) = MathF.SinCos(i * 2.4f + random.NextSingle() * 0.5f);

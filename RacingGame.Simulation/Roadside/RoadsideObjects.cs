@@ -159,7 +159,8 @@ internal sealed class RoadsideObjects
     {
         RoadsideKind.ShelterFrame => 45f,
         RoadsideKind.Lantern => 40f,
-        RoadsideKind.ShelterWall or RoadsideKind.StallFrame or RoadsideKind.StallTable => 25f,
+        RoadsideKind.ShelterWall or RoadsideKind.StallFrame or RoadsideKind.StallTable or
+            RoadsideKind.Planter => 25f,
         RoadsideKind.Bench or RoadsideKind.Hydrant or RoadsideKind.TrashCan => 20f,
         _ => 12f
     };

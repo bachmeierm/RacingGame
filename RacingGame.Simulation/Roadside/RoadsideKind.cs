@@ -37,6 +37,9 @@ public enum RoadsideKind
 
     Barrel,
 
+    /// <summary>A tub with flowers.</summary>
+    Planter,
+
     /// <summary>The roof of a bus shelter with its posts.</summary>
     ShelterFrame,
 

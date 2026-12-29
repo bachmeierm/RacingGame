@@ -97,7 +97,8 @@ Karosserie, Story, Fußgänger, Musik.
 - **Zerstörbar:** Bushaltestellen, Schilder, Mülltonnen, Zeitungskästen, Bänke, Hydranten, Zäune und Marktstände. Sie
   fliegen weg und bremsen kaum. Das nutzt die Technik der Schilder im Canyon.
 - **Hart:** Laternen in der Stadt und große Bäume bleiben stehen. Im Canyon lassen sich Laternen weiter umfahren.
-- **Pflanzen:** Sträucher, Hecken, Blumenkübel, Straßenbäume und bewachsene Mauern.
+- **Pflanzen:** Sträucher, Hecken, Blumenkübel, Straßenbäume und bewachsene Mauern. Blumenkübel lassen sich umfahren,
+  Hecken und Sträucher durchfahren.
 - **Belohnung:** Zerstören lädt den Boost ein wenig. Alles steht wieder, sobald der Spieler
   weit weg ist.
 

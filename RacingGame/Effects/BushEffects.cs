@@ -5,7 +5,7 @@ using RacingGame.Simulation.Physics;
 
 namespace RacingGame.Effects;
 
-/// <summary>Whirls up leaves where vehicles drive through bushes. The bushes do not notice it.</summary>
+/// <summary>Whirls up leaves where vehicles drive through bushes and hedges. The plants do not notice it.</summary>
 internal sealed class BushEffects
 {
     // Larger than half of a car and a bush together, so that the cells around a car contain all bushes it touches.
@@ -36,7 +36,7 @@ internal sealed class BushEffects
     {
         this.particles = particles;
         cells = objects
-            .Where(item => item.Kind == NatureKind.Bush)
+            .Where(item => item.Kind is NatureKind.Bush or NatureKind.Hedge)
             .GroupBy(item => GetCell(item.Position))
             .ToDictionary(group => group.Key, group => group.ToArray());
     }

@@ -27,6 +27,8 @@ internal sealed record PropGroup(
     public static readonly PropGroup Hydrant = new(1f, IsAtCurb: true, 2f, new Part(RoadsideKind.Hydrant));
     public static readonly PropGroup Sign = new(1f, IsAtCurb: true, 2f, new Part(RoadsideKind.StreetSign));
 
+    public static readonly PropGroup Planter = new(1.2f, IsAtCurb: false, 2f, new Part(RoadsideKind.Planter));
+
     public static readonly PropGroup Barrels = new(
         2.4f,
         IsAtCurb: false,

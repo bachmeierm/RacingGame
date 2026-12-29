@@ -113,6 +113,10 @@ internal static class RoadsideBoxes
                 PropBoxes.AddBarrel(ref writer);
                 break;
 
+            case RoadsideKind.Planter:
+                PropBoxes.AddPlanter(ref writer);
+                break;
+
             case RoadsideKind.ShelterFrame:
                 PropBoxes.AddShelterFrame(ref writer, isLit);
                 break;

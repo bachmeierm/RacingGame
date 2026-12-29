@@ -339,7 +339,7 @@ bewusst eng:
   kein Unterschied messbar: 9,5 ms auf High und 7,0 ms auf Low (3840 × 2160, Median aus drei Läufen).
 
 ### Natur: wenige Formen, tausendfach gezeichnet
-- **Formen:** Kiefer, kahler Baum, Busch und Fels, je drei Varianten, beim Laden berechnet. Drehung, Größe und
+- **Formen:** Bäume, Büsche, Hecken, Efeu und Felsen, je drei Varianten, beim Laden berechnet. Drehung, Größe und
   Helligkeit unterscheiden gleiche Formen.
 - **Zeichnen:** Alle Instanzen liegen fest auf der GPU. Gleiche Formen in einer Kachel von 96 m sind ein
   Zeichenaufruf, pro Frame wählt die CPU nur sichtbare Kacheln aus. Büsche enden nach 220 m, Felsen nach 450 m,
@@ -350,6 +350,8 @@ bewusst eng:
 - **Kamera:** Strahlen gehen durch Stämme hindurch. Sonst spränge die Kamera bei jedem Baum, der zwischen ihr und dem
   Auto vorbeizieht.
 - **Büsche** kennt die Physik nicht. Blätter sind ein reiner Effekt und entstehen, wo ein Auto einen Busch berührt.
+- **Stadt:** `PlantingPlanner` pflanzt nach dem Straßenplan: Bäume neben den Bordstein, Hecken hinter Gartenmauern, Efeu
+  an Mauern und Fassaden. Lampen haben Vorrang vor Bäumen, Bäume vor den Dingen auf dem Gehweg.
 - **Kosten** im Canyon mit 10.344 Objekten: im Mittel 0,2 bis 0,7 ms GPU-Zeit je nach Stufe (Release,
   RTX 2070, 2548 × 1414, 60 Stellen). Die Zeit pro Simulationsschritt ändert sich nicht messbar.
 - **Höhe und Abstand:** Gespeichert sind Art, Ort, Drehung und Größe, binär wie das Gelände. Die Höhe folgt dem Boden.

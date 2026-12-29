@@ -390,7 +390,8 @@ public sealed class BuildingTests
     public void ThingsStandOnTheSidewalksAndApart()
     {
         var lamps = StreetLampPlanner.Place(streets);
-        var props = StreetPropPlanner.Place(streets, plan.Blocks, lamps, spans);
+        var plants = PlantingPlanner.Place(streets, plan.Blocks, blocks, terrain, lamps);
+        var props = StreetPropPlanner.Place(streets, plan.Blocks, lamps, plants, spans);
         TestContext.Out.WriteLine(string.Join(", ", props.CountBy(prop => prop.Kind)));
         Assert.That(props, Has.Length.InRange(3000, 9000));
         Assert.That(props.Select(prop => prop.Kind).Distinct(), Is.SupersetOf(new[]
@@ -401,7 +402,9 @@ public sealed class BuildingTests
         }));
 
         var posts = spans.Where(span => span.Kind == BuildingKind.GatePost).Select(post => post.Position)
-            .Concat(lamps.Select(lamp => lamp.Pose.Position)).ToArray();
+            .Concat(lamps.Select(lamp => lamp.Pose.Position))
+            .Concat(plants.Where(plant => plant.Kind == NatureKind.StreetTree).Select(plant => plant.Position))
+            .ToArray();
 
         foreach (var prop in props)
         {
@@ -430,14 +433,28 @@ public sealed class BuildingTests
     [Test]
     public void PlantsGrowBesideStreetsAndHouses()
     {
-        var plants = PlantingPlanner.Place(streets, plan.Blocks, blocks, terrain);
+        var lamps = StreetLampPlanner.Place(streets);
+        var plants = PlantingPlanner.Place(streets, plan.Blocks, blocks, terrain, lamps);
+        TestContext.Out.WriteLine(string.Join(", ", plants.CountBy(plant => plant.Kind)));
         Assert.That(plants.Count(plant => plant.Kind == NatureKind.Palm), Is.GreaterThan(50));
         Assert.That(plants.Count(plant => plant.Kind == NatureKind.Pine), Is.GreaterThan(50));
         Assert.That(plants.Count(plant => plant.Kind == NatureKind.Oak), Is.GreaterThan(200));
+        Assert.That(plants.Count(plant => plant.Kind == NatureKind.StreetTree), Is.GreaterThan(200));
+        Assert.That(plants.Count(plant => plant.Kind == NatureKind.Hedge), Is.GreaterThan(100));
+        Assert.That(plants.Count(plant => plant.Kind == NatureKind.Ivy), Is.GreaterThan(100));
 
-        foreach (var plant in plants)
+        foreach (var plant in plants.Where(plant => plant.Kind != NatureKind.Ivy))
         {
-            Assert.That(streets.FindStreet(plant.Position), Is.Null);
+            // Only small trees stand on the sidewalks, and none on the lanes.
+            if (streets.FindStreet(plant.Position) is { } index)
+            {
+                var road = streets.Streets[index].Road;
+                ref readonly var sample = ref road.Samples[road.FindClosestSample(plant.Position)];
+                var across = MathF.Abs(Vector3.Dot(plant.Position - sample.Center, sample.Right));
+                Assert.That(plant.Kind, Is.EqualTo(NatureKind.StreetTree));
+                Assert.That(across, Is.GreaterThan(sample.Width / 2f + 0.5f));
+            }
+
             Assert.That(blocks.SelectMany(buildings => buildings).All(
                 building => !IsInside(building, plant.Position)), plant.ToString());
         }
