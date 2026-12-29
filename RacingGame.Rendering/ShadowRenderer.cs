@@ -4,8 +4,11 @@ using RacingGame.RHI;
 namespace RacingGame.Rendering;
 
 /// <summary>Draws what the moon and the first lamp of the scene see. What they do not see is in their shadow.</summary>
-internal sealed class ShadowRenderer(GraphicsDevice device, BoxRenderer boxRenderer, MeshRenderer meshRenderer)
-    : IDisposable
+internal sealed class ShadowRenderer(
+    GraphicsDevice device,
+    BoxRenderer boxRenderer,
+    MeshRenderer meshRenderer,
+    NatureRenderer natureRenderer) : IDisposable
 {
     // The map of the lamp comes after those of the moon.
     private const int MapCount = ShadowProjection.MoonMapCount + 1;
@@ -92,5 +95,6 @@ internal sealed class ShadowRenderer(GraphicsDevice device, BoxRenderer boxRende
 
         boxRenderer.DrawDepth(commands, views[map], content);
         meshRenderer.DrawDepth(commands, views[map], content.Scene.Meshes);
+        natureRenderer.DrawDepth(commands, views[map], content.Scene.Nature);
     }
 }

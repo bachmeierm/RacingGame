@@ -43,6 +43,7 @@ internal sealed class Game : IDisposable
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
     private readonly SceneMeshes meshes;
+    private readonly NatureView natureView;
     private readonly TrackEditor editor;
     private readonly EditorWindow editorWindow;
     private readonly EditorControls editorControls;
@@ -51,6 +52,7 @@ internal sealed class Game : IDisposable
 
     private GameScene scene;
     private TireEffects tireEffects;
+    private BushEffects bushEffects;
     private BarrierSettings barrierSettings;
     private DriverSettings opponentSettings;
     private DuelSettings duelSettings;
@@ -200,12 +202,14 @@ internal sealed class Game : IDisposable
         }
 
         meshes = new SceneMeshes(renderer);
-        editor = new TrackEditor(track.Files, trackData, meshes);
+        natureView = new NatureView(renderer);
+        editor = new TrackEditor(track.Files, trackData, meshes, natureView);
         editorWindow = new EditorWindow(editor);
         editorControls = new EditorControls(keyboard, mouse, editor);
 
         scene = CreateScene(carSettings, PlayerStartSample);
         tireEffects = CreateTireEffects();
+        bushEffects = new BushEffects(particles, editor.Nature);
 
         foreach (var mesh in objects.Meshes)
         {
@@ -341,6 +345,7 @@ internal sealed class Game : IDisposable
         editor.Terrain,
         objects,
         editor.Roadside,
+        editor.Nature,
         editor.Road.Samples[startSample].GetPose(height: 0.5f),
         exhaustSettings,
         hasOpponent ? opponentSettings : null,
@@ -388,6 +393,7 @@ internal sealed class Game : IDisposable
             var margin = Math.Min(StartMargin, last / 2);
             scene = CreateScene(scene.Player.Settings, Math.Clamp(closest, margin, last - margin));
             tireEffects = CreateTireEffects();
+            bushEffects = new BushEffects(particles, editor.Nature);
         }
         catch (ArgumentException exception)
         {
@@ -443,6 +449,7 @@ internal sealed class Game : IDisposable
             Boxes = boxes,
             RailBeams = scene.CreateRailBeams(cameraPose.Position, simulationTime.InterpolationAmount),
             Meshes = meshes.CreateInstances(cameraPose.Position),
+            Nature = natureView.CreateBatches(cameraPose.Position),
             SkidMarks = tireEffects.CreateSkidMarks(cameraPose.Position),
             Particles = particles.CreateInstances(cameraPose.Position),
             Flames = scene.CreateFlames(cameraPose.Position, simulationTime.InterpolationAmount),
@@ -505,6 +512,7 @@ internal sealed class Game : IDisposable
             scene.Step();
             crashEffects.Update(scene.World);
             tireEffects.Update(scene.World);
+            bushEffects.Update(scene.World);
             scene.StepExhausts(particles);
             scene.Torches?.Step(particles, cameraPose.Position);
 

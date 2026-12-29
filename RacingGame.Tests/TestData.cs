@@ -57,6 +57,7 @@ internal static class TestData
         Terrain,
         TestArea.Create(),
         roadside: [],
+        nature: [],
         new Pose(new WorldPosition(0, 0.5, 0), Quaternion.Identity),
         ExhaustSettings);
 }

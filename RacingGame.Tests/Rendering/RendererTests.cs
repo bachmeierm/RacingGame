@@ -4,6 +4,7 @@ using NUnit.Framework;
 using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
@@ -20,6 +21,7 @@ public sealed class RendererTests : GpuFixture
 
     private Renderer renderer = null!;
     private SceneMeshes meshes = null!;
+    private NatureView natureView = null!;
 
     [SetUp]
     public void SetUp()
@@ -38,6 +40,13 @@ public sealed class RendererTests : GpuFixture
         meshes.Add(TestArea.Create().Meshes[0]);
         meshes.ShowRoad(TestData.Road);
         meshes.ShowTerrain(TestData.Terrain);
+
+        natureView = new NatureView(renderer);
+        natureView.Show(
+        [
+            .. Enum.GetValues<NatureKind>().Select((kind, index) => new PlacedNature(
+                kind, Variant: 0, new WorldPosition(index * 3 - 5, 0, -12), Yaw: index, Scale: 1f))
+        ]);
 
         // One of them is exactly at the camera and must not harm the others.
         particles.Add(ParticleKind.Spark, new WorldPosition(0, 2, -5), Vector3.UnitX, lifetime: 100f);
@@ -89,6 +98,28 @@ public sealed class RendererTests : GpuFixture
 
         Assert.That(renderedFrames, Is.EqualTo(100));
         Assert.That(allocated, Is.Zero);
+    }
+
+    [Test]
+    public void EveryPlantNearTheCameraBelongsToOneBatch()
+    {
+        var objects = Enumerable.Range(0, 2000).Select(i => new PlacedNature(
+            (NatureKind)(i % 4),
+            i % PlacedNature.VariantCount,
+            new WorldPosition(i * 7 % 201 - 100, 0, i * 13 % 197 - 100),
+            Yaw: i,
+            Scale: 1f)).ToArray();
+        natureView.Show(objects);
+
+        var near = natureView.CreateBatches(default).ToArray();
+        Assert.That(near.Sum(batch => batch.InstanceCount), Is.EqualTo(objects.Length));
+        Assert.That(near.Select(batch => batch.Shape), Is.Ordered);
+        Assert.That(natureView.CreateBatches(new WorldPosition(5000, 0, 0)).IsEmpty);
+        Assert.That(RenderFrames(3), Is.EqualTo(3));
+
+        natureView.Show([]);
+        Assert.That(natureView.CreateBatches(default).IsEmpty);
+        Assert.That(RenderFrames(3), Is.EqualTo(3));
     }
 
     [Test]
@@ -188,6 +219,7 @@ public sealed class RendererTests : GpuFixture
                 Boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f),
                 RailBeams = scene.CreateRailBeams(camera.Position, interpolationAmount: 0f),
                 Meshes = meshes.CreateInstances(camera.Position),
+                Nature = natureView.CreateBatches(camera.Position),
                 SkidMarks = skidMarks.CreateInstances(camera.Position, lifetime: 100f),
                 Particles = particles.CreateInstances(camera.Position),
                 Flames = scene.CreateFlames(camera.Position, interpolationAmount: 0f),

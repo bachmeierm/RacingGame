@@ -1,5 +1,6 @@
 using System.Numerics;
 using ImGuiNET;
+using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
 
@@ -16,6 +17,7 @@ internal sealed class EditorWindow(TrackEditor editor)
     private static readonly string[] ShoulderNames = Enum.GetNames<RoadShoulder>();
     private static readonly string[] BarrierNames = Enum.GetNames<RoadBarrier>();
     private static readonly string[] KindNames = ["Curve sign, left", "Curve sign, right", "Warning board", "Lantern"];
+    private static readonly string[] NatureNames = ["Pine", "Dead tree", "Bush", "Rock"];
 
     /// <param name="scale">Enlarges the window on displays with a high resolution.</param>
     public void Draw(float scale)
@@ -87,6 +89,13 @@ internal sealed class EditorWindow(TrackEditor editor)
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("Nature"))
+        {
+            editor.Mode = EditorMode.Nature;
+            DrawNature();
+            ImGui.EndTabItem();
+        }
+
         ImGui.EndTabBar();
     }
 
@@ -137,6 +146,35 @@ internal sealed class EditorWindow(TrackEditor editor)
         }
 
         ImGui.PopItemWidth();
+    }
+
+    private void DrawNature()
+    {
+        var paint = editor.NaturePaint;
+        ImGui.TextWrapped(
+            "Hold the left mouse button to plant or erase. With Shift it always erases. The road stays free.");
+
+        for (var i = 0; i < NatureNames.Length; i++)
+        {
+            if (ImGui.RadioButton(NatureNames[i], !paint.IsErasing && paint.Kind == (NatureKind)i))
+            {
+                paint.Kind = (NatureKind)i;
+                paint.IsErasing = false;
+            }
+        }
+
+        if (ImGui.RadioButton("Erase everything", paint.IsErasing))
+        {
+            paint.IsErasing = true;
+        }
+
+        ImGui.Separator();
+        paint.Radius = DrawSlider("Radius", paint.Radius, 1f, 60f, "%.0f m", out _);
+        ImGui.BeginDisabled(paint.IsErasing);
+        paint.Distance = DrawSlider("Distance", paint.Distance, 1f, 30f, "%.1f m", out _);
+        paint.Size = DrawSlider("Size", paint.Size, 0.3f, 3f, "%.1f", out _);
+        ImGui.EndDisabled();
+        ImGui.Text($"{editor.Nature.Length} plants and rocks");
     }
 
     private static void DrawObject(RoadsideTool tool, RoadsideObject item)

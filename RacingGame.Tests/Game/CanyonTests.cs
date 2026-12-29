@@ -2,6 +2,7 @@ using System.Numerics;
 using NUnit.Framework;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
+using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
@@ -21,6 +22,7 @@ public sealed class CanyonTests
     private readonly Road road;
     private readonly HeightField terrain;
     private readonly StandingObject[] roadside;
+    private readonly PlacedNature[] nature;
 
     public CanyonTests()
     {
@@ -28,6 +30,7 @@ public sealed class CanyonTests
         road = new Road(track.Points);
         terrain = TerrainFitting.Fit(track.Terrain, road);
         roadside = StandingObject.Place(track.Roadside, road, terrain);
+        nature = PlacedNature.Place(track.Nature, new RoadClearance(road, terrain), terrain);
     }
 
     [Test]
@@ -41,7 +44,7 @@ public sealed class CanyonTests
                 new VehicleStart(TestData.CarSettings, road.Samples[35].GetPose(height: 0.5f), Vector3.Zero)
             ],
             [],
-            [RoadProfile.CreateCollision(road)],
+            CreateMeshes(),
             terrain,
             BreakableRails.CreateParts(road),
             TestData.BarrierSettings);
@@ -84,7 +87,7 @@ public sealed class CanyonTests
                 [],
                 [new VehicleStart(TestData.CarSettings, pose, Vector3.Zero)],
                 [],
-                [RoadProfile.CreateCollision(road)],
+                CreateMeshes(),
                 terrain);
             var driver = new Driver(world.Vehicles[0], line);
 
@@ -122,6 +125,15 @@ public sealed class CanyonTests
         }
     }
 
+    [Test]
+    public void EverythingThatGrowsIsVisibleAndAboveTheSea()
+    {
+        // The editor leaves out what is too close to the road.
+        Assert.That(nature, Has.Length.EqualTo(Track.CreateCanyon().Files.Load().Nature.Length));
+        Assert.That(nature, Is.Not.Empty);
+        Assert.That(nature.Min(item => item.Position.Y), Is.Positive);
+    }
+
     /// <summary>
     /// Shoots cars into rock, guardrails and slopes everywhere in the canyon, half of them tumbling. The way of their
     /// center must never cross a surface.
@@ -137,7 +149,7 @@ public sealed class CanyonTests
             [],
             [start],
             [],
-            [RoadProfile.CreateCollision(road)],
+            CreateMeshes(),
             terrain,
             BreakableRails.CreateParts(road),
             TestData.BarrierSettings);
@@ -178,7 +190,7 @@ public sealed class CanyonTests
     {
         var start = new VehicleStart(
             TestData.CarSettings, road.Samples[StartSample].GetPose(height: 0.5f), Velocity: Vector3.Zero);
-        var world = new GameWorld([], [start], [], [RoadProfile.CreateCollision(road)], terrain);
+        var world = new GameWorld([], [start], [], CreateMeshes(), terrain);
         var car = world.Vehicles[0];
         var driver = new RoadDriver(road, StartSample);
         var steps = 0;
@@ -214,7 +226,7 @@ public sealed class CanyonTests
             [],
             [new VehicleStart(TestData.CarSettings, pose, Vector3.Zero)],
             [],
-            [RoadProfile.CreateCollision(road)],
+            CreateMeshes(),
             terrain,
             BreakableRails.CreateParts(road),
             TestData.BarrierSettings,
@@ -255,4 +267,8 @@ public sealed class CanyonTests
         Assert.That(driftedCurves, Is.EqualTo(curves));
         TestContext.Out.WriteLine($"Driven in {(float)steps / StepsPerSecond:F0} s.");
     }
+
+    /// <summary>Creates everything solid. Every world needs its own meshes, because queries change them.</summary>
+    private TriangleMesh[] CreateMeshes() =>
+        [RoadProfile.CreateCollision(road), .. NatureCollision.Create(nature)];
 }

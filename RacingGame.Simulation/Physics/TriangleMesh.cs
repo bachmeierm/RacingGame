@@ -96,6 +96,12 @@ public sealed class TriangleMesh
         (cellStarts, cellTriangles) = FillCells();
     }
 
+    /// <summary>
+    /// False for slender things. Otherwise the camera, which looks for the ground and for walls with rays, would jump
+    /// at every trunk that passes between it and the car.
+    /// </summary>
+    public bool BlocksRays { get; init; } = true;
+
     /// <summary>True if parts of the mesh can break.</summary>
     internal bool HasPieces => isPieceBroken.Length > 0;
 

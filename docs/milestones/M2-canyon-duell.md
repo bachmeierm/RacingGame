@@ -76,6 +76,8 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - **Gelände:** ein runder Pinsel mit weichem Rand hebt an, senkt oder glättet. Ein Strich ist ein Schritt.
 - **Straßenrand:** Einfg setzt ein Objekt unter die Maus und dreht es passend zur Straße. Ziehen verschiebt,
   Umschalt+Ziehen dreht, Entf löscht. Die Höhe folgt immer dem Boden.
+- **Natur:** ein runder Pinsel pflanzt die gewählte Art mit einstellbarem Abstand und einstellbarer Größe oder
+  radiert alles weg, mit Umschalt immer. Die Straße bleibt frei. Ein Strich ist ein Schritt.
 - **Strg+Z, Strg+Y, Strg+S:** rückgängig, wiederholen, speichern. Schließen mit ungespeicherten Änderungen warnt einmal.
 - **Ungültige Straße:** Zu enge oder zu steile Stellen meldet das Fenster. Zu sehen bleibt die letzte gültige Straße,
   Speichern und Testfahrt sind gesperrt. In engen Haarnadeln kann schon ein eingefügter Punkt dazu führen.
@@ -180,7 +182,10 @@ berechnet das Spiel selbst, fremde Assets kommen nicht dazu.
 - **Straßenrand:** Kurvenschilder, Warnbarken und einzelne Laternen, im Editor platzierbar. Sie lassen sich umfahren,
   fliegen dann weg und bremsen kaum. Laternen gehen dabei aus. Mit **R** und zu jeder Runde steht alles wieder.
   Der erste Entwurf im Canyon hat 52 Kurvenschilder, 36 Barken und 12 Laternen. Die KI fährt keines davon um.
-- **Natur:** Bäume, Büsche und Felsbrocken auf den leeren Flächen. Bäume und große Felsen sind fest.
+- **Natur:** dunkle Kiefern, dazwischen einzelne kahle Bäume, Büsche und Felsbrocken. Das passt zu Küste, Fels und
+  düsterer Stimmung. Sie stehen in lockeren Gruppen mit Lücken, damit Stadt, Meer und die nächsten Kurven sichtbar
+  bleiben. Bäume und große Felsen sind fest. Büsche bremsen nicht und bleiben stehen, nur Blätter wirbeln auf.
+  Der erste, berechnete Entwurf hat 4168 Kiefern, 856 kahle Bäume, 1602 Felsen und 3718 Büsche.
 
 ## Schritte
 Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig. Nach jedem Block entscheidet der Fahrer, ob die
@@ -214,7 +219,9 @@ Richtung stimmt.
 16. ✔ **HUD** mit Tacho, Drehzahl, Gang und Boost
 17. ✔ **Auspuff:** Boost-Flammen und Fehlzündungen
 18. ✔ **Straßenrand:** Schilder, Barken und Laternen, im Editor platzierbar
-19. **Natur** und die Abnahme des Meilensteins
+19. ✔ **Natur** und die Messungen für die Abnahme
+
+Offen ist nur noch das Urteil des Fahrers, siehe Abnahme.
 
 Danach ist der Umfang geschlossen: Neue Ideen kommen in die Planung von Meilenstein 3, nur Fehler werden noch behoben.
 
@@ -222,8 +229,8 @@ Danach ist der Umfang geschlossen: Neue Ideen kommen in die Planung von Meilenst
 - **Kollision mit Dreiecken** war das größte technische Risiko und kam deshalb zuerst. Die eigene Physik trägt und
   bleibt, siehe `../ARCHITECTURE.md`.
 - **Umfang:** Der Meilenstein ist deutlich größer als der erste. Jeder Block ergibt für sich etwas Spielbares.
-- **Leistung:** Bäume, Laternen und Qualm kosten am meisten. Die Bildraten der Abnahme gelten weiter und werden nach
-  Block D neu gemessen.
+- **Leistung:** Bäume, Laternen und Qualm kosten am meisten. Nach Block D neu gemessen, die Bildraten der Abnahme
+  sind weiterhin erreicht.
 
 ## Abnahme
 Automatisch getestet:
@@ -237,12 +244,16 @@ Automatisch getestet:
 - Simulation und Rendern allokieren im Spiel 0 Byte, solange der Editor zu ist.
 
 Gemessen:
-- höchstens 0,5 ms pro Simulationsschritt im Duell, auch während eine Leitplanke bricht. ✔ Release-Build: im Schnitt
-  0,03 bis 0,08 ms, beim Bruch höchstens 0,28 ms. Ausnahme ist die erste Fahrt nach dem Start: Solange .NET noch Code
-  übersetzt, dauern einzelne Schritte länger, in der Messung 13 von 12.875 und einer davon 12 ms.
+- höchstens 0,5 ms pro Simulationsschritt im Duell, auch während eine Leitplanke bricht. ✔ Release-Build, nach
+  Block D: im Schnitt 0,03 ms, in 99,9 % der Schritte unter 0,14 ms und höchstens 0,31 ms, gemessen über zwei
+  Fahrten mit Gegner und 240 Crashs mit 70 Brüchen. Ausnahme ist die erste Fahrt nach dem Start: Solange .NET noch
+  Code übersetzt, dauern einzelne Schritte länger, früher gemessen bis zu 12 ms. Vergleichsläufe ohne Natur hatten
+  auch später einen einzelnen Ausreißer von 0,8 ms.
 - 1440p auf der RTX 2070: 144 FPS auf Low und Medium, mindestens 60 FPS auf High und Ultra. ✔ GPU-Zeit an 60 Stellen
-  der ganzen Strecke (2548 × 1414): auf Low bis High im Schnitt 2,8 bis 3,5 ms und höchstens 4,9 ms, auf Ultra 6,3 ms
-  und höchstens 8,0 ms, also überall über 120 FPS. Dazu in 4K gemessen: 144 FPS auf High, rund 118 FPS auf Ultra.
+  der ganzen Strecke (2548 × 1414): nach Block D auf Low im Schnitt 2,9 ms und höchstens 4,4 ms, auf
+  Medium 3,4 und 5,2 ms, auf High 4,1 und 5,8 ms, auf Ultra 6,8 und 9,3 ms. In einem früheren Lauf waren es auf Ultra
+  höchstens 11,2 ms, also immer noch fast 90 FPS. In 4K wurde nur vor Block D gemessen: 144 FPS auf High, rund
+  118 FPS auf Ultra.
 - keine Meldungen der Vulkan-Validierung ✔
 
 Vom Fahrer beurteilt:

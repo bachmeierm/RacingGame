@@ -15,6 +15,7 @@ public sealed class Renderer : IDisposable
     private readonly SeaRenderer seaRenderer;
     private readonly BoxRenderer boxRenderer;
     private readonly MeshRenderer meshRenderer;
+    private readonly NatureRenderer natureRenderer;
     private readonly SkidMarkRenderer skidMarkRenderer;
     private readonly ParticleRenderer particleRenderer;
     private readonly SkyRenderer skyRenderer;
@@ -56,10 +57,11 @@ public sealed class Renderer : IDisposable
         seaRenderer = new SeaRenderer(device, SceneFormat);
         boxRenderer = new BoxRenderer(device, SceneFormat);
         meshRenderer = new MeshRenderer(device, SceneFormat);
+        natureRenderer = new NatureRenderer(device, SceneFormat);
         skidMarkRenderer = new SkidMarkRenderer(device, SceneFormat);
         particleRenderer = new ParticleRenderer(device, SceneFormat);
         skyRenderer = new SkyRenderer(device, SceneFormat);
-        shadowRenderer = new ShadowRenderer(device, boxRenderer, meshRenderer);
+        shadowRenderer = new ShadowRenderer(device, boxRenderer, meshRenderer, natureRenderer);
         fogRenderer = new FogRenderer(device);
         postProcessRenderer = new PostProcessRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
@@ -120,6 +122,18 @@ public sealed class Renderer : IDisposable
     /// <param name="mesh">The number returned by <see cref="AddMesh"/>.</param>
     public void RemoveMesh(int mesh) => meshRenderer.Remove(mesh);
 
+    /// <summary>Uploads the shape of a plant or a rock. Only call this while loading.</summary>
+    /// <param name="vertices">The corners.</param>
+    /// <param name="indices">Three corners for each triangle, counterclockwise when seen from the front.</param>
+    /// <returns>The number for <see cref="NatureBatch"/>.</returns>
+    public int AddNatureShape(ReadOnlySpan<MeshVertex> vertices, ReadOnlySpan<ushort> indices) =>
+        natureRenderer.AddShape(vertices, indices);
+
+    /// <summary>
+    /// Uploads all plants and rocks in place of the previous ones. Only call this while loading or editing.
+    /// </summary>
+    public void ShowNature(ReadOnlySpan<NatureInstance> instances) => natureRenderer.SetInstances(instances);
+
     /// <param name="width">The current width of the window in pixels.</param>
     /// <param name="height">The current height of the window in pixels.</param>
     /// <param name="scene">What to draw.</param>
@@ -173,6 +187,7 @@ public sealed class Renderer : IDisposable
         skyRenderer.Dispose();
         particleRenderer.Dispose();
         skidMarkRenderer.Dispose();
+        natureRenderer.Dispose();
         meshRenderer.Dispose();
         boxRenderer.Dispose();
         cityRenderer?.Dispose();
@@ -191,6 +206,7 @@ public sealed class Renderer : IDisposable
         cityRenderer?.CreatePipeline(sampleCount);
         boxRenderer.CreatePipeline(sampleCount);
         meshRenderer.CreatePipeline(sampleCount);
+        natureRenderer.CreatePipeline(sampleCount);
         skidMarkRenderer.CreatePipeline(sampleCount);
         particleRenderer.CreatePipeline(sampleCount);
         skyRenderer.CreatePipeline(sampleCount);
@@ -266,6 +282,7 @@ public sealed class Renderer : IDisposable
         // Ground and sky come after the others, because they hide parts of them. Marks and particles
         // blend with what is behind.
         boxRenderer.Draw(commands, content.View, content);
+        natureRenderer.Draw(commands, content.View, content.Scene.Nature);
         meshRenderer.Draw(commands, content.View, content.Scene.Meshes);
 
         if (coast == null)

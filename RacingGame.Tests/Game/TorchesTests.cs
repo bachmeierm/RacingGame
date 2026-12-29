@@ -3,6 +3,7 @@ using NUnit.Framework;
 using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
@@ -34,6 +35,7 @@ public sealed class TorchesTests
             terrain,
             new SceneObjects(),
             StandingObject.Place(track.Roadside, road, terrain),
+            PlacedNature.Place(track.Nature, new RoadClearance(road, terrain), terrain),
             road.Samples[10].GetPose(height: 0.5f),
             TestData.ExhaustSettings,
             TestData.DriverSettings,
