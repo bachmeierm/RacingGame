@@ -213,6 +213,9 @@ bewusst eng:
   Auch das sind Gebäude, die erst in einer bestimmten Höhe beginnen. Die Laternen sind nur sichtbar.
 - **Schilder** zeigen in Chinatown Ornamente oder erfundene Buchstaben, keine Schriftzeichen. So steht dort nichts
   Unsinniges.
+- **Wahrzeichen** stehen mit Ort und Richtung im Straßenplan und kommen vor allen anderen Häusern in ihren Block.
+  `LandmarkLots` beschreibt, was Autos aufhält, `TowerShapes` und `LandmarkShapes` das Aussehen. Der Editor zeigt sie,
+  verschieben lassen sie sich nur in der Datei. Passt eines nicht mehr in seinen Block, fehlt es.
 - **Parks:** Ein Block der Universität kann offen sein. Dann stehen einzelne Gebäude zwischen alten Bäumen.
 - **Pflanzen und Lampen** folgen ebenfalls aus dem Stil: Palmen an der Promenade, Gärten bei den Villen, Eichen an der
   Universität, kaltes Licht im Hafen. Sie stehen nicht in den Daten und lassen sich im Editor nur über Stil und Straßen

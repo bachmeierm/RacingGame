@@ -34,6 +34,7 @@ public sealed class StreetNetwork
     private readonly Street[] streets;
     private readonly StreetJunction[] junctions;
     private readonly StreetBlock[] blocks;
+    private readonly Landmark[] landmarks;
 
     /// <param name="plan">The streets.</param>
     /// <exception cref="ArgumentException">The plan has a street or a junction that is not possible.</exception>
@@ -58,6 +59,7 @@ public sealed class StreetNetwork
         }
 
         blocks = BlockFinder.Find(this, plan.Blocks);
+        landmarks = plan.Landmarks;
     }
 
     /// <summary>The origin of all relative positions.</summary>
@@ -71,6 +73,9 @@ public sealed class StreetNetwork
 
     /// <summary>The areas between the streets.</summary>
     public ReadOnlySpan<StreetBlock> Blocks => blocks;
+
+    /// <summary>What stands in the blocks besides the buildings that follow from their style.</summary>
+    public ReadOnlySpan<Landmark> Landmarks => landmarks;
 
     /// <returns>The pose of a car on the right lane at the start of the first street.</returns>
     public Pose GetStartPose()

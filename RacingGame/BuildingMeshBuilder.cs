@@ -134,6 +134,46 @@ internal sealed class BuildingMeshBuilder(WorldPosition origin)
         AddSurface([corners[0], corners[1], corners[5], corners[4]], color, surface);
     }
 
+    /// <summary>Adds the four sides of a bar between two points. Its ends stay open.</summary>
+    public void AddBar(
+        Vector3 start,
+        Vector3 end,
+        float halfThickness,
+        Vector3 color,
+        BuildingSurface surface = BuildingSurface.Plain)
+    {
+        var along = Vector3.Normalize(end - start);
+        var reference = MathF.Abs(along.Y) > 0.9f ? Vector3.UnitZ : Vector3.UnitY;
+        var right = Vector3.Normalize(Vector3.Cross(along, reference)) * halfThickness;
+        var up = Vector3.Cross(right, along);
+        ReadOnlySpan<Vector3> corners = [right + up, up - right, -right - up, right - up];
+
+        for (var i = 0; i < corners.Length; i++)
+        {
+            var (from, to) = (corners[i], corners[(i + 1) % corners.Length]);
+            AddSurface([start + to, start + from, end + from, end + to], color, surface);
+        }
+    }
+
+    /// <summary>Adds a pyramid without its lower side.</summary>
+    /// <param name="center">The middle of the lower side.</param>
+    /// <param name="halfWidth">Half of the length of its sides.</param>
+    /// <param name="height">Its height.</param>
+    /// <param name="color">Its color.</param>
+    public void AddSpire(Vector3 center, float halfWidth, float height, Vector3 color)
+    {
+        ReadOnlySpan<Vector3> corners = [new(-1f, 0f, 1f), new(1f, 0f, 1f), new(1f, 0f, -1f), new(-1f, 0f, -1f)];
+
+        for (var i = 0; i < corners.Length; i++)
+        {
+            AddTriangle(
+                center + corners[i] * halfWidth,
+                center + corners[(i + 1) % corners.Length] * halfWidth,
+                center + Vector3.UnitY * height,
+                color);
+        }
+    }
+
     /// <summary>Adds a dark box with glyphs on both of its large sides.</summary>
     public void AddSign(in BuildingSign sign)
     {

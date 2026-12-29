@@ -45,5 +45,17 @@ public enum BuildingKind
     GatePost,
 
     /// <summary>A rope with lanterns between two houses. It is only visible.</summary>
-    Lanterns
+    Lanterns,
+
+    // The landmarks, see LandmarkKind.
+    NeonTower,
+    Cathedral,
+    FerrisWheel,
+    GantryCrane,
+    Mansion,
+    Pagoda,
+    BellTower,
+
+    /// <summary>A part of a landmark that is only solid. What is visible belongs to its first building.</summary>
+    LandmarkPart
 }

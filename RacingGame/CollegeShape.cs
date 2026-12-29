@@ -69,7 +69,7 @@ internal static class CollegeShape
         for (var i = 0; i < count; i++)
         {
             var place = new Vector3((i - (count - 1) / 2f) * columnDistance, 0f, front - columnRadius - 0.1f);
-            AddColumn(builder, place, FloorHeight + 0.2f, top, columnRadius);
+            BuildingParts.AddColumn(builder, place, FloorHeight + 0.2f, top, columnRadius, StoneColor);
         }
 
         builder.AddBox(
@@ -88,33 +88,6 @@ internal static class CollegeShape
             right, right with { Z = back }, peak with { Z = back }, peak, StoneColor * 0.5f, BuildingSurface.Plain);
         builder.AddQuad(
             left with { Z = back }, left, peak, peak with { Z = back }, StoneColor * 0.5f, BuildingSurface.Plain);
-    }
-
-    private static void AddColumn(
-        BuildingMeshBuilder builder, Vector3 place, float bottom, float top, float radius)
-    {
-        const int sideCount = 8;
-        const float capHeight = 0.25f;
-
-        for (var i = 0; i < sideCount; i++)
-        {
-            var (left, right) = (GetOffset(i), GetOffset(i + 1));
-            builder.AddFlat(
-                left + Vector3.UnitY * bottom, right + Vector3.UnitY * bottom, right + Vector3.UnitY * top,
-                left + Vector3.UnitY * top, StoneColor);
-        }
-
-        foreach (var height in (ReadOnlySpan<float>)[bottom + capHeight / 2f, top - capHeight / 2f])
-        {
-            builder.AddBox(
-                place with { Y = height }, new Vector3(radius + 0.1f, capHeight / 2f, radius + 0.1f), StoneColor);
-        }
-
-        Vector3 GetOffset(int index)
-        {
-            var (sine, cosine) = MathF.SinCos(index * MathF.Tau / sideCount);
-            return place + radius * new Vector3(sine, 0f, cosine);
-        }
     }
 
     /// <summary>A small tower on the roof of a corner building.</summary>
@@ -141,16 +114,6 @@ internal static class CollegeShape
             LampColor,
             BuildingSurface.Paper);
 
-        var peak = foot + Vector3.UnitY * (height + spire);
-        ReadOnlySpan<Vector2> corners = [new(-1f, 1f), new(1f, 1f), new(1f, -1f), new(-1f, -1f)];
-
-        for (var i = 0; i < corners.Length; i++)
-        {
-            builder.AddTriangle(
-                GetCorner(corners[i]), GetCorner(corners[(i + 1) % corners.Length]), peak, CopperColor);
-        }
-
-        Vector3 GetCorner(Vector2 corner) =>
-            foot + new Vector3(corner.X * halfWidth, height + 0.2f, corner.Y * halfWidth);
+        builder.AddSpire(foot + Vector3.UnitY * (height + 0.2f), halfWidth, spire, CopperColor);
     }
 }

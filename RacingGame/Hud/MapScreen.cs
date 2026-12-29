@@ -37,6 +37,7 @@ internal sealed class MapScreen(MapImage image, MapPainter painter)
     // Dark enough for white names on the streets.
     private const uint StreetColor = 0xFF5C4C40;
     private const uint MainStreetColor = 0xFF8A7464;
+    private const uint LandmarkColor = 0xFF8FD8FF;
 
     private readonly ShownName[] shownNames = new ShownName[MaxNames];
     private Vector2 focus;
@@ -123,6 +124,23 @@ internal sealed class MapScreen(MapImage image, MapPainter painter)
             }
         }
 
+        // A diamond with the name below it. The diamond stays where there is no room for the name.
+        foreach (var landmark in image.Landmarks)
+        {
+            const float size = 9f;
+            var point = center + (landmark.Position - focus) * scale;
+            var textCenter = point + new Vector2(0f, size + 6f + NameSize / 2f);
+            var half = new Vector2(canvas.GetTextWidth(landmark.Name, NameSize), NameSize) / 2f;
+            DrawDiamond(canvas, point, size + 3f, Night);
+            DrawDiamond(canvas, point, size, LandmarkColor);
+
+            if (TryPlaceName(landmark.Name, textCenter, half, ref count))
+            {
+                var top = textCenter - new Vector2(0f, NameSize / 2f);
+                canvas.DrawText(top, landmark.Name, NameSize, LandmarkColor, alignment: 0.5f);
+            }
+        }
+
         foreach (var label in image.Labels)
         {
             var point = center + (label.Position - focus) * scale;
@@ -137,6 +155,13 @@ internal sealed class MapScreen(MapImage image, MapPainter painter)
                 canvas.DrawTurnedText(point, label.Direction, label.Text, NameSize, HudColors.White);
             }
         }
+    }
+
+    private static void DrawDiamond(HudCanvas canvas, Vector2 center, float size, uint color)
+    {
+        var (across, down) = (new Vector2(size, 0f), new Vector2(0f, size));
+        canvas.FillTriangle(center - across, center - down, center + across, color);
+        canvas.FillTriangle(center + across, center + down, center - across, color);
     }
 
     private bool IsVisible(Vector2 point) =>

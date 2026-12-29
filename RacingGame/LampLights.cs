@@ -91,6 +91,11 @@ internal static class LampLights
 
         foreach (ref readonly var building in buildings)
         {
+            if (LandmarkLights.TryAdd(building, origin, settings, result))
+            {
+                continue;
+            }
+
             if (building.Kind == BuildingKind.Lanterns)
             {
                 result.Add(new SpotLight(

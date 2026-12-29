@@ -114,6 +114,55 @@ internal static class BuildingRoofs
         }
     }
 
+    /// <summary>A roof around a square tower that gets flatter towards its eaves and rises at its corners.</summary>
+    /// <param name="builder">Receives the roof.</param>
+    /// <param name="center">The middle of the lower side.</param>
+    /// <param name="inner">Half of the width at the top.</param>
+    /// <param name="outer">Half of the width of the eaves.</param>
+    /// <param name="rise">The height of the top above the eaves.</param>
+    /// <param name="color">The color of the tiles.</param>
+    public static void AddSkirt(
+        BuildingMeshBuilder builder, Vector3 center, float inner, float outer, float rise, Vector3 color)
+    {
+        const int stepCount = 3;
+        ReadOnlySpan<float> columns = [-1f, -0.7f, 0.7f, 1f];
+        ReadOnlySpan<Vector3> sides = [Vector3.UnitZ, Vector3.UnitX, -Vector3.UnitZ, -Vector3.UnitX];
+
+        foreach (var side in sides)
+        {
+            var along = new Vector3(side.Z, 0f, -side.X);
+
+            for (var i = 0; i < columns.Length - 1; i++)
+            {
+                for (var j = 0; j < stepCount; j++)
+                {
+                    var (a, b) = (GetPoint(columns[i], j), GetPoint(columns[i + 1], j));
+                    var (c, d) = (GetPoint(columns[i + 1], j + 1), GetPoint(columns[i], j + 1));
+                    builder.AddTriangle(a, b, c, color, BuildingSurface.Tiles);
+                    builder.AddTriangle(a, c, d, color, BuildingSurface.Tiles);
+                }
+
+                var (left, right) = (GetPoint(columns[i], 0), GetPoint(columns[i + 1], 0));
+                builder.AddFlat(left with { Y = center.Y }, right with { Y = center.Y }, right, left, color * 1.3f);
+            }
+
+            Vector3 GetPoint(float share, int step)
+            {
+                const float edgeHeight = 0.12f;
+                var height = step / (float)stepCount;
+                var half = float.Lerp(outer, inner, height);
+                var corner = MathF.Abs(share) == 1f ? CornerRise * (1f - height) * (1f - height) : 0f;
+
+                return center + (side + along * share) * half + Vector3.UnitY *
+                    (edgeHeight + corner + (rise - edgeHeight) * height * (0.45f + 0.55f * height));
+            }
+        }
+
+        builder.AddFlat(
+            center + new Vector3(-outer, 0f, -outer), center + new Vector3(outer, 0f, -outer),
+            center + new Vector3(outer, 0f, outer), center + new Vector3(-outer, 0f, outer), EavesColor);
+    }
+
     /// <summary>A steep roof whose ridge runs from the front to the back.</summary>
     /// <param name="builder">Receives the roof.</param>
     /// <param name="building">The house.</param>

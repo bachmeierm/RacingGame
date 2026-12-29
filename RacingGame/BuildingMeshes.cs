@@ -142,6 +142,37 @@ internal static class BuildingMeshes
                 CollegeShape.Add(builder, building);
                 break;
 
+            case BuildingKind.NeonTower:
+                TowerShapes.AddNeonTower(builder, building);
+                break;
+
+            case BuildingKind.BellTower:
+                TowerShapes.AddBellTower(builder, building);
+                break;
+
+            case BuildingKind.Pagoda:
+                TowerShapes.AddPagoda(builder, building);
+                break;
+
+            case BuildingKind.Cathedral:
+                LandmarkShapes.AddCathedral(builder, building);
+                break;
+
+            case BuildingKind.FerrisWheel:
+                LandmarkShapes.AddFerrisWheel(builder, building);
+                break;
+
+            case BuildingKind.GantryCrane:
+                LandmarkShapes.AddGantryCrane(builder, building);
+                break;
+
+            case BuildingKind.Mansion:
+                LandmarkShapes.AddMansion(builder, building);
+                break;
+
+            case BuildingKind.LandmarkPart:
+                break;
+
             case BuildingKind.Crane:
                 AddCrane(builder, building);
                 break;

@@ -40,7 +40,9 @@ public sealed class BuildingTests
             var block = streets.Blocks[i];
             var buildings = blocks[i];
             Assert.That(
-                buildings, block.Style is null ? Is.Empty : Has.Length.GreaterThan(2), $"Block {i}, {block.Style}");
+                buildings,
+                block.Style is null ? Is.Empty : Has.Length.GreaterThan(IsPark(block) ? 0 : 2),
+                $"Block {i}, {block.Style}");
 
             for (var j = 0; j < buildings.Length; j++)
             {
@@ -181,6 +183,26 @@ public sealed class BuildingTests
                 }
             }
         }
+    }
+
+    [Test]
+    public void EveryPartOfTheCityHasALandmark()
+    {
+        var kinds = Enum.GetNames<LandmarkKind>();
+        var places = new List<(BlockStyle Style, Building Building)>();
+
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            foreach (var building in blocks[i].Where(building => kinds.Contains(building.Kind.ToString())))
+            {
+                places.Add((streets.Blocks[i].Style!.Value, building));
+            }
+        }
+
+        // Those that do not fit into their block would be missing.
+        Assert.That(places.Select(place => place.Building.Kind), Is.Unique);
+        Assert.That(places, Has.Count.EqualTo(plan.Landmarks.Length));
+        Assert.That(places.Select(place => place.Style), Is.EquivalentTo(Enum.GetValues<BlockStyle>()));
     }
 
     [Test]
