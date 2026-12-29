@@ -498,6 +498,8 @@ bewusst eng:
 - **Ausweichen:** Jedes Auto im Weg sperrt einen Streifen quer zur Linie. Der Fahrer nimmt den nächsten freien Versatz
   innerhalb der Fahrbahn. Reichen Platz oder Zeit nicht, bremst er so, dass er dahinter zum Stehen kommt. Autos, denen
   der Stil nur folgen soll, bestimmen allein das Tempo.
+- **Zurücksetzen:** Wer feststeckt, wartet mit dem Rangieren, bis hinter und vor ihm frei ist. Von hinten kommende
+  Autos zählen 1,5 s vorher. In 16 Läufen zu je 5 Minuten prallten so 1 statt 4 Mal Autos aufeinander.
 - **Grenzen:** Fahrer kennen nur andere Autos, keine losen Teile. Gewendet wird nur am Ende einer Straße oder auf
   Befehl. Höfe und Durchgänge gehören nicht zum Netz.
 

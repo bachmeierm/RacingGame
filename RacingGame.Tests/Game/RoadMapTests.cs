@@ -186,6 +186,47 @@ public sealed class RoadMapTests
     }
 
     [Test]
+    public void ADriverWhoIsStuckLooksBehindBeforeReversing()
+    {
+        var road = TestData.GetStreet(Streets, "Laternenstraße");
+        var stuck = road.Samples.Length / 2;
+        var hits = 0;
+
+        // Another car arrives from behind at every moment of the attempts to get free.
+        for (var delay = 20; delay <= 100; delay += 5)
+        {
+            var world = CreateWorld(GetPose(stuck + 6), GetPose(stuck), GetPose(stuck - 25));
+            var waiting = new RouteDriver(Map, world.Vehicles[1], Calm, new RandomWays(Map, 1));
+            var arriving = new RouteDriver(Map, world.Vehicles[2], Calm, new RandomWays(Map, 1)) { MayPass = false };
+            world.Vehicles[0].Input = Input.Standing;
+            world.Vehicles[2].Input = Input.Standing;
+
+            for (var i = 0; i < 20 * 240; i++)
+            {
+                waiting.Update(world.Vehicles, 14f);
+
+                if (i > delay * 24)
+                {
+                    arriving.Update(world.Vehicles, 14f);
+                }
+
+                world.Step();
+                hits += world.Vehicles[2].TryGetHardestContact(out _) ? 1 : 0;
+            }
+        }
+
+        Assert.That(hits, Is.Zero);
+
+        Pose GetPose(int i)
+        {
+            var sample = road.Samples[i];
+            var pose = sample.GetPose(Vehicle.RecoveryHeight);
+
+            return pose with { Position = pose.Position + sample.Right * Calm.GetOffset(sample.Width) };
+        }
+    }
+
+    [Test]
     public void ADriverStopsWhereTheStreetIsBlocked()
     {
         var road = TestData.GetStreet(Streets, "Laternenstraße");

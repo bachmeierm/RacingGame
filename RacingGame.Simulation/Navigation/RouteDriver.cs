@@ -24,6 +24,13 @@ public sealed class RouteDriver
     // After this time in seconds behind something that does not move, the car backs off.
     private const float MaxWaitTime = 4f;
 
+    // A car that recovers leaves this space to others in meters, behind each other and beside each other.
+    private const float RecoveryGap = 1.5f;
+    private const float RecoverySideGap = 0.2f;
+
+    // It also leaves the way that both cover in this time in seconds, which is enough for one of them to stop.
+    private const float RecoveryTime = 1.5f;
+
     private readonly RoadMap map;
     private readonly RouteLine line;
     private readonly RouteStyle style;
@@ -163,8 +170,40 @@ public sealed class RouteDriver
         }
         else if (recovery.TryUpdate(out var input))
         {
-            Vehicle.Input = input;
+            Vehicle.Input = IsFree(vehicles, isBehind: input.Brake > 0f)
+                ? input
+                : input with { Throttle = 0f, Brake = 0f, Handbrake = true };
         }
+    }
+
+    /// <returns>True if no other car is or soon arrives directly in front of this one or directly behind it.</returns>
+    private bool IsFree(ReadOnlySpan<Vehicle> vehicles, bool isBehind)
+    {
+        var pose = Vehicle.Body.Pose;
+        var maxAcross = Vehicle.Settings.BodyWidth + RecoverySideGap;
+        var toLocal = Quaternion.Conjugate(pose.Orientation);
+        var side = isBehind ? 1f : -1f;
+
+        foreach (var other in vehicles)
+        {
+            if (other == Vehicle || !other.IsActive)
+            {
+                continue;
+            }
+
+            var offset = Vector3.Transform(other.Body.Pose.Position - pose.Position, toLocal);
+            var velocity = Vector3.Transform(other.Body.LinearVelocity - Vehicle.Body.LinearVelocity, toLocal);
+            var along = offset.Z * side;
+            var closingSpeed = MathF.Max(-velocity.Z * side, 0f);
+            var maxAlong = Vehicle.Settings.BodyLength + RecoveryGap + closingSpeed * RecoveryTime;
+
+            if (along > 0f && along < maxAlong && MathF.Abs(offset.X) < maxAcross)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private MapPlace FindPlace(Vehicle vehicle) => map.Find(
