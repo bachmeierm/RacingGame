@@ -234,6 +234,8 @@ bewusst eng:
 - **Kamera:** Strahlen gehen durch Stämme hindurch. Sonst spränge die Kamera bei jedem Baum, der zwischen ihr und dem
   Auto vorbeizieht.
 - **Büsche** kennt die Physik nicht. Blätter sind ein reiner Effekt und entstehen, wo ein Auto einen Busch berührt.
+- **Kosten** im Canyon mit 10.344 Objekten: im Mittel 0,2 bis 0,7 ms GPU-Zeit je nach Stufe (Release,
+  RTX 2070, 2548 × 1414, 60 Stellen). Die Zeit pro Simulationsschritt ändert sich nicht messbar.
 - **Höhe und Abstand:** Gespeichert sind Art, Ort, Drehung und Größe, binär wie das Gelände. Die Höhe folgt dem Boden.
   Was zu nah an der Straße läge, fehlt nur im Bild und kommt wieder, wenn die Straße wegrückt.
 
