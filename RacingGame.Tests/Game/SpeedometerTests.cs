@@ -1,33 +1,15 @@
 using System.Numerics;
 using ImGuiNET;
 using NUnit.Framework;
+using RacingGame.Hud;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Tests.Game;
 
-public sealed class SpeedometerTests
+public sealed class SpeedometerTests : HudFixture
 {
-    private static readonly Vector2 WindowSize = new(2560f, 1440f);
-
-    [SetUp]
-    public void SetUp()
-    {
-        ImGui.CreateContext();
-        var io = ImGui.GetIO();
-        io.DisplaySize = WindowSize;
-        io.DeltaTime = 1f / 60f;
-        io.Fonts.AddFontDefault();
-        io.Fonts.GetTexDataAsRGBA32(out IntPtr _, out _, out _);
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        ImGui.DestroyContext();
-    }
-
     [TestCase(-20f, false)]
     [TestCase(0f, false)]
     [TestCase(200f, false)]
@@ -71,8 +53,8 @@ public sealed class SpeedometerTests
             world.Step();
 
             // With too many vertices, ImGui would end the process while it renders.
-            ImGui.NewFrame();
-            speedometer.Draw(WindowSize, world.Vehicles[0]);
+            Begin();
+            speedometer.Draw(Canvas, world.Vehicles[0]);
             Assert.That(ImGui.GetBackgroundDrawList().VtxBuffer.Size, Is.LessThan(10_000));
             ImGui.Render();
         }
@@ -88,7 +70,7 @@ public sealed class SpeedometerTests
         }
     }
 
-    private static void AssertShown(Speedometer speedometer, Vehicle car)
+    private void AssertShown(Speedometer speedometer, Vehicle car)
     {
         // The first frame may allocate in the runtime.
         Draw(speedometer, car);
@@ -97,10 +79,10 @@ public sealed class SpeedometerTests
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - allocated, Is.Zero);
     }
 
-    private static void Draw(Speedometer speedometer, Vehicle car)
+    private void Draw(Speedometer speedometer, Vehicle car)
     {
-        ImGui.NewFrame();
-        speedometer.Draw(WindowSize, car);
+        Begin();
+        speedometer.Draw(Canvas, car);
         ImGui.Render();
     }
 }

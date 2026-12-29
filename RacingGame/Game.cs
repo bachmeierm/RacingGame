@@ -3,6 +3,7 @@ using System.Numerics;
 using RacingGame.Audio;
 using RacingGame.Cars;
 using RacingGame.Editor;
+using RacingGame.Hud;
 using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
@@ -227,7 +228,12 @@ internal sealed class Game : IDisposable
                 soundSettings,
                 copy: values => values with { },
                 ApplySoundSettings));
-        userInterface = new UserInterface(keyboard, mouse, WindowScale.Get(window), tuningWindow);
+        userInterface = new UserInterface(
+            keyboard,
+            mouse,
+            WindowScale.Get(window),
+            displayHeight: window.Monitor?.Bounds.Size.Y ?? window.FramebufferSize.Y,
+            tuningWindow);
         keyboard.KeyDown += OnKeyDown;
 
         var size = window.FramebufferSize;

@@ -1,6 +1,7 @@
 using System.Numerics;
 using ImGuiNET;
 using NUnit.Framework;
+using RacingGame.Hud;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Police;
@@ -12,34 +13,13 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Tests.Game;
 
-public sealed class RespectDisplayTests
+public sealed class RespectDisplayTests : HudFixture
 {
-    private static readonly Vector2 WindowSize = new(2560f, 1440f);
-
-    private ImFontPtr font;
-
-    [SetUp]
-    public void SetUp()
-    {
-        ImGui.CreateContext();
-        var io = ImGui.GetIO();
-        io.DisplaySize = WindowSize;
-        io.DeltaTime = 1f / 60f;
-        font = io.Fonts.AddFontDefault();
-        io.Fonts.GetTexDataAsRGBA32(out IntPtr _, out _, out _);
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        ImGui.DestroyContext();
-    }
-
     [Test]
     public void ShowsRespectAndTheWayToTheHideoutWithoutAllocations()
     {
         var night = CreateNight(out var player);
-        var display = new RespectDisplay(scale: 1f, _ => font);
+        var display = new RespectDisplay();
         var countWithoutRespect = Draw(display, night, player);
 
         night.Respect.AddEscape(heatLevel: 4);
@@ -82,10 +62,10 @@ public sealed class RespectDisplayTests
     }
 
     /// <returns>The number of vertices.</returns>
-    private static int Draw(RespectDisplay display, Night night, Vehicle player)
+    private int Draw(RespectDisplay display, Night night, Vehicle player)
     {
-        ImGui.NewFrame();
-        display.Draw(WindowSize, night, boss: null, player.Body.Pose);
+        Begin();
+        display.Draw(Canvas, night, boss: null, player.Body.Pose);
         ImGui.Render();
 
         return ImGui.GetDrawData().TotalVtxCount;
