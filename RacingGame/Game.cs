@@ -49,6 +49,7 @@ internal sealed class Game : IDisposable
     private readonly Renderer renderer;
 
     private readonly VehicleControls vehicleControls;
+    private readonly MapControls mapControls;
     private readonly ChaseCamera chaseCamera;
     private readonly SlowMotion slowMotion;
     private readonly ParticleSystem particles = new();
@@ -87,6 +88,9 @@ internal sealed class Game : IDisposable
     private StandingObject[]? previewedRoadside;
     private bool usesFreeCamera;
     private bool isEditing;
+
+    // The game stands still while the big map is open.
+    private MapScreen? openMap;
     private Pose cameraPose;
     private float cameraFieldOfView;
     private long allocatedBytes;
@@ -153,6 +157,7 @@ internal sealed class Game : IDisposable
         var mouse = input.Mice[0];
 
         vehicleControls = new VehicleControls(keyboard);
+        mapControls = new MapControls(keyboard, mouse);
         freeCameraControls = new FreeCameraControls(keyboard, mouse);
         var tuningWindow = new TuningWindow(
             new TuningPanel<VehicleSettings>(
@@ -447,8 +452,10 @@ internal sealed class Game : IDisposable
             respect,
             hasBoss);
 
-        userInterface.ShowMap(
-            editor.Streets == null ? null : new MapImage(editor.Streets, editor.Road), result.Location?.Map);
+        CloseMap();
+        userInterface.SetMap(
+            editor.Streets == null ? null : new MapImage(editor.Streets, editor.Road, GameScene.CanyonName),
+            result.Location?.Map);
 
         return result;
     }
@@ -470,6 +477,7 @@ internal sealed class Game : IDisposable
 
     private void OpenEditor()
     {
+        CloseMap();
         isEditing = true;
         usesFreeCamera = true;
         freeCamera.Place(cameraPose);
@@ -522,6 +530,13 @@ internal sealed class Game : IDisposable
 
         if (!isEditing)
         {
+            UpdateMap(deltaTime);
+        }
+
+        var isRunning = !isEditing && openMap == null;
+
+        if (isRunning)
+        {
             gameTime = slowMotion.Advance(deltaTime);
             playedTime += gameTime;
             Simulate(gameTime);
@@ -530,7 +545,7 @@ internal sealed class Game : IDisposable
 
         UpdateCamera(deltaTime, gameTime);
 
-        if (!isEditing)
+        if (isRunning)
         {
             sounds?.Update(
                 scene,
@@ -616,6 +631,51 @@ internal sealed class Game : IDisposable
             editorControls.Read(cameraPose, cameraFieldOfView, windowSize, userInterface.UsesMouse), deltaTime);
 
         return [.. boxes, .. editor.CreateMarkers(cameraPose.Position)];
+    }
+
+    /// <summary>Opens, moves and closes the big map.</summary>
+    private void UpdateMap(float deltaTime)
+    {
+        var usesKeyboard = !usesFreeCamera && !userInterface.UsesKeyboard;
+        mapControls.Update(usesKeyboard, canUseMouse: !userInterface.UsesMouse);
+
+        if (openMap == null)
+        {
+            if (mapControls.WantsToggle)
+            {
+                openMap = userInterface.OpenMap(scene.Player.Body.Pose.Position);
+                sounds?.Mute();
+            }
+
+            return;
+        }
+
+        var size = window.FramebufferSize;
+
+        if (size.X > 0 && size.Y > 0)
+        {
+            openMap.Update(mapControls.Input, new Vector2(size.X, size.Y), deltaTime);
+        }
+
+        if (mapControls.Input.SetsTarget)
+        {
+            scene.SetTarget(openMap.GetCursorPlace());
+        }
+        else if (mapControls.Input.ClearsTarget)
+        {
+            scene.SetTarget(null);
+        }
+
+        if (mapControls.WantsToggle || mapControls.WantsClosing)
+        {
+            CloseMap();
+        }
+    }
+
+    private void CloseMap()
+    {
+        openMap = null;
+        userInterface.CloseMap();
     }
 
     private void Simulate(float deltaTime)

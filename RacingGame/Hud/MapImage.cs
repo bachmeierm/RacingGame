@@ -13,12 +13,20 @@ internal sealed class MapImage
     // How far a line may be away from the real street in meters.
     private const float Tolerance = 0.8f;
 
+    // A long road shows its name several times, about once in this distance in meters.
+    private const float LabelDistance = 700f;
+
+    private static readonly BlockStyle[] Styles = Enum.GetValues<BlockStyle>();
+
     private readonly WorldPosition origin;
     private readonly MapLine[] lines;
+    private readonly MapZone[] zones;
+    private readonly MapLabel[] labels;
 
     /// <param name="streets">The streets of the city.</param>
     /// <param name="canyon">The road whose end is the first junction of the city.</param>
-    public MapImage(StreetNetwork streets, Road canyon)
+    /// <param name="canyonName">The name of that road.</param>
+    public MapImage(StreetNetwork streets, Road canyon, string canyonName)
     {
         origin = streets.Origin;
         lines =
@@ -32,14 +40,109 @@ internal sealed class MapImage
                 ],
                 street.Line.Width))
         ];
+        zones = [.. Styles.Where(style => streets.Blocks.ToArray().Any(block => block.Style == style))
+            .Select(style => CreateZone(streets, style))];
+        labels =
+        [
+            .. lines.Zip(streets.Streets.ToArray().Select(street => street.Line.Name).Prepend(canyonName))
+                .SelectMany(pair => CreateLabels(pair.First.Points, pair.Second))
+                .OrderByDescending(label => label.Length)
+        ];
+        Min = lines.SelectMany(line => line.Points).Aggregate(Vector2.Min);
+        Max = lines.SelectMany(line => line.Points).Aggregate(Vector2.Max);
     }
 
     public ReadOnlySpan<MapLine> Lines => lines;
+
+    public ReadOnlySpan<MapZone> Zones => zones;
+
+    /// <summary>The names of the streets, the longest streets first.</summary>
+    public ReadOnlySpan<MapLabel> Labels => labels;
+
+    /// <summary>The corner in the north-west.</summary>
+    public Vector2 Min { get; }
+
+    /// <summary>The corner in the south-east.</summary>
+    public Vector2 Max { get; }
 
     public Vector2 GetPoint(WorldPosition position)
     {
         var offset = position - origin;
         return new Vector2(offset.X, offset.Z);
+    }
+
+    public WorldPosition GetPosition(Vector2 point) => origin + new Vector3(point.X, 0f, point.Y);
+
+    private static MapZone CreateZone(StreetNetwork streets, BlockStyle style)
+    {
+        var blocks = streets.Blocks.ToArray().Where(block => block.Style == style).ToArray();
+        var points = blocks.Select(block => block.GetInnerPoint())
+            .Select(point => new Vector2(point.X, point.Z)).ToArray();
+        var average = points.Aggregate(Vector2.Add) / points.Length;
+
+        // The average itself can be outside of an angled zone.
+        var center = points.MinBy(point => Vector2.Distance(point, average));
+
+        return new MapZone(
+            ZoneNames.Get(style), center, [.. blocks.Select(block => CreateOutline(block.Outline))]);
+    }
+
+    private static Vector2[] CreateOutline(Vector3[] outline)
+    {
+        var points = outline.Select(point => new Vector2(point.X, point.Z)).ToArray();
+        var kept = new List<Vector2> { points[0] };
+        Simplify([.. points, points[0]], kept);
+        kept.RemoveAt(kept.Count - 1);
+
+        // ImGui fills areas that run clockwise, which have a positive size because Y grows downwards.
+        var area = 0f;
+
+        for (var i = 0; i < kept.Count; i++)
+        {
+            var (a, b) = (kept[i], kept[(i + 1) % kept.Count]);
+            area += a.X * b.Y - a.Y * b.X;
+        }
+
+        if (area < 0f)
+        {
+            kept.Reverse();
+        }
+
+        return [.. kept];
+    }
+
+    private static IEnumerable<MapLabel> CreateLabels(Vector2[] points, string name)
+    {
+        var length = 0f;
+
+        for (var i = 1; i < points.Length; i++)
+        {
+            length += Vector2.Distance(points[i - 1], points[i]);
+        }
+
+        var count = Math.Max((int)MathF.Round(length / LabelDistance), 1);
+
+        for (var i = 0; i < count; i++)
+        {
+            var (position, direction) = GetPointAt(points, length * (i + 0.5f) / count);
+            yield return new MapLabel(name, position, direction.X < 0f ? -direction : direction, length / count);
+        }
+    }
+
+    private static (Vector2 Position, Vector2 Direction) GetPointAt(Vector2[] points, float distance)
+    {
+        for (var i = 1; ; i++)
+        {
+            var line = points[i] - points[i - 1];
+            var length = line.Length();
+
+            if (distance <= length || i == points.Length - 1)
+            {
+                return (points[i - 1] + line * (distance / length), line / length);
+            }
+
+            distance -= length;
+        }
     }
 
     private static Vector2 GetJunction(StreetNetwork streets, int index)

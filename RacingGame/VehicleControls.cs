@@ -6,16 +6,9 @@ namespace RacingGame;
 
 using VehicleInput = Simulation.Vehicles.VehicleInput;
 
-/// <summary>
-/// Reads the controls of the player from the first gamepad and the keyboard. Asks GLFW directly for the gamepad, which
-/// does not allocate and notices a gamepad that is connected later.
-/// </summary>
+/// <summary>Reads the controls of the player from the first gamepad and the keyboard.</summary>
 internal sealed class VehicleControls(IKeyboard keyboard)
 {
-    private const int MaxGamepads = 16;
-    private const float StickDeadZone = 0.12f;
-
-    private readonly Glfw glfw = GlfwProvider.GLFW.Value;
     private ButtonPress recoverButton;
     private ButtonPress startButton;
 
@@ -38,12 +31,12 @@ internal sealed class VehicleControls(IKeyboard keyboard)
         var isRecoverDown = false;
         var isStartDown = false;
 
-        if (TryGetGamepad(out var gamepad))
+        if (Gamepad.TryRead(out var gamepad))
         {
             input = ReadGamepad(gamepad);
-            look = ReadLook(gamepad);
-            isRecoverDown = IsPressed(gamepad, GamepadButton.Y);
-            isStartDown = IsPressed(gamepad, GamepadButton.Start);
+            look = Gamepad.GetRightStick(gamepad);
+            isRecoverDown = Gamepad.IsPressed(gamepad, GamepadButton.Y);
+            isStartDown = Gamepad.IsPressed(gamepad, GamepadButton.Start);
         }
 
         if (usesKeyboard)
@@ -59,44 +52,12 @@ internal sealed class VehicleControls(IKeyboard keyboard)
         WantsRace = startButton.Update(isStartDown);
     }
 
-    internal static unsafe VehicleInput ReadGamepad(in GamepadState state) => new(
-        ConvertTrigger(state.Axes[(int)GamepadAxis.RightTrigger]),
-        ConvertTrigger(state.Axes[(int)GamepadAxis.LeftTrigger]),
-        ConvertStick(state.Axes[(int)GamepadAxis.LeftX]),
-        Handbrake: IsPressed(state, GamepadButton.A),
-        Boost: IsPressed(state, GamepadButton.B));
-
-    /// <summary>GLFW reports a stick that is pushed up as negative.</summary>
-    internal static unsafe Vector2 ReadLook(in GamepadState state) => new(
-        ConvertStick(state.Axes[(int)GamepadAxis.RightX]),
-        -ConvertStick(state.Axes[(int)GamepadAxis.RightY]));
-
-    /// <summary>Triggers report -1 when released and 1 when pressed.</summary>
-    private static float ConvertTrigger(float value) => Math.Clamp((value + 1f) / 2f, 0f, 1f);
-
-    /// <summary>Ignores small movements around the center and still uses the full range.</summary>
-    private static float ConvertStick(float value)
-    {
-        var amount = Math.Clamp((MathF.Abs(value) - StickDeadZone) / (1f - StickDeadZone), 0f, 1f);
-        return MathF.CopySign(amount, value);
-    }
-
-    private static unsafe bool IsPressed(in GamepadState state, GamepadButton button) =>
-        state.Buttons[(int)button] != 0;
-
-    private bool TryGetGamepad(out GamepadState state)
-    {
-        for (var i = 0; i < MaxGamepads; i++)
-        {
-            if (glfw.GetGamepadState(i, out state))
-            {
-                return true;
-            }
-        }
-
-        state = default;
-        return false;
-    }
+    internal static VehicleInput ReadGamepad(in GamepadState state) => new(
+        Gamepad.GetRightTrigger(state),
+        Gamepad.GetLeftTrigger(state),
+        Gamepad.GetLeftStick(state).X,
+        Handbrake: Gamepad.IsPressed(state, GamepadButton.A),
+        Boost: Gamepad.IsPressed(state, GamepadButton.B));
 
     private VehicleInput AddKeyboard(in VehicleInput input)
     {
@@ -108,22 +69,5 @@ internal sealed class VehicleControls(IKeyboard keyboard)
             steering != 0f ? steering : input.Steering,
             input.Handbrake || keyboard.IsKeyPressed(Key.Space),
             input.Boost || keyboard.IsKeyPressed(Key.ShiftLeft));
-    }
-
-    private enum GamepadAxis
-    {
-        LeftX = 0,
-        RightX = 2,
-        RightY = 3,
-        LeftTrigger = 4,
-        RightTrigger = 5
-    }
-
-    private enum GamepadButton
-    {
-        A = 0,
-        B = 1,
-        Y = 3,
-        Start = 7
     }
 }

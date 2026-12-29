@@ -620,6 +620,8 @@ bewusst eng:
   Die Linien werden am runden Rand abgeschnitten, denn Dear ImGui kann nur Rechtecke abschneiden.
 - **Route:** `MapRoute` folgt denselben kürzesten Wegen, die auch Gegner und Polizei nutzen. `RouteGuide` sucht sie im
   Rennen mehrmals pro Sekunde neu, sie beginnt also immer beim Spieler.
+- **Große Karte:** Sie hält die Simulation an und ersetzt die übrigen Anzeigen. Straßennamen stehen entlang ihrer
+  Straße. Überdeckt einer einen anderen oder steht er schon in der Nähe, entfällt er.
 - **Kein eigener Renderer für Text:** Schärfere Kanten bei jeder Größe gäbe es mit Distanzfeldern. Das lohnt sich erst,
   wenn Text in der Spielwelt dazukommt.
 

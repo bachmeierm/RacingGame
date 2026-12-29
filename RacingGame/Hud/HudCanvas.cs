@@ -128,6 +128,28 @@ internal sealed class HudCanvas
         drawList.PopTextureID();
     }
 
+    /// <summary>Draws a text along a line.</summary>
+    /// <param name="center">The middle of the text.</param>
+    /// <param name="direction">The direction in which it is written, with the length 1.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="size">The height of a line.</param>
+    /// <param name="color">The color.</param>
+    public void DrawTurnedText(Vector2 center, Vector2 direction, ReadOnlySpan<char> text, float size, uint color)
+    {
+        // ImGui leaves out letters outside of the picture, so the text is written in its middle and moved afterwards.
+        var middle = new Vector2(Width, Height) / 2f;
+        var first = drawList.VtxBuffer.Size;
+        DrawText(middle - new Vector2(0f, size / 2f), text, size, color, alignment: 0.5f);
+        var vertices = drawList.VtxBuffer;
+
+        for (var i = first; i < vertices.Size; i++)
+        {
+            var vertex = vertices[i];
+            var offset = vertex.pos - middle * unit;
+            vertex.pos = center * unit + offset.X * direction + offset.Y * new Vector2(-direction.Y, direction.X);
+        }
+    }
+
     /// <summary>Draws a leaning plate of dark glass with a bright edge at its left.</summary>
     /// <param name="min">The upper left corner without the leaning.</param>
     /// <param name="size">Its size.</param>
@@ -191,6 +213,9 @@ internal sealed class HudCanvas
         FillTriangle(tip, back - side, notch, HudColors.Mix(color, 0xFF000000, 0.3f));
     }
 
+    public void FillRectangle(Vector2 min, Vector2 size, uint color) =>
+        drawList.AddRectFilled(min * unit, (min + size) * unit, color);
+
     public void FillCircle(Vector2 center, float radius, uint color) =>
         drawList.AddCircleFilled(center * unit, radius * unit, color);
 
@@ -214,6 +239,13 @@ internal sealed class HudCanvas
     public void StrokePath(float thickness, uint color)
     {
         drawList.PathStroke(color, ImDrawFlags.None, thickness * unit);
+        HasPath = false;
+    }
+
+    /// <summary>Fills the area inside of the line, which must run clockwise, and forgets it.</summary>
+    public void FillPath(uint color)
+    {
+        drawList.PathFillConcave(color);
         HasPath = false;
     }
 

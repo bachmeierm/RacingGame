@@ -27,7 +27,7 @@ public sealed class VehicleControlsTests
         state.Axes[2] = 1f;
         state.Axes[3] = -1f;
 
-        Assert.That(VehicleControls.ReadLook(state), Is.EqualTo(new Vector2(1f, 1f)));
+        Assert.That(Gamepad.GetRightStick(state), Is.EqualTo(new Vector2(1f, 1f)));
     }
 
     private static unsafe VehicleInput Read(float stick, float leftTrigger, float rightTrigger)

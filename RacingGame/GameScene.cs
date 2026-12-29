@@ -22,6 +22,8 @@ namespace RacingGame;
 /// <summary>The simulated world and how everything except the road, the terrain and nature looks.</summary>
 internal sealed class GameScene
 {
+    public const string CanyonName = "Süd-Canyon";
+
     /// <summary>The index of the player in the vehicles of the world.</summary>
     public const int PlayerIndex = 0;
 
@@ -38,8 +40,6 @@ internal sealed class GameScene
     private const float SpikeStripHeight = 0.05f;
 
     private const int BossMarkerCount = 1;
-
-    private const string CanyonName = "Süd-Canyon";
 
     // The same traffic after every start makes problems repeatable.
     private const int TrafficSeed = 1;
@@ -436,6 +436,13 @@ internal sealed class GameScene
         {
             exhaust.Step(particles);
         }
+    }
+
+    /// <summary>Leads the player to a place, or stops that with null.</summary>
+    public void SetTarget(WorldPosition? position)
+    {
+        Guide?.SetTarget(position);
+        Guide?.Update(Race, Sprint);
     }
 
     /// <summary>

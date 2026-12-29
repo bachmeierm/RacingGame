@@ -1,6 +1,7 @@
 using System.Numerics;
 using ImGuiNET;
 using RacingGame.Editor;
+using RacingGame.Simulation;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Vehicles;
@@ -29,6 +30,8 @@ internal sealed class UserInterface : IDisposable
     private readonly BossDisplay bossDisplay = new();
     private readonly StreetDisplay streetDisplay = new();
     private Minimap? minimap;
+    private MapScreen? mapScreen;
+    private bool showsMap;
     private readonly Fade fade = new();
     private readonly Speedometer speedometer = new();
     private readonly float scale;
@@ -82,8 +85,25 @@ internal sealed class UserInterface : IDisposable
     /// <summary>Must be called whenever the streets have changed. Allocates memory.</summary>
     /// <param name="image">The streets, or null without a city.</param>
     /// <param name="map">Knows the same streets.</param>
-    public void ShowMap(MapImage? image, RoadMap? map) =>
-        minimap = image == null || map == null ? null : new Minimap(new MapPainter(image, map));
+    public void SetMap(MapImage? image, RoadMap? map)
+    {
+        var painter = image == null || map == null ? null : new MapPainter(image, map);
+        minimap = painter == null ? null : new Minimap(painter);
+        mapScreen = painter == null ? null : new MapScreen(image!, painter);
+    }
+
+    /// <summary>Shows the big map instead of all other displays.</summary>
+    /// <param name="center">The place in its middle.</param>
+    /// <returns>The map, or null without a city.</returns>
+    public MapScreen? OpenMap(WorldPosition center)
+    {
+        mapScreen?.Open(center);
+        showsMap = mapScreen != null;
+
+        return mapScreen;
+    }
+
+    public void CloseMap() => showsMap = false;
 
     /// <summary>Hides that the player was moved to another place.</summary>
     public void StartFade() => fade.Start();
@@ -112,7 +132,15 @@ internal sealed class UserInterface : IDisposable
         {
             fade.Draw(windowSize, deltaTime);
             canvas.Begin(windowSize, deltaTime);
-            DrawDisplays(scene);
+
+            if (showsMap)
+            {
+                mapScreen!.Draw(canvas, scene);
+            }
+            else
+            {
+                DrawDisplays(scene);
+            }
 
             if (isOpen)
             {
@@ -195,7 +223,7 @@ internal sealed class UserInterface : IDisposable
         ImGui.Text("Handbrake: A or Space. Boost: B or left Shift");
         ImGui.Text("Free camera: F2, then WASD, Q/E, Shift and right mouse button");
         ImGui.Text("Sprint and duel: Enter or Start. Opponent ahead or behind: F4");
-        ImGui.Text("Editor: F3. Fullscreen: F11");
+        ImGui.Text("Map: M or Back. Editor: F3. Fullscreen: F11");
         ImGui.End();
     }
 
