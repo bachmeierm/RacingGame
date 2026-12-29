@@ -38,6 +38,7 @@ internal sealed class LotFinder
     private readonly float[] distances;
     private readonly float length;
     private readonly List<Lot> lots = [];
+    private readonly List<Lot> passages = [];
 
     public LotFinder(StreetBlock block, Random random)
     {
@@ -58,6 +59,8 @@ internal sealed class LotFinder
     /// <summary>Places buildings side by side around the block, with their fronts to the streets.</summary>
     public void LineStreets(BuildingKind kind, BlockRules rules)
     {
+        var passageDistance = 0f;
+
         for (var start = 0f; start < length;)
         {
             var width = NextSingle(rules.MinWidth, rules.MaxWidth);
@@ -71,9 +74,59 @@ internal sealed class LotFinder
                 continue;
             }
 
-            start += width + Seam + (random.NextSingle() < rules.PassageShare
-                ? PassageWidth
-                : NextSingle(rules.MinGap, rules.MaxGap));
+            passageDistance += width;
+            start += width + Seam;
+
+            if (passageDistance > rules.PassageDistance &&
+                (TryAddPassage(start, rules.MaxDepth + PassageWidth) || TryAddPassage(start, rules.MaxDepth)))
+            {
+                start += PassageWidth;
+                passageDistance = 0f;
+            }
+            else
+            {
+                start += NextSingle(rules.MinGap, rules.MaxGap);
+            }
+        }
+    }
+
+    /// <summary>Fills the rest of the block with buildings that leave alleys between them.</summary>
+    public void FillCourtyard(BuildingKind kind, BlockRules rules)
+    {
+        var direction = GetLongestDirection();
+        var across = new Vector2(direction.Y, -direction.X);
+        var reach = outline.Max(point => Vector2.Distance(point, outline[0]));
+        var minDistance = PassageWidth + MathF.Min(rules.MinWidth, rules.MinDepth) / 2f;
+
+        for (var row = -reach; row < reach; row += SearchStep)
+        {
+            for (var along = -reach; along < reach; along += SearchStep)
+            {
+                var center = outline[0] + direction * along + across * row;
+
+                // Saves most of the work, because nearly every place is outside or already taken.
+                if (!Contains(center) || lots.Exists(other => other.Contains(center, minDistance)))
+                {
+                    continue;
+                }
+
+                var share = random.NextSingle();
+                var lot = new Lot(
+                    kind,
+                    center,
+                    across,
+                    NextSingle(rules.MinWidth, rules.MaxWidth) / 2f,
+                    NextSingle(rules.MinDepth, rules.MaxDepth) / 2f,
+                    float.Lerp(rules.MinHeight, rules.MaxHeight, share * share),
+                    NextSeed());
+
+                if (!lots.Exists(other => other.IsCloserThan(lot, PassageWidth)) &&
+                    !passages.Exists(passage => passage.IsCloserThan(lot, 0f)) &&
+                    IsInside(lot, PassageWidth))
+                {
+                    lots.Add(lot);
+                }
+            }
         }
     }
 
@@ -186,6 +239,24 @@ internal sealed class LotFinder
         }
     }
 
+    /// <summary>Keeps a way into the courtyard free, also behind the buildings beside it.</summary>
+    private bool TryAddPassage(float start, float depth)
+    {
+        var (from, to) = (GetPoint(start), GetPoint(start + PassageWidth));
+        var along = Vector2.Normalize(to - from);
+        var front = new Vector2(-along.Y, along.X);
+        var passage = new Lot(
+            default, (from + to) / 2f - front * (depth / 2f), front, PassageWidth / 2f - Seam, depth / 2f, 0f, 0);
+
+        if (lots.Exists(lot => lot.IsCloserThan(passage, 0f)))
+        {
+            return false;
+        }
+
+        passages.Add(passage);
+        return true;
+    }
+
     private bool TryAdd(BuildingKind kind, float start, float width, float depth, BlockRules rules)
     {
         var (from, to) = (GetPoint(start), GetPoint(start + width));
@@ -222,7 +293,8 @@ internal sealed class LotFinder
         var gap = MathF.Max(rules.MinGap - Seam, 0f);
 
         if (!IsInside(lot, MathF.Min(rules.Setback, rules.MinGap)) ||
-            lots.Exists(other => other.IsCloserThan(lot, gap)))
+            lots.Exists(other => other.IsCloserThan(lot, gap)) ||
+            passages.Exists(passage => passage.IsCloserThan(lot, 0f)))
         {
             return false;
         }

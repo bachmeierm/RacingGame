@@ -183,6 +183,9 @@ bewusst eng:
   reicht die Kollision überall bis zum höchsten Dach, was nur die Kamera merken kann.
 - **Fassaden** rechnet der Shader aus dem Ort auf der Wand: Fenster, Läden, Türen und Tore. Texturen gibt es keine. In
   der Ferne ersetzt der Mittelwert die einzelnen Fenster, damit nichts flimmert. Preis: Nische und Fenstertiefe fehlen.
+- **Höfe und Durchgänge:** In Neon-Allee und Altstadt führt spätestens nach einer festen Länge Fassade ein Durchgang in
+  den Hof. Dort lassen weitere Häuser Gassen frei. So hat jeder Block Abkürzungen und Verstecke. Ein Test flutet jeden
+  Block von der Straße aus und findet Höfe ohne Zugang.
 - **Pflanzen und Lampen** folgen ebenfalls aus dem Stil: Palmen an der Promenade, Gärten bei den Villen, kaltes Licht
   im Hafen. Sie stehen nicht in den Daten und lassen sich im Editor nur über Stil und Straßen ändern.
 - **Boden:** Das Gelände kennt je Zelle eine Art: wild, Rasen oder befestigt. Befestigter Boden fährt sich wie Asphalt.

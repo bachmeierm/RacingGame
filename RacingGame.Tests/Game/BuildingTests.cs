@@ -60,6 +60,69 @@ public sealed class BuildingTests
     }
 
     [Test]
+    public void NoCourtyardIsATrap()
+    {
+        // Half the width of a car and a little room.
+        const float clearance = 1.3f;
+        const float cellSize = 1f;
+        // Small pockets between containers do not matter.
+        const int maxTrappedCells = 100;
+
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            var block = streets.Blocks[i];
+            var minimum = block.Outline.Aggregate(Vector3.Min);
+            var size = block.Outline.Aggregate(Vector3.Max) - minimum;
+            var (columns, rows) = ((int)(size.X / cellSize) + 3, (int)(size.Z / cellSize) + 3);
+            var isFree = new bool[columns, rows];
+            var open = new Stack<(int X, int Z)>();
+
+            for (var x = 0; x < columns; x++)
+            {
+                for (var z = 0; z < rows; z++)
+                {
+                    var place = streets.Origin + minimum + new Vector3((x - 1) * cellSize, 0f, (z - 1) * cellSize);
+                    isFree[x, z] = !Array.Exists(
+                        blocks[i], building => building.Kind != BuildingKind.GardenWall &&
+                                               IsInside(building, place, clearance));
+                }
+            }
+
+            // Spreads from the streets into the block.
+            for (var x = 0; x < columns; x++)
+            {
+                for (var z = 0; z < rows; z++)
+                {
+                    if (!block.Contains(minimum.X + (x - 1) * cellSize, minimum.Z + (z - 1) * cellSize))
+                    {
+                        Visit(x, z);
+                    }
+                }
+            }
+
+            while (open.TryPop(out var cell))
+            {
+                Visit(cell.X - 1, cell.Z);
+                Visit(cell.X + 1, cell.Z);
+                Visit(cell.X, cell.Z - 1);
+                Visit(cell.X, cell.Z + 1);
+            }
+
+            var trapped = isFree.Cast<bool>().Count(cell => cell);
+            Assert.That(trapped, Is.LessThan(maxTrappedCells), $"Block {i}, {block.Style}");
+
+            void Visit(int x, int z)
+            {
+                if (x >= 0 && x < columns && z >= 0 && z < rows && isFree[x, z])
+                {
+                    isFree[x, z] = false;
+                    open.Push((x, z));
+                }
+            }
+        }
+    }
+
+    [Test]
     public void TheGroundReachesTheWallsEverywhere()
     {
         foreach (var building in blocks.SelectMany(buildings => buildings))
@@ -208,10 +271,10 @@ public sealed class BuildingTests
         building.Position + building.GetOffset(1f, 1f), building.Position + building.GetOffset(-1f, 1f)
     ];
 
-    private static bool IsInside(in Building building, WorldPosition position)
+    private static bool IsInside(in Building building, WorldPosition position, float margin = -0.01f)
     {
         var offset = position - building.Position;
-        return MathF.Abs(Vector3.Dot(offset, building.Side)) < building.HalfWidth - 0.01f &&
-               MathF.Abs(Vector3.Dot(offset, building.Front)) < building.HalfDepth - 0.01f;
+        return MathF.Abs(Vector3.Dot(offset, building.Side)) < building.HalfWidth + margin &&
+               MathF.Abs(Vector3.Dot(offset, building.Front)) < building.HalfDepth + margin;
     }
 }
