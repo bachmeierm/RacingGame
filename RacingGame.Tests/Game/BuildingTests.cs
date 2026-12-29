@@ -3,6 +3,7 @@ using NUnit.Framework;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
+using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Streets;
@@ -127,6 +128,21 @@ public sealed class BuildingTests
 
             float GetDistance(WorldPosition position) => ((position - road.Samples[
                 road.FindClosestSample(position)].Center) * new Vector3(1f, 0f, 1f)).Length();
+        }
+    }
+
+    [Test]
+    public void PlantsGrowBesideStreetsAndHouses()
+    {
+        var plants = PlantingPlanner.Place(streets, plan.Blocks, blocks, terrain);
+        Assert.That(plants.Count(plant => plant.Kind == NatureKind.Palm), Is.GreaterThan(50));
+        Assert.That(plants.Count(plant => plant.Kind == NatureKind.Pine), Is.GreaterThan(50));
+
+        foreach (var plant in plants)
+        {
+            Assert.That(streets.FindStreet(plant.Position), Is.Null);
+            Assert.That(blocks.SelectMany(buildings => buildings).All(
+                building => !IsInside(building, plant.Position)), plant.ToString());
         }
     }
 

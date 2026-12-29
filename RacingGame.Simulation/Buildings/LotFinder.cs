@@ -23,6 +23,11 @@ internal sealed class LotFinder
     private const float ContainerShare = 0.6f;
     private const float ContainerClearance = 7f;
 
+    private const float CraneHalfWidth = 1.3f;
+    private const float MinCraneHeight = 30f;
+    private const float MaxCraneHeight = 46f;
+    private const float CraneDistance = 60f;
+
     private const float WallLength = 8f;
     private const float WallHalfThickness = 0.2f;
     private const float WallHeight = 1.7f;
@@ -69,6 +74,36 @@ internal sealed class LotFinder
             start += width + Seam + (random.NextSingle() < rules.PassageShare
                 ? PassageWidth
                 : NextSingle(rules.MinGap, rules.MaxGap));
+        }
+    }
+
+    /// <summary>Puts cranes on free places behind the halls.</summary>
+    public void AddCranes()
+    {
+        const int tryCount = 40;
+        const int maxCount = 2;
+
+        var (minimum, maximum) = (outline.Aggregate(Vector2.Min), outline.Aggregate(Vector2.Max));
+        var count = 0;
+
+        for (var i = 0; i < tryCount && count < maxCount; i++)
+        {
+            var angle = random.NextSingle() * MathF.Tau;
+            var lot = new Lot(
+                BuildingKind.Crane,
+                new Vector2(NextSingle(minimum.X, maximum.X), NextSingle(minimum.Y, maximum.Y)),
+                new Vector2(MathF.Cos(angle), MathF.Sin(angle)),
+                CraneHalfWidth,
+                CraneHalfWidth,
+                NextSingle(MinCraneHeight, MaxCraneHeight),
+                NextSeed());
+
+            if (IsInside(lot, ContainerClearance) && !lots.Exists(other => other.IsCloserThan(lot,
+                    other.Kind == BuildingKind.Crane ? CraneDistance : ContainerClearance)))
+            {
+                lots.Add(lot);
+                count++;
+            }
         }
     }
 

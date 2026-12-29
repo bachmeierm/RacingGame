@@ -35,6 +35,7 @@ internal sealed class TrackEditor
     private TrackData shown;
     private TrackData? discardWarning;
     private RoadClearance clearance;
+    private PlacedNature[] cityPlants = [];
     private string roadError = "";
     private string streetError = "";
 
@@ -68,16 +69,17 @@ internal sealed class TrackEditor
         Roadside = StandingObject.Place(track.Roadside, Road, Terrain);
         StandingObjects = [.. Roadside, .. Streets == null ? [] : StreetLampPlanner.Place(Streets)];
         clearance = new RoadClearance(Road, Terrain, Streets);
-        Nature = PlacedNature.Place(track.Nature, clearance, Terrain);
         meshes.ShowRoad(Road);
         meshes.ShowTerrain(Terrain);
-        natureView.Show(Nature);
 
         if (Streets != null)
         {
             meshes.ShowStreets(Streets);
             ShowBuildings(Streets, track.Streets!);
         }
+
+        Nature = [.. PlacedNature.Place(track.Nature, clearance, Terrain), .. cityPlants];
+        natureView.Show(Nature);
     }
 
     public EditorMode Mode { get; set; }
@@ -103,7 +105,7 @@ internal sealed class TrackEditor
     /// </summary>
     public StandingObject[] StandingObjects { get; private set; }
 
-    /// <summary>The plants and rocks on the visible terrain.</summary>
+    /// <summary>The plants and rocks on the visible terrain and between the buildings.</summary>
     public PlacedNature[] Nature { get; private set; }
 
     public TerrainPaint TerrainPaint { get; }
@@ -354,10 +356,12 @@ internal sealed class TrackEditor
         history.Preview(history.Current.WithPoints(points));
     }
 
+    /// <summary>Shows the buildings and creates the plants between them.</summary>
     private void ShowBuildings(StreetNetwork network, StreetPlan plan)
     {
         var blocks = BuildingPlanner.Place(network, plan.Blocks, Terrain, buildingSettings);
         Buildings = [.. blocks.SelectMany(buildings => buildings)];
+        cityPlants = PlantingPlanner.Place(network, plan.Blocks, blocks, Terrain);
         meshes.ShowBuildings(blocks);
     }
 
@@ -418,7 +422,7 @@ internal sealed class TrackEditor
 
         if (hasNewGround || current.Nature != shown.Nature)
         {
-            Nature = PlacedNature.Place(current.Nature, clearance, Terrain);
+            Nature = [.. PlacedNature.Place(current.Nature, clearance, Terrain), .. cityPlants];
             natureView.Show(Nature);
         }
 

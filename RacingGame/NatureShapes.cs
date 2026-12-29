@@ -21,6 +21,11 @@ internal static class NatureShapes
     private const float DeadTreeHeight = 6.5f;
     private const float DeadTreeBend = 0.35f;
     private const float BushRadius = 0.95f;
+    private const float PalmHeight = 7.5f;
+    private const float PalmBend = 0.9f;
+    private const int FrondCount = 13;
+    private const float FrondLength = 3.1f;
+    private const float FrondHalfWidth = 0.34f;
     private const float BushLeafWidth = 0.13f;
 
     private static readonly Vector3 PineColor = new(0.026f, 0.036f, 0.024f);
@@ -29,6 +34,9 @@ internal static class NatureShapes
     private static readonly Vector3 DeadWoodColor = new(0.13f, 0.115f, 0.1f);
     private static readonly Vector3 BushColor = new(0.024f, 0.03f, 0.014f);
     private static readonly Vector3 BushTipColor = new(0.045f, 0.052f, 0.022f);
+    private static readonly Vector3 PalmBarkColor = new(0.12f, 0.095f, 0.07f);
+    private static readonly Vector3 FrondColor = new(0.035f, 0.06f, 0.022f);
+    private static readonly Vector3 FrondTipColor = new(0.075f, 0.1f, 0.035f);
     private static readonly Vector3 RockColor = new(0.17f, 0.13f, 0.105f);
 
     /// <param name="kind">What to create.</param>
@@ -50,6 +58,10 @@ internal static class NatureShapes
 
             case NatureKind.Bush:
                 AddBush(builder, random);
+                break;
+
+            case NatureKind.Palm:
+                AddPalm(builder, random);
                 break;
 
             case NatureKind.Rock:
@@ -171,6 +183,64 @@ internal static class NatureShapes
 
             // Lit like a round bush. With their own normals, neighboring leaves would flicker between light and dark.
             builder.AddLeaf(start, left, tip, right, direction, BushColor * 0.35f, BushColor, BushTipColor);
+        }
+    }
+
+    /// <summary>A trunk that leans a little below fronds that rise and then hang down.</summary>
+    private static void AddPalm(Builder builder, Random random)
+    {
+        const int segmentCount = 5;
+        var lean = new Vector3(random.NextSingle() - 0.5f, 0f, random.NextSingle() - 0.5f) * (2f * PalmBend);
+        var previous = Vector3.UnitY * -BuriedHeight;
+
+        for (var i = 1; i <= segmentCount; i++)
+        {
+            var share = i / (float)segmentCount;
+            var next = new Vector3(0f, PalmHeight * share, 0f) + lean * (share * share);
+            var radius = float.Lerp(0.2f, 0.13f, share);
+            builder.AddTube(previous, next, radius + 0.02f, radius, sideCount: 6, PalmBarkColor);
+            previous = next;
+        }
+
+        for (var i = 0; i < FrondCount; i++)
+        {
+            var (sine, cosine) = MathF.SinCos(i * 2.4f + random.NextSingle() * 0.4f);
+
+            // The inner fronds stand upright, the outer ones hang.
+            AddFrond(builder, previous, new Vector3(cosine, 0f, sine), rise: float.Lerp(-0.1f, 1f, i / (FrondCount - 1f)));
+        }
+    }
+
+    private static void AddFrond(Builder builder, Vector3 start, Vector3 direction, float rise)
+    {
+        const int segmentCount = 4;
+        var across = Vector3.Cross(direction, Vector3.UnitY) * FrondHalfWidth;
+        var (previous, previousWidth) = (start, 0.3f);
+
+        for (var i = 1; i <= segmentCount; i++)
+        {
+            var share = i / (float)segmentCount;
+            var next = start + (direction * share + Vector3.UnitY * (share * (rise - 1.25f * share))) * FrondLength;
+            var width = i == segmentCount ? 0.05f : 1f - 0.35f * share;
+            var normal = Vector3.Normalize(Vector3.Cross(across, next - previous));
+            var color = Vector3.Lerp(FrondColor, FrondTipColor, share);
+
+            // The halves form a roof, like the leaflets of a real frond.
+            foreach (var side in (ReadOnlySpan<float>)[-1f, 1f])
+            {
+                var drop = Vector3.UnitY * -0.16f;
+                builder.AddLeaf(
+                    previous,
+                    previous + across * (side * previousWidth) + drop * previousWidth,
+                    next + across * (side * width) + drop * width,
+                    next,
+                    normal,
+                    color * 0.7f,
+                    color,
+                    color);
+            }
+
+            (previous, previousWidth) = (next, width);
         }
     }
 

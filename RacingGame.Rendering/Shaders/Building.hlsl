@@ -13,6 +13,7 @@ static const uint Container = 5;
 static const uint VillaFacade = 6;
 static const uint Tiles = 7;
 static const uint Sign = 8;
+static const uint Lattice = 9;
 
 // Must match BuildingVertex.cs.
 struct Vertex
@@ -305,6 +306,17 @@ float3 GetPlainColor(VertexOutput input, float2 footprint)
         // The edges between stacked containers and their doors.
         static const float containerHeight = 2.6;
         color *= 1 - 0.7 * GetBands(input.Place.y, -0.05, 0.05, containerHeight, footprint.y);
+    }
+
+    if (input.Surface == Lattice)
+    {
+        // Dark gaps between two edges and crossing struts.
+        float2 cell = float2(input.Place.x / input.Size.x, frac(input.Place.y / input.Size.x));
+        float strut = min(abs(cell.x - cell.y), abs(cell.x + cell.y - 1));
+        float edge = min(cell.x, 1 - cell.x);
+        float softness = max(footprint.x, footprint.y) / input.Size.x + 0.01;
+        float metal = max(1 - smoothstep(0.07, 0.07 + softness, strut), 1 - smoothstep(0.1, 0.1 + softness, edge));
+        color *= lerp(0.06, 1, metal);
     }
 
     if (input.Surface == Tiles)

@@ -13,11 +13,13 @@ internal static class LampLights
     private const float SignRange = 24f;
 
     // Shares of the brightness of a street lamp.
+    private const float HarborLampStrength = 1.8f;
     private const float ShopStrength = 0.3f;
     private const float SignStrength = 0.75f;
 
     private static readonly Vector3 LanternColor = new(1f, 0.62f, 0.28f);
     private static readonly Vector3 StreetLampColor = new(0.95f, 0.88f, 0.75f);
+    private static readonly Vector3 HarborLampColor = new(0.62f, 0.95f, 1.05f);
     private static readonly Vector3 ShopColor = new(1f, 0.85f, 0.65f);
 
     // Down, and a little further over the road.
@@ -36,11 +38,15 @@ internal static class LampLights
     /// <summary>The middle of the lamp relative to the center of a street lamp.</summary>
     public static readonly Vector3 StreetLampOffset = new(0f, 3.8f, 2.2f);
 
+    /// <summary>The middle of the lamp relative to the center of a lamp in the harbor.</summary>
+    public static readonly Vector3 HarborLampOffset = new(0f, 5.2f, 1.1f);
+
     /// <returns>The middle of the lamp relative to the center of the object, or null if it does not shine.</returns>
     public static Vector3? GetLampOffset(RoadsideKind kind) => kind switch
     {
         RoadsideKind.Lantern => LanternOffset,
         RoadsideKind.StreetLamp => StreetLampOffset,
+        RoadsideKind.HarborLamp => HarborLampOffset,
         _ => null
     };
 
@@ -69,9 +75,7 @@ internal static class LampLights
                 result.Add(new SpotLight(
                     item.Pose.Position - origin + Vector3.Transform(offset, item.Pose.Orientation),
                     Vector3.Transform(LampDirection, item.Pose.Orientation),
-                    item.Kind == RoadsideKind.Lantern
-                        ? LanternColor * settings.LanternBrightness
-                        : StreetLampColor * settings.CityLampBrightness,
+                    GetLampColor(item.Kind, settings),
                     settings.LanternRange,
                     LampOuterCosine,
                     LampInnerCosine));
@@ -112,6 +116,13 @@ internal static class LampLights
             SurfaceOuterCosine,
             SurfaceInnerCosine));
     }
+
+    private static Vector3 GetLampColor(RoadsideKind kind, AtmosphereSettings settings) => kind switch
+    {
+        RoadsideKind.Lantern => LanternColor * settings.LanternBrightness,
+        RoadsideKind.HarborLamp => HarborLampColor * (settings.CityLampBrightness * HarborLampStrength),
+        _ => StreetLampColor * settings.CityLampBrightness
+    };
 
     /// <param name="world">Knows what was knocked over.</param>
     /// <param name="lampObjects">The indices of the objects that belong to the first lamps.</param>

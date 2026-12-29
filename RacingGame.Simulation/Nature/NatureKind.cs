@@ -11,5 +11,8 @@ public enum NatureKind
     Bush,
 
     /// <summary>Solid if it is large.</summary>
-    Rock
+    Rock,
+
+    /// <summary>A slender trunk with a crown of fronds.</summary>
+    Palm
 }
