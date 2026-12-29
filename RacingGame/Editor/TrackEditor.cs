@@ -4,6 +4,7 @@ using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
+using RacingGame.Simulation.Streets;
 
 namespace RacingGame.Editor;
 
@@ -50,13 +51,19 @@ internal sealed class TrackEditor
 
         shown = track;
         Road = new Road(track.Points);
-        Terrain = TerrainFitting.Fit(track.Terrain, Road);
+        Streets = track.Streets == null ? null : new StreetNetwork(track.Streets);
+        Terrain = TerrainFitting.Fit(track.Terrain, Road, Streets);
         Roadside = StandingObject.Place(track.Roadside, Road, Terrain);
         clearance = new RoadClearance(Road, Terrain);
         Nature = PlacedNature.Place(track.Nature, clearance, Terrain);
         meshes.ShowRoad(Road);
         meshes.ShowTerrain(Terrain);
         natureView.Show(Nature);
+
+        if (Streets != null)
+        {
+            meshes.ShowStreets(Streets);
+        }
     }
 
     public EditorMode Mode { get; set; }
@@ -64,7 +71,10 @@ internal sealed class TrackEditor
     /// <summary>The last valid road.</summary>
     public Road Road { get; private set; }
 
-    /// <summary>The terrain with the road cut into it.</summary>
+    /// <summary>The streets of the city, or null without one.</summary>
+    public StreetNetwork? Streets { get; }
+
+    /// <summary>The terrain with road and streets cut into it.</summary>
     public HeightField Terrain { get; private set; }
 
     /// <summary>What stands beside the visible road. Every change creates a new array.</summary>
@@ -321,7 +331,7 @@ internal sealed class TrackEditor
 
         if (hasNewGround)
         {
-            Terrain = TerrainFitting.Fit(current.Terrain, Road);
+            Terrain = TerrainFitting.Fit(current.Terrain, Road, Streets);
             clearance = new RoadClearance(Road, Terrain);
             meshes.ShowTerrain(Terrain);
         }

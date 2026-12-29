@@ -6,6 +6,7 @@ using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
+using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tests.Simulation.Roads;
 
@@ -28,7 +29,7 @@ public sealed class CanyonTests
     {
         var track = Track.CreateCanyon().Files.Load();
         road = new Road(track.Points);
-        terrain = TerrainFitting.Fit(track.Terrain, road);
+        terrain = TerrainFitting.Fit(track.Terrain, road, new StreetNetwork(track.Streets!));
         roadside = StandingObject.Place(track.Roadside, road, terrain);
         nature = PlacedNature.Place(track.Nature, new RoadClearance(road, terrain), terrain);
     }

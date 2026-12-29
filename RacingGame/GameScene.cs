@@ -9,6 +9,7 @@ using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
+using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
@@ -46,6 +47,7 @@ internal sealed class GameScene
     /// <param name="objects">What else there is.</param>
     /// <param name="roadside">What stands beside the road.</param>
     /// <param name="nature">The plants and rocks. This class only makes them solid.</param>
+    /// <param name="streets">The streets of the city, or null without one.</param>
     /// <param name="playerStart">Where the player starts.</param>
     /// <param name="exhaustSettings">The flames of the cars that drive.</param>
     /// <param name="opponentSettings">How the opponent drives, or null if there is none.</param>
@@ -59,6 +61,7 @@ internal sealed class GameScene
         SceneObjects objects,
         ReadOnlySpan<StandingObject> roadside,
         ReadOnlySpan<PlacedNature> nature,
+        StreetNetwork? streets,
         Pose playerStart,
         ExhaustSettings exhaustSettings,
         DriverSettings? opponentSettings = null,
@@ -79,7 +82,12 @@ internal sealed class GameScene
             objects.Boxes,
             cars,
             objects.Pylons,
-            [RoadProfile.CreateCollision(road), .. objects.Collisions, .. NatureCollision.Create(nature)],
+            [
+                RoadProfile.CreateCollision(road),
+                .. streets == null ? [] : (ReadOnlySpan<TriangleMesh>)[streets.CreateCollision()],
+                .. objects.Collisions,
+                .. NatureCollision.Create(nature)
+            ],
             terrain,
             BreakableRails.CreateParts(road),
             barrierSettings,

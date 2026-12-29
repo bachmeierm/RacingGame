@@ -42,6 +42,7 @@ Weitere Viertel und Canyons, Helikopter, Tuning, Geld, Garage, Schaden, Story, S
   Regeln. Im Editor ändert der Fahrer Straßen, Kreuzungen und einzelne Blöcke.
 - **Straßen:** eine schnelle Allee, normale Straßen und enge Gassen. Jedes Miniviertel hat Abkürzungen und Stellen, an
   denen man vor der Polizei abtauchen kann.
+- **Start:** Bis Schritt 17 beginnt das Spiel oben im Canyon, `--city` startet direkt im Viertel.
 
 ### Miniviertel
 Wie die Viertel aussehen sollen, ist noch offen. Deshalb entstehen verschiedene Stile nebeneinander, die sich beim

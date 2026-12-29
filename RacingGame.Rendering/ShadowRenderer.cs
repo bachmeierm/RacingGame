@@ -8,7 +8,8 @@ internal sealed class ShadowRenderer(
     GraphicsDevice device,
     BoxRenderer boxRenderer,
     CarRenderer carRenderer,
-    MeshRenderer meshRenderer,
+    MeshRenderer<MeshVertex> meshRenderer,
+    MeshRenderer<StreetVertex> streetRenderer,
     NatureRenderer natureRenderer) : IDisposable
 {
     // The map of the lamp comes after those of the moon.
@@ -97,6 +98,7 @@ internal sealed class ShadowRenderer(
         boxRenderer.DrawDepth(commands, views[map], content);
         carRenderer.DrawDepth(commands, views[map], content);
         meshRenderer.DrawDepth(commands, views[map], content.Scene.Meshes);
+        streetRenderer.DrawDepth(commands, views[map], content.Scene.Streets);
         natureRenderer.DrawDepth(commands, views[map], content.Scene.Nature);
     }
 }

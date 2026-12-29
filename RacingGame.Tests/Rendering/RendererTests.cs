@@ -7,6 +7,7 @@ using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Maths;
@@ -42,6 +43,9 @@ public sealed class RendererTests : GpuFixture
         meshes.Add(TestArea.Create().Meshes[0]);
         meshes.ShowRoad(TestData.Road);
         meshes.ShowTerrain(TestData.Terrain);
+        meshes.ShowStreets(new StreetNetwork(new StreetPlan(
+            [new StreetPoint(-40, 0, -30), new StreetPoint(40, 0, -30), new StreetPoint(0, 0, -90)],
+            [new StreetLine(0, 1, 12f, 3f, []), new StreetLine(1, 2, 20f, 3f, []), new StreetLine(2, 0, 8f, 2f, [])])));
 
         carView = new CarView(renderer, scene.World.Vehicles.Length);
         natureView = new NatureView(renderer);
@@ -223,6 +227,7 @@ public sealed class RendererTests : GpuFixture
                 RailBeams = scene.CreateRailBeams(camera.Position, interpolationAmount: 0f),
                 Cars = carView.CreateInstances(scene, camera.Position, interpolationAmount: 0f),
                 Meshes = meshes.CreateInstances(camera.Position),
+                Streets = meshes.CreateStreetInstances(camera.Position),
                 Nature = natureView.CreateBatches(camera.Position),
                 SkidMarks = skidMarks.CreateInstances(camera.Position, lifetime: 100f),
                 Particles = particles.CreateInstances(camera.Position),

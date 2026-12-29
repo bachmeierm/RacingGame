@@ -223,7 +223,11 @@ internal sealed class Game : IDisposable
         editorWindow = new EditorWindow(editor);
         editorControls = new EditorControls(keyboard, mouse, editor);
 
-        scene = CreateScene(carSettings, PlayerStartSample);
+        scene = CreateScene(
+            carSettings,
+            track.StartsInCity && editor.Streets != null
+                ? editor.Streets.GetStartPose()
+                : editor.Road.Samples[PlayerStartSample].GetPose(Vehicle.RecoveryHeight));
         carView = new CarView(renderer, scene.World.Vehicles.Length);
         tireEffects = CreateTireEffects();
         bushEffects = new BushEffects(particles, editor.Nature);
@@ -374,7 +378,7 @@ internal sealed class Game : IDisposable
 
     private TireEffects CreateTireEffects() => new(particles, tireEffectSettings, scene.World.Vehicles.Length);
 
-    private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(
+    private GameScene CreateScene(VehicleSettings carSettings, Pose start) => new(
         carSettings,
         barrierSettings,
         editor.Road,
@@ -382,7 +386,8 @@ internal sealed class Game : IDisposable
         objects,
         editor.Roadside,
         editor.Nature,
-        editor.Road.Samples[startSample].GetPose(height: 0.5f),
+        editor.Streets,
+        start,
         exhaustSettings,
         hasOpponent ? opponentSettings : null,
         duelSettings,
@@ -428,7 +433,8 @@ internal sealed class Game : IDisposable
             var closest = editor.Road.FindClosestSample(cameraPose.Position);
             var last = editor.Road.Samples.Length - 1;
             var margin = Math.Min(StartMargin, last / 2);
-            scene = CreateScene(scene.Player.Settings, Math.Clamp(closest, margin, last - margin));
+            var start = editor.Road.Samples[Math.Clamp(closest, margin, last - margin)].GetPose(Vehicle.RecoveryHeight);
+            scene = CreateScene(scene.Player.Settings, start);
             tireEffects = CreateTireEffects();
             bushEffects = new BushEffects(particles, editor.Nature);
         }
@@ -498,6 +504,7 @@ internal sealed class Game : IDisposable
             RailBeams = scene.CreateRailBeams(cameraPose.Position, simulationTime.InterpolationAmount),
             Cars = carView.CreateInstances(scene, cameraPose.Position, simulationTime.InterpolationAmount),
             Meshes = meshes.CreateInstances(cameraPose.Position),
+            Streets = meshes.CreateStreetInstances(cameraPose.Position),
             Nature = natureView.CreateBatches(cameraPose.Position),
             SkidMarks = tireEffects.CreateSkidMarks(cameraPose.Position),
             Particles = particles.CreateInstances(cameraPose.Position),

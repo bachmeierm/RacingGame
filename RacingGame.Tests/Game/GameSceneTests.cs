@@ -208,6 +208,7 @@ public sealed class GameSceneTests
         new SceneObjects(),
         roadside,
         nature: [],
+        streets: null,
         road.Samples[5].GetPose(height: 0.5f),
         TestData.ExhaustSettings,
         opponentSettings,

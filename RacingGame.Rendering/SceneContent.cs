@@ -19,6 +19,9 @@ public readonly ref struct SceneContent
 
     public required ReadOnlySpan<MeshInstance> Meshes { get; init; }
 
+    /// <summary>The meshes of the streets, which have their own numbers.</summary>
+    public required ReadOnlySpan<MeshInstance> Streets { get; init; }
+
     /// <summary>The plants and rocks. Batches with the same shape should follow each other.</summary>
     public required ReadOnlySpan<NatureBatch> Nature { get; init; }
 

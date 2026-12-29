@@ -1,0 +1,350 @@
+using System.Numerics;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Vehicles;
+
+namespace RacingGame.Simulation.Streets;
+
+/// <summary>
+/// The surface of all streets, junctions and sidewalks of a plan. They share the corners where they touch, so there are
+/// neither gaps nor steps between them.
+/// </summary>
+public sealed class StreetNetwork
+{
+    public const float MinWidth = 4f;
+    public const float MaxWidth = 30f;
+    public const float MinSidewalkWidth = 0.5f;
+    public const float MaxSidewalkWidth = 10f;
+
+    // Closer to a junction, a street must be straight and gets the direction in which it was cut off.
+    private const float StraightLength = 6f;
+    private const float MinStreetLength = 2f * StraightLength + 4f;
+
+    // How far the terrain needs to blend into the outer edge of the sidewalks.
+    private const float SlopeWidth = 14f;
+
+    // A new cross-section starts after this distance, or as soon as the direction differs by this cosine.
+    private const float MaxSectionLength = 12f;
+    private const float MinDirectionCosine = 0.9996f;
+
+    // Far enough from the junction to look along the street.
+    private const int StartSample = 20;
+
+    private readonly Street[] streets;
+    private readonly StreetJunction[] junctions;
+
+    /// <param name="plan">The streets.</param>
+    /// <exception cref="ArgumentException">The plan has a street or a junction that is not possible.</exception>
+    public StreetNetwork(StreetPlan plan)
+    {
+        CheckPlan(plan);
+        Origin = plan.Junctions[0].GetPosition();
+
+        var layouts = JunctionLayout.CreateAll(plan);
+        streets = new Street[plan.Streets.Length];
+
+        for (var i = 0; i < streets.Length; i++)
+        {
+            streets[i] = CreateStreet(plan, i, layouts);
+        }
+
+        junctions = new StreetJunction[plan.Junctions.Length];
+
+        for (var i = 0; i < junctions.Length; i++)
+        {
+            junctions[i] = CreateJunction(plan, i, layouts[i]);
+        }
+    }
+
+    /// <summary>The origin of all relative positions.</summary>
+    public WorldPosition Origin { get; }
+
+    /// <summary>In the order of the plan.</summary>
+    public ReadOnlySpan<Street> Streets => streets;
+
+    /// <summary>In the order of the plan.</summary>
+    public ReadOnlySpan<StreetJunction> Junctions => junctions;
+
+    /// <returns>The pose of a car on the right lane at the start of the first street.</returns>
+    public Pose GetStartPose()
+    {
+        var samples = streets[0].Road.Samples;
+        ref readonly var sample = ref samples[Math.Min(StartSample, samples.Length - 1)];
+        var pose = sample.GetPose(Vehicle.RecoveryHeight);
+
+        return pose with { Position = pose.Position + sample.Right * (sample.Width / 4f) };
+    }
+
+    /// <returns>The solid surface of everything.</returns>
+    public TriangleMesh CreateCollision()
+    {
+        var builder = new SurfaceBuilder();
+
+        foreach (var street in streets)
+        {
+            for (var i = 0; i < street.Sections.Length - 1; i++)
+            {
+                var (near, far) = (street.Sections[i], street.Sections[i + 1]);
+                builder.AddQuad(near.Left.Position, near.Right.Position, far.Right.Position, far.Left.Position);
+                builder.AddSidewalk(near.Right, far.Right);
+                builder.AddSidewalk(far.Left, near.Left);
+            }
+        }
+
+        foreach (var junction in junctions)
+        {
+            for (var i = 0; i < junction.Corners.Length; i++)
+            {
+                var corner = junction.Corners[i];
+                var next = junction.Corners[(i + 1) % junction.Corners.Length];
+
+                for (var j = 0; j < corner.Length - 1; j++)
+                {
+                    builder.AddTriangle(junction.Center, corner[j].Position, corner[j + 1].Position);
+                    builder.AddSidewalk(corner[j], corner[j + 1]);
+                }
+
+                // The end of the street between both corners.
+                builder.AddTriangle(junction.Center, corner[^1].Position, next[0].Position);
+            }
+        }
+
+        return builder.Build(Origin);
+    }
+
+    /// <returns>
+    /// Cross-sections of everything for <see cref="TerrainFitting"/>, one list for each connected part.
+    /// </returns>
+    internal IEnumerable<RoadSample[]> GetGroundSamples()
+    {
+        foreach (var street in streets)
+        {
+            yield return street.Road.Samples.ToArray();
+        }
+
+        foreach (var junction in junctions)
+        {
+            var center = Origin + junction.Center;
+
+            foreach (var arm in junction.Arms)
+            {
+                var samples = streets[arm.Street].Road.Samples;
+                var end = arm.IsStart ? samples[0] : samples[^1];
+
+                if (junction.Corners.Length > 0)
+                {
+                    yield return CreateSpoke(center, end);
+                }
+            }
+
+            // The streets do not cover wide corners.
+            foreach (var corner in junction.Corners)
+            {
+                var middle = corner[corner.Length / 2];
+                var side = new RoadSide(RoadShoulder.Hatched, ShoulderWidth: 0f, RoadBarrier.None, SlopeWidth);
+                yield return CreateSpoke(center, new RoadSample
+                {
+                    Center = Origin + middle.GetCorner(2) with { Y = middle.Position.Y },
+                    Width = Road.MinWidth,
+                    LeftSide = side,
+                    RightSide = side
+                });
+            }
+        }
+    }
+
+    /// <returns>Cross-sections from the center of a junction to its edge, level like the junction.</returns>
+    private static RoadSample[] CreateSpoke(WorldPosition center, in RoadSample end)
+    {
+        var toEnd = end.Center - center;
+        var length = toEnd.Length();
+        var forward = toEnd / length;
+        var right = Vector3.Normalize(Vector3.Cross(forward, Vector3.UnitY));
+        var count = (int)MathF.Ceiling(length / Road.SampleDistance);
+        var result = new RoadSample[count + 1];
+
+        for (var i = 0; i <= count; i++)
+        {
+            result[i] = end with { Center = center + toEnd * ((float)i / count), Forward = forward, Right = right };
+        }
+
+        return result;
+    }
+
+    private static void CheckPlan(StreetPlan plan)
+    {
+        if (plan.Junctions.Length == 0 || plan.Streets.Length == 0)
+        {
+            throw new ArgumentException("A network needs at least one street.");
+        }
+
+        for (var i = 0; i < plan.Streets.Length; i++)
+        {
+            var street = plan.Streets[i];
+
+            if (street.Start < 0 || street.Start >= plan.Junctions.Length ||
+                street.End < 0 || street.End >= plan.Junctions.Length || street.Start == street.End)
+            {
+                throw new ArgumentException($"Street {i} must connect two different junctions.");
+            }
+
+            // Written so that NaN is rejected too.
+            if (!(street.Width >= MinWidth && street.Width <= MaxWidth))
+            {
+                throw new ArgumentException($"The width of street {i} must be between {MinWidth} and {MaxWidth} m.");
+            }
+
+            if (!(street.SidewalkWidth >= MinSidewalkWidth && street.SidewalkWidth <= MaxSidewalkWidth))
+            {
+                throw new ArgumentException(
+                    $"The sidewalk of street {i} must be between {MinSidewalkWidth} and {MaxSidewalkWidth} m wide.");
+            }
+        }
+    }
+
+    private Street CreateStreet(StreetPlan plan, int index, JunctionLayout[] layouts)
+    {
+        var line = plan.Streets[index];
+        var start = layouts[line.Start].GetArm(new StreetArm(index, IsStart: true));
+        var end = layouts[line.End].GetArm(new StreetArm(index, IsStart: false));
+        var from = plan.Junctions[line.Start].GetPosition() + start.Direction * start.Length;
+        var to = plan.Junctions[line.End].GetPosition() + end.Direction * end.Length;
+
+        if (Vector3.Dot(to - from, start.Direction) < MinStreetLength && line.Points.Length == 0)
+        {
+            throw new ArgumentException(
+                $"Street {index} is too short for its junctions {line.Start} and {line.End}.");
+        }
+
+        WorldPosition[] positions =
+        [
+            from,
+            from + start.Direction * StraightLength,
+            .. line.Points.Select(point => point.GetPosition()),
+            to + end.Direction * StraightLength,
+            to
+        ];
+
+        // A gentle slope instead of an edge at the junctions.
+        var side = new RoadSide(RoadShoulder.Hatched, line.SidewalkWidth, RoadBarrier.None, SlopeWidth);
+        var points = positions.Select(position => new RoadPoint(
+            position.X, position.Y, position.Z, line.Width, BankDegrees: 0f, side, side)).ToArray();
+
+        try
+        {
+            var road = new Road(points);
+            return new Street(line, road, CreateSections(line, road.Samples));
+        }
+        catch (ArgumentException exception)
+        {
+            throw new ArgumentException($"Street {index}: {exception.Message}", exception);
+        }
+    }
+
+    private StreetSection[] CreateSections(StreetLine line, ReadOnlySpan<RoadSample> samples)
+    {
+        var result = new List<StreetSection> { CreateSection(line, samples[0]) };
+        var last = 0;
+
+        for (var i = 1; i < samples.Length; i++)
+        {
+            // The next one decides, because the direction must not differ too much within a section.
+            var isEnd = i == samples.Length - 1;
+
+            if (isEnd || samples[i + 1].Distance - samples[last].Distance > MaxSectionLength ||
+                Vector3.Dot(samples[i + 1].Forward, samples[last].Forward) < MinDirectionCosine)
+            {
+                result.Add(CreateSection(line, samples[i]));
+                last = i;
+            }
+        }
+
+        return [.. result];
+    }
+
+    private StreetSection CreateSection(StreetLine line, in RoadSample sample)
+    {
+        var center = sample.Center - Origin;
+        var side = sample.Right * (line.Width / 2f);
+
+        return new StreetSection(
+            new CurbPoint(center - side, -sample.Right, line.SidewalkWidth),
+            new CurbPoint(center + side, sample.Right, line.SidewalkWidth),
+            sample.Distance);
+    }
+
+    private StreetJunction CreateJunction(StreetPlan plan, int index, JunctionLayout layout)
+    {
+        var center = plan.Junctions[index].GetPosition() - Origin;
+        var arms = layout.Arms.Select(arm => arm.Arm).ToArray();
+
+        if (arms.Length < 2)
+        {
+            return new StreetJunction(center, arms, []);
+        }
+
+        var corners = new CurbPoint[arms.Length][];
+
+        for (var i = 0; i < arms.Length; i++)
+        {
+            // Seen from the junction, the next arm counterclockwise is on the left.
+            var from = GetEdge(arms[i], isLeft: true);
+            var to = GetEdge(arms[(i + 1) % arms.Length], isLeft: false);
+            corners[i] = layout.CreateCorner(i, from, to);
+
+            for (var j = 0; j < corners[i].Length - 1; j++)
+            {
+                var (near, far) = (corners[i][j].Position - center, corners[i][j + 1].Position - center);
+
+                if (near.Z * far.X - near.X * far.Z <= 0f)
+                {
+                    throw new ArgumentException($"The streets at junction {index} are too close to each other.");
+                }
+            }
+        }
+
+        return new StreetJunction(center, arms, corners);
+    }
+
+    /// <returns>The edge of the lanes where a street meets a junction, seen from the junction.</returns>
+    private CurbPoint GetEdge(StreetArm arm, bool isLeft)
+    {
+        var sections = streets[arm.Street].Sections;
+        var section = arm.IsStart ? sections[0] : sections[^1];
+
+        return isLeft == arm.IsStart ? section.Left : section.Right;
+    }
+
+    /// <summary>Collects the triangles of the solid surface.</summary>
+    private sealed class SurfaceBuilder
+    {
+        private readonly List<Vector3> vertices = [];
+        private readonly List<int> indices = [];
+
+        public TriangleMesh Build(WorldPosition origin) => new(origin, [.. vertices], [.. indices]);
+
+        public void AddTriangle(Vector3 a, Vector3 b, Vector3 c)
+        {
+            foreach (var corner in (ReadOnlySpan<Vector3>)[a, b, c])
+            {
+                indices.Add(vertices.Count);
+                vertices.Add(corner);
+            }
+        }
+
+        public void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            AddTriangle(a, b, c);
+            AddTriangle(a, c, d);
+        }
+
+        /// <summary>Adds curb, sidewalk and foot between two points with the lanes on their left.</summary>
+        public void AddSidewalk(in CurbPoint near, in CurbPoint far)
+        {
+            for (var i = 0; i < CurbPoint.CornerCount - 1; i++)
+            {
+                AddQuad(near.GetCorner(i), near.GetCorner(i + 1), far.GetCorner(i + 1), far.GetCorner(i));
+            }
+        }
+    }
+}
