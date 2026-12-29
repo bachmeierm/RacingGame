@@ -225,7 +225,8 @@ internal sealed class GameScene
         }
 
         return index < racerCount + trafficCount + policeCount
-            ? new CarLook(CarModel.Patrol, PoliceColor, HasLights: true)
+            ? new CarLook(
+                CarModel.Patrol, PoliceColor, HasLights: !PoliceCars[index - racerCount - trafficCount].IsWrecked)
             : new CarLook(CarModel.Player, ParkedCarColor, HasLights: false);
     }
 
@@ -357,6 +358,7 @@ internal sealed class GameScene
 
         next += roadsideView.WriteInstances(cameraPosition, interpolationAmount, instances.AsSpan(next));
         next += AddRailParts(arePosts: true, cameraPosition, interpolationAmount, instances.AsSpan(next));
+        next += AddCarParts(cameraPosition, interpolationAmount, instances.AsSpan(next));
 
         return instances.AsSpan(0, next);
     }
@@ -476,6 +478,29 @@ internal sealed class GameScene
         return count;
     }
 
+    /// <summary>Adds what fell off police cars.</summary>
+    /// <returns>The number of parts.</returns>
+    private int AddCarParts(WorldPosition cameraPosition, float interpolationAmount, Span<BoxInstance> target)
+    {
+        var count = 0;
+
+        for (var i = 0; i < World.Fragments.Length; i++)
+        {
+            ref readonly var fragment = ref World.Fragments[i];
+
+            if (fragment.Kind == FragmentKind.CarPart)
+            {
+                target[count++] = CreateInstance(
+                    World.GetInterpolatedFragmentPose(i, interpolationAmount),
+                    CarDebris.GetHalfSize(fragment.Index),
+                    PoliceColor,
+                    cameraPosition);
+            }
+        }
+
+        return count;
+    }
+
     private void ResizeInstances(ReadOnlySpan<RailPart> railParts)
     {
         var postCount = 0;
@@ -485,7 +510,8 @@ internal sealed class GameScene
             postCount += part.IsPost ? 1 : 0;
         }
 
-        // Fragments stay in the world after their guardrail was restored, so they need their own room.
+        // Fragments stay in the world after their guardrail was restored, so they need their own room. Each one is
+        // either a part of a guardrail or of a car.
         railBeams = new BoxInstance[railParts.Length - postCount + GameWorld.MaxFragmentCount];
         instances = new BoxInstance[
             objects.Boxes.Length + World.Props.Length +

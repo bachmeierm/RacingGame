@@ -67,6 +67,12 @@ internal sealed class PursuitDisplay
         {
             DrawBar(top, pursuit.EscapeProgress, Green);
         }
+
+        if (police.HasNewWreck)
+        {
+            top.Y += (BarHeight + BarSpacing) * scale;
+            DrawText(smallFont, top, "STREIFENWAGEN ZERSTÖRT", Green);
+        }
     }
 
     /// <summary>One box for each level. The next one fills up.</summary>

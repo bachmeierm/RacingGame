@@ -36,6 +36,9 @@ internal sealed class ParticleSystem
     private static readonly CloudLook TireSmoke = new(
         new Vector3(0.45f), Opacity: 0.28f, Radius: 0.4f, Growth: 2.8f, Rise: 1.4f);
 
+    private static readonly CloudLook WreckSmoke = new(
+        new Vector3(0.05f), Opacity: 0.4f, Radius: 0.3f, Growth: 1.8f, Rise: 3.5f);
+
     private static readonly CloudLook Leaf = new(
         new Vector3(0.09f, 0.11f, 0.04f), Opacity: 1f, Radius: 0.055f, Growth: 0f, Rise: -4f);
 
@@ -109,6 +112,7 @@ internal sealed class ParticleSystem
         // Sparks glow through smoke and dust.
         AddInstances(ParticleKind.Smoke, cameraPosition, ref count);
         AddInstances(ParticleKind.TireSmoke, cameraPosition, ref count);
+        AddInstances(ParticleKind.WreckSmoke, cameraPosition, ref count);
         AddInstances(ParticleKind.Dust, cameraPosition, ref count);
         AddInstances(ParticleKind.Leaf, cameraPosition, ref count);
         AddInstances(ParticleKind.Spark, cameraPosition, ref count);
@@ -158,6 +162,9 @@ internal sealed class ParticleSystem
 
             case ParticleKind.TireSmoke:
                 return ref TireSmoke;
+
+            case ParticleKind.WreckSmoke:
+                return ref WreckSmoke;
 
             case ParticleKind.Leaf:
                 return ref Leaf;

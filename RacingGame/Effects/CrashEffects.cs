@@ -37,13 +37,19 @@ internal sealed class CrashEffects(ParticleSystem particles)
 
     private readonly Random random = new();
 
+    /// <summary>Lets something burst into sparks and dust.</summary>
+    public void AddBurst(WorldPosition position, Vector3 velocity)
+    {
+        AddSparks(SparksPerBreak, position, BreakRadius, velocity, Vector3.UnitY * 2f);
+        AddDust(DustPerBreak, position, BreakRadius, velocity * 0.5f);
+    }
+
     /// <summary>Must be called after every step, because each one only knows its own impacts.</summary>
     public void Update(GameWorld world)
     {
         foreach (ref readonly var impact in world.Breaks)
         {
-            AddSparks(SparksPerBreak, impact.Position, BreakRadius, impact.Velocity, Vector3.UnitY * 2f);
-            AddDust(DustPerBreak, impact.Position, BreakRadius, impact.Velocity * 0.5f);
+            AddBurst(impact.Position, impact.Velocity);
         }
 
         foreach (ref readonly var impact in world.KnockOvers)

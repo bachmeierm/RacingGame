@@ -48,6 +48,7 @@ internal sealed class Game : IDisposable
     private readonly SlowMotion slowMotion;
     private readonly ParticleSystem particles = new();
     private readonly CrashEffects crashEffects;
+    private readonly WreckEffects wreckEffects;
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
 
@@ -118,6 +119,7 @@ internal sealed class Game : IDisposable
         policeSettings = new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
         chaseCamera = new ChaseCamera(cameraSettings);
         crashEffects = new CrashEffects(particles);
+        wreckEffects = new WreckEffects(particles, crashEffects, policeSettings.MaxCars);
         slowMotion = new SlowMotion(slowMotionFile.Load());
 
         window = Window.Create(WindowOptions.DefaultVulkan with
@@ -597,6 +599,7 @@ internal sealed class Game : IDisposable
             }
 
             crashEffects.Update(scene.World);
+            wreckEffects.Update(scene.PoliceCars);
             tireEffects.Update(scene.World);
             bushEffects.Update(scene.World);
             scene.StepExhausts(particles);

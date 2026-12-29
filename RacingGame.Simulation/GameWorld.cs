@@ -75,7 +75,7 @@ public sealed class GameWorld
     /// <summary>Everything that stands beside the road, no matter whether it was knocked over.</summary>
     public ReadOnlySpan<StandingObject> Roadside => roadside.Objects;
 
-    /// <summary>What the loose parts of broken guardrails and the knocked over objects were before.</summary>
+    /// <summary>What everything that broke off or was knocked over was before.</summary>
     public ReadOnlySpan<Fragment> Fragments => fragments.Fragments;
 
     /// <summary>The roadside objects that vehicles hit in the last step.</summary>
@@ -109,6 +109,9 @@ public sealed class GameWorld
     /// <param name="index">The index in <see cref="Fragments"/>.</param>
     /// <param name="amount">0 for the state before the last step, 1 for the current one.</param>
     public Pose GetInterpolatedFragmentPose(int index, float amount) => fragments.GetInterpolatedPose(index, amount);
+
+    /// <summary>Lets parts fall off a vehicle, which keeps its shape.</summary>
+    public void BreakPartsOff(Vehicle vehicle) => CarDebris.Add(fragments, vehicle);
 
     /// <summary>Repairs all guardrails, puts up what was knocked over and removes everything loose.</summary>
     public void RestoreTrack()

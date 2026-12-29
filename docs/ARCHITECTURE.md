@@ -510,14 +510,20 @@ bewusst eng:
 - **Mehrere Wagen:** `PoliceForce` hält alle Wagen von Anfang an bereit. Verstärkung erscheint außer Sicht und nur bei
   Sichtkontakt, damit bei der Suche niemand zufällig neben dem Spieler auftaucht. Der nächste Wagen fährt hinter dem
   Spieler, zwei neben ihm, der Rest wartet dahinter. Gefasst und entkommen gelten für den nächsten Wagen.
+- **Wracks:** `CarDamage` zählt jede plötzliche Änderung der Geschwindigkeit ab 10 km/h zusammen, bei 100 km/h ist der
+  Wagen ein Wrack. Das gilt nur bis 3 s nach einer Berührung mit dem Spieler. So zählt auch Abdrängen gegen eine Wand,
+  aber kein eigener Fahrfehler der Polizei. Wer 2 s auf dem Dach liegt, ist immer ein Wrack.
+- **Folgen:** Ein Wrack erhöht den Heat um eine halbe Stufe, rollt aus und bleibt als Hindernis liegen, bis es außer
+  Sicht und 120 m entfernt ist. Erst dann wird sein Platz für neue Wagen frei. Abgefallene Teile nutzen denselben
+  begrenzten Vorrat wie die Trümmer der Leitplanken. Respekt dafür folgt in Schritt 17.
 - **Lichter:** Nur die zwei nächsten Verfolger haben echte Lichter, denn jedes kostet in jedem Pixel Zeit. Die anderen
   leuchten nur selbst.
 - **Duelle:** Während eines Duells ist die Polizei außer Dienst, während einer Verfolgung beginnt kein Duell.
 - **Blaulicht:** zwei eigene Formen, die wie Scheinwerfer glühen, dazu ein echtes Licht. Der Shader bleibt gleich.
 - **Vorläufig:** alle Werte in `Data/police.json`, Klang der Sirene, Form und Farbe des Streifenwagens. Eine Streife
   bemerkt einen Raser in 12 Testfahrten nach 10 bis 270 s.
-- **Grenze:** Ein Verfolger, der auf dem Dach liegt oder auf einer Gehwegkante aufsitzt, fällt für diese Verfolgung aus.
-  Danach verschwindet er, sobald ihn niemand sieht.
+- **Grenze:** Ein Verfolger, der auf einer Gehwegkante aufsitzt, fällt für diese Verfolgung aus. Danach verschwindet er,
+  sobald ihn niemand sieht.
 - **Gemessen** in der Stadt mit 14 Autos und Verfolgung bis Heat 3 (Release, Ryzen 7 3700X, 1 Fahrt): im Schnitt
   0,53 ms pro Schritt, 99,9 % unter 0,93 ms, einzelne Schritte bis 2,1 ms. Im Spiel bei Heat 4 mit 5 Wagen im Schnitt
   0,71 ms.

@@ -34,6 +34,12 @@ internal sealed class PoliceSound
     public void Update(PoliceCar police, SoundSettings settings, Vector3 position, Vector3 velocity, float pitch)
     {
         car.Update(police.Vehicle, settings, position, velocity, pitch);
+
+        if (police.IsWrecked)
+        {
+            car.Mute();
+        }
+
         siren.IsOn = police.IsHunting;
         sirenVoice.Place(position, velocity, settings.SirenVolume, pitch);
     }
