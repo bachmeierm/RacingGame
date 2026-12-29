@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using RacingGame.Audio;
+using static RacingGame.Tests.Audio.SoundAnalysis;
 
 namespace RacingGame.Tests.Audio;
 
@@ -94,52 +95,15 @@ public sealed class EngineSynthesizerTests
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
     }
 
-    private static EngineTone CreateTone() => TestData.SoundSettings.GetEngineTone();
+    private static EngineTone CreateTone() => TestData.SoundSettings.GetPlayerTone();
 
     private static float[] Render(EngineTone tone, float rpm, float load, float seconds)
     {
         var engine = new EngineSynthesizer(tone, rpm * RadiansPerSecondPerRpm) { Load = load };
-        var buffer = new float[512];
 
         // Until the throttle and the pipes have settled.
-        for (var i = 0; i < 40; i++)
-        {
-            engine.Render(buffer);
-        }
+        SoundAnalysis.Render(engine, seconds: 0.4f);
 
-        var samples = new float[(int)(seconds * AudioDevice.SampleRate)];
-
-        for (var start = 0; start < samples.Length; start += buffer.Length)
-        {
-            engine.Render(samples.AsSpan(start, Math.Min(buffer.Length, samples.Length - start)));
-        }
-
-        return samples;
-    }
-
-    private static float GetLoudness(float[] samples) => MathF.Sqrt(samples.Average(sample => sample * sample));
-
-    /// <returns>How quickly the pressure changes compared to its size.</returns>
-    private static float GetBrightness(float[] samples)
-    {
-        var changes = samples.Zip(samples.Skip(1), (first, second) => second - first).ToArray();
-        return GetLoudness(changes) / GetLoudness(samples);
-    }
-
-    /// <returns>The amplitude of a single frequency in Hz.</returns>
-    private static float GetStrength(float[] samples, float frequency)
-    {
-        var (real, imaginary) = (0d, 0d);
-
-        for (var i = 0; i < samples.Length; i++)
-        {
-            // The window keeps neighboring frequencies apart.
-            var window = 0.5 - 0.5 * Math.Cos(Math.Tau * i / samples.Length);
-            var (sine, cosine) = Math.SinCos(Math.Tau * frequency * i / AudioDevice.SampleRate);
-            real += samples[i] * window * cosine;
-            imaginary += samples[i] * window * sine;
-        }
-
-        return (float)(4 * Math.Sqrt(real * real + imaginary * imaginary) / samples.Length);
+        return SoundAnalysis.Render(engine, seconds);
     }
 }

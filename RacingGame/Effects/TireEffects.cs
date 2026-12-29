@@ -61,7 +61,7 @@ internal sealed class TireEffects(ParticleSystem particles, TireEffectSettings s
     private void Update(Vehicle vehicle, int wheel, int tire)
     {
         var isGrounded = vehicle.TryGetTireContact(wheel, out var contact);
-        var strength = isGrounded && !contact.IsLoose ? GetStrength(contact.SlipSpeed) : 0f;
+        var strength = isGrounded && !contact.IsLoose ? Settings.GetSlipStrength(contact.SlipSpeed) : 0f;
 
         if (strength > 0f)
         {
@@ -77,13 +77,6 @@ internal sealed class TireEffects(ParticleSystem particles, TireEffectSettings s
         {
             AddDust(contact);
         }
-    }
-
-    /// <returns>0 for a rolling tire up to 1 for one that slides fast.</returns>
-    private float GetStrength(float slipSpeed)
-    {
-        var range = MathF.Max(Settings.FullSlipSpeed - Settings.MinSlipSpeed, 0.1f);
-        return Math.Clamp((slipSpeed - Settings.MinSlipSpeed) / range, 0f, 1f);
     }
 
     private void AddSmoke(in TireContact contact, float strength)

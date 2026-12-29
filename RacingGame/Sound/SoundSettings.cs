@@ -13,9 +13,27 @@ internal sealed record SoundSettings
     [ValueRange(0f, 1f)]
     public required float EngineVolume { get; init; }
 
+    [ValueRange(0f, 1f)]
+    public required float TireVolume { get; init; }
+
+    [ValueRange(0f, 1f)]
+    public required float WindVolume { get; init; }
+
+    /// <summary>The loudness of the boost and of backfires.</summary>
+    [ValueRange(0f, 1f)]
+    public required float ExhaustVolume { get; init; }
+
+    /// <summary>The loudness of crashes and scraping.</summary>
+    [ValueRange(0f, 1f)]
+    public required float ImpactVolume { get; init; }
+
     /// <summary>Longer pipes sound deeper.</summary>
     [ValueRange(0.5f, 6f, "m")]
     public required float ExhaustLength { get; init; }
+
+    /// <summary>Another length keeps both engines apart.</summary>
+    [ValueRange(0.5f, 6f, "m")]
+    public required float OpponentExhaustLength { get; init; }
 
     /// <summary>The share of noise in every combustion.</summary>
     [ValueRange(0f, 1f)]
@@ -37,6 +55,8 @@ internal sealed record SoundSettings
     [ValueRange(200f, 12000f, "Hz")]
     public required float FullLoadCutoff { get; init; }
 
-    public EngineTone GetEngineTone() => new(
+    public EngineTone GetOpponentTone() => GetPlayerTone() with { ExhaustLength = OpponentExhaustLength };
+
+    public EngineTone GetPlayerTone() => new(
         ExhaustLength, EngineRoughness, EngineUnevenness, EngineRumble, CoastingCutoff, FullLoadCutoff);
 }

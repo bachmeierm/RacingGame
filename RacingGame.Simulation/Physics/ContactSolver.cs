@@ -108,8 +108,8 @@ internal sealed class ContactSolver(int capacity)
         return false;
     }
 
-    /// <summary>Finds the contact with the static world that pushed hardest against a body in the last step.</summary>
-    public bool TryGetHardestContact(int bodyIndex, in RigidBody body, out SurfaceContact contact)
+    /// <summary>Finds the contact that pushed hardest against a body in the last step.</summary>
+    public bool TryGetHardestContact(ReadOnlySpan<RigidBody> bodies, int bodyIndex, out SurfaceContact contact)
     {
         var hardest = -1;
         var impulse = 0f;
@@ -118,8 +118,7 @@ internal sealed class ContactSolver(int capacity)
         {
             ref readonly var candidate = ref constraints[i];
 
-            if (candidate.BodyIndex == bodyIndex &&
-                candidate.ObstacleIndex == StaticWorld &&
+            if ((candidate.BodyIndex == bodyIndex || candidate.ObstacleIndex == bodyIndex) &&
                 candidate.NormalImpulse > impulse)
             {
                 hardest = i;
@@ -134,10 +133,26 @@ internal sealed class ContactSolver(int capacity)
         }
 
         ref readonly var constraint = ref constraints[hardest];
+        ref readonly var body = ref bodies[constraint.BodyIndex];
+        var position = body.Pose.Position + constraint.Offset;
         var normal = constraint.Normal.Linear;
         var velocity = body.GetVelocityAt(constraint.Offset);
+
+        if (constraint.ObstacleIndex != StaticWorld)
+        {
+            ref readonly var obstacle = ref bodies[constraint.ObstacleIndex];
+            velocity -= obstacle.GetVelocityAt(position - obstacle.Pose.Position);
+        }
+
+        // The constraint is written from the view of its body.
+        if (constraint.ObstacleIndex == bodyIndex)
+        {
+            normal = -normal;
+            velocity = -velocity;
+        }
+
         contact = new SurfaceContact(
-            body.Pose.Position + constraint.Offset,
+            position,
             normal,
             velocity - normal * Vector3.Dot(velocity, normal),
             impulse,

@@ -44,7 +44,7 @@ public sealed class EngineSynthesizer : ISynthesizer
 
     private readonly Pipe[] pipes = new Pipe[RowCount];
     private readonly float[] cylinderStrengths = new float[RowOfCombustion.Length];
-    private readonly Random random = new(8);
+    private Noise noise = new(8);
 
     private volatile EngineTone tone;
     private volatile float targetSpeed;
@@ -54,9 +54,9 @@ public sealed class EngineSynthesizer : ISynthesizer
     private float load;
     private float combustionProgress;
     private int nextCombustion;
-    private float lowPass1;
-    private float lowPass2;
-    private float slowPressure;
+    private LowPass firstFilter;
+    private LowPass secondFilter;
+    private LowPass constantPressure;
 
     /// <param name="tone">How the engine sounds.</param>
     /// <param name="speed">The initial speed in rad/s.</param>
@@ -76,7 +76,7 @@ public sealed class EngineSynthesizer : ISynthesizer
         for (var i = 0; i < cylinderStrengths.Length; i++)
         {
             // From -1 to 1, scaled by the unevenness.
-            cylinderStrengths[i] = random.NextSingle() * 2f - 1f;
+            cylinderStrengths[i] = noise.Next();
         }
     }
 
@@ -109,9 +109,9 @@ public sealed class EngineSynthesizer : ISynthesizer
         var pulseDuration = MathF.Min(PulseAngle / MathF.Max(speed, 1f), MaxPulseDuration);
         var pulseDecay = MathF.Exp(-SampleDuration / pulseDuration);
         var pulseRise = 1f - MathF.Exp(-SampleDuration / (pulseDuration * 0.35f));
-        var smoothing = GetLowPassAmount(
+        var smoothing = LowPass.GetAmount(
             current.CoastingCutoff * MathF.Pow(current.FullLoadCutoff / current.CoastingCutoff, load));
-        var slowAmount = GetLowPassAmount(LowestFrequency);
+        var slowAmount = LowPass.GetAmount(LowestFrequency);
 
         foreach (ref var sample in samples)
         {
@@ -129,26 +129,20 @@ public sealed class EngineSynthesizer : ISynthesizer
 
             for (var i = 0; i < RowCount; i++)
             {
-                var noise = 1f + (random.NextSingle() * 2f - 1f) * current.Roughness * 2f;
-                pressure += pipes[i].Advance(pulseDecay, pulseRise, noise) * (i == 0 ? 1f : 1f - current.Rumble);
+                var roughness = 1f + noise.Next() * current.Roughness * 2f;
+                pressure += pipes[i].Advance(pulseDecay, pulseRise, roughness) * (i == 0 ? 1f : 1f - current.Rumble);
             }
 
-            lowPass1 += (pressure - lowPass1) * smoothing;
-            lowPass2 += (lowPass1 - lowPass2) * smoothing;
-            var distorted = MathF.Tanh(lowPass2 * Overdrive);
-            slowPressure += (distorted - slowPressure) * slowAmount;
-            sample = (distorted - slowPressure) * Headroom;
+            var dull = secondFilter.Filter(firstFilter.Filter(pressure, smoothing), smoothing);
+            var distorted = MathF.Tanh(dull * Overdrive);
+            sample = (distorted - constantPressure.Filter(distorted, slowAmount)) * Headroom;
         }
     }
-
-    /// <returns>The share of the difference that a filter follows with each sample.</returns>
-    private static float GetLowPassAmount(float frequency) =>
-        1f - MathF.Exp(-MathF.Tau * frequency * SampleDuration);
 
     private void Ignite(EngineTone current)
     {
         var strength = float.Lerp(CoastingStrength, 1f, load);
-        var difference = 0.5f * cylinderStrengths[nextCombustion] + 0.5f * (random.NextSingle() * 2f - 1f);
+        var difference = 0.5f * cylinderStrengths[nextCombustion] + 0.5f * noise.Next();
         var row = RowOfCombustion[nextCombustion];
 
         pipes[row].Pulse += strength * (1f + current.Unevenness * difference);
@@ -170,14 +164,14 @@ public sealed class EngineSynthesizer : ISynthesizer
         public float Pulse { get; set; }
 
         /// <returns>The pressure at the engine side, which has passed the pipe once in reality.</returns>
-        public float Advance(float pulseDecay, float pulseRise, float noise)
+        public float Advance(float pulseDecay, float pulseRise, float roughness)
         {
             Pulse *= pulseDecay;
             smoothPulse += (Pulse - smoothPulse) * pulseRise;
 
             var returning = wave[(position - Delay + wave.Length) % wave.Length];
             reflected += (returning - reflected) * ReflectionBrightness;
-            var pressure = smoothPulse * noise - reflected * Reflection;
+            var pressure = smoothPulse * roughness - reflected * Reflection;
             wave[position] = pressure;
             position = (position + 1) % wave.Length;
 

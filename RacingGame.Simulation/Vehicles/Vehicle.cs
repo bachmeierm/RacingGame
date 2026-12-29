@@ -149,8 +149,8 @@ public sealed class Vehicle
         Reset(new Pose(position, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw)), Vector3.Zero);
     }
 
-    /// <summary>Finds the hardest contact of the body with the static world in the last step.</summary>
-    /// <returns>False if only the wheels or nothing touched the ground.</returns>
+    /// <summary>Finds the hardest contact of the body with the world or another body in the last step.</summary>
+    /// <returns>False if at most the wheels touched something.</returns>
     public bool TryGetHardestContact(out SurfaceContact contact) =>
         physics.TryGetHardestContact(bodyIndex, out contact);
 
