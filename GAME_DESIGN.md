@@ -32,8 +32,10 @@ Garage → freie Fahrt → Events (Geld, Respekt) → Heat steigt → weiterfahr
                    |
               SÜD-CANYON
 ```
-- **Stil (Vorschlag):** Mittelmeer-Küstenstadt bei Nacht, Neon. Der Look der Viertel entscheidet sich in Meilenstein 3
-  an mehreren Minivierteln mit unterschiedlichem Stil und nassem, spiegelndem Asphalt.
+- **Stil:** Mittelmeer-Küstenstadt bei Nacht, Neon, nasser und spiegelnder Asphalt. Das Süd-Viertel besteht aus
+  Minivierteln mit eigenem Look: Neon-Allee, Altstadt, Promenade, Hafen und Villenhang, ab Meilenstein 4 auch Chinatown
+  und Universität. Jedes hat eigene Straßenformen und Wahrzeichen.
+- **Straßen:** Kurven, die Spaß machen, statt eines Rasters. Jede Straße hat einen Namen.
 - **City:** Neon-Zentrum, Altstadtgassen, Abkürzungen, Sprünge
 - **Küste (West):** Hafen, Promenade
 - **Nord:** Wald, enge Haarnadeln, technisch
@@ -113,7 +115,8 @@ Zuerst Kratzer, Funken, Crash-Kamera. Später Verformung und abfallende Teile.
 2. **Canyon-Duell:** eine Canyon-Strecke mit Gelände und Editor, ein Gegner, Nachtstimmung
 3. **Vertical Slice:** Süd-Viertel mit Kreuzungen und dünnem Verkehr, Sound, Polizei bis Heat 4, Mara als
    Boss
-4. **Ausbau:** Küste, Nord, Ost, alle Bosse, Tuning, Story
+4. **Stadt und Garage:** Karte und HUD, Straßen mit Kurven, mehr Abwechslung in der Stadt, Geld, Garage und Tuning
+5. **Ausbau:** Küste, Nord, Ost, alle Bosse, Story. Wird vor Beginn weiter aufgeteilt.
 
 ## Vorerst nicht
 Multiplayer, Filmsequenzen, Tag-Nacht-Wechsel, echte Fahrzeugmarken.
