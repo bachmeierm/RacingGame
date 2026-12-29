@@ -85,6 +85,8 @@ internal sealed class GameScene
     /// <param name="torchSettings">The torches at start and finish of a duel, only needed with an opponent.</param>
     /// <param name="trafficSettings">The traffic in the city, or null if there is none.</param>
     /// <param name="policeSettings">The police, which needs traffic, or null if there is none.</param>
+    /// <param name="sprintSettings">The sprint, which needs an opponent and streets, or null if there is none.</param>
+    /// <param name="sprintPoints">The course of the sprint.</param>
     /// <param name="respect">Receives what the player earns with traffic and police, or null for nothing.</param>
     public GameScene(
         VehicleSettings carSettings,
@@ -103,6 +105,8 @@ internal sealed class GameScene
         TorchSettings? torchSettings = null,
         TrafficSettings? trafficSettings = null,
         PoliceSettings? policeSettings = null,
+        SprintSettings? sprintSettings = null,
+        SprintPoint[]? sprintPoints = null,
         Respect? respect = null)
     {
         this.road = road;
@@ -176,6 +180,11 @@ internal sealed class GameScene
                     Night = new Night(Player, RiskyDriving, Police, new Hideout(map, respect.Settings), respect);
                 }
             }
+
+            if (Race != null && sprintSettings != null && sprintPoints != null)
+            {
+                Sprint = TryCreateSprint(map, sprintPoints, sprintSettings);
+            }
         }
 
         ResizeInstances(World.RailParts);
@@ -191,6 +200,9 @@ internal sealed class GameScene
 
     /// <summary>The police, or null if there is none.</summary>
     public PoliceForce? Police { get; }
+
+    /// <summary>The sprint through the city, or null if there is none.</summary>
+    public SprintRace? Sprint { get; }
 
     /// <summary>What the player earns in the city, or null if there is nothing.</summary>
     public Night? Night { get; }
@@ -269,7 +281,7 @@ internal sealed class GameScene
     /// <returns>True if the player was caught and stands at the edge of the quarter now.</returns>
     public bool Step()
     {
-        Race?.Update();
+        var hasWonSprint = StepRaces();
         traffic?.Step(Player.Body.Pose.Position);
 
         // Duels are not disturbed.
@@ -278,6 +290,7 @@ internal sealed class GameScene
 
         if (isCaught)
         {
+            Sprint?.Current?.Lose();
             Player.Reset(streets!.GetStartPose(), Vector3.Zero);
         }
 
@@ -285,13 +298,70 @@ internal sealed class GameScene
         RiskyDriving?.Step();
         Night?.Step(pursuit);
 
+        if (hasWonSprint)
+        {
+            Night?.Respect.AddSprint();
+        }
+
         return isCaught;
     }
 
-    /// <summary>Starts a duel or its next round, but not during a pursuit.</summary>
+    /// <summary>
+    /// Starts the sprint if the player stands at its start, otherwise a duel or its next round. Gives a running sprint
+    /// up. During a pursuit, no race can start.
+    /// </summary>
     /// <returns>True if the player was moved.</returns>
-    public bool TryContinueDuel() =>
-        Police is not { Pursuit.State: not PursuitState.None } && Race?.Continue() == true;
+    public bool TryStartRace()
+    {
+        if (Sprint is { UsesOpponent: true })
+        {
+            Sprint.Current?.Lose();
+            return false;
+        }
+
+        if (Police is { Pursuit.State: not PursuitState.None })
+        {
+            return false;
+        }
+
+        return Sprint is { IsAtStart: true } ? Sprint.TryStart() : Race?.Continue() == true;
+    }
+
+    /// <returns>True if the player has just won a sprint.</returns>
+    private bool StepRaces()
+    {
+        if (Sprint is not { UsesOpponent: true })
+        {
+            Race?.Update();
+            return false;
+        }
+
+        var hasWon = Sprint.Step();
+
+        if (!Sprint.UsesOpponent)
+        {
+            Race!.OnOpponentReturned();
+        }
+
+        return hasWon;
+    }
+
+    /// <returns>
+    /// Null if the streets do not allow the course any more, which must not keep the editor from starting.
+    /// </returns>
+    private SprintRace? TryCreateSprint(RoadMap map, SprintPoint[] points, SprintSettings settings)
+    {
+        try
+        {
+            return new SprintRace(
+                map, World, Player, World.Vehicles[OpponentIndex], new SprintCourse(map, points), settings);
+        }
+        catch (ArgumentException exception)
+        {
+            Console.Error.WriteLine($"There is no sprint: {exception.Message}");
+            return null;
+        }
+    }
 
     /// <summary>Lets the cars backfire. Must be called after every step.</summary>
     /// <param name="particles">Receives the sparks.</param>
@@ -311,7 +381,7 @@ internal sealed class GameScene
     /// <returns>False if the player must not recover now.</returns>
     public bool TryRecoverPlayer()
     {
-        if (Race is { CanRecover: false })
+        if (Race is { CanRecover: false } || Sprint?.Current is { Phase: SprintPhase.Countdown })
         {
             return false;
         }
@@ -329,7 +399,11 @@ internal sealed class GameScene
             Player.Recover();
         }
 
-        if (Race != null)
+        if (Sprint is { UsesOpponent: true })
+        {
+            // The opponent drives on.
+        }
+        else if (Race != null)
         {
             Race.OnPlayerRecovered(closestIndex);
         }
@@ -389,6 +463,11 @@ internal sealed class GameScene
         {
             HideoutMarker.Write(Night.Hideout, cameraPosition, instances.AsSpan(next, HideoutMarker.Count));
             next += HideoutMarker.Count;
+        }
+
+        if (Sprint != null)
+        {
+            next += SprintMarker.Write(Sprint, cameraPosition, instances.AsSpan(next, SprintMarker.MaxCount));
         }
 
         return instances.AsSpan(0, next);
@@ -547,7 +626,8 @@ internal sealed class GameScene
         instances = new BoxInstance[
             objects.Boxes.Length + World.Props.Length +
             (Torches == null ? 0 : Torches.Count) + roadsideView.InstanceCapacity + postCount +
-            GameWorld.MaxFragmentCount + SpikeStripCount + HideoutMarker.Count];
+            GameWorld.MaxFragmentCount + SpikeStripCount + HideoutMarker.Count +
+            SprintMarker.MaxCount];
     }
 
     /// <returns>A flat box with warning stripes, because single nails would be too small to see.</returns>

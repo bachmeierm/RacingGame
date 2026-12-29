@@ -13,6 +13,10 @@ public sealed record RespectSettings
     [ValueRange(0f, 100f)]
     public required int NearMiss { get; init; }
 
+    /// <summary>For a won sprint.</summary>
+    [ValueRange(0f, 2000f)]
+    public required int Sprint { get; init; }
+
     /// <summary>The place of the hideout in the world. It moves to the closest street.</summary>
     [ValueRange(-5000f, 5000f, "m")]
     public required float HideoutX { get; init; }

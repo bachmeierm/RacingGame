@@ -49,21 +49,24 @@ internal sealed class HudText
     /// <param name="text">The text.</param>
     /// <param name="color">The color as ImGui packs it.</param>
     public void DrawCentered(Vector2 top, ReadOnlySpan<char> text, uint color) =>
-        Draw(top - new Vector2(GetWidth(text) / 2f, 0f), text, color);
+        DrawLeft(top - new Vector2(GetWidth(text) / 2f, 0f), text, color);
 
-    /// <param name="right">The upper right corner in pixels.</param>
+    /// <param name="left">The upper left corner in pixels.</param>
     /// <param name="text">The text.</param>
     /// <param name="color">The color as ImGui packs it.</param>
-    public void DrawRight(Vector2 right, ReadOnlySpan<char> text, uint color) =>
-        Draw(right - new Vector2(GetWidth(text), 0f), text, color);
-
-    private void Draw(Vector2 position, ReadOnlySpan<char> text, uint color)
+    public void DrawLeft(Vector2 left, ReadOnlySpan<char> text, uint color)
     {
-        position = new Vector2(MathF.Round(position.X), MathF.Round(position.Y));
+        var position = new Vector2(MathF.Round(left.X), MathF.Round(left.Y));
         var drawList = ImGui.GetBackgroundDrawList();
         drawList.PushTextureID(font.ContainerAtlas.TexID);
         drawList.AddText(font, font.FontSize, position + new Vector2(font.FontSize / 13f), Shadow, text);
         drawList.AddText(font, font.FontSize, position, color, text);
         drawList.PopTextureID();
     }
+
+    /// <param name="right">The upper right corner in pixels.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="color">The color as ImGui packs it.</param>
+    public void DrawRight(Vector2 right, ReadOnlySpan<char> text, uint color) =>
+        DrawLeft(right - new Vector2(GetWidth(text), 0f), text, color);
 }

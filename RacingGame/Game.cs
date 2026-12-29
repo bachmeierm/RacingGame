@@ -38,6 +38,8 @@ internal sealed class Game : IDisposable
     private readonly bool hasOpponent;
     private readonly TrafficSettings trafficSettings;
     private readonly PoliceSettings policeSettings;
+    private readonly SprintSettings sprintSettings;
+    private readonly SprintPoint[] sprintPoints;
     private readonly IWindow window;
     private readonly IInputContext input;
     private readonly UserInterface userInterface;
@@ -122,6 +124,8 @@ internal sealed class Game : IDisposable
         hasOpponent = track.HasOpponent;
         trafficSettings = new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();
         policeSettings = new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
+        sprintSettings = new SettingsFile<SprintSettings>(DataFolder.GetPath("sprint.json")).Load();
+        sprintPoints = JsonFile.Load<SprintPoint[]>(DataFolder.GetPath("sprint-course.json"));
         storedRespect = saveFile.Load().Respect;
         respect = new Respect(
             new SettingsFile<RespectSettings>(DataFolder.GetPath("respect.json")).Load(), storedRespect);
@@ -424,6 +428,8 @@ internal sealed class Game : IDisposable
         torchSettings,
         trafficSettings,
         policeSettings,
+        sprintSettings,
+        sprintPoints,
         respect);
 
     private bool ShouldClose()
@@ -598,7 +604,7 @@ internal sealed class Game : IDisposable
             RecoverPlayer();
         }
 
-        if (vehicleControls.WantsDuel && scene.TryContinueDuel())
+        if (vehicleControls.WantsRace && scene.TryStartRace())
         {
             OnPlayerMoved();
         }

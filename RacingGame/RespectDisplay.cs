@@ -84,12 +84,6 @@ internal sealed class RespectDisplay
         var size = text.Height * ArrowSize;
         text.DrawRight(right - new Vector2(size * 3f, 0f), distance, Gray);
 
-        var local = Vector3.Transform(offset, Quaternion.Conjugate(player.Orientation));
-        var direction = new Vector2(local.X, local.Z);
-        direction = direction.LengthSquared() > 0.01f ? Vector2.Normalize(direction) : -Vector2.UnitY;
-        var side = new Vector2(-direction.Y, direction.X) * (size * 0.7f);
-        var center = right + new Vector2(-size, text.Height / 2f);
-        ImGui.GetBackgroundDrawList().AddTriangleFilled(
-            center + direction * size, center - direction * size + side, center - direction * size - side, Green);
+        HudArrow.Draw(right + new Vector2(-size, text.Height / 2f), size, player, hideout.Pose.Position, Green);
     }
 }

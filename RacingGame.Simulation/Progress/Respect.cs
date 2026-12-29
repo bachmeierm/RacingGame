@@ -53,6 +53,9 @@ public sealed class Respect
 
     public void AddNearMiss() => Add(Settings.NearMiss);
 
+    /// <summary>For a won sprint.</summary>
+    public void AddSprint() => Add(Settings.Sprint);
+
     /// <summary>The police has caught the player.</summary>
     public void LoseTonight()
     {

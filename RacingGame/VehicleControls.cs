@@ -27,8 +27,8 @@ internal sealed class VehicleControls(IKeyboard keyboard)
     /// <summary>True for one update after the button to recover the vehicle was pressed.</summary>
     public bool WantsRecovery { get; private set; }
 
-    /// <summary>True for one update after the button to start or continue a duel was pressed.</summary>
-    public bool WantsDuel { get; private set; }
+    /// <summary>True for one update after the button to start or continue a race was pressed.</summary>
+    public bool WantsRace { get; private set; }
 
     /// <param name="usesKeyboard">False while the keyboard controls something else.</param>
     public void Update(bool usesKeyboard)
@@ -56,7 +56,7 @@ internal sealed class VehicleControls(IKeyboard keyboard)
         Input = input;
         Look = look;
         WantsRecovery = recoverButton.Update(isRecoverDown);
-        WantsDuel = startButton.Update(isStartDown);
+        WantsRace = startButton.Update(isStartDown);
     }
 
     internal static unsafe VehicleInput ReadGamepad(in GamepadState state) => new(
