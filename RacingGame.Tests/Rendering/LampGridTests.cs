@@ -40,6 +40,49 @@ public sealed class LampGridTests
     }
 
     [Test]
+    public void LampsAreOnlyKnownWhereTheirConeShines()
+    {
+        var random = new Random(5);
+        var lamps = Enumerable.Range(0, 60).Select(_ => new SpotLight(
+            new Vector3(random.NextSingle() * 90f, random.NextSingle() * 20f, random.NextSingle() * 90f),
+            Vector3.Normalize(new Vector3(random.NextSingle() - 0.5f, random.NextSingle() - 0.5f, 0.6f)),
+            Vector3.One,
+            Range: 10f + random.NextSingle() * 30f,
+            OuterCosine: random.NextSingle() * 1.2f - 0.3f,
+            InnerCosine: 1f)).ToArray();
+        var grid = LampGrid.Create(lamps);
+        var litCells = new HashSet<(int Cell, uint Lamp)>();
+
+        for (var i = 0u; i < lamps.Length; i++)
+        {
+            var lamp = lamps[i];
+
+            for (var j = 0; j < 20_000; j++)
+            {
+                var offset = new Vector3(random.NextSingle(), random.NextSingle(), random.NextSingle()) * 2f;
+                offset = (offset - Vector3.One) * lamp.Range;
+                var distance = offset.Length();
+
+                if (distance < lamp.Range && Vector3.Dot(offset, lamp.Direction) > lamp.OuterCosine * distance)
+                {
+                    var place = lamp.Position + offset;
+                    var cell = (new Vector2(place.X, place.Z) - grid.Origin) / LampGrid.CellSize;
+                    litCells.Add(((int)cell.Y * grid.Columns + (int)cell.X, i));
+                }
+            }
+        }
+
+        foreach (var (cell, lamp) in litCells)
+        {
+            var known = grid.Cells[cell];
+            Assert.That(grid.Indices.AsSpan((int)known.First, (int)known.Count).Contains(lamp));
+        }
+
+        // Without the cones, it would be 1.8 times as many.
+        Assert.That(grid.Indices, Has.Length.LessThan(litCells.Count * 1.4f));
+    }
+
+    [Test]
     public void WithoutLampsThereAreNoCells()
     {
         var grid = LampGrid.Create([]);

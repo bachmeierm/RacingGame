@@ -6,15 +6,26 @@ namespace RacingGame.Rendering;
 /// <summary>Draws surfaces of triangles that never move.</summary>
 /// <param name="device">Owns the meshes.</param>
 /// <param name="colorFormat">The format of the picture.</param>
-/// <param name="shaderName">The shader for this kind of corners.</param>
-internal sealed class MeshRenderer<TVertex>(GraphicsDevice device, PixelFormat colorFormat, string shaderName)
-    : IDisposable
+/// <param name="shaderName">The shader for this kind of corners. Its position is invariant if it hides first.</param>
+/// <param name="hidesFirst">
+/// Draws the depth of all meshes before their colors. This is worth it if they hide each other and their colors cost
+/// more than their triangles.
+/// </param>
+internal sealed class MeshRenderer<TVertex>(
+    GraphicsDevice device, PixelFormat colorFormat, string shaderName, bool hidesFirst = false) : IDisposable
     where TVertex : unmanaged, IMeshVertex
 {
     private readonly ScenePipeline pipeline = new(
         device,
         shaderName,
         new GraphicsPipelineDescription { ColorFormat = colorFormat, UsesDepth = true });
+
+    private readonly ScenePipeline? hidingPipeline = hidesFirst
+        ? new ScenePipeline(
+            device,
+            shaderName,
+            new GraphicsPipelineDescription { ColorFormat = colorFormat, UsesDepth = true, KeepsColor = true })
+        : null;
 
     // The meshes of guardrails are only visible from one side, but block the light from both.
     private readonly PipelineHandle depthPipeline = ShaderLibrary.CreateGraphicsPipeline(
@@ -62,10 +73,21 @@ internal sealed class MeshRenderer<TVertex>(GraphicsDevice device, PixelFormat c
     }
 
     /// <summary>Must be called before drawing and whenever the number of samples changes.</summary>
-    public void CreatePipeline(SampleCount sampleCount) => pipeline.Create(sampleCount);
+    public void CreatePipeline(SampleCount sampleCount)
+    {
+        pipeline.Create(sampleCount);
+        hidingPipeline?.Create(sampleCount);
+    }
 
-    public void Draw(CommandList commands, in GpuView view, ReadOnlySpan<MeshInstance> instances) =>
+    public void Draw(CommandList commands, in GpuView view, ReadOnlySpan<MeshInstance> instances)
+    {
+        if (hidingPipeline != null)
+        {
+            Draw(commands, view, instances, hidingPipeline.GetHandle(view), isCoarse: false);
+        }
+
         Draw(commands, view, instances, pipeline.GetHandle(view), isCoarse: false);
+    }
 
     /// <summary>Draws only depth, for a shadow map.</summary>
     /// <param name="commands">Receives the draws.</param>
@@ -87,6 +109,7 @@ internal sealed class MeshRenderer<TVertex>(GraphicsDevice device, PixelFormat c
         }
 
         device.Destroy(depthPipeline);
+        hidingPipeline?.Dispose();
         pipeline.Dispose();
     }
 

@@ -42,7 +42,8 @@ struct Constants
 
 struct VertexOutput
 {
-    float4 Position : SV_Position;
+    // Decoration 18 is Invariant: Both passes over the buildings have to get exactly the same depth.
+    [[vk::ext_decorate(18)]] precise float4 Position : SV_Position;
     float3 Normal : NORMAL;
     float3 Color : COLOR;
     float3 CameraOffset : TEXCOORD0;

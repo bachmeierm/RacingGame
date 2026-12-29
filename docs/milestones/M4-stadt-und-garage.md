@@ -202,7 +202,8 @@ Alle Schritte sind freigegeben und entstehen der Reihe nach. Jeder wird einzeln 
 
 **Block C: eine Stadt mit Charakter**
 
-10. **Leistung schaffen:** verdeckte und ferne Blöcke nicht mehr zeichnen
+10. **Leistung schaffen:** verdeckte Wände nicht mehr berechnen. Geplant war, verdeckte und ferne Blöcke nicht mehr
+    zu zeichnen. Die Messung zeigte aber, dass in 4K die Pixel kosten und nicht die Geometrie.
 11. **Geschlossene Fronten** und mehr Abwechslung der Häuser
 12. **Chinatown und Universität**
 13. **Wahrzeichen**

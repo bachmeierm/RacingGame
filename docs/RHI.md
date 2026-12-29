@@ -132,6 +132,9 @@ Ergebnis ist deshalb einige Frames alt und kostet keine Wartezeit. Die Auflösun
 Dazugekommen in Meilenstein 2: Render Targets mit mehreren Samples, reine Tiefendurchgänge und Tiefenvergleich für
 Schatten, Compute-Pipelines und beschreibbare 3D-Texturen für den Nebel.
 
+Dazugekommen in Meilenstein 4: Pipelines, die neben einem Farbziel nur die Tiefe schreiben. Den Tiefentest besteht
+seitdem auch dieselbe Tiefe noch einmal.
+
 Bewusst später, jeweils mit dem ersten echten Nutzer:
 | Funktion | Voraussichtlicher Anlass |
 |---|---|
