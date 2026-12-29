@@ -222,13 +222,30 @@ bewusst eng:
 - **Kosten** im Canyon mit 100 Objekten: im Mittel 0,1 bis 0,3 ms GPU-Zeit, höchstens 8,9 ms für das ganze Bild auf
   Ultra (Release, RTX 2070, 2548 × 1414, 60 Stellen).
 
+### Natur: wenige Formen, tausendfach gezeichnet
+- **Formen:** Kiefer, kahler Baum, Busch und Fels, je drei Varianten, beim Laden berechnet. Drehung, Größe und
+  Helligkeit unterscheiden gleiche Formen.
+- **Zeichnen:** Alle Instanzen liegen fest auf der GPU. Gleiche Formen in einer Kachel von 96 m sind ein
+  Zeichenaufruf, pro Frame wählt die CPU nur sichtbare Kacheln aus. Büsche enden nach 220 m, Felsen nach 450 m,
+  Bäume nach 1300 m.
+- **Kollision:** Stämme sind Säulen, Felsen ab 0,6 m Radius haben genau ihre sichtbare Form. Beide sind normale
+  Dreiecksnetze, das Suchraster der Physik macht ihre Zahl fast kostenlos. Kleinere Felsen sind nur sichtbar, sonst
+  wären sie Schanzen.
+- **Kamera:** Strahlen gehen durch Stämme hindurch. Sonst spränge die Kamera bei jedem Baum, der zwischen ihr und dem
+  Auto vorbeizieht.
+- **Büsche** kennt die Physik nicht. Blätter sind ein reiner Effekt und entstehen, wo ein Auto einen Busch berührt.
+- **Höhe und Abstand:** Gespeichert sind Art, Ort, Drehung und Größe, binär wie das Gelände. Die Höhe folgt dem Boden.
+  Was zu nah an der Straße läge, fehlt nur im Bild und kommt wieder, wenn die Straße wegrückt.
+
 ### Editor: unveränderliche Zustände
-- Ein Zustand besteht aus Kontrollpunkten, unberührtem Gelände und den Objekten am Straßenrand und ändert sich nie.
+- Ein Zustand besteht aus Kontrollpunkten, unberührtem Gelände, den Objekten am Straßenrand und der Natur und ändert
+  sich nie.
   Rückgängig heißt deshalb nur, den vorherigen Zustand wieder anzuzeigen, Bearbeitungen brauchen keine Umkehrung.
   Preis: Jeder Schritt am Gelände behält ein ganzes Raster, bei 2 × 2 km 4 MB. Der Verlauf ist auf 100 Schritte
   begrenzt.
-- Jede Änderung an Straße oder Gelände baut beides komplett neu, Objekte am Straßenrand nicht. Hochgeladen werden nur geänderte Kacheln.
-  Gemessen im Release-Build: etwa 28 ms pro Änderung auf der Probestrecke und 56 ms im Canyon.
+- Jede Änderung an Straße oder Gelände baut beides komplett neu, Objekte am Straßenrand nicht. Hochgeladen werden
+  nur geänderte Kacheln. Gemessen im Release-Build: etwa 28 ms pro Änderung auf der Probestrecke und 56 ms im Canyon.
+  Dort kommen rund 25 ms dazu, um die Straße von Natur freizuhalten.
 - Die Simulation steht, solange der Editor offen ist. Eine Testfahrt erzeugt die Szene neu, weil Kollisionsnetze
   unveränderlich sind.
 

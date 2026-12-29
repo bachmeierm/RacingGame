@@ -4,11 +4,15 @@ namespace RacingGame.Editor;
 /// <param name="RoadPath">The full path of the control points.</param>
 /// <param name="TerrainPath">The full path of the heights.</param>
 /// <param name="RoadsidePath">The full path of the objects beside the road.</param>
-internal sealed record TrackFiles(string RoadPath, string TerrainPath, string RoadsidePath)
+/// <param name="NaturePath">The full path of the plants and rocks.</param>
+internal sealed record TrackFiles(string RoadPath, string TerrainPath, string RoadsidePath, string NaturePath)
 {
     /// <exception cref="InvalidDataException">One of the files is not valid.</exception>
     public TrackData Load() => new(
-        RoadFile.Load(RoadPath), TerrainFile.Load(TerrainPath), RoadsideFile.Load(RoadsidePath));
+        RoadFile.Load(RoadPath),
+        TerrainFile.Load(TerrainPath),
+        RoadsideFile.Load(RoadsidePath),
+        NatureFile.Load(NaturePath));
 
     /// <param name="track">The new contents.</param>
     /// <param name="saved">What the files contain. Unchanged files are not written.</param>
@@ -27,6 +31,11 @@ internal sealed record TrackFiles(string RoadPath, string TerrainPath, string Ro
         if (track.Roadside != saved.Roadside)
         {
             RoadsideFile.Save(RoadsidePath, track.Roadside);
+        }
+
+        if (track.Nature != saved.Nature)
+        {
+            NatureFile.Save(NaturePath, track.Nature);
         }
     }
 }

@@ -1,5 +1,6 @@
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
@@ -10,42 +11,52 @@ internal enum EditorMode
 {
     Road,
     Terrain,
-    Roadside
+    Roadside,
+    Nature
 }
 
 /// <summary>
-/// Edits the road, the terrain and the roadside and shows every change immediately. May allocate while it is open.
+/// Edits the road, the terrain, the roadside and nature and shows every change immediately.
+/// May allocate while it is open.
 /// </summary>
 internal sealed class TrackEditor
 {
     private readonly TrackFiles files;
     private readonly SceneMeshes meshes;
+    private readonly NatureView natureView;
     private readonly EditHistory<TrackData> history;
     private readonly RoadTool roadTool;
     private readonly List<BoxInstance> markers = [];
 
     private TrackData shown;
     private TrackData? discardWarning;
+    private RoadClearance clearance;
     private string roadError = "";
 
     /// <param name="files">Where the track is stored.</param>
     /// <param name="track">The contents of the files.</param>
-    /// <param name="meshes">Shows the track.</param>
-    public TrackEditor(TrackFiles files, TrackData track, SceneMeshes meshes)
+    /// <param name="meshes">Shows the road and the terrain.</param>
+    /// <param name="natureView">Shows the plants and rocks.</param>
+    public TrackEditor(TrackFiles files, TrackData track, SceneMeshes meshes, NatureView natureView)
     {
         this.files = files;
         this.meshes = meshes;
+        this.natureView = natureView;
         history = new EditHistory<TrackData>(track);
         roadTool = new RoadTool(history);
         TerrainPaint = new TerrainPaint(history);
         RoadsideTool = new RoadsideTool(history);
+        NaturePaint = new NaturePaint(history);
 
         shown = track;
         Road = new Road(track.Points);
         Terrain = TerrainFitting.Fit(track.Terrain, Road);
         Roadside = StandingObject.Place(track.Roadside, Road, Terrain);
+        clearance = new RoadClearance(Road, Terrain);
+        Nature = PlacedNature.Place(track.Nature, clearance, Terrain);
         meshes.ShowRoad(Road);
         meshes.ShowTerrain(Terrain);
+        natureView.Show(Nature);
     }
 
     public EditorMode Mode { get; set; }
@@ -59,9 +70,14 @@ internal sealed class TrackEditor
     /// <summary>What stands beside the visible road. Every change creates a new array.</summary>
     public StandingObject[] Roadside { get; private set; }
 
+    /// <summary>The plants and rocks on the visible terrain.</summary>
+    public PlacedNature[] Nature { get; private set; }
+
     public TerrainPaint TerrainPaint { get; }
 
     public RoadsideTool RoadsideTool { get; }
+
+    public NaturePaint NaturePaint { get; }
 
     public RoadPoint[] Points => history.Current.Points;
 
@@ -81,7 +97,8 @@ internal sealed class TrackEditor
 
     public bool CanRedo => history.CanRedo;
 
-    private bool IsBusy => roadTool.IsDragging || TerrainPaint.IsPainting || RoadsideTool.IsDragging;
+    private bool IsBusy =>
+        roadTool.IsDragging || TerrainPaint.IsPainting || RoadsideTool.IsDragging || NaturePaint.IsPainting;
 
     private string FileMessage { get; set; } = "";
 
@@ -99,6 +116,10 @@ internal sealed class TrackEditor
 
             case EditorMode.Roadside:
                 RoadsideTool.Update(input, Roadside, Terrain);
+                break;
+
+            case EditorMode.Nature:
+                NaturePaint.Update(input, Terrain, clearance);
                 break;
         }
 
@@ -122,6 +143,10 @@ internal sealed class TrackEditor
 
             case EditorMode.Roadside:
                 RoadsideTool.AddMarkers(cameraPosition, Roadside, markers);
+                break;
+
+            case EditorMode.Nature:
+                NaturePaint.AddMarkers(cameraPosition, Terrain, markers);
                 break;
         }
 
@@ -292,10 +317,19 @@ internal sealed class TrackEditor
             }
         }
 
-        if (current.Points != shown.Points || current.Terrain != shown.Terrain)
+        var hasNewGround = current.Points != shown.Points || current.Terrain != shown.Terrain;
+
+        if (hasNewGround)
         {
             Terrain = TerrainFitting.Fit(current.Terrain, Road);
+            clearance = new RoadClearance(Road, Terrain);
             meshes.ShowTerrain(Terrain);
+        }
+
+        if (hasNewGround || current.Nature != shown.Nature)
+        {
+            Nature = PlacedNature.Place(current.Nature, clearance, Terrain);
+            natureView.Show(Nature);
         }
 
         Roadside = StandingObject.Place(current.Roadside, Road, Terrain);

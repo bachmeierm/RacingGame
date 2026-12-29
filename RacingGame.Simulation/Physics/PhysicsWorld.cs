@@ -176,7 +176,10 @@ public sealed class PhysicsWorld
 
         foreach (var mesh in staticMeshes)
         {
-            hasHit |= TryHitCloser(mesh.FindNear(center, halfSize), center - origin, direction, ref closest);
+            if (mesh.BlocksRays)
+            {
+                hasHit |= TryHitCloser(mesh.FindNear(center, halfSize), center - origin, direction, ref closest);
+            }
         }
 
         if (terrain != null)

@@ -4,7 +4,7 @@ using RacingGame.Tuning;
 namespace RacingGame;
 
 /// <summary>A place to drive.</summary>
-/// <param name="Files">The road, the terrain and what stands beside the road.</param>
+/// <param name="Files">The road, the terrain and everything on it.</param>
 /// <param name="Objects">What else there is.</param>
 /// <param name="HasOpponent">Whether a second car drives along the road.</param>
 /// <param name="HasCoast">Whether it lies at the sea, across from the city.</param>
@@ -21,5 +21,6 @@ internal sealed record Track(TrackFiles Files, SceneObjects Objects, bool HasOpp
     private static TrackFiles GetFiles(string name) => new(
         DataFolder.GetPath($"{name}-road.json"),
         DataFolder.GetPath($"{name}-terrain.bin"),
-        DataFolder.GetPath($"{name}-roadside.json"));
+        DataFolder.GetPath($"{name}-roadside.json"),
+        DataFolder.GetPath($"{name}-nature.bin"));
 }

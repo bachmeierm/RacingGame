@@ -4,6 +4,7 @@ using NUnit.Framework;
 using RacingGame.Editor;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
@@ -30,10 +31,12 @@ public sealed class TrackEditorTests : GpuFixture
         files = new TrackFiles(
             Path.Combine(folder, "road.json"),
             Path.Combine(folder, "terrain.bin"),
-            Path.Combine(folder, "roadside.json"));
+            Path.Combine(folder, "roadside.json"),
+            Path.Combine(folder, "nature.bin"));
         File.Copy(DataFolder.GetPath("test-road.json"), files.RoadPath);
         File.Copy(DataFolder.GetPath("test-terrain.bin"), files.TerrainPath);
         File.Copy(DataFolder.GetPath("test-roadside.json"), files.RoadsidePath);
+        File.Copy(DataFolder.GetPath("test-nature.bin"), files.NaturePath);
 
         ImGui.CreateContext();
         renderer = new Renderer(
@@ -44,7 +47,7 @@ public sealed class TrackEditorTests : GpuFixture
             TestData.GraphicsSettings.GetPostProcessing(),
             TestData.AtmosphereSettings.GetAtmosphere(),
             ImGui.GetIO().Fonts);
-        editor = new TrackEditor(files, files.Load(), new SceneMeshes(renderer));
+        editor = new TrackEditor(files, files.Load(), new SceneMeshes(renderer), new NatureView(renderer));
     }
 
     [TearDown]
@@ -288,7 +291,7 @@ public sealed class TrackEditorTests : GpuFixture
     {
         var window = new EditorWindow(editor);
         Draw(window);
-        OpenRoadsideTab(window);
+        OpenTab(window, EditorMode.Roadside);
         Draw(window);
 
         PlaceObject(RoadsideKind.Lantern, editor.Points[10]);
@@ -301,8 +304,85 @@ public sealed class TrackEditorTests : GpuFixture
         Assert.That(editor.RoadsideTool.Selection, Is.Null);
     }
 
+    [Test]
+    public void PlantingKeepsItsDistanceAndIsOneStep()
+    {
+        var terrain = editor.Terrain;
+        PaintNature(frames: 60, isShiftPressed: false);
+
+        var objects = editor.Nature;
+        Assert.That(objects, Has.Length.GreaterThan(10));
+        Assert.That(objects.All(item => item.Kind == NatureKind.DeadTree));
+        Assert.That(editor.Terrain, Is.SameAs(terrain));
+
+        for (var i = 1; i < objects.Length; i++)
+        {
+            var closest = objects.Take(i).Min(item => (item.Position - objects[i].Position).Length());
+            Assert.That(closest, Is.GreaterThan(editor.NaturePaint.Distance * 0.99f));
+        }
+
+        editor.Undo();
+        Update();
+        Assert.That(editor.Nature, Is.Empty);
+        Assert.That(editor.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void ShiftErasesNatureAndOnlyChangedFilesAreSaved()
+    {
+        PaintNature(frames: 60, isShiftPressed: false);
+        var savedRoad = File.GetLastWriteTimeUtc(files.RoadPath);
+        editor.Save();
+        Assert.That(editor.Message, Is.Empty);
+        Assert.That(files.Load().Nature, Has.Length.EqualTo(editor.Nature.Length));
+        Assert.That(File.GetLastWriteTimeUtc(files.RoadPath), Is.EqualTo(savedRoad));
+
+        PaintNature(frames: 1, isShiftPressed: true);
+        Assert.That(editor.Nature, Is.Empty);
+        Assert.That(editor.HasUnsavedChanges);
+    }
+
+    [Test]
+    public void NothingCanBePlantedOnTheRoad()
+    {
+        editor.NaturePaint.Radius = 2f;
+        PaintNature(frames: 30, isShiftPressed: false, editor.Points[10].GetPosition());
+
+        Assert.That(editor.Nature, Is.Empty);
+        Assert.That(editor.HasUnsavedChanges, Is.False);
+    }
+
+    [Test]
+    public void TheWindowHasATabForNature()
+    {
+        var window = new EditorWindow(editor);
+        Draw(window);
+        OpenTab(window, EditorMode.Nature);
+        Draw(window);
+
+        Assert.That(editor.Mode, Is.EqualTo(EditorMode.Nature));
+    }
+
+    /// <summary>Holds the button for some frames.</summary>
+    private void PaintNature(int frames, bool isShiftPressed, WorldPosition? target = null)
+    {
+        editor.Mode = EditorMode.Nature;
+        editor.NaturePaint.Kind = NatureKind.DeadTree;
+        editor.NaturePaint.Distance = 3f;
+
+        // Between two parts of the road.
+        var place = target ?? new WorldPosition(20, 40, 245);
+
+        for (var i = 0; i < frames; i++)
+        {
+            editor.Update(CreateInput(place, place, isShiftPressed, isPressed: true), 0.01f);
+        }
+
+        editor.Update(CreateInput(place, place, isShiftPressed, isPressed: false), 0.01f);
+    }
+
     /// <summary>Clicks everywhere in the upper part of the window until the tab opens.</summary>
-    private void OpenRoadsideTab(EditorWindow window)
+    private void OpenTab(EditorWindow window, EditorMode mode)
     {
         for (var y = 60f; y < 220f; y += 10f)
         {
@@ -315,14 +395,14 @@ public sealed class TrackEditorTests : GpuFixture
                     Draw(window);
                 }
 
-                if (editor.Mode == EditorMode.Roadside)
+                if (editor.Mode == mode)
                 {
                     return;
                 }
             }
         }
 
-        Assert.Fail("There is no tab for the roadside.");
+        Assert.Fail($"There is no tab for {mode}.");
     }
 
     private void PlaceObject(RoadsideKind kind, RoadPoint point)

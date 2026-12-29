@@ -76,6 +76,8 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - **Gelände:** ein runder Pinsel mit weichem Rand hebt an, senkt oder glättet. Ein Strich ist ein Schritt.
 - **Straßenrand:** Einfg setzt ein Objekt unter die Maus und dreht es passend zur Straße. Ziehen verschiebt,
   Umschalt+Ziehen dreht, Entf löscht. Die Höhe folgt immer dem Boden.
+- **Natur:** ein runder Pinsel pflanzt die gewählte Art mit einstellbarem Abstand und einstellbarer Größe oder
+  radiert alles weg, mit Umschalt immer. Die Straße bleibt frei. Ein Strich ist ein Schritt.
 - **Strg+Z, Strg+Y, Strg+S:** rückgängig, wiederholen, speichern. Schließen mit ungespeicherten Änderungen warnt einmal.
 - **Ungültige Straße:** Zu enge oder zu steile Stellen meldet das Fenster. Zu sehen bleibt die letzte gültige Straße,
   Speichern und Testfahrt sind gesperrt. In engen Haarnadeln kann schon ein eingefügter Punkt dazu führen.
@@ -180,7 +182,9 @@ berechnet das Spiel selbst, fremde Assets kommen nicht dazu.
 - **Straßenrand:** Kurvenschilder, Warnbarken und einzelne Laternen, im Editor platzierbar. Sie lassen sich umfahren,
   fliegen dann weg und bremsen kaum. Laternen gehen dabei aus. Mit **R** und zu jeder Runde steht alles wieder.
   Der erste Entwurf im Canyon hat 52 Kurvenschilder, 36 Barken und 12 Laternen. Die KI fährt keines davon um.
-- **Natur:** Bäume, Büsche und Felsbrocken auf den leeren Flächen. Bäume und große Felsen sind fest.
+- **Natur:** dunkle Kiefern, dazwischen einzelne kahle Bäume, Büsche und Felsbrocken. Das passt zu Küste, Fels und
+  düsterer Stimmung. Sie stehen in lockeren Gruppen mit Lücken, damit Stadt, Meer und die nächsten Kurven sichtbar
+  bleiben. Bäume und große Felsen sind fest. Büsche bremsen nicht und bleiben stehen, nur Blätter wirbeln auf.
 
 ## Schritte
 Jeder Schritt wird einzeln geprüft und committet. ✔ = fertig. Nach jedem Block entscheidet der Fahrer, ob die

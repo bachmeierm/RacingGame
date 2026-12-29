@@ -1,10 +1,14 @@
 using System.Numerics;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Physics;
 
 namespace RacingGame.Editor;
 
-/// <summary>The cubes that select something with a click. They grow with the distance to stay visible.</summary>
+/// <summary>
+/// The cubes that select something with a click or show the edge of a brush. They grow with the distance to stay
+/// visible.
+/// </summary>
 internal static class EditorHandles
 {
     // Makes the markers visible at night.
@@ -16,6 +20,10 @@ internal static class EditorHandles
     // Makes it easier to hit a handle.
     private const float PickSizeFactor = 1.8f;
 
+    private const int CircleMarkerCount = 64;
+    private const float MinCircleMarkerSize = 0.2f;
+
+    private static readonly Vector3 CircleColor = new(0.1f, 0.8f, 1f);
     private static readonly Vector3 Color = new(0.8f, 0.8f, 0.8f);
     private static readonly Vector3 SelectedColor = new(1f, 0.3f, 0.02f);
 
@@ -30,6 +38,28 @@ internal static class EditorHandles
     /// <param name="color">The linear RGB color.</param>
     public static BoxInstance CreateMarker(Vector3 offset, float size, Vector3 color) =>
         new BoxInstance(offset, Quaternion.Identity, new Vector3(size), color) with { Emission = color * Glow };
+
+    /// <summary>Shows the edge of a round brush on the ground.</summary>
+    public static void AddCircle(
+        WorldPosition center,
+        float radius,
+        HeightField terrain,
+        WorldPosition cameraPosition,
+        List<BoxInstance> markers)
+    {
+        for (var i = 0; i < CircleMarkerCount; i++)
+        {
+            var (sine, cosine) = MathF.SinCos(i * MathF.Tau / CircleMarkerCount);
+            var position = center + new Vector3(cosine, 0f, sine) * radius;
+
+            if (terrain.TryGetHeight(position.X, position.Z, out var height))
+            {
+                var offset = position with { Y = height } - cameraPosition;
+                markers.Add(CreateMarker(
+                    offset, MathF.Max(MinCircleMarkerSize, offset.Length() * SizePerMeter), CircleColor));
+            }
+        }
+    }
 
     /// <returns>The closest handle below the mouse, or -1.</returns>
     public static int Find(ReadOnlySpan<WorldPosition> handles, in MouseRay ray)

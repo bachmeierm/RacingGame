@@ -2,6 +2,7 @@ using System.Numerics;
 using NUnit.Framework;
 using RacingGame.Effects;
 using RacingGame.Simulation.Drivers;
+using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
@@ -32,6 +33,7 @@ public sealed class CanyonDuelTests
             terrain,
             new SceneObjects(),
             StandingObject.Place(track.Roadside, road, terrain),
+            PlacedNature.Place(track.Nature, new RoadClearance(road, terrain), terrain),
             road.Samples[300].GetPose(height: 0.5f),
             TestData.ExhaustSettings,
             driverSettings,

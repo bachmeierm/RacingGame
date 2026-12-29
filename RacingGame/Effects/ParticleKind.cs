@@ -12,5 +12,8 @@ internal enum ParticleKind
     Smoke,
 
     /// <summary>A dense, bright cloud that spreads quickly.</summary>
-    TireSmoke
+    TireSmoke,
+
+    /// <summary>A small piece of a plant that sinks slowly.</summary>
+    Leaf
 }

@@ -3,6 +3,7 @@ using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
+using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
@@ -11,7 +12,7 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
 
-/// <summary>The simulated world and how everything except the meshes of road and terrain looks.</summary>
+/// <summary>The simulated world and how everything except the road, the terrain and nature looks.</summary>
 internal sealed class GameScene
 {
     /// <summary>The index of the player in the vehicles of the world.</summary>
@@ -43,6 +44,7 @@ internal sealed class GameScene
     /// <param name="terrain">The landscape.</param>
     /// <param name="objects">What else there is.</param>
     /// <param name="roadside">What stands beside the road.</param>
+    /// <param name="nature">The plants and rocks. This class only makes them solid.</param>
     /// <param name="playerStart">Where the player starts.</param>
     /// <param name="exhaustSettings">The flames of the cars that drive.</param>
     /// <param name="opponentSettings">How the opponent drives, or null if there is none.</param>
@@ -55,6 +57,7 @@ internal sealed class GameScene
         HeightField terrain,
         SceneObjects objects,
         ReadOnlySpan<StandingObject> roadside,
+        ReadOnlySpan<PlacedNature> nature,
         Pose playerStart,
         ExhaustSettings exhaustSettings,
         DriverSettings? opponentSettings = null,
@@ -75,7 +78,7 @@ internal sealed class GameScene
             objects.Boxes,
             cars,
             objects.Pylons,
-            [RoadProfile.CreateCollision(road), .. objects.Collisions],
+            [RoadProfile.CreateCollision(road), .. objects.Collisions, .. NatureCollision.Create(nature)],
             terrain,
             BreakableRails.CreateParts(road),
             barrierSettings,
