@@ -179,6 +179,7 @@ berechnet das Spiel selbst, fremde Assets kommen nicht dazu.
   beleuchtet die Umgebung. Der Gegner nutzt keinen Boost und hat deshalb nur Fehlzündungen.
 - **Straßenrand:** Kurvenschilder, Warnbarken und einzelne Laternen, im Editor platzierbar. Sie lassen sich umfahren,
   fliegen dann weg und bremsen kaum. Laternen gehen dabei aus. Mit **R** und zu jeder Runde steht alles wieder.
+  Der erste Entwurf im Canyon hat 52 Kurvenschilder, 36 Barken und 12 Laternen. Die KI fährt keines davon um.
 - **Natur:** Bäume, Büsche und Felsbrocken auf den leeren Flächen. Bäume und große Felsen sind fest.
 
 ## Schritte
@@ -212,7 +213,7 @@ Richtung stimmt.
 15. ✔ **Reifen:** Bremsspuren, Qualm und Staub
 16. ✔ **HUD** mit Tacho, Drehzahl, Gang und Boost
 17. ✔ **Auspuff:** Boost-Flammen und Fehlzündungen
-18. **Straßenrand:** Schilder, Barken und Laternen, im Editor platzierbar
+18. ✔ **Straßenrand:** Schilder, Barken und Laternen, im Editor platzierbar
 19. **Natur** und die Abnahme des Meilensteins
 
 Danach ist der Umfang geschlossen: Neue Ideen kommen in die Planung von Meilenstein 3, nur Fehler werden noch behoben.
