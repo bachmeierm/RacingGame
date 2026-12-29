@@ -232,7 +232,7 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
             Handle,
             descriptors.PipelineLayout,
             shaders.Get(description.VertexShader.Index, description.VertexShader.Generation),
-            description.ColorFormat.HasValue
+            description.HasFragmentShader
                 ? shaders.Get(description.FragmentShader.Index, description.FragmentShader.Generation)
                 : null,
             description));

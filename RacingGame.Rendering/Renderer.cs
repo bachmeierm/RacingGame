@@ -65,7 +65,7 @@ public sealed class Renderer : IDisposable
         carRenderer = new CarRenderer(device, SceneFormat);
         meshRenderer = new MeshRenderer<MeshVertex>(device, SceneFormat, "Mesh");
         streetRenderer = new MeshRenderer<StreetVertex>(device, SceneFormat, "Street");
-        buildingRenderer = new MeshRenderer<BuildingVertex>(device, SceneFormat, "Building");
+        buildingRenderer = new MeshRenderer<BuildingVertex>(device, SceneFormat, "Building", hidesFirst: true);
         natureRenderer = new NatureRenderer(device, SceneFormat);
         skidMarkRenderer = new SkidMarkRenderer(device, SceneFormat);
         particleRenderer = new ParticleRenderer(device, SceneFormat);

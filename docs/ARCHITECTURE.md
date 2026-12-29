@@ -374,7 +374,7 @@ bewusst eng:
 
 ### Licht: eine kurze Liste und ein Raster
 - **Bewegliche Lampen** stehen in einer kurzen Liste, mit der jeder Pixel rechnet: Autos, Fackeln, Flammen.
-- **Feste Lampen** liegen in einem flachen Raster mit Zellen von 16 m: Laternen, Läden, Schilder. Jede Zelle kennt die
+- **Feste Lampen** liegen in einem flachen Raster mit Zellen von 8 m: Laternen, Läden, Schilder. Jede Zelle kennt die
   Lampen, die sie erreichen, und ein Pixel rechnet nur mit denen seiner Zelle. Das Raster entsteht beim Laden und
   bleibt auf der GPU. Fläche, Nebel und Rauch schlagen darin mit ihrem Ort nach, egal von wo man schaut.
 - **Warum keine Kacheln im Bild:** Die müsste die GPU in jedem Bild neu füllen, obwohl fast alle Lampen stillstehen.
@@ -421,6 +421,19 @@ bewusst eng:
 - **Schärfe:** ein Viertel der Fenstergröße auf Low und Medium, die Hälfte auf High, die volle auf Ultra.
 - **Kosten** in der Stadt bei 2560 × 1440: im Mittel 4,1 ms auf Low, 4,5 auf Medium, 5,5 auf High und 9,1 auf Ultra,
   höchstens 6,1, 6,5, 7,5 und 12,9 ms (Release, RTX 2070, 60 Stellen).
+
+### Häuser: erst die Tiefe, dann die Farbe
+- **Verfahren:** Ein erster Durchlauf zeichnet nur die Tiefe aller Häuser. Der zweite berechnet dann nur noch die
+  Wände, die wirklich zu sehen sind. Beide brauchen exakt dieselbe Tiefe, dafür ist die Position im Shader als
+  unveränderlich markiert.
+- **Grund:** In 4K kostet die Szene fast nur Pixel. Bei 960 × 540 bleiben von 5,6 ms noch 0,8. Verdeckte oder ferne
+  Blöcke wegzulassen spart nur Geometrie und lohnt sich deshalb nicht. Für Straßen und Gelände brachte der Durchlauf
+  keinen weiteren Gewinn.
+- **Gemessen** in 4K an 30 Stellen der Stadt, zusammen mit den kleineren Zellen der Lampen (Release, RTX 2070): Das
+  ganze Bild braucht im Mittel 6,1 statt 7,2 ms auf Low und 8,4 statt 9,4 ms auf High, an der teuersten Stelle etwa
+  8,0 statt 11,5 und 11,4 statt 14,9 ms.
+- **In einer Fahrt** in 4K auf High mit Heat 4 waren es im Mittel 123 FPS. 99 % der Bilder brauchten höchstens 12,1 ms,
+  vorher 14,2. Verfolgt wurde das Auto dabei in 28 % der Zeit.
 
 ### Nebel: ein Raster vor der Kamera
 - **Verfahren:** Compute-Shader füllen ein 3D-Raster bis 250 m vor der Kamera, erst mit Dichte und ankommendem Licht,

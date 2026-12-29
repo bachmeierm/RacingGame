@@ -104,7 +104,7 @@ internal static unsafe class PipelineFactory
             SType = StructureType.PipelineDepthStencilStateCreateInfo,
             DepthTestEnable = description.UsesDepth,
             DepthWriteEnable = description.UsesDepth && !description.UsesAlphaBlending,
-            DepthCompareOp = CompareOp.Greater
+            DepthCompareOp = CompareOp.GreaterOrEqual
         };
 
         var blendAttachment = new PipelineColorBlendAttachmentState
@@ -116,8 +116,10 @@ internal static unsafe class PipelineFactory
             SrcAlphaBlendFactor = BlendFactor.One,
             DstAlphaBlendFactor = BlendFactor.OneMinusSrcAlpha,
             AlphaBlendOp = BlendOp.Add,
-            ColorWriteMask = ColorComponentFlags.RBit | ColorComponentFlags.GBit |
-                             ColorComponentFlags.BBit | ColorComponentFlags.ABit
+            ColorWriteMask = description.KeepsColor
+                ? ColorComponentFlags.None
+                : ColorComponentFlags.RBit | ColorComponentFlags.GBit | ColorComponentFlags.BBit |
+                  ColorComponentFlags.ABit
         };
 
         var blend = new PipelineColorBlendStateCreateInfo

@@ -8,7 +8,7 @@ internal static class ShaderLibrary
     /// <param name="device">Creates the pipeline.</param>
     /// <param name="shaderName">The name of the .hlsl file without its extension.</param>
     /// <param name="description">The remaining settings. Its shaders are replaced.</param>
-    /// <returns>A pipeline without a fragment shader if there is no color format.</returns>
+    /// <returns>A pipeline without a fragment shader if it only writes depth.</returns>
     public static PipelineHandle CreateGraphicsPipeline(
         GraphicsDevice device,
         string shaderName,
@@ -17,7 +17,7 @@ internal static class ShaderLibrary
         var vertexShader = CreateShader(device, $"{shaderName}.vertex.spv");
         ShaderHandle fragmentShader = default;
 
-        if (description.ColorFormat.HasValue)
+        if (description.HasFragmentShader)
         {
             fragmentShader = CreateShader(device, $"{shaderName}.fragment.spv");
         }

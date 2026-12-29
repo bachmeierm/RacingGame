@@ -14,7 +14,7 @@ namespace RacingGame.Rendering;
 internal sealed record LampGrid(Vector2 Origin, int Columns, int Rows, LampCell[] Cells, uint[] Indices)
 {
     /// <summary>The edge length of a cell in meters. Must match Lamps.hlsli.</summary>
-    public const float CellSize = 16f;
+    public const float CellSize = 8f;
 
     // More would mean that a brightness or a range is far too high.
     private const int MaxCellCount = 1_000_000;
@@ -46,7 +46,7 @@ internal sealed record LampGrid(Vector2 Origin, int Columns, int Rows, LampCell[
 
         for (var i = 0; i < lamps.Length; i++)
         {
-            AddLamp(lists, columns, GetCenter(lamps[i]) - minimum, lamps[i].Range, (uint)i);
+            AddLamp(lists, columns, minimum, lamps[i], (uint)i);
         }
 
         var cells = new LampCell[lists.Length];
@@ -63,23 +63,49 @@ internal sealed record LampGrid(Vector2 Origin, int Columns, int Rows, LampCell[
 
     private static Vector2 GetCenter(in SpotLight lamp) => new(lamp.Position.X, lamp.Position.Z);
 
-    private static void AddLamp(List<uint>[] lists, int columns, Vector2 center, float range, uint index)
+    private static void AddLamp(List<uint>[] lists, int columns, Vector2 minimum, in SpotLight lamp, uint index)
     {
-        var first = (center - new Vector2(range)) / CellSize;
-        var last = (center + new Vector2(range)) / CellSize;
+        var center = GetCenter(lamp) - minimum;
+        var first = (center - new Vector2(lamp.Range)) / CellSize;
+        var last = (center + new Vector2(lamp.Range)) / CellSize;
 
         for (var row = (int)first.Y; row <= (int)last.Y; row++)
         {
             for (var column = (int)first.X; column <= (int)last.X; column++)
             {
-                var corner = new Vector2(column, row) * CellSize;
-                var closest = Vector2.Clamp(center, corner, corner + new Vector2(CellSize));
-
-                if (Vector2.DistanceSquared(closest, center) < range * range)
+                if (Reaches(lamp, new Vector2(column, row) * CellSize - center))
                 {
                     (lists[row * columns + column] ??= []).Add(index);
                 }
             }
         }
+    }
+
+    /// <param name="lamp">The lamp.</param>
+    /// <param name="corner">The first corner of a cell relative to the lamp.</param>
+    /// <returns>False if the lamp certainly lights nothing above or below the cell.</returns>
+    private static bool Reaches(in SpotLight lamp, Vector2 corner)
+    {
+        // A cell is a stack of cubes. The cone of light is compared with a sphere around each of them.
+        const float cubeRadius = CellSize * 0.8661f;
+        var outerSine = MathF.Sqrt(1f - lamp.OuterCosine * lamp.OuterCosine);
+        var layers = (int)MathF.Ceiling(lamp.Range / CellSize);
+
+        for (var layer = -layers; layer < layers; layer++)
+        {
+            var minimum = new Vector3(corner.X, layer * CellSize, corner.Y);
+            var closest = Vector3.Clamp(Vector3.Zero, minimum, minimum + new Vector3(CellSize));
+            var middle = minimum + new Vector3(CellSize / 2f);
+            var along = Vector3.Dot(middle, lamp.Direction);
+            var beside = MathF.Sqrt(MathF.Max(middle.LengthSquared() - along * along, 0f));
+
+            if (closest.LengthSquared() < lamp.Range * lamp.Range &&
+                beside * lamp.OuterCosine - along * outerSine < cubeRadius)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

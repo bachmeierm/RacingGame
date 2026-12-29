@@ -3,7 +3,7 @@
 #include "View.hlsli"
 
 // Must match LampGrid.cs.
-static const float LampCellSize = 16;
+static const float LampCellSize = 8;
 
 // Must match LampCell.cs.
 struct LampCell
