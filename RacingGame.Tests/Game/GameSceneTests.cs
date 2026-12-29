@@ -185,6 +185,7 @@ public sealed class GameSceneTests
         TestData.Terrain,
         new SceneObjects(),
         road.Samples[5].GetPose(height: 0.5f),
+        TestData.ExhaustSettings,
         opponentSettings,
         TestData.DuelSettings,
         TestData.TorchSettings);

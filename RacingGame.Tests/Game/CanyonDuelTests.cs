@@ -30,6 +30,7 @@ public sealed class CanyonDuelTests
             TerrainFitting.Fit(track.Terrain, road),
             new SceneObjects(),
             road.Samples[300].GetPose(height: 0.5f),
+            TestData.ExhaustSettings,
             driverSettings,
             TestData.DuelSettings,
             TestData.TorchSettings);

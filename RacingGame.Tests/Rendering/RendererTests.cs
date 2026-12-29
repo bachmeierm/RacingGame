@@ -190,6 +190,7 @@ public sealed class RendererTests : GpuFixture
                 Meshes = meshes.CreateInstances(camera.Position),
                 SkidMarks = skidMarks.CreateInstances(camera.Position, lifetime: 100f),
                 Particles = particles.CreateInstances(camera.Position),
+                Flames = scene.CreateFlames(camera.Position, interpolationAmount: 0f),
                 Lights = scene.CreateLights(TestData.AtmosphereSettings, camera.Position, interpolationAmount: 0f)
             };
 

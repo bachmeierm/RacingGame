@@ -281,6 +281,7 @@ public sealed class Renderer : IDisposable
         cityRenderer?.Draw(commands, content.View);
         skidMarkRenderer.Draw(commands, content.View, content.Scene.SkidMarks);
         particleRenderer.Draw(commands, content.View, content.Scene.Particles);
+        particleRenderer.Draw(commands, content.View, content.Scene.Flames);
     }
 
     private void DrawUserInterface(CommandList commands, in FrameContent content)

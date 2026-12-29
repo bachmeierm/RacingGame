@@ -57,6 +57,7 @@ internal sealed class Game : IDisposable
     private AtmosphereSettings atmosphereSettings;
     private TorchSettings torchSettings;
     private TireEffectSettings tireEffectSettings;
+    private ExhaustSettings exhaustSettings;
     private Road? previewedRoad;
     private bool usesFreeCamera;
     private bool isEditing;
@@ -78,6 +79,7 @@ internal sealed class Game : IDisposable
         var atmosphereFile = new SettingsFile<AtmosphereSettings>(DataFolder.GetPath("atmosphere.json"));
         var torchFile = new SettingsFile<TorchSettings>(DataFolder.GetPath("torches.json"));
         var tireEffectFile = new SettingsFile<TireEffectSettings>(DataFolder.GetPath("tires.json"));
+        var exhaustFile = new SettingsFile<ExhaustSettings>(DataFolder.GetPath("exhaust.json"));
         var slowMotionFile = new SettingsFile<SlowMotionSettings>(DataFolder.GetPath("slow-motion.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
@@ -88,6 +90,7 @@ internal sealed class Game : IDisposable
         atmosphereSettings = atmosphereFile.Load();
         torchSettings = torchFile.Load();
         tireEffectSettings = tireEffectFile.Load();
+        exhaustSettings = exhaustFile.Load();
 
         var trackData = track.Files.Load();
         objects = track.Objects;
@@ -165,6 +168,12 @@ internal sealed class Game : IDisposable
                 tireEffectSettings,
                 copy: values => values with { },
                 ApplyTireEffectSettings),
+            new TuningPanel<ExhaustSettings>(
+                "Exhaust",
+                exhaustFile,
+                exhaustSettings,
+                copy: values => values with { },
+                ApplyExhaustSettings),
             new TuningPanel<SlowMotionSettings>(
                 "Slow motion",
                 slowMotionFile,
@@ -317,6 +326,12 @@ internal sealed class Game : IDisposable
         tireEffects.Settings = values;
     }
 
+    private void ApplyExhaustSettings(ExhaustSettings values)
+    {
+        exhaustSettings = values;
+        scene.ExhaustSettings = values;
+    }
+
     private TireEffects CreateTireEffects() => new(particles, tireEffectSettings, scene.World.Vehicles.Length);
 
     private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(
@@ -326,6 +341,7 @@ internal sealed class Game : IDisposable
         editor.Terrain,
         objects,
         editor.Road.Samples[startSample].GetPose(height: 0.5f),
+        exhaustSettings,
         hasOpponent ? opponentSettings : null,
         duelSettings,
         torchSettings);
@@ -427,6 +443,7 @@ internal sealed class Game : IDisposable
             Meshes = meshes.CreateInstances(cameraPose.Position),
             SkidMarks = tireEffects.CreateSkidMarks(cameraPose.Position),
             Particles = particles.CreateInstances(cameraPose.Position),
+            Flames = scene.CreateFlames(cameraPose.Position, simulationTime.InterpolationAmount),
             Lights = scene.CreateLights(
                 atmosphereSettings, cameraPose.Position, simulationTime.InterpolationAmount)
         };
@@ -486,6 +503,7 @@ internal sealed class Game : IDisposable
             scene.Step();
             crashEffects.Update(scene.World);
             tireEffects.Update(scene.World);
+            scene.StepExhausts(particles);
             scene.Torches?.Step(particles, cameraPose.Position);
 
             foreach (ref readonly var impact in scene.World.Breaks)

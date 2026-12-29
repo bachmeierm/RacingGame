@@ -32,6 +32,7 @@ public sealed class TorchesTests
             TerrainFitting.Fit(track.Terrain, road),
             new SceneObjects(),
             road.Samples[10].GetPose(height: 0.5f),
+            TestData.ExhaustSettings,
             TestData.DriverSettings,
             TestData.DuelSettings,
             TestData.TorchSettings);

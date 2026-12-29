@@ -19,6 +19,7 @@ internal sealed class TuningWindow(
     TuningPanel<AtmosphereSettings> atmosphere,
     TuningPanel<TorchSettings> torches,
     TuningPanel<TireEffectSettings> tires,
+    TuningPanel<ExhaustSettings> exhaust,
     TuningPanel<SlowMotionSettings> slowMotion)
 {
     private static readonly Vector2 Position = new(16f, 266f);
@@ -41,6 +42,7 @@ internal sealed class TuningWindow(
             atmosphere.Draw();
             torches.Draw();
             tires.Draw();
+            exhaust.Draw();
             slowMotion.Draw();
             ImGui.EndTabBar();
         }
