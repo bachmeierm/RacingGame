@@ -21,5 +21,8 @@ public enum BuildingKind
     Villa,
 
     /// <summary>The wall around a garden.</summary>
-    GardenWall
+    GardenWall,
+
+    /// <summary>The mast of a crane, whose arm is only visible.</summary>
+    Crane
 }

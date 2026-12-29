@@ -14,5 +14,8 @@ public enum RoadsideKind
     Lantern,
 
     /// <summary>A high lamp for wide streets.</summary>
-    StreetLamp
+    StreetLamp,
+
+    /// <summary>A mast with cold light.</summary>
+    HarborLamp
 }

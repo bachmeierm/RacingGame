@@ -55,6 +55,7 @@ internal static class BuildingMeshes
     private const float SignGap = 0.02f;
 
     private static readonly Vector3 SignColor = new(0.015f, 0.015f, 0.018f);
+    private static readonly Vector3 CraneColor = new(0.42f, 0.2f, 0.02f);
     private static readonly Vector3 GardenWallColor = new(0.36f, 0.33f, 0.28f);
 
     /// <param name="buildings">The buildings of one block.</param>
@@ -117,6 +118,10 @@ internal static class BuildingMeshes
             case BuildingKind.GardenWall:
                 builder.AddWalls(BuildingSurface.Plain, GardenWallColor);
                 builder.AddRoof(GardenWallColor);
+                break;
+
+            case BuildingKind.Crane:
+                AddCrane(builder, building);
                 break;
 
             default:
@@ -196,6 +201,26 @@ internal static class BuildingMeshes
         {
             AddHip(builder, building);
         }
+    }
+
+    /// <summary>A tower crane with its arm to the front.</summary>
+    private static void AddCrane(Builder builder, in Building building)
+    {
+        var (width, height) = (building.HalfWidth, building.Height);
+        var arm = height * 0.9f;
+        builder.AddWalls(BuildingSurface.Lattice, CraneColor);
+        builder.AddRoof(CraneColor);
+        builder.AddBox(new Vector3(0f, height + 1.2f, arm / 2f), new Vector3(0.5f, 0.5f, arm / 2f), CraneColor);
+        builder.AddBox(new Vector3(0f, height + 1.2f, -5f), new Vector3(0.6f, 0.4f, 5f), CraneColor);
+        builder.AddBox(new Vector3(0f, height + 0.2f, -8.5f), new Vector3(1.2f, 1.4f, 1.3f), RoofColor);
+        builder.AddBox(new Vector3(0f, height + 4f, 0f), new Vector3(0.35f, 4f, 0.35f), CraneColor);
+        builder.AddBox(new Vector3(width + 0.9f, height - 0.8f, 0.6f), new Vector3(0.9f, 1.2f, 1.1f), new Vector3(0.3f));
+
+        // The rope with its hook, high above everything.
+        var hook = height * (0.45f + building.Seed % 10 * 0.03f);
+        builder.AddBox(
+            new Vector3(0f, (height + hook) / 2f, arm * 0.7f), new Vector3(0.05f, (height - hook) / 2f, 0.05f), RoofColor);
+        builder.AddBox(new Vector3(0f, hook, arm * 0.7f), new Vector3(0.35f, 0.5f, 0.35f), CraneColor);
     }
 
     private static void AddParapet(Builder builder, in Building building, Vector3 color)

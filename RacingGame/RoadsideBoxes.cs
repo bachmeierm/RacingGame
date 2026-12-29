@@ -26,6 +26,8 @@ internal static class RoadsideBoxes
 
     private static readonly Vector3 StreetLampGlow = new Vector3(1f, 0.9f, 0.75f) * 14f;
 
+    private static readonly Vector3 HarborLampGlow = new Vector3(0.65f, 0.95f, 1.05f) * 16f;
+
     private static readonly Quaternion RisingArm = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 4f);
     private static readonly Quaternion FallingArm = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 4f);
 
@@ -71,6 +73,10 @@ internal static class RoadsideBoxes
                 AddStreetLamp(ref writer, isLit);
                 break;
 
+            case RoadsideKind.HarborLamp:
+                AddHarborLamp(ref writer, isLit);
+                break;
+
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null);
         }
@@ -99,6 +105,10 @@ internal static class RoadsideBoxes
         else if (kind == RoadsideKind.StreetLamp)
         {
             AddStreetLampLight(ref writer, isLit: true);
+        }
+        else if (kind == RoadsideKind.HarborLamp)
+        {
+            AddHarborLampLight(ref writer, isLit: true);
         }
 
         return writer.Count;
@@ -165,6 +175,20 @@ internal static class RoadsideBoxes
         new Vector3(0.15f, 0.02f, 0.4f),
         White,
         emission: isLit ? StreetLampGlow : Vector3.Zero);
+
+    private static void AddHarborLamp(ref Writer writer, bool isLit)
+    {
+        writer.Add(new Vector3(0f, -0.1f, 0f), new Vector3(0.1f, 5.6f, 0.1f), Steel);
+        writer.Add(new Vector3(0f, 5.4f, 0.55f), new Vector3(0.05f, 0.05f, 0.6f), Steel);
+        writer.Add(new Vector3(0f, 5.4f, LampLights.HarborLampOffset.Z), new Vector3(0.45f, 0.09f, 0.3f), Steel);
+        AddHarborLampLight(ref writer, isLit);
+    }
+
+    private static void AddHarborLampLight(ref Writer writer, bool isLit) => writer.Add(
+        new Vector3(0f, 5.3f, LampLights.HarborLampOffset.Z),
+        new Vector3(0.4f, 0.02f, 0.25f),
+        White,
+        emission: isLit ? HarborLampGlow : Vector3.Zero);
 
     /// <summary>Places boxes relative to an object.</summary>
     private ref struct Writer(in Pose pose, WorldPosition cameraPosition, Span<BoxInstance> instances)

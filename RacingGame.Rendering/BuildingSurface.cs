@@ -29,5 +29,8 @@ public enum BuildingSurface : uint
     Tiles,
 
     /// <summary>A shining sign with glyphs along its longer side.</summary>
-    Sign
+    Sign,
+
+    /// <summary>The struts of a mast.</summary>
+    Lattice
 }

@@ -183,6 +183,8 @@ bewusst eng:
   reicht die Kollision überall bis zum höchsten Dach, was nur die Kamera merken kann.
 - **Fassaden** rechnet der Shader aus dem Ort auf der Wand: Fenster, Läden, Türen und Tore. Texturen gibt es keine. In
   der Ferne ersetzt der Mittelwert die einzelnen Fenster, damit nichts flimmert. Preis: Nische und Fenstertiefe fehlen.
+- **Pflanzen und Lampen** folgen ebenfalls aus dem Stil: Palmen an der Promenade, Gärten bei den Villen, kaltes Licht
+  im Hafen. Sie stehen nicht in den Daten und lassen sich im Editor nur über Stil und Straßen ändern.
 - **Boden:** Das Gelände kennt je Zelle eine Art: wild, Rasen oder befestigt. Befestigter Boden fährt sich wie Asphalt.
 - **Zeichnen:** ein Netz je Block. Mit allen Gebäuden braucht die GPU in der Stadt bei 2560 × 1440 im Mittel 2,7 ms auf
   Low und 6,1 ms auf Ultra, höchstens 3,8 und 7,9 ms (Release, RTX 2070, 60 Stellen, ohne Straßenlampen und Spiegelung).

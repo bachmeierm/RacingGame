@@ -31,7 +31,7 @@ public static class NatureCollision
 
         foreach (ref readonly var item in objects)
         {
-            if (item.Kind is NatureKind.Pine or NatureKind.DeadTree)
+            if (item.Kind is NatureKind.Pine or NatureKind.DeadTree or NatureKind.Palm)
             {
                 AddTrunk(trunks, item);
             }

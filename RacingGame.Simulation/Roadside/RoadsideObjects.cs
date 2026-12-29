@@ -67,7 +67,7 @@ internal sealed class RoadsideObjects
 
     private static float GetMass(RoadsideKind kind) => kind switch
     {
-        RoadsideKind.StreetLamp => 50f,
+        RoadsideKind.StreetLamp or RoadsideKind.HarborLamp => 50f,
         RoadsideKind.Lantern => 40f,
         _ => 12f
     };

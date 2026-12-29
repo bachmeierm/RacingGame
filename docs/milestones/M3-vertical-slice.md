@@ -54,11 +54,12 @@ Fahren direkt vergleichen lassen. Vorschlag:
 | Neon-Allee | hohe Fassaden, Leuchtreklame, viel Farbe | breit, schnell |
 | Altstadt | helle Mittelmeerhäuser, warme Laternen | eng, verwinkelt |
 | Promenade | Palmen, Hotels, Blick aufs Meer | lange, sanfte Bögen |
-| Hafen | Container, Kräne, kaltes Natriumlicht | offene Flächen, viele Wege |
+| Hafen | Container, Kräne, kaltes Licht | offene Flächen, viele Wege |
 | Villenhang | Mauern, Gärten, wenig Licht | bergauf, Kurven, Übergang zum Canyon |
 
-- **Erst die Stilprobe, dann die Fläche:** Von jedem Stil entstehen zuerst nur wenige Blöcke. Der Fahrer entscheidet,
-  welche bleiben. Erst danach wächst das Viertel auf 2 × 2 km. So wird nicht viel Stadt gebaut, die wieder wegfällt.
+- **Stilprobe auf der ganzen Fläche:** Geplant waren zuerst wenige Blöcke je Stil. Weil Regeln die Blöcke füllen, steht
+  schon das ganze Viertel mit allen fünf Stilen. Der Fahrer entscheidet, welche bleiben. Ein Block wechselt seinen Stil
+  im Editor mit einem Klick, verworfene Arbeit entsteht dadurch nicht.
 
 ## Licht und nasse Straßen
 - **Viele Lichter:** Laternen, Läden und Schilder sind echte Lampen. Jeder Pixel rechnet nur mit denen in seiner Nähe.

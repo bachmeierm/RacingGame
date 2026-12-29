@@ -64,6 +64,7 @@ public static class BuildingPlanner
 
             case BlockStyle.Harbor:
                 lots.LineStreets(BuildingKind.Hall, rules);
+                lots.AddCranes();
                 lots.StackContainers();
                 break;
 
