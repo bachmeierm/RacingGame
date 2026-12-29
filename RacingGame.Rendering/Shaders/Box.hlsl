@@ -8,7 +8,7 @@ struct Vertex
     float3 Normal;
 };
 
-// Must match BoxInstance.cs.
+// Must match BoxInstance.cs. Fills the box with one of the shapes from BoxRenderer.cs.
 struct Instance
 {
     float3 Position;
@@ -60,7 +60,8 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_Instan
 
     VertexOutput output;
     output.Position = mul(view.ViewProjection, float4(position, 1));
-    output.Normal = Rotate(instance.Rotation, vertex.Normal);
+    // Stretching a slanted side turns its normal the other way.
+    output.Normal = Rotate(instance.Rotation, normalize(vertex.Normal / instance.HalfSize));
     output.StripePhase = vertex.Position.z * 0.5 + vertex.Position.y * 0.25 + 0.75;
     output.Color = instance.Color;
     output.StripeColor = instance.StripeColor;

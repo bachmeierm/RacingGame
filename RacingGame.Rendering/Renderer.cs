@@ -146,6 +146,7 @@ public sealed class Renderer : IDisposable
         {
             View = CreateView(scene),
             Boxes = boxRenderer.Upload(scene.Boxes),
+            RailBeams = boxRenderer.Upload(scene.RailBeams),
             Scene = scene,
             PostProcessing = PostProcessing,
             UserInterface = userInterface
@@ -259,7 +260,7 @@ public sealed class Renderer : IDisposable
     private void DrawScene(CommandList commands, in FrameContent content)
     {
         // Ground and sky come after the others, because they hide parts of them. Particles blend with what is behind.
-        boxRenderer.Draw(commands, content.View, content.Boxes);
+        boxRenderer.Draw(commands, content.View, content);
         meshRenderer.Draw(commands, content.View, content.Scene.Meshes);
 
         if (coast == null)

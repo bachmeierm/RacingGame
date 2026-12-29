@@ -177,6 +177,7 @@ public sealed class RendererTests : GpuFixture
                 Camera = SceneCamera.CreateView(camera.Pose, FreeCamera.FieldOfView),
                 Time = i,
                 Boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f),
+                RailBeams = scene.CreateRailBeams(camera.Position, interpolationAmount: 0f),
                 Meshes = meshes.CreateInstances(camera.Position),
                 Particles = particles.CreateInstances(camera.Position),
                 Lights = scene.CreateLights(TestData.AtmosphereSettings, camera.Position, interpolationAmount: 0f)

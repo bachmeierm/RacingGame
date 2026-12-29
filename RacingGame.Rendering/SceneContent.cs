@@ -11,6 +11,9 @@ public readonly ref struct SceneContent
 
     public required ReadOnlySpan<BoxInstance> Boxes { get; init; }
 
+    /// <summary>The beams of the breakable guardrails. X points towards the road.</summary>
+    public required ReadOnlySpan<BoxInstance> RailBeams { get; init; }
+
     public required ReadOnlySpan<MeshInstance> Meshes { get; init; }
 
     /// <summary>The particles in the order of drawing, those that hide others last.</summary>

@@ -219,20 +219,43 @@ public sealed class BreakableRailTests
     }
 
     [Test]
-    public void ThePartsFillTheWholeGuardrail()
+    public void TheBeamsFollowTheWholeGuardrailAndEveryPieceHasAPost()
     {
         var road = CreateRoad(RoadBarrier.BreakableGuardrail);
         var pieces = BreakableRails.GetPieces(road.Samples);
         var parts = BreakableRails.CreateParts(road);
 
-        // Two sides with two rows each.
-        Assert.That(parts.Sum(part => part.HalfSize.Z * 2f), Is.EqualTo(4 * 300f).Within(0.1f));
+        // Two sides with a length of 300 m.
+        var beams = parts.Where(part => !part.IsPost).ToArray();
+        Assert.That(beams.Sum(part => part.HalfSize.Z * 2f), Is.EqualTo(2 * 300f).Within(0.1f));
+        Assert.That(
+            parts.Where(part => part.IsPost).Select(part => part.Piece).Distinct().Count(),
+            Is.EqualTo(pieces.Count));
         Assert.That(parts.Select(part => part.Piece), Is.Ordered);
         Assert.That(pieces.Select(piece => piece.Last - piece.First), Is.All.InRange(3, 6));
 
         // The two sides do not touch each other.
         var lastLeft = pieces.FindLastIndex(piece => piece.Body.IsLeft);
         Assert.That(pieces[lastLeft + 1].Number, Is.EqualTo(pieces[lastLeft].Number + 2));
+    }
+
+    [Test]
+    public void ThePartsAreInsideOfTheShapeThatCarsCollideWith()
+    {
+        foreach (var part in BreakableRails.CreateParts(CreateRoad(RoadBarrier.BreakableGuardrail)))
+        {
+            // The road runs straight along Z at a height of 20 m.
+            var towardsRoad = Vector3.Transform(Vector3.UnitX, part.Pose.Orientation);
+            var distance = Math.Abs(part.Pose.Position.X);
+
+            Assert.That(towardsRoad.X * part.Pose.Position.X, Is.Negative);
+            Assert.That(distance - part.HalfSize.X, Is.GreaterThan(RailDistance - 0.001));
+            Assert.That(
+                distance + part.HalfSize.X, Is.LessThan(RailDistance + RoadProfile.GuardrailThickness + 0.001));
+            Assert.That(
+                part.Pose.Position.Y + part.HalfSize.Y, Is.LessThan(20 + RoadProfile.GuardrailHeight + 0.001));
+            Assert.That(part.Pose.Position.Y - part.HalfSize.Y, Is.GreaterThan(20 - 0.001));
+        }
     }
 
     private static void Run(GameWorld world, int steps)

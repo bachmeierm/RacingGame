@@ -2,6 +2,7 @@ using System.Numerics;
 
 namespace RacingGame.Rendering;
 
+/// <summary>A box or another shape that is stretched to fill it.</summary>
 /// <param name="Position">The center relative to the camera.</param>
 /// <param name="Rotation">The rotation from box space to world space.</param>
 /// <param name="HalfSize">Half of the edge lengths.</param>

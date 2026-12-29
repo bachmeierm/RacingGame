@@ -12,15 +12,17 @@ internal static class RailBoxes
     private static readonly Vector3 Yellow = new(0.85f, 0.5f, 0.02f);
     private static readonly Vector3 Black = new(0.015f, 0.015f, 0.018f);
 
+    private static readonly Vector3 Post = new(0.06f, 0.06f, 0.065f);
+
     /// <param name="part">The part to draw.</param>
     /// <param name="pose">Where it is now.</param>
     /// <param name="cameraPosition">The origin of the result.</param>
     public static BoxInstance CreateInstance(in RailPart part, in Pose pose, WorldPosition cameraPosition)
     {
-        // The stripes rise by half of their pattern over the height of a box. Swapping the colors continues them.
-        var (first, second) = part.IsUpper ? (Black, Yellow) : (Yellow, Black);
+        var position = pose.Position - cameraPosition;
 
-        return new BoxInstance(
-            pose.Position - cameraPosition, pose.Orientation, part.HalfSize, first, second, Emission: Vector3.Zero);
+        return part.IsPost
+            ? new BoxInstance(position, pose.Orientation, part.HalfSize, Post)
+            : new BoxInstance(position, pose.Orientation, part.HalfSize, Yellow, Black, Emission: Vector3.Zero);
     }
 }

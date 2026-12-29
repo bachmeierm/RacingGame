@@ -402,6 +402,7 @@ internal sealed class Game : IDisposable
             Camera = SceneCamera.CreateView(cameraPose, cameraFieldOfView),
             Time = playedTime,
             Boxes = boxes,
+            RailBeams = scene.CreateRailBeams(cameraPose.Position, simulationTime.InterpolationAmount),
             Meshes = meshes.CreateInstances(cameraPose.Position),
             Particles = particles.CreateInstances(cameraPose.Position),
             Lights = scene.CreateLights(
