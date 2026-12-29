@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Lamps.hlsli"
 #include "Shadows.hlsli"
 
 // The light of a lamp that arrives at a position. It fades much slower than in reality. Otherwise headlights that
@@ -58,14 +59,16 @@ float3 ShadeSurface(ViewConstants view, float3 color, float3 normal, float3 posi
     // The sky is brighter than the ground.
     light += view.SkyColor * (0.6 + 0.4 * normal.y);
 
-    for (uint i = 0; i < view.LightCount; i++)
+    LampList lamps = GetLamps(view, position);
+
+    for (uint i = 0; i < lamps.GetCount(); i++)
     {
         float3 toLight;
-        SpotLight lamp = LightBuffers[view.LightBuffer][view.FirstLight + i];
+        SpotLight lamp = GetLamp(view, lamps, i);
         float3 arriving = GetArrivingLight(lamp, position, toLight) * GetLampFacing(normal, toLight);
 
-        // Only the first lamp has a shadow map.
-        if (i == 0 && any(arriving > 0))
+        // Only the first moving lamp has a shadow map.
+        if (i == 0 && lamps.MovingCount > 0 && any(arriving > 0))
         {
             arriving *= GetLampVisibility(view, position, normal, toLight, length(lamp.Position - position));
         }

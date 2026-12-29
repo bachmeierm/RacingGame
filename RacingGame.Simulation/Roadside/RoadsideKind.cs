@@ -11,5 +11,8 @@ public enum RoadsideKind
     /// <summary>A narrow striped board.</summary>
     WarningBoard,
 
-    Lantern
+    Lantern,
+
+    /// <summary>A high lamp for wide streets.</summary>
+    StreetLamp
 }

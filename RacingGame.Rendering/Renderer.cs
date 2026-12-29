@@ -24,6 +24,7 @@ public sealed class Renderer : IDisposable
     private readonly SkyRenderer skyRenderer;
     private readonly ShadowRenderer shadowRenderer;
     private readonly FogRenderer fogRenderer;
+    private readonly LampBuffers lamps;
     private readonly PostProcessRenderer postProcessRenderer;
     private readonly ImGuiRenderer imGuiRenderer;
 
@@ -70,6 +71,7 @@ public sealed class Renderer : IDisposable
         shadowRenderer = new ShadowRenderer(
             device, boxRenderer, carRenderer, meshRenderer, streetRenderer, buildingRenderer, natureRenderer);
         fogRenderer = new FogRenderer(device);
+        lamps = new LampBuffers(device);
         postProcessRenderer = new PostProcessRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
         graph = CreateGraph();
@@ -170,6 +172,13 @@ public sealed class Renderer : IDisposable
     /// </summary>
     public void ShowNature(ReadOnlySpan<NatureInstance> instances) => natureRenderer.SetInstances(instances);
 
+    /// <summary>
+    /// Uploads all lamps that never move in place of the previous ones. Any number of them may exist, only those close
+    /// to each other cost time. Only call this while loading or editing.
+    /// </summary>
+    /// <param name="values">The lamps relative to an origin that <see cref="SceneContent.LampOrigin"/> follows.</param>
+    public void SetLamps(ReadOnlySpan<SpotLight> values) => lamps.Set(values);
+
     /// <param name="width">The current width of the window in pixels.</param>
     /// <param name="height">The current height of the window in pixels.</param>
     /// <param name="scene">What to draw.</param>
@@ -220,6 +229,7 @@ public sealed class Renderer : IDisposable
         imGuiRenderer.Dispose();
         postProcessRenderer.Dispose();
         fogRenderer.Dispose();
+        lamps.Dispose();
         shadowRenderer.Dispose();
         skyRenderer.Dispose();
         particleRenderer.Dispose();
@@ -315,7 +325,8 @@ public sealed class Renderer : IDisposable
             coast == null
                 ? -Vector3.UnitZ
                 : new Vector3((float)(coast.CityX - camera.X), (float)-camera.Y, (float)(coast.CityZ - camera.Z)),
-            coast == null ? 0f : Atmosphere.CityBrightness);
+            coast == null ? 0f : Atmosphere.CityBrightness,
+            lamps.CreateConstants(scene.LampOrigin, scene.BrokenLamps));
 
         return new GpuView(view.Buffer.Index, view.FirstElement, new Frustum(viewProjection));
     }

@@ -66,6 +66,7 @@ internal sealed class TrackEditor
         Streets = track.Streets == null ? null : new StreetNetwork(track.Streets);
         Terrain = TerrainFitting.Fit(track.Terrain, Road, Streets);
         Roadside = StandingObject.Place(track.Roadside, Road, Terrain);
+        StandingObjects = [.. Roadside, .. Streets == null ? [] : StreetLampPlanner.Place(Streets)];
         clearance = new RoadClearance(Road, Terrain, Streets);
         Nature = PlacedNature.Place(track.Nature, clearance, Terrain);
         meshes.ShowRoad(Road);
@@ -93,8 +94,14 @@ internal sealed class TrackEditor
     /// <summary>The terrain with road and streets cut into it.</summary>
     public HeightField Terrain { get; private set; }
 
-    /// <summary>What stands beside the visible road. Every change creates a new array.</summary>
+    /// <summary>What stands beside the visible road.</summary>
     public StandingObject[] Roadside { get; private set; }
+
+    /// <summary>
+    /// <see cref="Roadside"/> and the lamps of the city, which follow from its streets. Every change creates a new
+    /// array.
+    /// </summary>
+    public StandingObject[] StandingObjects { get; private set; }
 
     /// <summary>The plants and rocks on the visible terrain.</summary>
     public PlacedNature[] Nature { get; private set; }
@@ -416,6 +423,7 @@ internal sealed class TrackEditor
         }
 
         Roadside = StandingObject.Place(current.Roadside, Road, Terrain);
+        StandingObjects = [.. Roadside, .. Streets == null ? [] : StreetLampPlanner.Place(Streets)];
         shown = current;
     }
 }

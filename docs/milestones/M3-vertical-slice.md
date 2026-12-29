@@ -61,8 +61,7 @@ Fahren direkt vergleichen lassen. Vorschlag:
   welche bleiben. Erst danach wächst das Viertel auf 2 × 2 km. So wird nicht viel Stadt gebaut, die wieder wegfällt.
 
 ## Licht und nasse Straßen
-- **Viele Lichter:** Heute rechnet jeder Pixel mit allen Lampen. Mit Hunderten Laternen und Schildern geht das nicht
-  mehr, jeder Pixel darf nur noch die Lampen in seiner Nähe kennen.
+- **Viele Lichter:** Laternen, Läden und Schilder sind echte Lampen. Jeder Pixel rechnet nur mit denen in seiner Nähe.
 - **Nasser Asphalt** spiegelt Lichter, Fassaden und Autos. Es gibt mehrere Verfahren mit sehr verschiedenen Kosten,
   entschieden wird nach einem Vergleich mit Messung. Die Grafikstufen unterscheiden sich hier am stärksten.
 - **Nur im Viertel (Vorschlag):** Der Canyon bleibt trocken, Look und Fahrgefühl dort sind abgenommen. Die Haftung

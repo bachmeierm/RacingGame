@@ -50,13 +50,15 @@ void ComputeMain(uint3 cell : SV_DispatchThreadID)
 
     float3 light = GetNightGlow(view, normalize(ray), GetMoonVisibility(view, position, 0));
 
-    for (uint i = 0; i < view.LightCount; i++)
+    LampList lamps = GetLamps(view, position);
+
+    for (uint i = 0; i < lamps.GetCount(); i++)
     {
-        SpotLight lamp = LightBuffers[view.LightBuffer][view.FirstLight + i];
+        SpotLight lamp = GetLamp(view, lamps, i);
         float3 toLight;
         float3 arriving = GetArrivingLight(lamp, position, toLight);
 
-        if (i == 0 && any(arriving > 0))
+        if (i == 0 && lamps.MovingCount > 0 && any(arriving > 0))
         {
             arriving *= GetLampVisibility(view, position, 0, toLight, length(lamp.Position - position));
         }

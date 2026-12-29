@@ -53,6 +53,7 @@ internal sealed class Game : IDisposable
     private readonly SceneMeshes meshes;
     private readonly NatureView natureView;
     private readonly CarView carView;
+    private readonly LampView lampView;
     private readonly TrackEditor editor;
     private readonly EditorWindow editorWindow;
     private readonly EditorControls editorControls;
@@ -226,6 +227,8 @@ internal sealed class Game : IDisposable
             meshes,
             natureView,
             JsonFile.Load<BuildingSettings>(DataFolder.GetPath("buildings.json")));
+        lampView = new LampView(renderer);
+        lampView.Show(editor.StandingObjects, editor.Buildings, atmosphereSettings);
         editorWindow = new EditorWindow(editor);
         editorControls = new EditorControls(keyboard, mouse, editor);
 
@@ -390,7 +393,7 @@ internal sealed class Game : IDisposable
         editor.Road,
         editor.Terrain,
         objects,
-        editor.Roadside,
+        editor.StandingObjects,
         editor.Nature,
         editor.Streets,
         editor.Buildings,
@@ -489,11 +492,13 @@ internal sealed class Game : IDisposable
         }
 
         // Every change of the track places the objects again.
-        if (isEditing && previewedRoadside != editor.Roadside)
+        if (isEditing && previewedRoadside != editor.StandingObjects)
         {
-            previewedRoadside = editor.Roadside;
+            previewedRoadside = editor.StandingObjects;
             scene.PreviewTrack(editor.Road, previewedRoadside);
         }
+
+        lampView.Show(editor.StandingObjects, editor.Buildings, atmosphereSettings);
 
         var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);
         var size = window.FramebufferSize;
@@ -518,7 +523,9 @@ internal sealed class Game : IDisposable
             Particles = particles.CreateInstances(cameraPose.Position),
             Flames = scene.CreateFlames(cameraPose.Position, simulationTime.InterpolationAmount),
             Lights = scene.CreateLights(
-                atmosphereSettings, cameraPose.Position, simulationTime.InterpolationAmount)
+                atmosphereSettings, cameraPose.Position, simulationTime.InterpolationAmount),
+            LampOrigin = lampView.GetOrigin(cameraPose.Position),
+            BrokenLamps = isEditing ? default : lampView.GetBrokenLamps(scene.World)
         };
 
         var statistics = new FrameStatistics(

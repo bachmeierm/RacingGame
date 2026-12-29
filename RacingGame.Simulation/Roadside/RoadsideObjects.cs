@@ -65,7 +65,12 @@ internal sealed class RoadsideObjects
         }
     }
 
-    private static float GetMass(RoadsideKind kind) => kind == RoadsideKind.Lantern ? 40f : 12f;
+    private static float GetMass(RoadsideKind kind) => kind switch
+    {
+        RoadsideKind.StreetLamp => 50f,
+        RoadsideKind.Lantern => 40f,
+        _ => 12f
+    };
 
     /// <param name="vehicle">The body of the vehicle.</param>
     /// <param name="target">The object.</param>

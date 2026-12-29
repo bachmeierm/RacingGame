@@ -41,6 +41,12 @@ internal sealed record AtmosphereSettings
     [ValueRange(5f, 60f, "m")]
     public required float LanternRange { get; init; }
 
+    /// <summary>
+    /// The brightness of high street lamps, shops and signs. They stand so close together that their light adds up.
+    /// </summary>
+    [ValueRange(0f, 40f)]
+    public required float CityLampBrightness { get; init; }
+
     /// <summary>How bright the distant city and its glow are.</summary>
     [ValueRange(0f, 5f)]
     public required float CityBrightness { get; init; }

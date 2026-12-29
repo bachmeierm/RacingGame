@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace RacingGame.Rendering;
 
 /// <summary>Everything that is visible in the world during one frame.</summary>
@@ -38,7 +40,16 @@ public readonly ref struct SceneContent
     public required ReadOnlySpan<ParticleInstance> Flames { get; init; }
 
     /// <summary>
-    /// Every light costs time in every pixel, so there should only be a few. The first one throws shadows.
+    /// The lamps that move. Each one costs time in every pixel, so there should only be a few. The first one throws
+    /// shadows.
     /// </summary>
     public required ReadOnlySpan<SpotLight> Lights { get; init; }
+
+    /// <summary>The origin of the lamps of <see cref="Renderer.SetLamps"/> relative to the camera.</summary>
+    public required Vector3 LampOrigin { get; init; }
+
+    /// <summary>
+    /// One bit for each lamp of <see cref="Renderer.SetLamps"/> that is off. May be shorter, the others are on.
+    /// </summary>
+    public required ReadOnlySpan<uint> BrokenLamps { get; init; }
 }

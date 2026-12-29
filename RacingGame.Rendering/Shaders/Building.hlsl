@@ -12,6 +12,7 @@ static const uint HallFacade = 4;
 static const uint Container = 5;
 static const uint VillaFacade = 6;
 static const uint Tiles = 7;
+static const uint Sign = 8;
 
 // Must match BuildingVertex.cs.
 struct Vertex
@@ -224,6 +225,67 @@ void AddGroundFloor(VertexOutput input, float2 footprint, inout float3 color, in
     }
 }
 
+// How bright a tube between two points shines at a position. The glow around it fades slowly.
+float GetTube(float2 position, float2 from, float2 to, float footprint)
+{
+    static const float radius = 0.045;
+
+    float2 along = to - from;
+    float share = saturate(dot(position - from, along) / dot(along, along));
+    float distance = length(position - from - along * share);
+
+    return 1 - smoothstep(radius, radius + max(footprint, 0.02), distance) + 0.12 * exp(-distance * 12);
+}
+
+// Neon tubes in the shape of letters that do not form words, inside of a frame.
+float3 GetSignLight(VertexOutput input, float2 footprint)
+{
+    // The seven strokes of a digital clock, one bit for each: top, upper left, upper right, middle, lower left, lower
+    // right, bottom. These look like A, C, E, F, H, J, L, O, P, S and U.
+    static const uint letters[11] = { 63, 83, 91, 27, 62, 100, 82, 119, 31, 107, 118 };
+    static const float2 strokes[7][2] =
+    {
+        { float2(0, 1), float2(1, 1) }, { float2(0, 0.5), float2(0, 1) }, { float2(1, 0.5), float2(1, 1) },
+        { float2(0, 0.5), float2(1, 0.5) }, { float2(0, 0), float2(0, 0.5) }, { float2(1, 0), float2(1, 0.5) },
+        { float2(0, 0), float2(1, 0) }
+    };
+
+    bool isUpright = input.Size.y > input.Size.x;
+    float cellSize = min(input.Size.x, input.Size.y);
+    float extent = max(input.Size.x, input.Size.y);
+    float count = max(floor(extent / (cellSize * (isUpright ? 1 : 0.75))), 1);
+    float cellLength = extent / count;
+    float along = isUpright ? input.Size.y - input.Place.y : input.Place.x;
+    float index = min(floor(along / cellLength), count - 1);
+
+    // From the middle of the letter, in shares of its size.
+    float2 cell = isUpright
+        ? float2(input.Place.x - cellSize / 2, (index + 0.5) * cellLength - along)
+        : float2(along - (index + 0.5) * cellLength, input.Place.y - cellSize / 2);
+    float2 position = cell / cellSize / float2(0.42, 0.6) + 0.5;
+    float softness = max(footprint.x, footprint.y) / cellSize * 1.5;
+
+    uint letter = letters[uint(GetRandom(uint3(uint(index), input.Seed & 0xFFF, 21), 4096) * 10.99)];
+    float brightness = 0;
+
+    for (uint i = 0; i < 7; i++)
+    {
+        if ((letter >> i & 1) != 0)
+        {
+            brightness = max(brightness, GetTube(position, strokes[i][0], strokes[i][1], softness));
+        }
+    }
+
+    float2 toEdge = min(input.Place, input.Size - input.Place) / cellSize;
+    float edge = abs(min(toEdge.x, toEdge.y) - 0.07);
+    brightness = max(brightness, 0.7 * (1 - smoothstep(0.015, 0.015 + max(softness, 0.01), edge)));
+
+    // In the distance, the average replaces the tubes. The middle of a tube is nearly white.
+    brightness = lerp(brightness, 0.22, saturate(softness * 4 - 0.5));
+
+    return (input.Color * 5 + 0.6 * brightness) * brightness;
+}
+
 float3 GetPlainColor(VertexOutput input, float2 footprint)
 {
     float3 color = input.Color;
@@ -269,7 +331,14 @@ float4 FragmentMain(VertexOutput input) : SV_Target
     float2 footprint = max(fwidth(input.Place), 1e-4);
     float3 color = GetPlainColor(input, footprint);
     float3 emission = 0;
-    bool hasWindows = input.Surface != Plain && input.Surface != Container && input.Surface != Tiles;
+    bool hasWindows = (input.Surface >= TowerFacade && input.Surface <= HallFacade) ||
+        input.Surface == VillaFacade;
+
+    if (input.Surface == Sign)
+    {
+        return float4(ApplyFog(
+            view, GetSignLight(input, footprint), input.CameraOffset, input.Position.xy), 1);
+    }
 
     if (hasWindows)
     {

@@ -26,5 +26,8 @@ public enum BuildingSurface : uint
     VillaFacade,
 
     /// <summary>A tiled roof.</summary>
-    Tiles
+    Tiles,
+
+    /// <summary>A shining sign with glyphs along its longer side.</summary>
+    Sign
 }

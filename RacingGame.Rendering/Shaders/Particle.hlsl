@@ -42,10 +42,12 @@ float3 ShadeCloud(ViewConstants view, float3 color, float3 position)
 
     float3 lampLight = 0;
 
-    for (uint i = 0; i < view.LightCount; i++)
+    LampList lamps = GetLamps(view, position);
+
+    for (uint i = 0; i < lamps.GetCount(); i++)
     {
         float3 toLight;
-        lampLight += GetArrivingLight(LightBuffers[view.LightBuffer][view.FirstLight + i], position, toLight);
+        lampLight += GetArrivingLight(GetLamp(view, lamps, i), position, toLight);
     }
 
     float brightest = max(lampLight.r, max(lampLight.g, lampLight.b));

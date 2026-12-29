@@ -95,10 +95,12 @@ float3 GetMirrored(ViewConstants view, float3 normal, float3 position)
 
     mirrored += view.MoonColor * lampStrength * pow(saturate(dot(direction, view.MoonDirection)), smoothness);
 
-    for (uint i = 0; i < view.LightCount; i++)
+    LampList lamps = GetLamps(view, position);
+
+    for (uint i = 0; i < lamps.GetCount(); i++)
     {
         float3 toLight;
-        SpotLight lamp = LightBuffers[view.LightBuffer][view.FirstLight + i];
+        SpotLight lamp = GetLamp(view, lamps, i);
         float3 arriving = GetArrivingLight(lamp, position, toLight);
         mirrored += arriving * lampStrength * pow(saturate(dot(direction, toLight)), smoothness);
     }

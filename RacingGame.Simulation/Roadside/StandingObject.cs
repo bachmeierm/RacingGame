@@ -12,12 +12,13 @@ public readonly record struct StandingObject(RoadsideKind Kind, Pose Pose)
     /// <summary>Half of the edge lengths of the collision box.</summary>
     public Vector3 HalfSize => GetHalfSize(Kind);
 
-    /// <summary>Half of the edge lengths of the collision box. The arm of a lantern is not part of it.</summary>
+    /// <summary>Half of the edge lengths of the collision box. The arms of lamps are not part of it.</summary>
     public static Vector3 GetHalfSize(RoadsideKind kind) => kind switch
     {
         RoadsideKind.LeftCurveSign or RoadsideKind.RightCurveSign => new Vector3(0.4f, 0.8f, 0.05f),
         RoadsideKind.WarningBoard => new Vector3(0.18f, 0.6f, 0.1f),
         RoadsideKind.Lantern => new Vector3(0.08f, 2.75f, 0.08f),
+        RoadsideKind.StreetLamp => new Vector3(0.1f, 4f, 0.1f),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
     };
 

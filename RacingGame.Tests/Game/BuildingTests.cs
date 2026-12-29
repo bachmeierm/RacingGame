@@ -108,6 +108,29 @@ public sealed class BuildingTests
     }
 
     [Test]
+    public void LampsStandBesideTheStreetsAndLightThem()
+    {
+        var lamps = StreetLampPlanner.Place(streets);
+        Assert.That(lamps, Has.Length.GreaterThan(500));
+
+        foreach (var lamp in lamps)
+        {
+            var road = streets.FindClosestRoad(lamp.Pose.Position, TestData.Road);
+            ref readonly var sample = ref road.Samples[road.FindClosestSample(lamp.Pose.Position)];
+            var light = lamp.Pose.Position +
+                        Vector3.Transform(LampLights.GetLampOffset(lamp.Kind)!.Value, lamp.Pose.Orientation);
+
+            Assert.That(GetDistance(lamp.Pose.Position), Is.GreaterThan(sample.Width / 2f + 0.3f));
+            Assert.That(GetDistance(light), Is.LessThan(sample.Width / 2f));
+            Assert.That(blocks.SelectMany(buildings => buildings).All(
+                building => !IsInside(building, lamp.Pose.Position)));
+
+            float GetDistance(WorldPosition position) => ((position - road.Samples[
+                road.FindClosestSample(position)].Center) * new Vector3(1f, 0f, 1f)).Length();
+        }
+    }
+
+    [Test]
     public void ACarSlidesAlongARowOfHousesWithoutGettingCaught()
     {
         // Houses side by side, whose fronts look to +Z.
