@@ -47,6 +47,27 @@ public static class RoadProfile
             ? GetBarrierDistance(sample, isLeft) + RockFace.MaxDepth
             : GetSurfaceEdge(sample, isLeft) + SideWidth;
 
+    /// <summary>Gets the height of the slab including its slanted sides.</summary>
+    /// <param name="sample">The sample that is closest to the position.</param>
+    /// <param name="x">The position in meters.</param>
+    /// <param name="z">The position in meters.</param>
+    /// <param name="height">The height in the world, only valid on the slab.</param>
+    /// <returns>False beside the slab and beyond the ends of the road.</returns>
+    public static bool TryGetSurfaceHeight(in RoadSample sample, double x, double z, out double height)
+    {
+        var up = sample.Up;
+        var offset = new Vector3((float)(x - sample.Center.X), 0f, (float)(z - sample.Center.Z));
+
+        // Moves straight up or down onto the plane of the sample.
+        offset.Y = -(offset.X * up.X + offset.Z * up.Z) / up.Y;
+
+        var across = Vector3.Dot(offset, sample.Right);
+        var beyondEdge = MathF.Max(MathF.Abs(across) - GetSurfaceEdge(sample, isLeft: across < 0f), 0f);
+        height = sample.Center.Y + offset.Y - SlabThickness * beyondEdge / SideWidth;
+
+        return beyondEdge <= SideWidth && MathF.Abs(Vector3.Dot(offset, sample.Forward)) <= Road.SampleDistance;
+    }
+
     /// <returns>True if there is a strip beside the lanes between two samples.</returns>
     public static bool HasShoulder(in RoadSample near, in RoadSample far, bool isLeft) =>
         near.GetSide(isLeft).ShoulderWidth > 0f || far.GetSide(isLeft).ShoulderWidth > 0f;

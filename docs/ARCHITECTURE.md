@@ -206,11 +206,28 @@ bewusst eng:
   im Nebel Zeit.
 - Größe, Helligkeit und Häufigkeit stehen in `Data/exhaust.json` und im Tuning-Fenster unter „Exhaust“.
 
+### Straßenrand: Physik erst beim Aufprall
+- **Stehende Objekte** sind nicht Teil der Physik. Pro Schritt wird nur geprüft, ob ein Auto sie berührt. Erst dann
+  entsteht ein loser Körper. So bleiben hundert Schilder nahezu kostenlos und können nicht von selbst umfallen.
+- **Umfahren:** Das Objekt fliegt etwas schneller weg, als das Auto folgt, sonst geriete es unter die Räder. Das Auto
+  gibt dafür Schwung ab, aber keine Drehung. Ein Schild kostet etwa 1 % des Tempos, eine Laterne 3 bis 4 %.
+- **Bruchstücke** von Planken und umgefahrene Objekte teilen sich einen Vorrat von 64 Körpern.
+- **Höhe:** Gespeichert sind nur Art, Ort und Richtung. Die Höhe folgt beim Laden aus Straße und Gelände, damit nichts
+  schwebt, wenn sich darunter etwas ändert.
+- **Schilder** werfen das Licht einer Lampe zu ihr zurück wie echte Folie. Der Anteil ist begrenzt, sonst überstrahlt
+  das Weiß den Pfeil.
+- **Laternen:** Nur die vier nächsten leuchten, weil jede Lampe in jedem Pixel Zeit kostet. Sie blenden aus, bevor
+  eine andere ihren Platz einnimmt. Schatten werfen sie nicht. Helligkeit und Reichweite stehen in
+  `Data/atmosphere.json`.
+- **Kosten** im Canyon mit 100 Objekten: im Mittel 0,1 bis 0,3 ms GPU-Zeit, höchstens 8,9 ms für das ganze Bild auf
+  Ultra (Release, RTX 2070, 2548 × 1414, 60 Stellen).
+
 ### Editor: unveränderliche Zustände
-- Ein Zustand besteht aus Kontrollpunkten und unberührtem Gelände und ändert sich nie. Rückgängig heißt deshalb nur,
-  den vorherigen Zustand wieder anzuzeigen, Bearbeitungen brauchen keine Umkehrung. Preis: Jeder Schritt am Gelände
-  behält ein ganzes Raster, bei 2 × 2 km 4 MB. Der Verlauf ist auf 100 Schritte begrenzt.
-- Jede Änderung baut Straße und Anpassung des Geländes komplett neu. Hochgeladen werden nur geänderte Kacheln.
+- Ein Zustand besteht aus Kontrollpunkten, unberührtem Gelände und den Objekten am Straßenrand und ändert sich nie.
+  Rückgängig heißt deshalb nur, den vorherigen Zustand wieder anzuzeigen, Bearbeitungen brauchen keine Umkehrung.
+  Preis: Jeder Schritt am Gelände behält ein ganzes Raster, bei 2 × 2 km 4 MB. Der Verlauf ist auf 100 Schritte
+  begrenzt.
+- Jede Änderung an Straße oder Gelände baut beides komplett neu, Objekte am Straßenrand nicht. Hochgeladen werden nur geänderte Kacheln.
   Gemessen im Release-Build: etwa 28 ms pro Änderung auf der Probestrecke und 56 ms im Canyon.
 - Die Simulation steht, solange der Editor offen ist. Eine Testfahrt erzeugt die Szene neu, weil Kollisionsnetze
   unveränderlich sind.
@@ -254,7 +271,7 @@ bewusst eng:
 - **Bewusst unrealistisch:** Lampen verlieren mit der Entfernung viel weniger Helligkeit als echte, und flach
   getroffener Asphalt wirft einen Teil des Lichts zurück. Physikalisch richtig wäre alles direkt vor dem Auto weiß und
   die Straße in 50 m schwarz.
-- Mond, Himmel, Autolichter und Nebel stehen in `Data/atmosphere.json`.
+- Mond, Himmel, Autolichter, Laternen und Nebel stehen in `Data/atmosphere.json`.
 - **Fackeln** sind Lampen ohne Kegel und ohne Schatten, je Tor vier. Weiter als 450 m entfernt sind sie aus, deshalb
   zahlt der Rest der Strecke nichts dafür. Direkt am Ziel braucht die GPU für die Szene 1,7 bis 2,5 ms und für den
   Nebel 0,1 bis 2,5 ms, alle Stufen laufen mit 144 FPS (Release, RTX 2070, 2548 × 1414).

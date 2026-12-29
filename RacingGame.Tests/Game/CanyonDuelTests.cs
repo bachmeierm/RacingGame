@@ -4,6 +4,7 @@ using RacingGame.Effects;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 
 namespace RacingGame.Tests.Game;
 
@@ -22,13 +23,15 @@ public sealed class CanyonDuelTests
     {
         var track = Track.CreateCanyon().Files.Load();
         road = new Road(track.Points);
+        var terrain = TerrainFitting.Fit(track.Terrain, road);
         var driverSettings = TestData.DriverSettings with { MistakesPerMinute = 0f };
         scene = new GameScene(
             TestData.CarSettings,
             TestData.BarrierSettings,
             road,
-            TerrainFitting.Fit(track.Terrain, road),
+            terrain,
             new SceneObjects(),
+            StandingObject.Place(track.Roadside, road, terrain),
             road.Samples[300].GetPose(height: 0.5f),
             TestData.ExhaustSettings,
             driverSettings,

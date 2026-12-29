@@ -73,5 +73,5 @@ internal readonly record struct MouseRay(WorldPosition Origin, Vector3 Direction
     }
 
     private static bool IsBelow(HeightField terrain, WorldPosition position) =>
-        TerrainBrush.TryGetHeight(terrain, position.X, position.Z, out var height) && position.Y < height;
+        terrain.TryGetHeight(position.X, position.Z, out var height) && position.Y < height;
 }

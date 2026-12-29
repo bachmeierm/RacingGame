@@ -8,7 +8,7 @@ using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Races;
-using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Input;
@@ -58,7 +58,7 @@ internal sealed class Game : IDisposable
     private TorchSettings torchSettings;
     private TireEffectSettings tireEffectSettings;
     private ExhaustSettings exhaustSettings;
-    private Road? previewedRoad;
+    private StandingObject[]? previewedRoadside;
     private bool usesFreeCamera;
     private bool isEditing;
     private Pose cameraPose;
@@ -340,6 +340,7 @@ internal sealed class Game : IDisposable
         editor.Road,
         editor.Terrain,
         objects,
+        editor.Roadside,
         editor.Road.Samples[startSample].GetPose(height: 0.5f),
         exhaustSettings,
         hasOpponent ? opponentSettings : null,
@@ -367,7 +368,7 @@ internal sealed class Game : IDisposable
         usesFreeCamera = true;
         freeCamera.Place(cameraPose);
         userInterface.ShowEditor(editorWindow);
-        previewedRoad = null;
+        previewedRoadside = null;
         particles.Clear();
         tireEffects.Clear();
     }
@@ -420,10 +421,11 @@ internal sealed class Game : IDisposable
 
         UpdateCamera(deltaTime, gameTime);
 
-        if (isEditing && previewedRoad != editor.Road)
+        // Every change of the track places the objects again.
+        if (isEditing && previewedRoadside != editor.Roadside)
         {
-            previewedRoad = editor.Road;
-            scene.PreviewGuardrails(previewedRoad);
+            previewedRoadside = editor.Roadside;
+            scene.PreviewTrack(editor.Road, previewedRoadside);
         }
 
         var boxes = scene.CreateInstances(cameraPose.Position, simulationTime.InterpolationAmount);

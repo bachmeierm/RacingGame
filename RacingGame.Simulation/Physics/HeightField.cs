@@ -50,6 +50,33 @@ public sealed class HeightField
     public Vector3 GetPoint(int column, int row) =>
         new(column * Spacing, heights[row * Columns + column], row * Spacing);
 
+    /// <returns>False outside of the field.</returns>
+    public bool TryGetHeight(double x, double z, out float height)
+    {
+        var column = (x - Origin.X) / Spacing;
+        var row = (z - Origin.Z) / Spacing;
+
+        if (!(column >= 0 && row >= 0 && column < Columns - 1 && row < Rows - 1))
+        {
+            height = 0f;
+            return false;
+        }
+
+        var (firstColumn, firstRow) = ((int)column, (int)row);
+        var (alongX, alongZ) = ((float)(column - firstColumn), (float)(row - firstRow));
+        var a = GetPoint(firstColumn, firstRow).Y;
+        var b = GetPoint(firstColumn + 1, firstRow).Y;
+        var c = GetPoint(firstColumn, firstRow + 1).Y;
+        var d = GetPoint(firstColumn + 1, firstRow + 1).Y;
+
+        // The two triangles of a cell, divided like in the query.
+        height = alongZ > alongX
+            ? a + (c - a) * alongZ + (d - c) * alongX
+            : a + (b - a) * alongX + (d - b) * alongZ;
+
+        return true;
+    }
+
     /// <summary>Starts to visit all triangles whose bounds touch a box around a point.</summary>
     /// <param name="center">The center of the box.</param>
     /// <param name="halfSize">Half of the edge lengths of the box.</param>

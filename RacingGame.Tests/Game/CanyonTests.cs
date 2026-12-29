@@ -1,10 +1,10 @@
 using System.Numerics;
 using NUnit.Framework;
-using RacingGame.Editor;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tests.Simulation.Roads;
 
@@ -20,12 +20,14 @@ public sealed class CanyonTests
 
     private readonly Road road;
     private readonly HeightField terrain;
+    private readonly StandingObject[] roadside;
 
     public CanyonTests()
     {
         var track = Track.CreateCanyon().Files.Load();
         road = new Road(track.Points);
         terrain = TerrainFitting.Fit(track.Terrain, road);
+        roadside = StandingObject.Place(track.Roadside, road, terrain);
     }
 
     [Test]
@@ -114,7 +116,7 @@ public sealed class CanyonTests
             {
                 var position = sample.Center + sample.Right * side;
                 Assert.That(
-                    TerrainBrush.TryGetHeight(terrain, position.X, position.Z, out _),
+                    terrain.TryGetHeight(position.X, position.Z, out _),
                     $"The terrain ends at {sample.Distance:F0} m.");
             }
         }
@@ -151,7 +153,7 @@ public sealed class CanyonTests
             var tilt = isTumbling
                 ? Quaternion.CreateFromAxisAngle(sample.Forward, random.NextSingle() * MathF.Tau)
                 : Quaternion.Identity;
-            world.RestoreGuardrails();
+            world.RestoreTrack();
             pose = pose with { Orientation = Quaternion.Normalize(tilt * turn * pose.Orientation) };
             car.Reset(pose, direction * speed);
             car.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: random.NextSingle() * 2f - 1f);
@@ -215,7 +217,8 @@ public sealed class CanyonTests
             [RoadProfile.CreateCollision(road)],
             terrain,
             BreakableRails.CreateParts(road),
-            TestData.BarrierSettings);
+            TestData.BarrierSettings,
+            roadside);
         var car = world.Vehicles[0];
         var driver = new Driver(car, line);
         var last = line.Points.Length - 1;
@@ -236,6 +239,7 @@ public sealed class CanyonTests
             Assert.That(steps++, Is.LessThan(200 * StepsPerSecond), $"The car is too slow. {place}");
             Assert.That(MathF.Abs(offset), Is.LessThan(sample.Width / 2f), place);
             Assert.That(car.TryGetHardestContact(out _), Is.False, place);
+            Assert.That(world.KnockOvers.IsEmpty, place);
 
             hasDrifted |= before != 0 && MathF.Abs(car.SlideAngle) > driftAngle;
 

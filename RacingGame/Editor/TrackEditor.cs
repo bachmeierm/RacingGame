@@ -2,16 +2,20 @@ using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 
 namespace RacingGame.Editor;
 
 internal enum EditorMode
 {
     Road,
-    Terrain
+    Terrain,
+    Roadside
 }
 
-/// <summary>Edits the road and the terrain and shows every change immediately. May allocate while it is open.</summary>
+/// <summary>
+/// Edits the road, the terrain and the roadside and shows every change immediately. May allocate while it is open.
+/// </summary>
 internal sealed class TrackEditor
 {
     private readonly TrackFiles files;
@@ -34,10 +38,12 @@ internal sealed class TrackEditor
         history = new EditHistory<TrackData>(track);
         roadTool = new RoadTool(history);
         TerrainPaint = new TerrainPaint(history);
+        RoadsideTool = new RoadsideTool(history);
 
         shown = track;
         Road = new Road(track.Points);
         Terrain = TerrainFitting.Fit(track.Terrain, Road);
+        Roadside = StandingObject.Place(track.Roadside, Road, Terrain);
         meshes.ShowRoad(Road);
         meshes.ShowTerrain(Terrain);
     }
@@ -50,9 +56,16 @@ internal sealed class TrackEditor
     /// <summary>The terrain with the road cut into it.</summary>
     public HeightField Terrain { get; private set; }
 
+    /// <summary>What stands beside the visible road. Every change creates a new array.</summary>
+    public StandingObject[] Roadside { get; private set; }
+
     public TerrainPaint TerrainPaint { get; }
 
+    public RoadsideTool RoadsideTool { get; }
+
     public RoadPoint[] Points => history.Current.Points;
+
+    public RoadsideObject[] Objects => history.Current.Roadside;
 
     public PointSelection Selection => roadTool.Selection;
 
@@ -68,19 +81,25 @@ internal sealed class TrackEditor
 
     public bool CanRedo => history.CanRedo;
 
-    private bool IsBusy => roadTool.IsDragging || TerrainPaint.IsPainting;
+    private bool IsBusy => roadTool.IsDragging || TerrainPaint.IsPainting || RoadsideTool.IsDragging;
 
     private string FileMessage { get; set; } = "";
 
     public void Update(in EditorInput input, float deltaTime)
     {
-        if (Mode == EditorMode.Road)
+        switch (Mode)
         {
-            roadTool.Update(input);
-        }
-        else
-        {
-            TerrainPaint.Update(input, Terrain, deltaTime);
+            case EditorMode.Road:
+                roadTool.Update(input);
+                break;
+
+            case EditorMode.Terrain:
+                TerrainPaint.Update(input, Terrain, deltaTime);
+                break;
+
+            case EditorMode.Roadside:
+                RoadsideTool.Update(input, Roadside, Terrain);
+                break;
         }
 
         ShowChanges();
@@ -91,13 +110,19 @@ internal sealed class TrackEditor
     {
         markers.Clear();
 
-        if (Mode == EditorMode.Road)
+        switch (Mode)
         {
-            roadTool.AddMarkers(cameraPosition, markers);
-        }
-        else
-        {
-            TerrainPaint.AddMarkers(cameraPosition, Terrain, markers);
+            case EditorMode.Road:
+                roadTool.AddMarkers(cameraPosition, markers);
+                break;
+
+            case EditorMode.Terrain:
+                TerrainPaint.AddMarkers(cameraPosition, Terrain, markers);
+                break;
+
+            case EditorMode.Roadside:
+                RoadsideTool.AddMarkers(cameraPosition, Roadside, markers);
+                break;
         }
 
         return markers;
@@ -116,33 +141,43 @@ internal sealed class TrackEditor
         }
     }
 
-    /// <summary>Adds a point behind the selected ones.</summary>
+    /// <summary>Adds a point behind the selected ones or an object below the mouse, depending on the mode.</summary>
     public void Insert()
     {
         // The new point lies on the visible road, which an invalid road does not have.
         ShowChanges();
 
-        if (IsBusy || Selection.IsEmpty || !IsRoadValid)
+        if (IsBusy)
         {
             return;
         }
 
-        var index = Selection.Last;
-        PreviewPoints(RoadEditing.InsertAfter(Points, Road, index));
-        history.Commit();
-        roadTool.Selection = new PointSelection(index + 1, 1);
+        if (Mode == EditorMode.Road)
+        {
+            InsertPoint();
+        }
+        else if (Mode == EditorMode.Roadside)
+        {
+            RoadsideTool.Insert(Road);
+        }
     }
 
+    /// <summary>Removes the selected points or the selected object, depending on the mode.</summary>
     public void RemoveSelection()
     {
-        if (IsBusy || Selection.IsEmpty)
+        if (IsBusy)
         {
             return;
         }
 
-        PreviewPoints(RoadEditing.Remove(Points, Selection));
-        history.Commit();
-        roadTool.Selection = default;
+        if (Mode == EditorMode.Road)
+        {
+            RemovePoints();
+        }
+        else if (Mode == EditorMode.Roadside)
+        {
+            RoadsideTool.RemoveSelection();
+        }
     }
 
     public void Undo()
@@ -203,6 +238,31 @@ internal sealed class TrackEditor
         return false;
     }
 
+    private void InsertPoint()
+    {
+        if (Selection.IsEmpty || !IsRoadValid)
+        {
+            return;
+        }
+
+        var index = Selection.Last;
+        PreviewPoints(RoadEditing.InsertAfter(Points, Road, index));
+        history.Commit();
+        roadTool.Selection = new PointSelection(index + 1, 1);
+    }
+
+    private void RemovePoints()
+    {
+        if (Selection.IsEmpty)
+        {
+            return;
+        }
+
+        PreviewPoints(RoadEditing.Remove(Points, Selection));
+        history.Commit();
+        roadTool.Selection = default;
+    }
+
     private void PreviewPoints(RoadPoint[] points)
     {
         history.Preview(history.Current with { Points = points });
@@ -232,8 +292,13 @@ internal sealed class TrackEditor
             }
         }
 
+        if (current.Points != shown.Points || current.Terrain != shown.Terrain)
+        {
+            Terrain = TerrainFitting.Fit(current.Terrain, Road);
+            meshes.ShowTerrain(Terrain);
+        }
+
+        Roadside = StandingObject.Place(current.Roadside, Road, Terrain);
         shown = current;
-        Terrain = TerrainFitting.Fit(current.Terrain, Road);
-        meshes.ShowTerrain(Terrain);
     }
 }

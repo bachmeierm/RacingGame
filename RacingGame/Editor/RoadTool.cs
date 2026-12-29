@@ -11,22 +11,11 @@ namespace RacingGame.Editor;
 /// </summary>
 internal sealed class RoadTool(EditHistory<TrackData> history)
 {
-    // Handles float above the road. They grow with the distance to stay visible.
+    // Handles float above the road.
     private const float HandleHeight = 1.5f;
-    private const float MinHandleSize = 0.35f;
-    private const float HandleSizePerMeter = 0.007f;
-
-    // Makes it easier to hit a handle.
-    private const float PickSizeFactor = 1.8f;
 
     // In pixels. Smaller movements are clicks.
     private const float MinDragDistance = 4f;
-
-    private static readonly Vector3 HandleColor = new(0.8f, 0.8f, 0.8f);
-    // Makes the markers visible at night.
-    public const float MarkerGlow = 0.3f;
-
-    private static readonly Vector3 SelectedColor = new(1f, 0.3f, 0.02f);
 
     private Drag? drag;
 
@@ -62,48 +51,17 @@ internal sealed class RoadTool(EditHistory<TrackData> history)
 
         for (var i = 0; i < points.Length; i++)
         {
-            var offset = GetHandle(points[i]) - cameraPosition;
-            var color = Selection.Contains(i) ? SelectedColor : HandleColor;
-            var size = new Vector3(GetHandleSize(offset));
-            markers.Add(new BoxInstance(offset, Quaternion.Identity, size, color) with
-            {
-                Emission = color * MarkerGlow
-            });
+            markers.Add(EditorHandles.CreateHandle(GetHandle(points[i]), Selection.Contains(i), cameraPosition));
         }
     }
 
     public static WorldPosition GetHandle(in RoadPoint point) =>
         point.GetPosition() + new Vector3(0f, HandleHeight, 0f);
 
-    private static float GetHandleSize(Vector3 offset) =>
-        MathF.Max(MinHandleSize, offset.Length() * HandleSizePerMeter);
-
-    /// <returns>The closest handle below the mouse, or -1.</returns>
-    private int FindHandle(in MouseRay ray)
-    {
-        var points = history.Current.Points;
-        var result = -1;
-        var closest = float.PositiveInfinity;
-
-        for (var i = 0; i < points.Length; i++)
-        {
-            var offset = GetHandle(points[i]) - ray.Origin;
-            var along = Vector3.Dot(offset, ray.Direction);
-            var beside = (offset - ray.Direction * along).Length();
-
-            if (along > 0f && along < closest && beside < GetHandleSize(offset) * PickSizeFactor)
-            {
-                result = i;
-                closest = along;
-            }
-        }
-
-        return result;
-    }
-
     private void Press(in EditorInput input)
     {
-        var handle = FindHandle(input.Ray);
+        var points = history.Current.Points;
+        var handle = EditorHandles.Find([.. points.Select(point => GetHandle(point))], input.Ray);
         var before = Selection;
 
         if (handle < 0)

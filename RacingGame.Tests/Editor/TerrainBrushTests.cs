@@ -109,7 +109,7 @@ public sealed class TerrainBrushTests
 
     private static float GetHeight(HeightField terrain, WorldPosition position)
     {
-        Assert.That(TerrainBrush.TryGetHeight(terrain, position.X, position.Z, out var height));
+        Assert.That(terrain.TryGetHeight(position.X, position.Z, out var height));
         return height;
     }
 

@@ -17,6 +17,7 @@ struct Instance
     float3 Color;
     float3 StripeColor;
     float3 Emission;
+    float Reflection;
 };
 
 // Must match BoxRenderer.cs.
@@ -41,6 +42,7 @@ struct VertexOutput
     nointerpolation float3 Color : COLOR0;
     nointerpolation float3 StripeColor : COLOR1;
     nointerpolation float3 Emission : COLOR2;
+    nointerpolation float Reflection : COLOR3;
     float3 CameraOffset : TEXCOORD0;
 };
 
@@ -66,6 +68,7 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_Instan
     output.Color = instance.Color;
     output.StripeColor = instance.StripeColor;
     output.Emission = instance.Emission;
+    output.Reflection = instance.Reflection;
     output.CameraOffset = position;
 
     return output;
@@ -80,7 +83,7 @@ float4 FragmentMain(VertexOutput input) : SV_Target
     float stripe = saturate(0.5 + distanceToEdge / max(fwidth(input.StripePhase), 1e-6));
     float3 color = lerp(input.Color, input.StripeColor, stripe);
 
-    color = ShadeSurface(view, color, normalize(input.Normal), input.CameraOffset);
+    color = ShadeSurface(view, color, normalize(input.Normal), input.CameraOffset, input.Reflection);
 
     return float4(ApplyFog(view, color + input.Emission, input.CameraOffset, input.Position.xy), 1);
 }

@@ -4,13 +4,11 @@ using RacingGame.Simulation.Roads;
 
 namespace RacingGame.Simulation;
 
-/// <summary>
-/// The loose parts of broken guardrails. Their number is limited, the oldest ones disappear when new ones need room.
-/// </summary>
-internal sealed class RailFragments
+/// <summary>Turns the parts of broken guardrails into fragments.</summary>
+/// <param name="fragments">Receives the parts.</param>
+/// <param name="parts">The parts of all guardrails, ordered by piece.</param>
+internal sealed class RailFragments(FragmentPool fragments, RailPart[] parts)
 {
-    public const int Capacity = 64;
-
     private const float PartMass = 8f;
     private const float PartFriction = 0.5f;
 
@@ -22,54 +20,13 @@ internal sealed class RailFragments
     // In rad/s.
     private const float MaxSpin = 9f;
 
-    private readonly PhysicsWorld physics;
-    private readonly RailPart[] parts;
-    private readonly int firstBody;
-    private readonly int[] fragmentParts = new int[Capacity];
-    private int next;
-
-    /// <param name="physics">Must have room for <see cref="Capacity"/> additional bodies.</param>
-    /// <param name="parts">The parts of all guardrails, ordered by piece.</param>
-    public RailFragments(PhysicsWorld physics, RailPart[] parts)
-    {
-        this.physics = physics;
-        this.parts = parts;
-        firstBody = physics.Bodies.Length;
-    }
-
-    public int Count => physics.Bodies.Length - firstBody;
-
-    /// <returns>The index of the part that the fragment was before.</returns>
-    public int GetPart(int fragment) => fragmentParts[fragment];
-
-    public Pose GetInterpolatedPose(int fragment, float amount) =>
-        physics.GetInterpolatedPose(firstBody + fragment, amount);
-
     /// <summary>Lets the parts of a broken piece fly away.</summary>
     public void Add(in BarrierBreak impact)
     {
         for (var i = FindFirstPart(impact.Piece); i < parts.Length && parts[i].Piece == impact.Piece; i++)
         {
-            var body = CreateBody(i, impact.Velocity);
-
-            if (Count < Capacity)
-            {
-                physics.AddBody(body);
-            }
-            else
-            {
-                physics.ResetBody(firstBody + next, body);
-            }
-
-            fragmentParts[next] = i;
-            next = (next + 1) % Capacity;
+            fragments.Add(new Fragment(FragmentKind.RailPart, i), CreateBody(i, impact.Velocity));
         }
-    }
-
-    public void Clear()
-    {
-        physics.RemoveBodiesFrom(firstBody);
-        next = 0;
     }
 
     /// <returns>A random value from 0 to 1. The same part always gets the same one, so runs are repeatable.</returns>

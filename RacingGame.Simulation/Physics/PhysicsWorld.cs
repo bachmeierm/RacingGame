@@ -11,8 +11,9 @@ public sealed class PhysicsWorld
     /// <summary>The length of a step in seconds.</summary>
     public const float TimeStep = 1f / 240f;
 
+    internal const int MaxContactsPerPair = 8;
+
     private const int MaxContacts = 4096;
-    private const int MaxContactsPerPair = 8;
     private const int MaxContactsPerSurface = 64;
     private const int MaxBreaksPerStep = 32;
     private const int SolverIterations = 10;

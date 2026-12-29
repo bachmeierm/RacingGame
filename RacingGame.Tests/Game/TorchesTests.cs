@@ -5,6 +5,7 @@ using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 
 namespace RacingGame.Tests.Game;
 
@@ -25,12 +26,14 @@ public sealed class TorchesTests
     {
         var track = Track.CreateCanyon().Files.Load();
         road = new Road(track.Points);
+        var terrain = TerrainFitting.Fit(track.Terrain, road);
         scene = new GameScene(
             TestData.CarSettings,
             TestData.BarrierSettings,
             road,
-            TerrainFitting.Fit(track.Terrain, road),
+            terrain,
             new SceneObjects(),
+            StandingObject.Place(track.Roadside, road, terrain),
             road.Samples[10].GetPose(height: 0.5f),
             TestData.ExhaustSettings,
             TestData.DriverSettings,

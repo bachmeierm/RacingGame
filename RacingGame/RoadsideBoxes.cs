@@ -1,0 +1,160 @@
+using System.Numerics;
+using RacingGame.Rendering;
+using RacingGame.Simulation;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roadside;
+
+namespace RacingGame;
+
+/// <summary>The look of the objects beside the road, assembled from boxes.</summary>
+internal static class RoadsideBoxes
+{
+    /// <summary>The largest number of boxes of one object.</summary>
+    public const int MaxCount = 6;
+
+    // Makes signs light up at the end of the headlights.
+    private const float SignReflection = 12f;
+
+    private const int StripesPerBoard = 4;
+
+    // Darker than real paint, otherwise headlights would wash out the symbols from close up.
+    private static readonly Vector3 White = new(0.4f, 0.4f, 0.4f);
+    private static readonly Vector3 Red = new(0.4f, 0.01f, 0.01f);
+    private static readonly Vector3 Steel = new(0.1f, 0.1f, 0.11f);
+    private static readonly Vector3 Rubber = new(0.02f, 0.02f, 0.022f);
+    private static readonly Vector3 LampGlow = new Vector3(1f, 0.6f, 0.25f) * 14f;
+
+    private static readonly Quaternion RisingArm = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 4f);
+    private static readonly Quaternion FallingArm = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 4f);
+
+    // The stripes of a box follow each other along its Z axis, which has to point up here. X points to the front.
+    private static readonly Quaternion StripesUpwards =
+        Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.PI / 2f) *
+        Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f);
+
+    /// <param name="kind">What to draw.</param>
+    /// <param name="pose">The center and orientation of its collision box.</param>
+    /// <param name="isLit">Whether a lantern is on.</param>
+    /// <param name="cameraPosition">The origin of the result.</param>
+    /// <param name="instances">Receives up to <see cref="MaxCount"/> boxes.</param>
+    /// <returns>The number of boxes.</returns>
+    public static int Write(
+        RoadsideKind kind,
+        in Pose pose,
+        bool isLit,
+        WorldPosition cameraPosition,
+        Span<BoxInstance> instances)
+    {
+        var writer = new Writer(pose, cameraPosition, instances);
+
+        switch (kind)
+        {
+            case RoadsideKind.LeftCurveSign:
+                AddCurveSign(ref writer, side: -1f);
+                break;
+
+            case RoadsideKind.RightCurveSign:
+                AddCurveSign(ref writer, side: 1f);
+                break;
+
+            case RoadsideKind.WarningBoard:
+                AddWarningBoard(ref writer);
+                break;
+
+            case RoadsideKind.Lantern:
+                AddLantern(ref writer, isLit);
+                break;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null);
+        }
+
+        return writer.Count;
+    }
+
+    /// <param name="writer">Receives the boxes.</param>
+    /// <param name="side">1 for an arrow to the right as the driver sees it, -1 for one to the left.</param>
+    private static void AddCurveSign(ref Writer writer, float side)
+    {
+        // The post continues into the ground, which may be slanted.
+        writer.Add(new Vector3(0f, -0.1f, -0.02f), new Vector3(0.035f, 0.85f, 0.02f), Steel);
+        writer.Add(new Vector3(0f, 0.4f, 0.015f), new Vector3(0.4f, 0.4f, 0.015f), Steel);
+        writer.Add(new Vector3(0f, 0.4f, 0.035f), new Vector3(0.38f, 0.38f, 0.005f), White, SignReflection);
+
+        // Both arms overlap at the tip, where their corners meet in a point.
+        var armHalfSize = new Vector3(0.26f, 0.1f, 0.005f);
+        var armOffset = new Vector3(0f, 0.113f, 0.045f);
+        var (upper, lower) = side > 0f ? (FallingArm, RisingArm) : (RisingArm, FallingArm);
+        writer.Add(new Vector3(0f, 0.4f, 0f) + armOffset, armHalfSize, Red, SignReflection, upper);
+        writer.Add(
+            new Vector3(0f, 0.4f, 0f) + armOffset with { Y = -armOffset.Y }, armHalfSize, Red, SignReflection, lower);
+    }
+
+    private static void AddWarningBoard(ref Writer writer)
+    {
+        const float bottom = -0.45f;
+        const float stripeHeight = 1.05f / StripesPerBoard;
+
+        writer.Add(new Vector3(0f, -0.55f, 0f), new Vector3(0.18f, 0.08f, 0.1f), Rubber);
+
+        for (var i = 0; i < StripesPerBoard; i++)
+        {
+            writer.AddStriped(
+                new Vector3(0f, bottom + (i + 0.5f) * stripeHeight, 0f),
+                new Vector3(0.02f, 0.14f, stripeHeight / 2f),
+                StripesUpwards);
+        }
+    }
+
+    private static void AddLantern(ref Writer writer, bool isLit)
+    {
+        writer.Add(new Vector3(0f, -0.1f, 0f), new Vector3(0.06f, 2.85f, 0.06f), Steel);
+        writer.Add(new Vector3(0f, 2.7f, 0.65f), new Vector3(0.04f, 0.04f, 0.7f), Steel);
+        writer.Add(new Vector3(0f, 2.7f, RoadsideView.LampOffset.Z), new Vector3(0.14f, 0.06f, 0.3f), Steel);
+        writer.Add(
+            new Vector3(0f, 2.63f, RoadsideView.LampOffset.Z),
+            new Vector3(0.11f, 0.02f, 0.26f),
+            White,
+            emission: isLit ? LampGlow : Vector3.Zero);
+    }
+
+    /// <summary>Places boxes relative to an object.</summary>
+    private ref struct Writer(in Pose pose, WorldPosition cameraPosition, Span<BoxInstance> instances)
+    {
+        private readonly Span<BoxInstance> instances = instances;
+        private readonly Vector3 center = pose.Position - cameraPosition;
+        private readonly Quaternion orientation = pose.Orientation;
+
+        public int Count { get; private set; }
+
+        public void Add(
+            Vector3 offset,
+            Vector3 halfSize,
+            Vector3 color,
+            float reflection = 0f,
+            Quaternion? rotation = null,
+            Vector3 emission = default)
+        {
+            instances[Count++] = new BoxInstance(
+                center + Vector3.Transform(offset, orientation),
+                orientation * (rotation ?? Quaternion.Identity),
+                halfSize,
+                color,
+                color,
+                emission,
+                reflection);
+        }
+
+        public void AddStriped(Vector3 offset, Vector3 halfSize, Quaternion rotation)
+        {
+            instances[Count++] = new BoxInstance(
+                center + Vector3.Transform(offset, orientation),
+                orientation * rotation,
+                halfSize,
+                White,
+                Red,
+                Emission: Vector3.Zero,
+                SignReflection);
+        }
+    }
+}

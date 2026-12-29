@@ -3,8 +3,10 @@ using ImGuiNET;
 using NUnit.Framework;
 using RacingGame.Editor;
 using RacingGame.Rendering;
+using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Tuning;
 
 namespace RacingGame.Tests.Editor;
@@ -25,9 +27,13 @@ public sealed class TrackEditorTests : GpuFixture
     public void SetUp()
     {
         folder = Directory.CreateTempSubdirectory("nightshift").FullName;
-        files = new TrackFiles(Path.Combine(folder, "road.json"), Path.Combine(folder, "terrain.bin"));
+        files = new TrackFiles(
+            Path.Combine(folder, "road.json"),
+            Path.Combine(folder, "terrain.bin"),
+            Path.Combine(folder, "roadside.json"));
         File.Copy(DataFolder.GetPath("test-road.json"), files.RoadPath);
         File.Copy(DataFolder.GetPath("test-terrain.bin"), files.TerrainPath);
+        File.Copy(DataFolder.GetPath("test-roadside.json"), files.RoadsidePath);
 
         ImGui.CreateContext();
         renderer = new Renderer(
@@ -195,6 +201,140 @@ public sealed class TrackEditorTests : GpuFixture
         Assert.That(editor.CanUndo, "The window must finish changes.");
     }
 
+    [Test]
+    public void ObjectsArePlacedBelowTheMouseAndTurnedTowardsTheDrivers()
+    {
+        var before = editor.Objects;
+        PlaceObject(RoadsideKind.RightCurveSign, editor.Points[10]);
+
+        Assert.That(editor.Objects, Has.Length.EqualTo(before.Length + 1));
+        Assert.That(editor.RoadsideTool.Selection, Is.EqualTo(before.Length));
+
+        var item = editor.Objects[^1];
+        var position = new WorldPosition(item.X, editor.Points[10].Y, item.Z);
+        var sample = editor.Road.Samples[editor.Road.FindClosestSample(position)];
+        var front = Vector3.Transform(Vector3.UnitZ, editor.Roadside[^1].Pose.Orientation);
+        Assert.That((position - editor.Points[10].GetPosition()).Length(), Is.LessThan(1f));
+        Assert.That(Vector3.Dot(front, sample.Forward), Is.LessThan(-0.98f));
+
+        editor.Undo();
+        Assert.That(editor.Objects, Is.SameAs(before));
+    }
+
+    [Test]
+    public void DraggingMovesAnObjectAndWithShiftTurnsIt()
+    {
+        PlaceObject(RoadsideKind.WarningBoard, editor.Points[10]);
+        var terrain = editor.Terrain;
+        var start = editor.Objects[^1];
+        var handle = RoadsideTool.GetHandle(editor.Roadside[^1]);
+
+        Drag(handle, handle with { X = handle.X + 2, Z = handle.Z - 1 }, isShiftPressed: false);
+        var moved = editor.Objects[^1];
+        Assert.That(moved.X, Is.EqualTo(start.X + 2).Within(0.05));
+        Assert.That(moved.Z, Is.EqualTo(start.Z - 1).Within(0.05));
+        Assert.That(moved.YawDegrees, Is.EqualTo(start.YawDegrees));
+
+        handle = RoadsideTool.GetHandle(editor.Roadside[^1]);
+        Drag(handle, handle with { X = handle.X + 2 }, isShiftPressed: true);
+        var turned = editor.Objects[^1];
+        Assert.That((turned.X, turned.Z), Is.EqualTo((moved.X, moved.Z)));
+        Assert.That(turned.YawDegrees, Is.Not.EqualTo(moved.YawDegrees));
+        Assert.That(turned.YawDegrees, Is.InRange(0f, 360f));
+
+        // Fitting the terrain again would take too long for every movement of the mouse.
+        Assert.That(editor.Terrain, Is.SameAs(terrain));
+
+        editor.Undo();
+        Assert.That(editor.Objects[^1], Is.EqualTo(moved));
+        editor.Undo();
+        Assert.That(editor.Objects[^1], Is.EqualTo(start));
+    }
+
+    [Test]
+    public void ObjectsCanBeRemovedSavedAndLoaded()
+    {
+        PlaceObject(RoadsideKind.Lantern, editor.Points[10]);
+        PlaceObject(RoadsideKind.WarningBoard, editor.Points[12]);
+        editor.RemoveSelection();
+        Assert.That(editor.Objects[^1].Kind, Is.EqualTo(RoadsideKind.Lantern));
+        Assert.That(editor.RoadsideTool.Selection, Is.Null);
+
+        var savedRoad = File.GetLastWriteTimeUtc(files.RoadPath);
+        editor.Save();
+
+        Assert.That(editor.HasUnsavedChanges, Is.False);
+        Assert.That(files.Load().Roadside, Is.EqualTo(editor.Objects));
+        Assert.That(File.GetLastWriteTimeUtc(files.RoadPath), Is.EqualTo(savedRoad));
+    }
+
+    [Test]
+    public void ObjectsFollowTheHeightOfTheRoad()
+    {
+        PlaceObject(RoadsideKind.Lantern, editor.Points[10]);
+        var before = editor.Roadside[^1].Pose.Position.Y;
+
+        editor.Mode = EditorMode.Road;
+        Click(editor.Points[10], isShiftPressed: false);
+        editor.ChangeSelection(point => point with { Y = point.Y + 1 });
+        editor.FinishChange();
+        Update();
+
+        Assert.That(editor.Roadside[^1].Pose.Position.Y, Is.EqualTo(before + 1).Within(0.1));
+    }
+
+    [Test]
+    public void TheWindowShowsTheSelectedObject()
+    {
+        var window = new EditorWindow(editor);
+        Draw(window);
+        OpenRoadsideTab(window);
+        Draw(window);
+
+        PlaceObject(RoadsideKind.Lantern, editor.Points[10]);
+        Draw(window);
+
+        editor.Undo();
+        Update();
+        Draw(window);
+        Assert.That(editor.Mode, Is.EqualTo(EditorMode.Roadside));
+        Assert.That(editor.RoadsideTool.Selection, Is.Null);
+    }
+
+    /// <summary>Clicks everywhere in the upper part of the window until the tab opens.</summary>
+    private void OpenRoadsideTab(EditorWindow window)
+    {
+        for (var y = 60f; y < 220f; y += 10f)
+        {
+            for (var x = 30f; x < 330f; x += 20f)
+            {
+                foreach (var isPressed in (ReadOnlySpan<bool>)[false, true, false])
+                {
+                    ImGui.GetIO().AddMousePosEvent(x, y);
+                    ImGui.GetIO().AddMouseButtonEvent(0, isPressed);
+                    Draw(window);
+                }
+
+                if (editor.Mode == EditorMode.Roadside)
+                {
+                    return;
+                }
+            }
+        }
+
+        Assert.Fail("There is no tab for the roadside.");
+    }
+
+    private void PlaceObject(RoadsideKind kind, RoadPoint point)
+    {
+        editor.Mode = EditorMode.Roadside;
+        editor.RoadsideTool.NewKind = kind;
+        var position = point.GetPosition();
+        editor.Update(CreateInput(position, position, isShiftPressed: false, isPressed: false), 0.01f);
+        editor.Insert();
+        editor.Update(CreateInput(position, position, isShiftPressed: false, isPressed: false), 0.01f);
+    }
+
     private static void Draw(EditorWindow window)
     {
         ImGui.GetIO().DisplaySize = WindowSize;
@@ -219,7 +359,10 @@ public sealed class TrackEditorTests : GpuFixture
         editor.Update(CreateInput(point, point, isShiftPressed, isPressed: false), 0.01f);
     }
 
-    private void Drag(RoadPoint start, RoadPoint end, bool isShiftPressed)
+    private void Drag(RoadPoint start, RoadPoint end, bool isShiftPressed) =>
+        Drag(RoadTool.GetHandle(start), RoadTool.GetHandle(end), isShiftPressed);
+
+    private void Drag(WorldPosition start, WorldPosition end, bool isShiftPressed)
     {
         editor.Update(CreateInput(start, start, isShiftPressed, isPressed: true), 0.01f);
 
@@ -266,15 +409,23 @@ public sealed class TrackEditorTests : GpuFixture
         RoadPoint target,
         bool isShiftPressed,
         bool isPressed,
+        bool isOverWindow = false) => CreateInput(
+            RoadTool.GetHandle(view), RoadTool.GetHandle(target), isShiftPressed, isPressed, isOverWindow);
+
+    private static EditorInput CreateInput(
+        WorldPosition view,
+        WorldPosition target,
+        bool isShiftPressed,
+        bool isPressed,
         bool isOverWindow = false)
     {
         var orientation = Quaternion.CreateFromYawPitchRoll(0.4f, -0.7f, 0f);
         var forward = Vector3.Transform(-Vector3.UnitZ, orientation);
-        var camera = new Pose(RoadTool.GetHandle(view) + forward * -30f, orientation);
+        var camera = new Pose(view + forward * -30f, orientation);
 
         // The opposite of what the editor calculates.
         var offset = Vector3.Transform(
-            RoadTool.GetHandle(target) - camera.Position, Quaternion.Conjugate(orientation));
+            target - camera.Position, Quaternion.Conjugate(orientation));
         var height = MathF.Tan(FieldOfView / 2f);
         var mouse = new Vector2(
             (offset.X / -offset.Z / (height * WindowSize.X / WindowSize.Y) + 1f) / 2f * WindowSize.X,

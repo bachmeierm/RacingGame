@@ -35,6 +35,12 @@ internal sealed record AtmosphereSettings
     [ValueRange(0f, 5f)]
     public required float TaillightBrightness { get; init; }
 
+    [ValueRange(0f, 40f)]
+    public required float LanternBrightness { get; init; }
+
+    [ValueRange(5f, 60f, "m")]
+    public required float LanternRange { get; init; }
+
     /// <summary>How bright the distant city and its glow are.</summary>
     [ValueRange(0f, 5f)]
     public required float CityBrightness { get; init; }

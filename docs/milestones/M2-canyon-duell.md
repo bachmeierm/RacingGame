@@ -74,6 +74,8 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - **Punkte einfügen und löschen:** Einfg setzt einen Punkt in die Mitte bis zum nächsten, am Ende verlängert es die
   Straße um 40 m. Entf löscht.
 - **Gelände:** ein runder Pinsel mit weichem Rand hebt an, senkt oder glättet. Ein Strich ist ein Schritt.
+- **Straßenrand:** Einfg setzt ein Objekt unter die Maus und dreht es passend zur Straße. Ziehen verschiebt,
+  Umschalt+Ziehen dreht, Entf löscht. Die Höhe folgt immer dem Boden.
 - **Strg+Z, Strg+Y, Strg+S:** rückgängig, wiederholen, speichern. Schließen mit ungespeicherten Änderungen warnt einmal.
 - **Ungültige Straße:** Zu enge oder zu steile Stellen meldet das Fenster. Zu sehen bleibt die letzte gültige Straße,
   Speichern und Testfahrt sind gesperrt. In engen Haarnadeln kann schon ein eingefügter Punkt dazu führen.
@@ -97,8 +99,8 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - **Zeitlupe:** Bricht der Spieler durch, läuft die Zeit etwa eine Sekunde lang mit einem Viertel des Tempos und kommt
   dann weich zurück. Lenken geht weiter. Stärke und Dauer stehen im Tuning-Fenster, Tempo 1 schaltet sie ab.
 - **Nach dem Absturz:** Der Sturz läuft weiter, solange man zusehen will. **R** oder **Y** stellt das Auto auf die
-  Straße zurück, dorthin, wo es sie verlassen hat, in Fahrtrichtung und stehend. Alle Planken stehen dann wieder. Im Duell
-  verliert, wer abstürzt, siehe unten.
+  Straße zurück, dorthin, wo es sie verlassen hat, in Fahrtrichtung und stehend. Alle Planken und Schilder stehen
+  dann wieder. Im Duell verliert, wer abstürzt, siehe unten.
 
 ## Duell
 Die Regeln orientieren sich an Carbon. Die Zahlen stehen in `Data/duel.json` und im Tuning-Fenster unter „Duel“.
@@ -176,7 +178,8 @@ berechnet das Spiel selbst, fremde Assets kommen nicht dazu.
 - **Auspuff:** blaue Flammen beim Boost, Fehlzündungen beim Hochschalten und Gaswegnehmen. Beides
   beleuchtet die Umgebung. Der Gegner nutzt keinen Boost und hat deshalb nur Fehlzündungen.
 - **Straßenrand:** Kurvenschilder, Warnbarken und einzelne Laternen, im Editor platzierbar. Sie lassen sich umfahren,
-  fliegen dann weg und bremsen kaum.
+  fliegen dann weg und bremsen kaum. Laternen gehen dabei aus. Mit **R** und zu jeder Runde steht alles wieder.
+  Der erste Entwurf im Canyon hat 52 Kurvenschilder, 36 Barken und 12 Laternen. Die KI fährt keines davon um.
 - **Natur:** Bäume, Büsche und Felsbrocken auf den leeren Flächen. Bäume und große Felsen sind fest.
 
 ## Schritte
@@ -210,7 +213,7 @@ Richtung stimmt.
 15. ✔ **Reifen:** Bremsspuren, Qualm und Staub
 16. ✔ **HUD** mit Tacho, Drehzahl, Gang und Boost
 17. ✔ **Auspuff:** Boost-Flammen und Fehlzündungen
-18. **Straßenrand:** Schilder, Barken und Laternen, im Editor platzierbar
+18. ✔ **Straßenrand:** Schilder, Barken und Laternen, im Editor platzierbar
 19. **Natur** und die Abnahme des Meilensteins
 
 Danach ist der Umfang geschlossen: Neue Ideen kommen in die Planung von Meilenstein 3, nur Fehler werden noch behoben.
