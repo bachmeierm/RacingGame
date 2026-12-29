@@ -11,6 +11,9 @@ public sealed class PursuitTests
     {
         SpeedingKmh = 90f,
         RammingKmh = 3f,
+        HeatTime = 40f,
+        MaxCars = 5,
+        RamSpeedKmh = 18f,
         MaxSpeedKmh = 230f,
         EnginePower = 1f,
         GripUse = 0.8f,

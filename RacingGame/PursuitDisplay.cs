@@ -9,6 +9,7 @@ internal sealed class PursuitDisplay
 {
     // In pixels of the built-in font, whose size must be a multiple of 13.
     private const float FontSize = 39f;
+    private const float SmallFontSize = 26f;
 
     private const float TopMargin = 24f;
     private const float BarWidth = 320f;
@@ -22,6 +23,7 @@ internal sealed class PursuitDisplay
 
     private readonly float scale;
     private readonly ImFontPtr font;
+    private readonly ImFontPtr smallFont;
 
     /// <param name="scale">Enlarges everything on displays with a high resolution.</param>
     /// <param name="addFont">Adds the built-in font in a size in pixels.</param>
@@ -29,11 +31,12 @@ internal sealed class PursuitDisplay
     {
         this.scale = scale;
         font = addFont(MathF.Round(FontSize * scale));
+        smallFont = addFont(MathF.Round(SmallFontSize * scale));
     }
 
     /// <param name="windowSize">The size of the window in pixels.</param>
     /// <param name="police">What to show.</param>
-    public void Draw(Vector2 windowSize, PolicePatrol police)
+    public void Draw(Vector2 windowSize, PoliceForce police)
     {
         var pursuit = police.Pursuit;
         var top = new Vector2(windowSize.X / 2f, TopMargin * scale);
@@ -43,14 +46,18 @@ internal sealed class PursuitDisplay
             if (police.HasNewResult)
             {
                 var isCaught = police.LastResult == PursuitEvent.Caught;
-                DrawText(top, isCaught ? "GEFASST" : "ENTKOMMEN", isCaught ? Red : Green);
+                DrawText(font, top, isCaught ? "GEFASST" : "ENTKOMMEN", isCaught ? Red : Green);
             }
 
             return;
         }
 
         var isChase = pursuit.State == PursuitState.Chase;
-        DrawText(top, isChase ? "VERFOLGUNG" : "SIE SUCHEN DICH", isChase ? Red : Yellow);
+        DrawText(font, top, isChase ? "VERFOLGUNG" : "SIE SUCHEN DICH", isChase ? Red : Yellow);
+
+        top.Y += font.FontSize + BarSpacing * scale;
+        DrawHeat(top, police.Heat);
+        top.Y += smallFont.FontSize + BarSpacing * scale;
 
         if (pursuit.CaughtProgress > 0f)
         {
@@ -62,7 +69,34 @@ internal sealed class PursuitDisplay
         }
     }
 
-    private void DrawText(Vector2 top, ReadOnlySpan<char> text, uint color)
+    /// <summary>One box for each level. The next one fills up.</summary>
+    private void DrawHeat(Vector2 top, Heat heat)
+    {
+        const string title = "HEAT";
+        ImGui.PushFont(smallFont);
+        var textWidth = ImGui.CalcTextSize(title).X;
+        ImGui.PopFont();
+
+        var size = smallFont.FontSize * 0.7f;
+        var step = size * 1.4f;
+        var left = top.X - (textWidth + step * (Heat.MaxLevel + 0.5f)) / 2f;
+        DrawText(smallFont, new Vector2(left + textWidth / 2f, top.Y), title, Yellow);
+
+        var drawList = ImGui.GetBackgroundDrawList();
+
+        for (var i = 0; i < Heat.MaxLevel; i++)
+        {
+            var start = new Vector2(left + textWidth + step * (i + 0.5f), top.Y + (smallFont.FontSize - size) / 2f);
+            var filled = i < heat.Level ? 1f : i == heat.Level ? heat.Progress : 0f;
+            drawList.AddRectFilled(start, start + new Vector2(size), Shadow);
+            drawList.AddRectFilled(
+                start + new Vector2(0f, size * (1f - filled)),
+                start + new Vector2(size),
+                i < heat.Level ? Red : Yellow);
+        }
+    }
+
+    private static void DrawText(ImFontPtr font, Vector2 top, ReadOnlySpan<char> text, uint color)
     {
         ImGui.PushFont(font);
         var width = ImGui.CalcTextSize(text).X;
@@ -78,7 +112,7 @@ internal sealed class PursuitDisplay
 
     private void DrawBar(Vector2 top, float progress, uint color)
     {
-        var start = new Vector2(top.X - BarWidth / 2f * scale, top.Y + font.FontSize + BarSpacing * scale);
+        var start = new Vector2(top.X - BarWidth / 2f * scale, top.Y);
         var drawList = ImGui.GetBackgroundDrawList();
         drawList.AddRectFilled(start, start + new Vector2(BarWidth, BarHeight) * scale, Shadow);
         drawList.AddRectFilled(start, start + new Vector2(BarWidth * progress, BarHeight) * scale, color);

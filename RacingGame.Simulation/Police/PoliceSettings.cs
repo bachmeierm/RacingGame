@@ -11,6 +11,18 @@ public sealed record PoliceSettings
     [ValueRange(0.5f, 20f, "km/h")]
     public required float RammingKmh { get; init; }
 
+    /// <summary>The time that the player has to be chased until the heat rises by one level.</summary>
+    [ValueRange(5f, 300f, "s")]
+    public required float HeatTime { get; init; }
+
+    /// <summary>The most police cars at the same time.</summary>
+    [ValueRange(1f, 8f)]
+    public required int MaxCars { get; init; }
+
+    /// <summary>How much faster than the player a car tries to hit them.</summary>
+    [ValueRange(0f, 60f, "km/h")]
+    public required float RamSpeedKmh { get; init; }
+
     /// <summary>The highest speed in a pursuit.</summary>
     [ValueRange(80f, 300f, "km/h")]
     public required float MaxSpeedKmh { get; init; }

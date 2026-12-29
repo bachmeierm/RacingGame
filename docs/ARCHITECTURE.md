@@ -505,14 +505,24 @@ bewusst eng:
 - **Sicht:** nach vorne bis 150 m, wenn nichts dazwischen steht, ganz nah auch nach hinten. Geprüft wird alle 0,1 s.
 - **Jagd:** über das Straßennetz zum zuletzt bekannten Ort, ab 35 m mit Sichtkontakt direkt auf den Spieler zu. Ist der
   Ort erreicht und leer, sucht der Wagen in zufälligen Straßen weiter.
+- **Heat:** `Heat` steigt alle 40 s um eine Stufe, aber nur, solange die Polizei weiß, wo der Spieler ist. Verstecken
+  zählt nicht. Die Stufen 1 bis 4 bringen 1, 3, 4 und 5 Wagen. Ab Stufe 2 rammen sie.
+- **Mehrere Wagen:** `PoliceForce` hält alle Wagen von Anfang an bereit. Verstärkung erscheint außer Sicht und nur bei
+  Sichtkontakt, damit bei der Suche niemand zufällig neben dem Spieler auftaucht. Der nächste Wagen fährt hinter dem
+  Spieler, zwei neben ihm, der Rest wartet dahinter. Gefasst und entkommen gelten für den nächsten Wagen.
+- **Lichter:** Nur die zwei nächsten Verfolger haben echte Lichter, denn jedes kostet in jedem Pixel Zeit. Die anderen
+  leuchten nur selbst.
 - **Duelle:** Während eines Duells ist die Polizei außer Dienst, während einer Verfolgung beginnt kein Duell.
 - **Blaulicht:** zwei eigene Formen, die wie Scheinwerfer glühen, dazu ein echtes Licht. Der Shader bleibt gleich.
 - **Vorläufig:** alle Werte in `Data/police.json`, Klang der Sirene, Form und Farbe des Streifenwagens. Eine Streife
   bemerkt einen Raser in 12 Testfahrten nach 10 bis 270 s.
 - **Grenze:** Ein Verfolger, der auf dem Dach liegt oder auf einer Gehwegkante aufsitzt, fällt für diese Verfolgung aus.
   Danach verschwindet er, sobald ihn niemand sieht.
-- **Gemessen** in der Stadt mit 14 Autos und Verfolgung (Release, Ryzen 7 3700X, 1 Fahrt): im Schnitt 0,49 ms pro
-  Schritt, 99,9 % unter 0,78 ms, einzelne Schritte bis 1,8 ms.
+- **Gemessen** in der Stadt mit 14 Autos und Verfolgung bis Heat 3 (Release, Ryzen 7 3700X, 1 Fahrt): im Schnitt
+  0,53 ms pro Schritt, 99,9 % unter 0,93 ms, einzelne Schritte bis 2,1 ms. Im Spiel bei Heat 4 mit 5 Wagen im Schnitt
+  0,71 ms.
+- **Debug-Build:** braucht bei Heat 4 etwa 3,7 ms pro Schritt. Mit der Darstellung reicht das nicht mehr für Echtzeit,
+  das Spiel läuft dann in Zeitlupe mit etwa 10 FPS. Zum Spielen ist der Release-Build nötig.
 
 ### Duell: Regeln getrennt vom Ablauf
 - `Duel` kennt nur die Regeln. Es bekommt pro Schritt Abstand, Ziel und Abstürze und braucht weder Autos noch Straße,

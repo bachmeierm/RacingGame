@@ -26,6 +26,9 @@ internal sealed class GameScene
 
     private const int OpponentIndex = 1;
 
+    // The lamps of the other police cars only glow, because each light costs time in every pixel.
+    private const int MaxLitPoliceCars = 2;
+
     // The same traffic after every start makes problems repeatable.
     private const int TrafficSeed = 1;
 
@@ -101,7 +104,7 @@ internal sealed class GameScene
         this.objects = objects;
         racerCount = opponentSettings == null ? 1 : 2;
         trafficCount = streets == null || trafficSettings == null ? 0 : trafficSettings.CarCount;
-        policeCount = trafficCount == 0 || policeSettings == null ? 0 : 1;
+        policeCount = trafficCount == 0 || policeSettings == null ? 0 : policeSettings.MaxCars;
 
         VehicleStart[] cars =
         [
@@ -126,7 +129,7 @@ internal sealed class GameScene
             barrierSettings,
             roadside);
         roadsideView = new RoadsideView(World);
-        lights = new SpotLight[(racerCount + policeCount) * (CarLights.Count + 1) + Torches.Count];
+        lights = new SpotLight[(racerCount + MaxLitPoliceCars) * (CarLights.Count + 1) + Torches.Count];
         exhausts = new Exhaust[racerCount];
         flames = new ParticleInstance[racerCount * Exhaust.MaxFlameCount];
 
@@ -151,11 +154,11 @@ internal sealed class GameScene
 
             if (policeSettings != null && policeCount > 0)
             {
-                Police = new PolicePatrol(
+                Police = new PoliceForce(
                     map,
                     World,
                     Player,
-                    World.Vehicles[racerCount + trafficCount],
+                    racerCount + trafficCount,
                     traffic,
                     trafficSettings,
                     policeSettings,
@@ -175,7 +178,10 @@ internal sealed class GameScene
     public RiskyDriving? RiskyDriving { get; }
 
     /// <summary>The police, or null if there is none.</summary>
-    public PolicePatrol? Police { get; }
+    public PoliceForce? Police { get; }
+
+    /// <summary>The police cars. Only some of them are active.</summary>
+    public ReadOnlySpan<PoliceCar> PoliceCars => Police == null ? [] : Police.Cars;
 
     /// <summary>The cars of the traffic. Only some of them are active.</summary>
     public ReadOnlySpan<Vehicle> TrafficCars => World.Vehicles.Slice(racerCount, trafficCount);
@@ -408,14 +414,16 @@ internal sealed class GameScene
 
         count += Torches?.WriteLights(cameraPosition, lights.AsSpan(count)) ?? 0;
 
-        // A patrol looks like the traffic. In a pursuit, there is only one and it is close.
-        if (Police != null &&
-            PoliceBeacons.TryGetLight(Police, cameraPosition, interpolationAmount, out var beaconLight))
+        foreach (var car in PoliceCars)
         {
-            CarLights.Write(
-                Police.Vehicle, settings, cameraPosition, interpolationAmount, lights.AsSpan(count, CarLights.Count));
-            count += CarLights.Count;
-            lights[count++] = beaconLight;
+            if (Police!.GetRank(car) < MaxLitPoliceCars &&
+                PoliceBeacons.TryGetLight(car, cameraPosition, interpolationAmount, out var beaconLight))
+            {
+                CarLights.Write(
+                    car.Vehicle, settings, cameraPosition, interpolationAmount, lights.AsSpan(count, CarLights.Count));
+                count += CarLights.Count;
+                lights[count++] = beaconLight;
+            }
         }
 
         return lights.AsSpan(0, count);
