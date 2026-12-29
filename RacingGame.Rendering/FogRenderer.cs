@@ -38,7 +38,9 @@ internal sealed class FogRenderer(GraphicsDevice device) : IDisposable
     /// <param name="graph">Receives the passes.</param>
     /// <param name="shadowMaps">The maps that keep light away from the fog.</param>
     /// <param name="quality">How fine the grid is.</param>
-    /// <returns>The light that the fog adds up to a distance and the share of the light behind it that is left.</returns>
+    /// <returns>
+    /// The light that the fog adds up to a distance and the share of the light behind it that is left.
+    /// </returns>
     public GraphTexture AddPasses(RenderGraph graph, GraphTexture[] shadowMaps, GraphicsQuality quality)
     {
         var grid = quality.GetFogGrid();
