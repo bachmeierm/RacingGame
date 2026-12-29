@@ -83,8 +83,10 @@ bewusst eng:
 - **Vorteil:** volle Kontrolle über das Fahrgefühl, `double`-Positionen und Allokationen.
 - **Risiko:** Kollisionen von Autos untereinander und mit Dreiecksnetzen haben viele Sonderfälle. Das kostet Zeit und
   Tests.
-- **Absicherung:** Der Umfang wächst mit den Meilensteinen. Ist die Kollision mit der Straße am Ende von Meilenstein 2
-  nicht robust, wird BepuPhysics 2 (Apache 2.0) neu bewertet. Bepu rechnet Positionen in `float`, das wäre dann zu lösen.
+- **Entschieden am Ende von Meilenstein 2:** Es bleibt bei der eigenen Physik. Im echten Canyon ging bei 960 Crashs mit
+  300 km/h kein Auto durch Straße, Fels oder Planke, und ein Schritt braucht im Schnitt höchstens 0,08 von 0,5 ms. Ein
+  Wechsel zu BepuPhysics 2 hieße, Positionen in `float` zu rechnen und das Fahrgefühl neu abzustimmen.
+- **Noch nicht geprüft:** viele Autos gleichzeitig. Das wird mit dem Verkehr getestet und gemessen.
 - Räder sind Raycasts, keine eigenen Körper: stabiler bei hohem Tempo und leichter abzustimmen.
 - **Durchtunneln:** Kontakte entstehen schon, bevor sich Körper berühren, und begrenzen die Annäherung pro Schritt.
 - **Ohne Kreiselmoment:** Es ist explizit gerechnet instabil, und ohne bleiben Autos im Sprung ruhiger. Dafür ist die

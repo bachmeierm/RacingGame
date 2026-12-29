@@ -152,7 +152,8 @@ public sealed class CanyonTests
                 ? Quaternion.CreateFromAxisAngle(sample.Forward, random.NextSingle() * MathF.Tau)
                 : Quaternion.Identity;
             world.RestoreGuardrails();
-            car.Reset(pose with { Orientation = Quaternion.Normalize(tilt * turn * pose.Orientation) }, direction * speed);
+            pose = pose with { Orientation = Quaternion.Normalize(tilt * turn * pose.Orientation) };
+            car.Reset(pose, direction * speed);
             car.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: random.NextSingle() * 2f - 1f);
 
             for (var i = 0; i < 3 * StepsPerSecond; i++)

@@ -187,8 +187,8 @@ Richtung stimmt.
 13. **Abstimmung und Abnahme**, dazu die Entscheidung über die Physik
 
 ## Risiken
-- **Kollision mit Dreiecken** ist das größte technische Risiko, deshalb kommt sie zuerst. Trägt die eigene Physik am Ende
-  nicht, wird BepuPhysics 2 neu bewertet.
+- **Kollision mit Dreiecken** war das größte technische Risiko und kam deshalb zuerst. Die eigene Physik trägt und
+  bleibt, siehe `../ARCHITECTURE.md`.
 - **Umfang:** Der Meilenstein ist deutlich größer als der erste. Jeder Block ergibt für sich etwas Spielbares.
 
 ## Abnahme
