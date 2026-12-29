@@ -32,8 +32,8 @@ Karosserie, Story, Fußgänger, Musik.
   Legende. Das Spiel hält solange an **(Vorschlag)**.
 - **Route:** Bei Rennen ist der Weg auf beiden Karten eingezeichnet. Auf der großen Karte lässt sich auch ein eigenes
   Ziel setzen **(Vorschlag)**.
-- **Zonen:** Die große Karte färbt jedes Miniviertel nach seinem Besitzer: Mara oder du. Die Minimap zeigt die Grenzen
-  schwächer **(Vorschlag)**. Wie eine Zone den Besitzer wechselt, steht unter „Zonen und Rennen“.
+- **Zonen:** Die große Karte färbt jedes Miniviertel nach seinem Besitzer: Mara oder du. Auf der Minimap leuchten die
+  Straßen schwach in dieser Farbe **(Vorschlag)**. Wie eine Zone den Besitzer wechselt, steht unter „Zonen und Rennen“.
 - **Straßennamen:** Jede Straße hat einen Namen, das HUD zeigt den aktuellen. Eine Straße behält ihren Namen über
   Kreuzungen hinweg. Die Namen sind erfunden, passen zum Miniviertel und lassen sich im Editor ändern.
 - **HUD:** eine gemeinsame Gestaltung für Tacho, Boost, Heat, Respekt, Geld, Rennen, Karte und Menüs. Sie ist sauber und

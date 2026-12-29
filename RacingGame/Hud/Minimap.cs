@@ -1,8 +1,6 @@
 using System.Numerics;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Police;
-using RacingGame.Simulation.Races;
-using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Hud;
 
@@ -29,13 +27,12 @@ internal sealed class Minimap(MapPainter painter)
     private const float MaxRange = 400f;
     private const float ZoomRate = 1.5f;
 
-    // How often the lights of the hunters change between red and blue in a second.
-    private const float FlashRate = 3f;
-
     // Where the police suspects the player during a search, in meters.
     private const float SearchRadius = 70f;
 
     private const uint Face = 0xE8160E0A;
+    private const uint StreetColor = 0xFFB4A698;
+    private const uint MainStreetColor = 0xFFE4D8CC;
 
     private float range = MinRange;
 
@@ -62,15 +59,22 @@ internal sealed class Minimap(MapPainter painter)
             DrawSearch(canvas, pursuit.LastKnownPosition, SearchRadius * scale);
         }
 
-        painter.DrawStreets(minWidth: 3.5f);
-        painter.DrawRoute(scene.Guide!.Route, width: 11f, HudColors.WithOpacity(HudColors.Amber, 0.3f));
-        painter.DrawRoute(scene.Guide.Route, width: 5f, HudColors.Amber);
-        DrawPlaces(canvas, scene);
-        DrawCars(canvas, scene);
+        painter.DrawOwner(HudColors.WithOpacity(MapMarkers.GetOwnerColor(scene.Night?.Respect), 0.07f));
+        painter.DrawStreets(minWidth: 3.5f, StreetColor, MainStreetColor);
+
+        if (scene.Guide is { } guide)
+        {
+            var routeColor = MapMarkers.GetRouteColor(guide);
+            painter.DrawRoute(guide.Route, width: 11f, HudColors.WithOpacity(routeColor, 0.3f));
+            painter.DrawRoute(guide.Route, width: 5f, routeColor);
+        }
+
+        MapMarkers.DrawPlaces(canvas, painter, scene);
+        MapMarkers.DrawCars(canvas, painter, scene);
 
         if (painter.TryGetPoint(pose.Position, margin: 0f, staysAtEdge: true, out var player))
         {
-            DrawCar(canvas, player, size: 13f, -Vector2.UnitY, HudColors.White);
+            MapMarkers.DrawCar(canvas, player, size: 13f, -Vector2.UnitY, HudColors.White);
         }
 
         canvas.DrawMetalRing(center, Radius, RimThickness);
@@ -83,109 +87,6 @@ internal sealed class Minimap(MapPainter painter)
         {
             var opacity = 0.25f + 0.1f * MathF.Sin(canvas.Time * 6f);
             canvas.FillCircle(point, radius, HudColors.WithOpacity(HudColors.Blue, opacity));
-        }
-    }
-
-    private void DrawPlaces(HudCanvas canvas, GameScene scene)
-    {
-        if (scene.Sprint is { } sprint)
-        {
-            if (sprint.Current is { Phase: not SprintPhase.Finished } current)
-            {
-                DrawGates(canvas, sprint.Course.Gates[current.PlayerGate..]);
-            }
-            else
-            {
-                DrawPlace(canvas, sprint.Course.Gates[0].Pose.Position, "S", HudColors.Orange, staysAtEdge: false);
-            }
-        }
-
-        if (scene.Night is { } night)
-        {
-            // Something to save makes the hideout the next goal.
-            var isGoal = night.Respect.Tonight > 0;
-            DrawPlace(canvas, night.Hideout.Pose.Position, "U", HudColors.Green, isGoal);
-
-            if (scene.Boss is { } boss && scene.Race is not { Duel: not null })
-            {
-                var isNextGoal = !isGoal && boss.Respect is { IsMaraUnlocked: true, HasBeatenMara: false };
-                DrawPlace(canvas, boss.Position, "M", HudColors.Magenta, isNextGoal);
-            }
-        }
-    }
-
-    private void DrawGates(HudCanvas canvas, ReadOnlySpan<SprintGate> gates)
-    {
-        for (var i = gates.Length - 1; i >= 0; i--)
-        {
-            // The next one is always visible.
-            if (painter.TryGetPoint(gates[i].Pose.Position, margin: 10f, staysAtEdge: i == 0, out var point))
-            {
-                canvas.FillCircle(point, i == 0 ? 9f : 6f, 0xFF000000);
-                canvas.FillCircle(point, i == 0 ? 7f : 4f, i == 0 ? HudColors.Orange : HudColors.Amber);
-            }
-        }
-    }
-
-    private void DrawPlace(HudCanvas canvas, WorldPosition position, string letter, uint color, bool staysAtEdge)
-    {
-        if (!painter.TryGetPoint(position, margin: 14f, staysAtEdge, out var point))
-        {
-            return;
-        }
-
-        canvas.FillCircle(point, 14f, 0xFF000000);
-        canvas.FillCircle(point, 12f, color);
-        canvas.DrawText(point - new Vector2(1f, 12f), letter, size: 22f, 0xFF100804, alignment: 0.5f);
-    }
-
-    private void DrawCars(HudCanvas canvas, GameScene scene)
-    {
-        var isRed = canvas.Time * FlashRate % 1f < 0.5f;
-
-        foreach (var car in scene.PoliceCars)
-        {
-            if (car.Vehicle.IsActive && !car.IsWrecked)
-            {
-                var isAlarmed = car.IsHunting || car.IsBlocking;
-                var color = isAlarmed && isRed ? HudColors.Red : HudColors.Blue;
-                DrawVehicle(canvas, car.Vehicle, color, staysAtEdge: false);
-            }
-        }
-
-        var isRacing = scene.Race is { Duel: not null } || scene.Sprint is { UsesOpponent: true };
-
-        if (isRacing && scene.Opponent is { } opponent)
-        {
-            DrawVehicle(canvas, opponent, HudColors.Magenta, staysAtEdge: true);
-        }
-    }
-
-    private void DrawVehicle(HudCanvas canvas, Vehicle vehicle, uint color, bool staysAtEdge)
-    {
-        var pose = vehicle.Body.Pose;
-
-        if (painter.TryGetPoint(pose.Position, margin: 9f, staysAtEdge, out var point))
-        {
-            var direction = painter.GetDirection(Vector3.Transform(-Vector3.UnitZ, pose.Orientation));
-            DrawCar(canvas, point, size: 10f, direction, color);
-        }
-    }
-
-    /// <summary>An arrow head in the direction of the car with a dark edge.</summary>
-    private static void DrawCar(HudCanvas canvas, Vector2 point, float size, Vector2 direction, uint color)
-    {
-        var side = new Vector2(-direction.Y, direction.X);
-        DrawHead(size + 3f, 0xFF000000);
-        DrawHead(size, color);
-
-        void DrawHead(float length, uint fill)
-        {
-            var tip = point + direction * length;
-            var notch = point - direction * (length * 0.45f);
-            var back = point - direction * (length * 0.9f);
-            canvas.FillTriangle(tip, back + side * (length * 0.75f), notch, fill);
-            canvas.FillTriangle(tip, notch, back - side * (length * 0.75f), fill);
         }
     }
 

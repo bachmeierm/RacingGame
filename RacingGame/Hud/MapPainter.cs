@@ -11,8 +11,6 @@ namespace RacingGame.Hud;
 /// <param name="map">Knows the streets of a route.</param>
 internal sealed class MapPainter(MapImage image, RoadMap map)
 {
-    private const uint StreetColor = 0xFFB4A698;
-    private const uint MainStreetColor = 0xFFE4D8CC;
     private const uint EdgeColor = 0xFF1C1410;
     private const float MainStreetWidth = 14f;
 
@@ -49,12 +47,34 @@ internal sealed class MapPainter(MapImage image, RoadMap map)
         right = new Vector2(-direction.Y, direction.X);
     }
 
+    /// <summary>Fills all blocks of the quarter. Not limited to the circle.</summary>
+    public void DrawZones(uint color)
+    {
+        foreach (var zone in image.Zones)
+        {
+            foreach (var block in zone.Blocks)
+            {
+                foreach (var point in block)
+                {
+                    canvas.AddToPath(center + GetOffset(point));
+                }
+
+                canvas.FillPath(color);
+            }
+        }
+    }
+
+    /// <summary>Lets the streets of the quarter shine in the color of its owner.</summary>
+    public void DrawOwner(uint color) => DrawLines(minWidth: 0f, extraWidth: 26f, color, color);
+
     /// <summary>Draws the edges first, so that streets run into each other without lines between them.</summary>
     /// <param name="minWidth">The smallest width on the canvas.</param>
-    public void DrawStreets(float minWidth)
+    /// <param name="color">The color of streets.</param>
+    /// <param name="mainColor">The color of wide streets.</param>
+    public void DrawStreets(float minWidth, uint color, uint mainColor)
     {
         DrawLines(minWidth, extraWidth: 3f, EdgeColor, EdgeColor);
-        DrawLines(minWidth, extraWidth: 0f, StreetColor, MainStreetColor);
+        DrawLines(minWidth, extraWidth: 0f, color, mainColor);
     }
 
     public void DrawRoute(MapRoute route, float width, uint color)

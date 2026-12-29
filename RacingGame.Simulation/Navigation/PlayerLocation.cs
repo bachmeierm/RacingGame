@@ -24,6 +24,9 @@ public sealed class PlayerLocation
 
     public RoadMap Map => map;
 
+    /// <summary>Where the player really is, also next to the streets.</summary>
+    public WorldPosition Position => player.Body.Pose.Position;
+
     /// <summary>The closest place on a street, in the direction in which the player looks.</summary>
     public MapPlace Place { get; private set; }
 
