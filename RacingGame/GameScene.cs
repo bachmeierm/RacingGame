@@ -27,6 +27,8 @@ internal sealed class GameScene
     private readonly SceneObjects objects;
     private readonly SpotLight[] lights;
     private readonly int litCarCount;
+    private readonly Exhaust[] exhausts;
+    private readonly ParticleInstance[] flames;
     private BoxInstance[] instances = [];
     private BoxInstance[] railBeams = [];
 
@@ -39,6 +41,7 @@ internal sealed class GameScene
     /// <param name="terrain">The landscape.</param>
     /// <param name="objects">What else there is.</param>
     /// <param name="playerStart">Where the player starts.</param>
+    /// <param name="exhaustSettings">The flames of the cars that drive.</param>
     /// <param name="opponentSettings">How the opponent drives, or null if there is none.</param>
     /// <param name="duelSettings">The rules of a duel, only needed with an opponent.</param>
     /// <param name="torchSettings">The torches at start and finish of a duel, only needed with an opponent.</param>
@@ -49,6 +52,7 @@ internal sealed class GameScene
         HeightField terrain,
         SceneObjects objects,
         Pose playerStart,
+        ExhaustSettings exhaustSettings,
         DriverSettings? opponentSettings = null,
         DuelSettings? duelSettings = null,
         TorchSettings? torchSettings = null)
@@ -72,7 +76,14 @@ internal sealed class GameScene
             BreakableRails.CreateParts(road),
             barrierSettings);
         litCarCount = opponentSettings == null ? 1 : 2;
-        lights = new SpotLight[litCarCount * CarLights.Count + Torches.Count];
+        lights = new SpotLight[litCarCount * (CarLights.Count + 1) + Torches.Count];
+        exhausts = new Exhaust[litCarCount];
+        flames = new ParticleInstance[litCarCount * Exhaust.MaxFlameCount];
+
+        for (var i = 0; i < litCarCount; i++)
+        {
+            exhausts[i] = new Exhaust(World.Vehicles[i], exhaustSettings);
+        }
 
         if (opponentSettings != null)
         {
@@ -93,6 +104,18 @@ internal sealed class GameScene
     /// <summary>The torches of the race, or null if there is none.</summary>
     public Torches? Torches { get; }
 
+    /// <summary>Can be replaced at any time.</summary>
+    public ExhaustSettings ExhaustSettings
+    {
+        set
+        {
+            foreach (var exhaust in exhausts)
+            {
+                exhaust.Settings = value;
+            }
+        }
+    }
+
     public Vehicle Player => World.Vehicles[PlayerIndex];
 
     /// <summary>Advances the world by one step.</summary>
@@ -100,6 +123,16 @@ internal sealed class GameScene
     {
         Race?.Update();
         World.Step();
+    }
+
+    /// <summary>Lets the cars backfire. Must be called after every step.</summary>
+    /// <param name="particles">Receives the sparks.</param>
+    public void StepExhausts(ParticleSystem particles)
+    {
+        foreach (var exhaust in exhausts)
+        {
+            exhaust.Step(particles);
+        }
     }
 
     /// <summary>
@@ -195,6 +228,21 @@ internal sealed class GameScene
     public ReadOnlySpan<BoxInstance> CreateRailBeams(WorldPosition cameraPosition, float interpolationAmount) =>
         railBeams.AsSpan(0, AddRailParts(arePosts: false, cameraPosition, interpolationAmount, railBeams));
 
+    /// <param name="cameraPosition">The origin of the result.</param>
+    /// <param name="interpolationAmount">The time between the last two steps of the simulation, from 0 to 1.</param>
+    /// <returns>The flames of the exhausts relative to the camera. Only valid until the next call.</returns>
+    public ReadOnlySpan<ParticleInstance> CreateFlames(WorldPosition cameraPosition, float interpolationAmount)
+    {
+        var count = 0;
+
+        foreach (var exhaust in exhausts)
+        {
+            count += exhaust.WriteFlames(cameraPosition, interpolationAmount, flames.AsSpan(count));
+        }
+
+        return flames.AsSpan(0, count);
+    }
+
     /// <param name="settings">How bright the lights are.</param>
     /// <param name="cameraPosition">The origin of the result.</param>
     /// <param name="interpolationAmount">The time between the last two steps of the simulation, from 0 to 1.</param>
@@ -213,6 +261,15 @@ internal sealed class GameScene
         }
 
         var count = litCarCount * CarLights.Count;
+
+        foreach (var exhaust in exhausts)
+        {
+            if (exhaust.TryGetLight(cameraPosition, interpolationAmount, out var light))
+            {
+                lights[count++] = light;
+            }
+        }
+
         count += Torches?.WriteLights(cameraPosition, lights.AsSpan(count)) ?? 0;
 
         return lights.AsSpan(0, count);

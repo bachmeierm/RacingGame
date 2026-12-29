@@ -196,6 +196,16 @@ bewusst eng:
   Pixelbild und wird groß unscharf. Seine Größe folgt der Höhe des Fensters.
 - Er zeigt das Tempo der ganzen Bewegung. Das Tempo in Fahrtrichtung sinkt im Drift, obwohl das Auto gleich schnell ist.
 
+### Auspuff: Flammen am Auto
+- **Flammen** entstehen in jedem Bild neu aus der interpolierten Lage des Autos. Als normale Partikel lägen sie bei
+  hohem Tempo bis zu 30 cm neben den Rohren, weil Partikel nicht zwischen zwei Schritten interpoliert werden. Funken
+  fliegen frei und sind deshalb normale Partikel.
+- **Fehlzündungen** folgen aus dem Zustand von `Gearbox` und dem Gas: beim Hochschalten unter Gas und beim Loslassen bei
+  hoher Drehzahl, mit einer Pause dazwischen. Die KI regelt das Gas ständig nach und würde sonst dauernd knallen.
+- **Licht:** eine Lampe pro Auto in alle Richtungen und nur, solange etwas brennt. Jede Lampe kostet in jedem Pixel und
+  im Nebel Zeit.
+- Größe, Helligkeit und Häufigkeit stehen in `Data/exhaust.json` und im Tuning-Fenster unter „Exhaust“.
+
 ### Editor: unveränderliche Zustände
 - Ein Zustand besteht aus Kontrollpunkten und unberührtem Gelände und ändert sich nie. Rückgängig heißt deshalb nur,
   den vorherigen Zustand wieder anzuzeigen, Bearbeitungen brauchen keine Umkehrung. Preis: Jeder Schritt am Gelände

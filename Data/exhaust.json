@@ -1,0 +1,9 @@
+{
+  "boostFlameLength": 1.4,
+  "backfireLength": 1,
+  "flameBrightness": 5,
+  "lightBrightness": 1.3,
+  "backfireChance": 0.8,
+  "backfireMinEngineSpeed": 0.6,
+  "sparksPerBackfire": 6
+}

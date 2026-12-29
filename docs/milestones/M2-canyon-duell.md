@@ -173,7 +173,8 @@ berechnet das Spiel selbst, fremde Assets kommen nicht dazu.
   ist er ausgeblendet.
 - **Gänge,** sechs und ein Rückwärtsgang, berechnet das Spiel aus Tempo und Gas, nur für Anzeige, Auspuff und später
   den Sound. Das Fahrgefühl ändern sie nicht.
-- **Auspuff:** blaue Flammen beim Boost, Fehlzündungen beim Schalten und Gaswegnehmen
+- **Auspuff:** blaue Flammen beim Boost, Fehlzündungen beim Hochschalten und Gaswegnehmen. Beides
+  beleuchtet die Umgebung. Der Gegner nutzt keinen Boost und hat deshalb nur Fehlzündungen.
 - **Straßenrand:** Kurvenschilder, Warnbarken und einzelne Laternen, im Editor platzierbar. Sie lassen sich umfahren,
   fliegen dann weg und bremsen kaum.
 - **Natur:** Bäume, Büsche und Felsbrocken auf den leeren Flächen. Bäume und große Felsen sind fest.
@@ -208,7 +209,7 @@ Richtung stimmt.
 14. ✔ **Leitplanken** mit gewelltem Blech und Pfosten
 15. ✔ **Reifen:** Bremsspuren, Qualm und Staub
 16. ✔ **HUD** mit Tacho, Drehzahl, Gang und Boost
-17. **Auspuff:** Boost-Flammen und Fehlzündungen
+17. ✔ **Auspuff:** Boost-Flammen und Fehlzündungen
 18. **Straßenrand:** Schilder, Barken und Laternen, im Editor platzierbar
 19. **Natur** und die Abnahme des Meilensteins
 

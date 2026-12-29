@@ -89,6 +89,15 @@ public sealed class SettingsFileTests
     }
 
     [Test]
+    public void SavingTheShippedExhaustKeepsTheFile()
+    {
+        new SettingsFile<ExhaustSettings>(path).Save(TestData.ExhaustSettings);
+
+        var shipped = File.ReadAllText(DataFolder.GetPath("exhaust.json")).ReplaceLineEndings("\n");
+        Assert.That(File.ReadAllText(path), Is.EqualTo(shipped));
+    }
+
+    [Test]
     public void ChoicesCanBeChangedLikeNumbers()
     {
         var quality = Setting.GetAll(typeof(GraphicsSettings)).Single(setting => setting.Name == "Quality");

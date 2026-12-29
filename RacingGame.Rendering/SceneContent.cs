@@ -22,6 +22,9 @@ public readonly ref struct SceneContent
     /// <summary>The particles in the order of drawing, those that hide others last.</summary>
     public required ReadOnlySpan<ParticleInstance> Particles { get; init; }
 
+    /// <summary>Particles that are drawn after all others, because they shine through them.</summary>
+    public required ReadOnlySpan<ParticleInstance> Flames { get; init; }
+
     /// <summary>
     /// Every light costs time in every pixel, so there should only be a few. The first one throws shadows.
     /// </summary>

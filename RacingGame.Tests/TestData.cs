@@ -40,6 +40,9 @@ internal static class TestData
     public static TireEffectSettings TireEffectSettings { get; } =
         new SettingsFile<TireEffectSettings>(DataFolder.GetPath("tires.json")).Load();
 
+    public static ExhaustSettings ExhaustSettings { get; } =
+        new SettingsFile<ExhaustSettings>(DataFolder.GetPath("exhaust.json")).Load();
+
     public static Road Road { get; } = new(RoadFile.Load(DataFolder.GetPath("test-road.json")));
 
     /// <summary>The terrain with the road cut into it.</summary>
@@ -53,5 +56,6 @@ internal static class TestData
         Road,
         Terrain,
         TestArea.Create(),
-        new Pose(new WorldPosition(0, 0.5, 0), Quaternion.Identity));
+        new Pose(new WorldPosition(0, 0.5, 0), Quaternion.Identity),
+        ExhaustSettings);
 }
