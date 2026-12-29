@@ -240,7 +240,7 @@ bewusst eng:
 - **Bewusst weggelassen:** Eine Glättung über mehrere Frames. Sie erlaubt gröbere Raster, zieht aber bei hohem Tempo
   Schlieren.
 - **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): 0,1 bis 0,6 ms GPU-Zeit auf Low bis High, 2,6 ms auf Ultra.
-  Alle Stufen laufen mit 144 FPS.
+  Low bis High laufen mit 144 FPS, Ultra an den teuersten Stellen mit etwa 120.
 
 ### Ferne: berechnet statt gemalt
 - **Stadt:** einige tausend Lichter als Flächen zur Kamera, in einem instanzierten Aufruf. Sie stehen fest in der Welt,
@@ -265,8 +265,8 @@ bewusst eng:
 - Kann die GPU weniger Samples, nimmt das Spiel so viele wie möglich.
 - Umschalten geht im laufenden Spiel im Tuning-Fenster unter „Graphics“. Dabei entstehen Pipelines und Texturen neu,
   das ist die eine Ausnahme von der Regel, sie nur beim Laden zu erstellen.
-- **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): alle Stufen 144 FPS und 0 Byte pro Frame. Szene, Bloom und
-  Tonemapping brauchen zusammen im Schnitt 0,8 bis 2,2 ms GPU-Zeit, einzelne Frames bis 4,5 ms.
+- **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): 0 Byte pro Frame. Alle Durchgänge zusammen brauchen im
+  Schnitt 2,8 ms GPU-Zeit auf Low, 3,1 auf Medium, 3,5 auf High und 6,3 auf Ultra, siehe Abnahme von Meilenstein 2.
 
 ### Drift: Zielwinkel statt reiner Reifenphysik
 - Im Drift bestimmen Gas und Lenkung einen Zielwinkel zwischen Fahrtrichtung und Karosserie. Die Hilfe dreht das Auto
