@@ -10,7 +10,7 @@ namespace RacingGame.Simulation.Streets;
 /// <param name="Z">The position in meters.</param>
 /// <param name="Style">How the block looks.</param>
 /// <param name="IsOpen">
-/// True for a park with single buildings instead of closed rows. Only the university has them.
+/// True for a park or a square without closed rows. Only the university puts single buildings there.
 /// </param>
 // Without the attribute, a struct is created empty and missing values in a file go unnoticed.
 [method: JsonConstructor]

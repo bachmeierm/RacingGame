@@ -22,6 +22,7 @@ internal sealed class MapImage
     private readonly MapLine[] lines;
     private readonly MapZone[] zones;
     private readonly MapLabel[] labels;
+    private readonly MapLandmark[] landmarks;
 
     /// <param name="streets">The streets of the city.</param>
     /// <param name="canyon">The road whose end is the first junction of the city.</param>
@@ -48,6 +49,11 @@ internal sealed class MapImage
                 .SelectMany(pair => CreateLabels(pair.First.Points, pair.Second))
                 .OrderByDescending(label => label.Length)
         ];
+        landmarks =
+        [
+            .. streets.Landmarks.ToArray().Select(landmark => new MapLandmark(
+                LandmarkNames.Get(landmark.Kind), GetPoint(new WorldPosition(landmark.X, 0, landmark.Z))))
+        ];
         Min = lines.SelectMany(line => line.Points).Aggregate(Vector2.Min);
         Max = lines.SelectMany(line => line.Points).Aggregate(Vector2.Max);
     }
@@ -58,6 +64,8 @@ internal sealed class MapImage
 
     /// <summary>The names of the streets, the longest streets first.</summary>
     public ReadOnlySpan<MapLabel> Labels => labels;
+
+    public ReadOnlySpan<MapLandmark> Landmarks => landmarks;
 
     /// <summary>The corner in the north-west.</summary>
     public Vector2 Min { get; }

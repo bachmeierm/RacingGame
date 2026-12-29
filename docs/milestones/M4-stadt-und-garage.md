@@ -90,7 +90,8 @@ Karosserie, Story, Fußgänger, Musik.
   geprüft, damit nichts Unsinniges dort steht.
 - **Universität:** Backstein, Säulen, Glockenturm, Park mit altem Baumbestand.
 - **Wahrzeichen:** mindestens eines je Miniviertel, von weitem sichtbar und auf der Karte eingezeichnet **(Vorschlag)**:
-  Neon-Turm, Kathedrale, Riesenrad, Hafenkran, Villa auf dem Felsen, großes Tor, Glockenturm.
+  Neon-Turm, Kathedrale, Riesenrad, Hafenkran, Villa auf dem Felsen, Pagode, Glockenturm. Die Pagode ersetzt das große
+  Tor, weil man sie auch von weitem sieht. Tore stehen dafür an allen Grenzen von Chinatown.
 
 ## Straßenrand
 - **Zerstörbar:** Bushaltestellen, Schilder, Mülltonnen, Zeitungskästen, Bänke, Hydranten, Zäune und Marktstände. Sie

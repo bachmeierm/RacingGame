@@ -7464,6 +7464,62 @@
       "z": -2301,
       "style": "university",
       "isOpen": true
+    },
+    {
+      "x": -1561,
+      "z": -1734,
+      "style": "oldTown",
+      "isOpen": true
+    },
+    {
+      "x": -690,
+      "z": -2851,
+      "style": "neon",
+      "isOpen": true
+    }
+  ],
+  "landmarks": [
+    {
+      "kind": "neonTower",
+      "x": -688,
+      "z": -2849,
+      "yawDegrees": 0
+    },
+    {
+      "kind": "cathedral",
+      "x": -1560,
+      "z": -1733,
+      "yawDegrees": 0
+    },
+    {
+      "kind": "ferrisWheel",
+      "x": -1811,
+      "z": -2692,
+      "yawDegrees": 90
+    },
+    {
+      "kind": "gantryCrane",
+      "x": -632,
+      "z": -3130,
+      "yawDegrees": 0
+    },
+    {
+      "kind": "mansion",
+      "x": -521,
+      "z": -1668,
+      "yawDegrees": -45
+    },
+    {
+      "kind": "pagoda",
+      "x": -1443,
+      "z": -2281,
+      "yawDegrees": 0
+    },
+    {
+      "kind": "bellTower",
+      "x": -745,
+      "z": -2385,
+      "yawDegrees": 0
     }
   ]
 }

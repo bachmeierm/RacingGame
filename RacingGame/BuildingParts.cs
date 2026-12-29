@@ -83,4 +83,32 @@ internal static class BuildingParts
             }
         }
     }
+
+    /// <summary>A round column with a wider block at both ends.</summary>
+    public static void AddColumn(
+        BuildingMeshBuilder builder, Vector3 place, float bottom, float top, float radius, Vector3 color)
+    {
+        const int sideCount = 8;
+        const float capHeight = 0.25f;
+
+        for (var i = 0; i < sideCount; i++)
+        {
+            var (left, right) = (GetOffset(i), GetOffset(i + 1));
+            builder.AddFlat(
+                left + Vector3.UnitY * bottom, right + Vector3.UnitY * bottom, right + Vector3.UnitY * top,
+                left + Vector3.UnitY * top, color);
+        }
+
+        foreach (var height in (ReadOnlySpan<float>)[bottom + capHeight / 2f, top - capHeight / 2f])
+        {
+            builder.AddBox(
+                place with { Y = height }, new Vector3(radius + 0.1f, capHeight / 2f, radius + 0.1f), color);
+        }
+
+        Vector3 GetOffset(int index)
+        {
+            var (sine, cosine) = MathF.SinCos(index * MathF.Tau / sideCount);
+            return place + radius * new Vector3(sine, 0f, cosine);
+        }
+    }
 }
