@@ -1,8 +1,8 @@
 namespace RacingGame.Simulation.Races;
 
-public enum SprintPhase
+public enum StreetRacePhase
 {
-    /// <summary>Both cars wait at the start.</summary>
+    /// <summary>All cars wait at the start.</summary>
     Countdown,
     Racing,
     Finished

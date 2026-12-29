@@ -1,0 +1,14 @@
+{
+  "countdownTime": 3,
+  "gripUse": 0.72,
+  "gripUsePerLevel": 0.08,
+  "maxSpeedKmh": 152,
+  "maxSpeedPerLevelKmh": 18,
+  "rubberBand": 0.35,
+  "driftMinSpeedKmh": 35,
+  "driftMinAngleDegrees": 12,
+  "driftPoints": 500,
+  "driftMultiplierTime": 3,
+  "driftMaxMultiplier": 5,
+  "driftPauseTime": 1.2
+}

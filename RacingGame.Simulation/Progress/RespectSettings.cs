@@ -13,9 +13,9 @@ public sealed record RespectSettings
     [ValueRange(0f, 100f)]
     public required int NearMiss { get; init; }
 
-    /// <summary>For a won sprint.</summary>
+    /// <summary>For a won race in the city.</summary>
     [ValueRange(0f, 2000f)]
-    public required int Sprint { get; init; }
+    public required int Race { get; init; }
 
     /// <summary>How much has to be saved until Mara accepts a duel.</summary>
     [ValueRange(0f, 100000f)]

@@ -18,6 +18,28 @@ internal ref struct HudLine(Span<char> buffer)
         return this;
     }
 
+    /// <param name="number">Is rounded.</param>
+    /// <param name="decimals">The number of digits behind the comma.</param>
+    public HudLine Add(float number, int decimals)
+    {
+        var scale = 1;
+
+        for (var i = 0; i < decimals; i++)
+        {
+            scale *= 10;
+        }
+
+        var scaled = (int)MathF.Round(MathF.Abs(number) * scale);
+        var line = Add(number < 0f ? "-" : "").Add(scaled / scale).Add(",");
+
+        for (var digit = scale / 10; digit > 0; digit /= 10)
+        {
+            line = line.Add(scaled / digit % 10);
+        }
+
+        return line;
+    }
+
     /// <param name="number">Is rounded to a whole number.</param>
     public HudLine Add(float number)
     {

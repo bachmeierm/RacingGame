@@ -44,17 +44,6 @@ public sealed class BossTests
     }
 
     [Test]
-    public void HerCarAcceptsNoDuelAsTheOpponentOfASprint()
-    {
-        var game = new Game(TestData.RespectSettings.MaraUnlock);
-        game.Mara.Reset(Canyon.Samples[5].GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
-        game.Player.Reset(Canyon.Samples[0].GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
-
-        Assert.That(game.Boss.IsPlayerClose, Is.False);
-        Assert.That(game.Boss.TryContinue(), Is.False);
-    }
-
-    [Test]
     public void SheWaitsUntilSomebodyChallengesHer()
     {
         var game = new Game(TestData.RespectSettings.MaraUnlock);

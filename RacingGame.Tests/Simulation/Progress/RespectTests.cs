@@ -10,7 +10,7 @@ public sealed class RespectTests
         EscapePerHeatLevel = 100,
         Wreck = 50,
         NearMiss = 5,
-        Sprint = 300,
+        Race = 300,
         MaraUnlock = 250,
         HideoutX = 0f,
         HideoutZ = 0f

@@ -29,8 +29,8 @@ internal sealed class RouteGuide(PlayerLocation location)
 
     /// <summary>Must be called whenever the place of the player was found.</summary>
     /// <param name="race">The duel, or null if there is none.</param>
-    /// <param name="sprint">The sprint, or null if there is none.</param>
-    public void Update(Race? race, SprintRace? sprint)
+    /// <param name="streetRace">The race in the city, or null if there is none.</param>
+    public void Update(Race? race, StreetRace? streetRace)
     {
         if (Target is { } position && (position - location.Position).Length() < ArrivalDistance)
         {
@@ -39,9 +39,12 @@ internal sealed class RouteGuide(PlayerLocation location)
 
         IsInRace = true;
 
-        if (sprint?.Current is { Phase: not SprintPhase.Finished } current)
+        if (streetRace is { Phase: not StreetRacePhase.Finished })
         {
-            var gates = sprint.Course.Gates[current.PlayerGate..];
+            // A lap is enough, because the next ones use the same streets.
+            var course = streetRace.Course;
+            var end = Math.Min(streetRace.PlayerGate + course.GatesPerLap, course.Gates.Length);
+            var gates = course.Gates[streetRace.PlayerGate..end];
             Route.Start(location.Place, gates[0].Place);
 
             for (var i = 1; i < gates.Length; i++)

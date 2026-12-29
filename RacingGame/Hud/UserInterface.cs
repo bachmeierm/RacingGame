@@ -26,7 +26,7 @@ internal sealed class UserInterface : IDisposable
     private readonly RiskDisplay riskDisplay = new();
     private readonly PursuitDisplay pursuitDisplay = new();
     private readonly RespectDisplay respectDisplay = new();
-    private readonly SprintDisplay sprintDisplay = new();
+    private readonly StreetRaceDisplay streetRaceDisplay = new();
     private readonly BossDisplay bossDisplay = new();
     private readonly StreetDisplay streetDisplay = new();
     private Minimap? minimap;
@@ -204,14 +204,15 @@ internal sealed class UserInterface : IDisposable
             respectDisplay.Draw(canvas, scene.Night, scene.Boss, scene.Player.Body.Pose);
         }
 
-        if (scene.Sprint != null)
+        var isHunted = scene.Police is { Pursuit.State: not PursuitState.None };
+
+        if (scene.StreetRaces != null)
         {
-            sprintDisplay.Draw(canvas, scene.Sprint, scene.Player.Body.Pose);
+            streetRaceDisplay.Draw(canvas, scene.StreetRaces, scene.Player.Body.Pose, canStart: !isHunted);
         }
 
         if (scene.Boss != null)
         {
-            var isHunted = scene.Police is { Pursuit.State: not PursuitState.None };
             bossDisplay.Draw(canvas, scene.Boss, isHunted);
         }
 
@@ -242,7 +243,7 @@ internal sealed class UserInterface : IDisposable
         ImGui.Text("Drive: gamepad or WASD. Back on the road: Y or R");
         ImGui.Text("Handbrake: A or Space. Boost: B or left Shift");
         ImGui.Text("Free camera: F2, then WASD, Q/E, Shift and right mouse button");
-        ImGui.Text("Sprint and duel: Enter or X. Opponent ahead or behind: F4");
+        ImGui.Text("Race and duel: Enter or X. Opponent ahead or behind: F4");
         ImGui.Text("Menu: Escape or Start. Map: M or Back. Editor: F3. Fullscreen: F11");
         ImGui.End();
     }

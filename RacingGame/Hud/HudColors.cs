@@ -11,6 +11,9 @@ internal static class HudColors
     public const uint Amber = 0xFF28B4FF;
     public const uint Orange = 0xFF3278FF;
     public const uint Red = 0xFF4040FF;
+    public const uint LightBlue = 0xFFFFA550;
+    public const uint Yellow = 0xFF3CE6FF;
+    public const uint Pink = 0xFFE650FF;
     public const uint Green = 0xFF64FF8C;
 
     public static uint WithOpacity(uint color, float opacity) =>
