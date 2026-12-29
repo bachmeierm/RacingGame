@@ -54,6 +54,38 @@ public sealed class RoadMapTests
     }
 
     [Test]
+    public void EveryStreetHasAName()
+    {
+        for (var i = 0; i < Streets.Streets.Length; i++)
+        {
+            Assert.That(Streets.Streets[i].Line.Name, Is.Not.Empty, $"Street {i}");
+        }
+    }
+
+    [Test]
+    public void ThePlayerKnowsTheStreetWithoutAllocations()
+    {
+        var map = new RoadMap(Streets, Canyon, "Canyon");
+        var world = new GameWorld(
+            [], [new VehicleStart(TestData.CarSettings, Streets.GetStartPose(), Vector3.Zero)], []);
+        var player = world.Vehicles[0];
+        var location = new PlayerLocation(map, player);
+        Assert.That(location.StreetName, Is.EqualTo(Streets.Streets[0].Line.Name));
+
+        player.Reset(Canyon.Samples[1000].GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
+        location.Step();
+        var allocated = Allocations.StartMeasuring();
+
+        for (var i = 0; i < 100; i++)
+        {
+            location.Step();
+        }
+
+        Assert.That(GC.GetAllocatedBytesForCurrentThread() - allocated, Is.Zero);
+        Assert.That(location.StreetName, Is.EqualTo("Canyon"));
+    }
+
+    [Test]
     public void ARouteIsAsLongAsItsWays()
     {
         var from = new MapPlace(20, 10);

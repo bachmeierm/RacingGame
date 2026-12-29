@@ -11,6 +11,7 @@ namespace RacingGame.Editor;
 internal sealed class EditorWindow(TrackEditor editor)
 {
     private const float MaxCoordinate = 100_000f;
+    private const uint MaxNameLength = 40;
 
     private static readonly Vector2 Position = new(16f, 16f);
     private static readonly Vector2 Size = new(330f, 600f);
@@ -218,6 +219,13 @@ internal sealed class EditorWindow(TrackEditor editor)
     private static void DrawStreet(StreetTool tool, StreetLine street)
     {
         ImGui.Text($"Street from junction {street.Start} to {street.End}");
+        var name = street.Name;
+
+        if (ImGui.InputText("Name (Enter)", ref name, MaxNameLength, ImGuiInputTextFlags.EnterReturnsTrue))
+        {
+            tool.RenameStreet(name.Trim());
+        }
+
         var width = DrawSlider(
             "Width", street.Width, StreetNetwork.MinWidth, StreetNetwork.MaxWidth, "%.1f m", out var hasChanged);
 

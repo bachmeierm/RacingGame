@@ -7,7 +7,8 @@ namespace RacingGame.Simulation.Navigation;
 /// <param name="IsForward">Whether the way leads from the start of the road to its end.</param>
 /// <param name="Start">The index of the junction where the way begins.</param>
 /// <param name="End">The index of the junction where the way ends.</param>
-public readonly record struct MapWay(Road Road, bool IsForward, int Start, int End)
+/// <param name="Name">The name of the street.</param>
+public readonly record struct MapWay(Road Road, bool IsForward, int Start, int End, string Name)
 {
     public int SampleCount => Road.Samples.Length;
 

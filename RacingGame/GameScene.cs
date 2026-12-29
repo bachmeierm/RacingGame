@@ -39,6 +39,8 @@ internal sealed class GameScene
 
     private const int BossMarkerCount = 1;
 
+    private const string CanyonName = "Süd-Canyon";
+
     // The same traffic after every start makes problems repeatable.
     private const int TrafficSeed = 1;
 
@@ -177,7 +179,8 @@ internal sealed class GameScene
 
         if (streets != null && trafficSettings != null)
         {
-            var map = new RoadMap(streets, road);
+            var map = new RoadMap(streets, road, CanyonName);
+            Location = new PlayerLocation(map, Player);
             traffic = new CityTraffic(map, World, racerCount, trafficSettings, TrafficSeed);
             RiskyDriving = new RiskyDriving(map, World, Player);
 
@@ -209,6 +212,9 @@ internal sealed class GameScene
     }
 
     public GameWorld World { get; }
+
+    /// <summary>Where the player is on the map, or null without a city.</summary>
+    public PlayerLocation? Location { get; }
 
     /// <summary>The race against the opponent, or null if there is none.</summary>
     public Race? Race { get; }
@@ -316,6 +322,7 @@ internal sealed class GameScene
         }
 
         World.Step();
+        Location?.Step();
         RiskyDriving?.Step();
         Night?.Step(pursuit);
 
