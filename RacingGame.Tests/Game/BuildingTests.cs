@@ -274,7 +274,7 @@ public sealed class BuildingTests
         {
             var place = streets.Origin + block.GetInnerPoint();
             Assert.That(world.TryCastRay(
-                place with { Y = 200 }, -Vector3.UnitY, maxDistance: 300f, out var hit));
+                place + 100f * Vector3.UnitY, -Vector3.UnitY, maxDistance: 300f, out var hit));
             Assert.That(
                 hit.IsLoose, Is.EqualTo(block.Style is null or BlockStyle.Villas), $"{block.Style} at {place}");
             checkedBlocks += block.Style is null ? 0 : 1;

@@ -5,8 +5,10 @@ namespace RacingGame.Simulation.Streets;
 /// <summary>Decides how far the area of a junction reaches into its streets, so that its corners are round.</summary>
 internal sealed class JunctionLayout
 {
+    /// <summary>The curb of every corner is at least this round, in meters.</summary>
+    public const float MinCurbRadius = 6f;
+
     // The sidewalk lies inside of the curve of the curb, where some radius must be left for its outer edge.
-    private const float MinCurbRadius = 6f;
     private const float MinInnerRadius = 2f;
     private const int StepsPerCorner = 6;
 

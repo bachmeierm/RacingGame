@@ -1,5 +1,7 @@
 using System.Numerics;
 using RacingGame.Simulation.Drivers;
+using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Navigation;
@@ -20,6 +22,9 @@ public sealed class RouteLine : IDrivingLine
 
     // Below this angle in radians, a turn is as good as straight.
     private const float StraightAngle = 0.01f;
+
+    // The space between the car and the curb at the corner of a junction in meters.
+    private const float CurbGap = 0.5f;
 
     // Marks the points of a turn between two ways in their places.
     private const int InTurn = -1;
@@ -180,11 +185,31 @@ public sealed class RouteLine : IDrivingLine
         head = head with { Sample = head.Sample + (int)PointDistance };
     }
 
-    /// <summary>Connects two ways with a curve that is close to an arc.</summary>
+    /// <summary>
+    /// Connects two ways with a curve that is close to an arc and as wide as the corner between them allows.
+    /// </summary>
     private void AddTurn(int nextWay)
     {
+        var way = map.Ways[head.Way];
+        var lastSample = way.SampleCount - 1;
+
+        // After another choice, the line may already lead closer to the junction.
+        var turnSample = Math.Clamp(head.Sample - (int)PointDistance, GetTurnSample(head.Way), lastSample);
         var cut = GetCut(nextWay);
-        var from = map.Ways[head.Way].GetSample(GetTurnSample(head.Way));
+
+        while ((turnSample < lastSample || cut > 0) &&
+               !FitsCorner(way.GetSample(turnSample), map.Ways[nextWay].GetSample(cut)))
+        {
+            turnSample = Math.Min(turnSample + (int)PointDistance, lastSample);
+            cut = Math.Max(cut - (int)PointDistance, 0);
+        }
+
+        while (head.Sample <= turnSample)
+        {
+            AddSample();
+        }
+
+        var from = way.GetSample(turnSample);
         var to = map.Ways[nextWay].GetSample(cut);
         var (fromOffset, toOffset) = (style.GetOffset(from.Width), style.GetOffset(to.Width));
         var start = from.Center + from.Right * fromOffset;
@@ -217,6 +242,26 @@ public sealed class RouteLine : IDrivingLine
         }
 
         head = new MapPlace(nextWay, cut);
+    }
+
+    /// <returns>True if the arc between two cross-sections does not lead over the curb at the inside.</returns>
+    private bool FitsCorner(in RoadSample from, in RoadSample to)
+    {
+        var angle = MathF.Acos(Math.Clamp(Vector3.Dot(from.Forward, to.Forward), -1f, 1f));
+
+        if (angle < StraightAngle)
+        {
+            return true;
+        }
+
+        // Both arcs have the same direction in the middle of the corner. Seen from the point where the middles of the
+        // roads meet, their distances to it follow from their radii.
+        var (sine, cosine) = MathF.SinCos(angle / 2f);
+        var radius = (to.Center - from.Center).Length() / (2f * sine);
+        var halfWidth = MathF.Min(from.Width, to.Width) / 2f;
+        var space = vehicle.BodyWidth / 2f + CurbGap;
+
+        return (radius - JunctionLayout.MinCurbRadius) * (1f - cosine) <= halfWidth - space * cosine;
     }
 
     private void Add(

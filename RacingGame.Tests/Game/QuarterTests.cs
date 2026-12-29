@@ -52,10 +52,13 @@ public sealed class QuarterTests
     [Test]
     public void NoStreetEndsInTheOpen()
     {
-        // The road from the canyon arrives at the first junction.
-        for (var i = 1; i < streets.Junctions.Length; i++)
+        var ends = new[] { canyon.Samples[0].Center, canyon.Samples[^1].Center }.Select(streets.FindJunction).ToArray();
+        Assert.That(ends, Has.None.Null.And.Unique);
+
+        for (var i = 0; i < streets.Junctions.Length; i++)
         {
-            var arms = streets.Streets.ToArray().Sum(
+            // The road through the canyon continues at both of its ends.
+            var arms = (ends.Contains(i) ? 1 : 0) + streets.Streets.ToArray().Sum(
                 street => (street.Line.Start == i ? 1 : 0) + (street.Line.End == i ? 1 : 0));
             Assert.That(arms, Is.GreaterThan(1), $"Junction {i}");
         }
@@ -90,21 +93,27 @@ public sealed class QuarterTests
     public void TheRailsBetweenCanyonAndCityDoNotCatchCars(
         [Values(20f, 60f)] float speed,
         [Values(-1f, 1f)] float side,
-        [Values] bool isReversed)
+        [Values] bool isReversed,
+        [Values] bool isAtSummit)
     {
         // Scraping costs less than a quarter of this in a step, the end of a rail costs many times more.
         const float maxLoss = 1f;
-        var cityRoad = streets.Streets[0].Road;
-        var start = isReversed ? cityRoad.Samples[25] : canyon.Samples[^25];
-        var end = isReversed ? canyon.Samples[^25] : cityRoad.Samples[25];
+        var junction = isAtSummit ? streets.FindJunction(canyon.Samples[0].Center) : 0;
+        var cityRoad = Array.Find(streets.Streets.ToArray(), street => street.Line.Start == junction)!.Road;
+        var end = isAtSummit ? canyon.Samples[25] : canyon.Samples[^25];
+        var start = cityRoad.Samples[25];
+        (start, end) = isReversed ? (start, end) : (end, start);
         var direction = Vector3.Normalize(end.Center - start.Center);
         var pose = start.GetPose(Vehicle.RecoveryHeight);
-        var turn = isReversed ? Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI) : Quaternion.Identity;
+        var isBackwards = Vector3.Dot(start.Forward, direction) < 0f;
+        var turn = isBackwards ? Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI) : Quaternion.Identity;
+        var barrier = start.GetSide(isLeft: side < 0f);
+        var offset = side * (start.Width / 2f + barrier.ShoulderWidth - TestData.CarSettings.BodyWidth / 2f - 0.2f);
         var world = new GameWorld(
             [],
             [new VehicleStart(
                 TestData.CarSettings,
-                new Pose(pose.Position + start.Right * (side * 6.9f), pose.Orientation * turn),
+                new Pose(pose.Position + start.Right * offset, pose.Orientation * turn),
                 direction * speed)],
             [],
             [RoadProfile.CreateCollision(canyon), streets.CreateCollision()],
@@ -117,7 +126,7 @@ public sealed class QuarterTests
             var before = Vector3.Dot(car.Body.LinearVelocity, direction);
 
             // Steers against the rail all the time.
-            car.Input = new VehicleInput(Throttle: 0.5f, Brake: 0f, Steering: 0.05f * side * (isReversed ? -1f : 1f));
+            car.Input = new VehicleInput(Throttle: 0.5f, Brake: 0f, Steering: 0.05f * side * (isBackwards ? -1f : 1f));
             world.Step();
             hasTouched |= car.TryGetHardestContact(out _);
 
@@ -167,9 +176,10 @@ public sealed class QuarterTests
             var car = world.Vehicles[0];
             var closest = 0;
             var steps = 0;
+            var maxSteps = (60f + samples[^1].Distance / 8f) * StepsPerSecond;
 
             // Simple steering towards a point ahead, slow enough for the sharp bends of the old town.
-            while (closest < samples.Length - 8 && steps++ < 120 * StepsPerSecond)
+            while (closest < samples.Length - 8 && steps++ < maxSteps)
             {
                 var body = car.Body;
 

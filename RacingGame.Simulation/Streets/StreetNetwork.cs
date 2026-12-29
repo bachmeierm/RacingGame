@@ -121,6 +121,22 @@ public sealed class StreetNetwork
         return closestDistance < maxDistance * maxDistance;
     }
 
+    /// <returns>The index of the junction whose center is at a place, or null.</returns>
+    public int? FindJunction(WorldPosition position)
+    {
+        const float maxDistance = 0.1f;
+
+        for (var i = 0; i < junctions.Length; i++)
+        {
+            if ((Origin + junctions[i].Center - position).Length() < maxDistance)
+            {
+                return i;
+            }
+        }
+
+        return null;
+    }
+
     /// <returns>The index of the street whose lanes or sidewalks are at a place, or null.</returns>
     public int? FindStreet(WorldPosition position)
     {

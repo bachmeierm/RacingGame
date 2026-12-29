@@ -135,6 +135,39 @@ public sealed class RoadMapTests
     }
 
     [Test]
+    public void TheSummitIsConnectedWithTheCityOnBothSides([Values] bool isUphill)
+    {
+        var canyonUp = RoadMap.GetOpposite(Map.Approach!.Value);
+        var passDown = 2 * Array.FindIndex(Streets.Streets.ToArray(), street => street.Line.Name == "Alte Passstraße");
+        var way = isUphill ? RoadMap.GetOpposite(passDown) : canyonUp;
+        var target = isUphill ? Map.Approach!.Value : passDown;
+        var start = Map.Ways[way].GetSample(isUphill ? 60 : Map.Ways[way].SampleCount - 100);
+        var world = new GameWorld(
+            [],
+            [new VehicleStart(TestData.CarSettings, start.GetPose(Vehicle.RecoveryHeight), Vector3.Zero)],
+            [],
+            [Streets.CreateCollision(), RoadProfile.CreateCollision(Canyon)]);
+        var driver = new RouteDriver(Map, world.Vehicles[0], Fast, new WayTo(Map, target));
+        var seconds = 0f;
+
+        // To the end of the back road, or from there through the summit into the canyon.
+        while (driver.Way != target || driver.IsInTurn || (!isUphill && driver.DistanceToJunction > 40f))
+        {
+            driver.Update(world.Vehicles, maxSpeed: 60f);
+            world.Step();
+            seconds += PhysicsWorld.TimeStep;
+
+            var point = driver.Line.Points[driver.Closest];
+            var across = Vector3.Dot(driver.Vehicle.Body.Pose.Position - point.Position, point.Right);
+            Assert.That(across, Is.InRange(-point.RoomLeft - 1f, point.RoomRight + 1f),
+                $"At {driver.Vehicle.Body.Pose.Position}");
+            Assert.That(seconds, Is.LessThan(240f), $"At {driver.Vehicle.Body.Pose.Position}");
+        }
+
+        TestContext.Out.WriteLine($"{seconds:F0} s");
+    }
+
+    [Test]
     public void ADriverPassesACarThatStandsInTheWay([Values] bool isFast)
     {
         var start = TestData.GetStreet(Streets, "Laternenstraße").Samples[20];
@@ -294,6 +327,11 @@ public sealed class RoadMapTests
     private static class Input
     {
         public static VehicleInput Standing { get; } = new(0f, 0f, 0f, Handbrake: true);
+    }
+
+    private sealed class WayTo(RoadMap map, int target) : IWayChooser
+    {
+        public int ChooseNext(int way) => map.GetNext(way, target);
     }
 
     private sealed class RandomWays(RoadMap map, int seed) : IWayChooser

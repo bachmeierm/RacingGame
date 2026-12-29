@@ -71,10 +71,10 @@ Karosserie, Story, Fußgänger, Musik.
 - **Rundkurse:** Mehrere Schleifen ohne enge Abbiegung, auf denen man driften und im Fluss fahren kann.
 - **Canyon unten:** Die Straße geht als Kurve in die Stadt über, mit gleicher Breite, Leitplanken und Randbebauung, ohne
   sichtbaren Wechsel. Gebaut als Landstraße mit S-Kurve, die am Ring in die Stadt mündet. Dort beginnen die Häuser.
-- **Canyon oben:** Die Straße endet heute im Nichts. Künftig führt eine zweite Straße vom Gipfel zurück in den Osten der
-  Stadt, so entsteht eine große Runde. Östlich der heutigen Straße ist dafür Platz. Mit gleicher Steigung wird sie
-  rund 4,5 km lang. Sie ist schneller und flüssiger als die Duellstrecke, mit weiten Bögen und Blick auf die Stadt
-  **(Vorschlag)**. Oben verbindet beide ein Aussichtsplatz.
+- **Canyon oben:** Die „Alte Passstraße“ führt vom Gipfel zurück in den Osten der Stadt, so entsteht eine große Runde.
+  Sie ist 4,2 km lang und 12 m breit, schneller und flüssiger als die Duellstrecke, mit weiten, geneigten Bögen und
+  Blick auf die Stadt. Sie fällt um höchstens 12 %. Oben verbindet beide der „Gipfelring“, der Platz für einen
+  Aussichtspunkt lässt.
 - **Preis der Rückstraße:** Das ist fast ein zweiter Canyon, mit eigenem Gelände, Leitplanken, Schildern und Pflanzen.
   Regeln und Editor aus Meilenstein 2 lassen sich dafür nutzen.
 - **Die Duellstrecke bleibt unverändert.** Sie ist abgenommen.
@@ -191,8 +191,10 @@ Alle Schritte sind freigegeben und entstehen der Reihe nach. Jeder wird einzeln 
 7. **Canyon-Anschluss** unten
 8. **Rückstraße** vom Gipfel in die Stadt
 9. **Sprint, Unterschlupf, Verkehr und Polizei** im neuen Netz prüfen und einstellen. Bekannt aus Schritt 6:
-   - Steht ein Auto in einer 10 m breiten Kurve im Weg, rempeln sich dahinter Wagen im Stau an (3 von 8 Läufen über
-     fünf Minuten, im alten Netz 2 von 8).
+   - Steht ein Auto in einer 10 m breiten Kurve im Weg, rempeln sich dahinter Wagen im Stau an (2 von 16 Läufen über
+     fünf Minuten, vor Schritt 8 waren es 4 von 16). Zum Teil ist es Gegenverkehr an einer Kreuzung.
+   - In etwa einem von zwölf Sprints steckt der Gegner minutenlang im Stau des Verkehrs.
+   - Steht der Spieler abseits der Straße hinter einer Hausecke, erreicht ihn die Polizei manchmal nicht.
    - Ein Streifenwagen, der nicht zurücksetzen kann, wendet in Gassen oft nicht (12 von 24 Stellen, im alten Netz
      21 von 30).
    - Auf Heat 4 fährt auf breiten Straßen in 44 % der Zeit ein Wagen vor dem Spieler, in engen Kurven nur in 10 bis
