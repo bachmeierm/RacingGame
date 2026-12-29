@@ -61,6 +61,9 @@ Besetzung **(Vorschlag)**, die Reviere sind die Viertel in der jeweiligen Himmel
 
 Entschieden ist Mara: Sie besitzt das Süd-Viertel und ist der erste Boss, in Meilenstein 3.
 
+Das Viertel eines Bosses besteht aus Zonen, im Süden sind es die Miniviertel. Wer die Events einer Zone gewinnt,
+übernimmt sie. Gehören dir genug Zonen, nimmt der Boss das Duell an **(Vorschlag)**. Die Karte zeigt, was wem gehört.
+
 Besiegte Bosse können der Crew beitreten (Blocker, Scout, Fixer).
 
 ## Events
@@ -98,7 +101,11 @@ Der Boost lädt sich durch riskantes Fahren auf, wie in Burnout Paradise und NFS
 - Windschatten
 
 ## Tuning
-Zuerst Farbe, Felgen, Leistung. Später Bodykits und Vinyls.
+Zuerst Farbe, Felgen, Spoiler, Hauben und Leistung, später ganze Bodykits und Vinyls. Getunt wird in einer Werkstatt, in
+die man hineinfährt. Die Kamera schwingt wie in NFS Carbon zu dem Teil, das man auswählt, schnell und befriedigend.
+
+## HUD und Menüs
+Sauber und modern, aber nicht steril, mit dem Gefühl der Rennspiele der 90er, 2000er und 2010er.
 
 ## Schaden
 Zuerst Kratzer, Funken, Crash-Kamera. Später Verformung und abfallende Teile.
