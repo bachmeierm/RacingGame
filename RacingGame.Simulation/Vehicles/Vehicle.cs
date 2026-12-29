@@ -15,6 +15,9 @@ public sealed class Vehicle
 {
     public const int WheelCount = 4;
 
+    /// <summary>The value of <see cref="Gear"/> while driving backwards.</summary>
+    public const int ReverseGear = -1;
+
     // Limits the forces on surfaces that are nearly parallel to the spring, for example while the vehicle tips over.
     private const float MinAlignment = 0.5f;
 
@@ -40,6 +43,7 @@ public sealed class Vehicle
     private readonly Drift drift = new();
     private readonly Boost boost = new();
     private readonly AirControl airControl = new();
+    private readonly Gearbox gearbox;
     private readonly Wheel[] wheels;
     private Drivetrain drivetrain;
 
@@ -50,6 +54,7 @@ public sealed class Vehicle
         Settings = settings;
         drivetrain = new Drivetrain(settings);
         steering = new Steering(settings);
+        gearbox = new Gearbox(settings);
         wheels =
         [
             new Wheel { IsFront = true, IsRight = false },
@@ -88,6 +93,12 @@ public sealed class Vehicle
     /// <summary>The stored boost from 0 to 1.</summary>
     public float BoostAmount => boost.Amount;
 
+    /// <summary>From 1, or <see cref="ReverseGear"/>. Does not change how the vehicle drives.</summary>
+    public int Gear => gearbox.Gear;
+
+    /// <summary>The speed of the engine in rad/s. Does not change how the vehicle drives.</summary>
+    public float EngineSpeed => gearbox.EngineSpeed;
+
     /// <summary>
     /// The angle from the movement to the direction of the vehicle in radians, positive if it points to the left.
     /// </summary>
@@ -98,6 +109,7 @@ public sealed class Vehicle
     {
         Settings = settings;
         steering.Settings = settings;
+        gearbox.Apply(settings);
         drivetrain = new Drivetrain(settings);
 
         ref var body = ref physics.GetBody(bodyIndex);
@@ -116,6 +128,7 @@ public sealed class Vehicle
         steering.Reset();
         drift.Reset();
         airControl.Reset();
+        gearbox.Reset();
         LastFirmPosition = pose.Position;
         PlaceWheels();
     }
@@ -246,6 +259,7 @@ public sealed class Vehicle
 
         drift.Update(Settings, input, slideAngle, forwardSpeed);
         UpdateSteering(start);
+        gearbox.Update(forwardSpeed, input);
 
         var demand = drivetrain.GetDemand(input, forwardSpeed);
         demand = demand with { Drive = demand.Drive * EnginePower };

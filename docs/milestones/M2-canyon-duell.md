@@ -169,9 +169,10 @@ berechnet das Spiel selbst, fremde Assets kommen nicht dazu.
 - **Leitplanken:** ein schlankes, gewelltes Blech an Pfosten statt massiver Kästen. Wann eine Planke bricht, bleibt
   gleich.
 - **Reifen:** Bremsspuren auf der Straße, Qualm beim Driften und harten Bremsen, Staub auf Kies und Dreck
-- **HUD:** ein runder Tacho mit Drehzahl, Gang, Tempo und Boost-Vorrat
-- **Gänge** berechnet das Spiel aus Tempo und Gas, nur für Anzeige, Auspuff und später den Sound. Das Fahrgefühl ändern
-  sie nicht.
+- **HUD:** ein runder Tacho unten rechts mit Drehzahl, Gang, Tempo und dem Boost als blauem Bogen außen. Nur im Editor
+  ist er ausgeblendet.
+- **Gänge,** sechs und ein Rückwärtsgang, berechnet das Spiel aus Tempo und Gas, nur für Anzeige, Auspuff und später
+  den Sound. Das Fahrgefühl ändern sie nicht.
 - **Auspuff:** blaue Flammen beim Boost, Fehlzündungen beim Schalten und Gaswegnehmen
 - **Straßenrand:** Kurvenschilder, Warnbarken und einzelne Laternen, im Editor platzierbar. Sie lassen sich umfahren,
   fliegen dann weg und bremsen kaum.
@@ -206,7 +207,7 @@ Richtung stimmt.
 
 14. ✔ **Leitplanken** mit gewelltem Blech und Pfosten
 15. ✔ **Reifen:** Bremsspuren, Qualm und Staub
-16. **HUD** mit Tacho, Drehzahl, Gang und Boost
+16. ✔ **HUD** mit Tacho, Drehzahl, Gang und Boost
 17. **Auspuff:** Boost-Flammen und Fehlzündungen
 18. **Straßenrand:** Schilder, Barken und Laternen, im Editor platzierbar
 19. **Natur** und die Abnahme des Meilensteins

@@ -8,8 +8,8 @@ using Silk.NET.Input;
 namespace RacingGame;
 
 /// <summary>
-/// Shows the duel, debug information and the editor with Dear ImGui. F1 opens and closes the debug information. While
-/// nothing is visible it does not cost anything. Debug information and editor may allocate.
+/// Shows the speedometer, the duel, debug information and the editor with Dear ImGui. F1 opens and closes the debug
+/// information. Only debug information and editor may allocate.
 /// </summary>
 internal sealed class UserInterface : IDisposable
 {
@@ -19,6 +19,7 @@ internal sealed class UserInterface : IDisposable
     private readonly IMouse mouse;
     private readonly TuningWindow tuningWindow;
     private readonly DuelDisplay duelDisplay;
+    private readonly Speedometer speedometer = new();
     private readonly float scale;
     private bool isOpen = true;
     private EditorWindow? editorWindow;
@@ -41,7 +42,7 @@ internal sealed class UserInterface : IDisposable
         duelDisplay = new DuelDisplay(scale, size => AddFont(io.Fonts, size));
         ImGui.GetStyle().ScaleAllSizes(scale);
 
-        ImGuiKeyboard.Connect(keyboard, isActive: () => IsVisible);
+        ImGuiKeyboard.Connect(keyboard, isActive: () => HasWindows);
         keyboard.KeyDown += OnKeyDown;
         mouse.Scroll += OnScroll;
     }
@@ -49,12 +50,12 @@ internal sealed class UserInterface : IDisposable
     public ImFontAtlasPtr Fonts => ImGui.GetIO().Fonts;
 
     /// <summary>True while the keyboard types into a field.</summary>
-    public bool UsesKeyboard => IsVisible && ImGui.GetIO().WantTextInput;
+    public bool UsesKeyboard => HasWindows && ImGui.GetIO().WantTextInput;
 
     /// <summary>True while the mouse is over a window or drags something in it.</summary>
-    public bool UsesMouse => IsVisible && ImGui.GetIO().WantCaptureMouse;
+    public bool UsesMouse => HasWindows && ImGui.GetIO().WantCaptureMouse;
 
-    private bool IsVisible => isOpen || editorWindow != null;
+    private bool HasWindows => isOpen || editorWindow != null;
 
     /// <param name="window">The window of the editor, or null to hide it.</param>
     public void ShowEditor(EditorWindow? window)
@@ -69,16 +70,9 @@ internal sealed class UserInterface : IDisposable
     /// <param name="deltaTime">The time since the last frame in seconds.</param>
     /// <param name="scene">What to show.</param>
     /// <param name="statistics">The cost of the last frames.</param>
-    /// <returns>The data to draw, or default while nothing is visible.</returns>
+    /// <returns>The data to draw.</returns>
     public ImDrawDataPtr Update(Vector2 windowSize, float deltaTime, GameScene scene, in FrameStatistics statistics)
     {
-        var duel = editorWindow == null ? scene.Race?.Duel : null;
-
-        if (!IsVisible && duel == null)
-        {
-            return default;
-        }
-
         var io = ImGui.GetIO();
         io.DisplaySize = windowSize;
         io.DeltaTime = deltaTime;
@@ -87,20 +81,25 @@ internal sealed class UserInterface : IDisposable
 
         ImGui.NewFrame();
 
-        if (duel != null)
-        {
-            duelDisplay.Draw(windowSize, duel, scene.Race!.RemainingDistance);
-        }
-
         // The editor needs the space.
         if (editorWindow != null)
         {
             editorWindow.Draw(scale);
         }
-        else if (isOpen)
+        else
         {
-            DrawDebugWindow(io, scene.Player, statistics);
-            tuningWindow.Draw(scale);
+            speedometer.Draw(windowSize, scene.Player);
+
+            if (scene.Race is { Duel: { } duel } race)
+            {
+                duelDisplay.Draw(windowSize, duel, race.RemainingDistance);
+            }
+
+            if (isOpen)
+            {
+                DrawDebugWindow(io, scene.Player, statistics);
+                tuningWindow.Draw(scale);
+            }
         }
 
         ImGui.Render();
@@ -157,7 +156,7 @@ internal sealed class UserInterface : IDisposable
 
     private void OnScroll(IMouse source, ScrollWheel wheel)
     {
-        if (IsVisible)
+        if (HasWindows)
         {
             ImGui.GetIO().AddMouseWheelEvent(wheel.X, wheel.Y);
         }
