@@ -77,7 +77,7 @@ public sealed class DuelDisplayTests
     private void Draw(Duel duel)
     {
         ImGui.NewFrame();
-        display.Draw(WindowSize, duel, remainingDistance: 1234f);
+        display.Draw(WindowSize, duel, remainingDistance: 1234f, isForQuarter: true);
         ImGui.Render();
     }
 }

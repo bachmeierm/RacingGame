@@ -85,7 +85,7 @@ public sealed class RespectDisplayTests
     private static int Draw(RespectDisplay display, Night night, Vehicle player)
     {
         ImGui.NewFrame();
-        display.Draw(WindowSize, night, player.Body.Pose);
+        display.Draw(WindowSize, night, boss: null, player.Body.Pose);
         ImGui.Render();
 
         return ImGui.GetDrawData().TotalVtxCount;

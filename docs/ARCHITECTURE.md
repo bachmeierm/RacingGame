@@ -556,9 +556,10 @@ bewusst eng:
   ist. So bleibt er befahrbar, auch wenn sich die Straßen im Editor ändern. Wer dort ohne Verfolger anhält, sichert
   sofort.
 - **Start:** Das Spiel beginnt am Unterschlupf, `--canyon` startet oben im Canyon.
-- **Spielstand:** `%LOCALAPPDATA%\Nightshift\save.json`, außerhalb des Repositorys. Er enthält nur Gesichertes. Wer das
-  Spiel beendet, verliert den Respekt der Nacht. Geschrieben wird im Moment des Sicherns, wenn das Auto steht. Das ist
-  neben dem Laden die einzige Stelle im Spiel, die Speicher anfordern darf.
+- **Spielstand:** `%LOCALAPPDATA%\Nightshift\save.json`, außerhalb des Repositorys. Er enthält gesicherten Respekt
+  und den Sieg gegen Mara. Wer das Spiel beendet, verliert den Respekt der Nacht. Geschrieben wird beim Sichern im
+  Stand und nach einem gewonnenen Duell. Das sind neben dem Laden und dem Start eines Rennens die einzigen Stellen im
+  Spiel, die Speicher anfordern dürfen.
 - **Beschädigte Datei:** Das Spiel startet nicht und nennt die Datei, statt sie stillschweigend zu überschreiben.
 
 ### Sprint-Rennen
@@ -573,6 +574,19 @@ bewusst eng:
 - **Passt die Strecke nicht mehr** zu den bearbeiteten Straßen, startet das Spiel ohne Sprint und meldet den Grund.
   Sonst ließe sich der Fehler im Editor nicht mehr beheben.
 - **Vorläufig:** Strecke, Tempo des Gegners und 300 Respekt für einen Sieg.
+
+### Mara
+- **Ablauf:** `Boss` legt fest, wann Mara wartet, annimmt und verliert. Strecke und Regeln kommen unverändert von `Race`
+  und `Duel`. Sie wartet am Fuß des Canyons am rechten Rand, das Duell beginnt nach einer kurzen Blende oben.
+- **Freischalten (vorläufig):** 1000 gesicherter Respekt, `maraUnlock` in `Data/respect.json`.
+- **Fahrwerte:** dasselbe Auto wie der Spieler, aber eine bessere Fahrerin (`Data/mara.json`). So entscheidet das
+  Können.
+- **Keine Zufallsfehler:** Simulierte Duelle zeigten, dass fast jeder Fahrfehler unter Druck im Abgrund endet und den
+  Sieg verschenkt. Mit 95 % genutztem Grip schlägt sie einen simulierten Fahrer mit 93 % knapp und verliert gegen
+  einen mit 98 %.
+- **Sieg:** steht im Spielstand und macht das Viertel zu dem des Spielers. Bisher zeigt das nur die Anzeige. Eine
+  Revanche ist jederzeit möglich.
+- **`--canyon`** bleibt die freie Übungsfahrt aus Meilenstein 2, mit dem bisherigen Gegner und ohne Mara.
 
 ### Duell: Regeln getrennt vom Ablauf
 - `Duel` kennt nur die Regeln. Es bekommt pro Schritt Abstand, Ziel und Abstürze und braucht weder Autos noch Straße,

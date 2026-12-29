@@ -1,6 +1,7 @@
 using System.Numerics;
 using ImGuiNET;
 using RacingGame.Editor;
+using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Input;
@@ -8,8 +9,8 @@ using Silk.NET.Input;
 namespace RacingGame;
 
 /// <summary>
-/// Shows the speedometer, the duel, risky driving, pursuits, respect, the sprint, debug information and the editor with
-/// Dear ImGui. F1 opens and closes the debug information. Only debug information and editor may allocate.
+/// Shows the speedometer, the duel, risky driving, pursuits, respect, the sprint, Mara, debug information and the
+/// editor with Dear ImGui. F1 opens and closes the debug information. Only debug information and editor may allocate.
 /// </summary>
 internal sealed class UserInterface : IDisposable
 {
@@ -23,6 +24,8 @@ internal sealed class UserInterface : IDisposable
     private readonly PursuitDisplay pursuitDisplay;
     private readonly RespectDisplay respectDisplay;
     private readonly SprintDisplay sprintDisplay;
+    private readonly BossDisplay bossDisplay;
+    private readonly Fade fade = new();
     private readonly Speedometer speedometer = new();
     private readonly float scale;
     private bool isOpen = true;
@@ -48,6 +51,7 @@ internal sealed class UserInterface : IDisposable
         pursuitDisplay = new PursuitDisplay(scale, size => AddFont(io.Fonts, size));
         respectDisplay = new RespectDisplay(scale, size => AddFont(io.Fonts, size));
         sprintDisplay = new SprintDisplay(scale, size => AddFont(io.Fonts, size));
+        bossDisplay = new BossDisplay(scale, size => AddFont(io.Fonts, size));
         ImGui.GetStyle().ScaleAllSizes(scale);
 
         ImGuiKeyboard.Connect(keyboard, isActive: () => HasWindows);
@@ -74,6 +78,9 @@ internal sealed class UserInterface : IDisposable
         ImGui.GetIO().ClearInputKeys();
     }
 
+    /// <summary>Hides that the player was moved to another place.</summary>
+    public void StartFade() => fade.Start();
+
     /// <param name="windowSize">The size of the window in pixels.</param>
     /// <param name="deltaTime">The time since the last frame in seconds.</param>
     /// <param name="scene">What to show.</param>
@@ -96,6 +103,7 @@ internal sealed class UserInterface : IDisposable
         }
         else
         {
+            fade.Draw(windowSize, deltaTime);
             speedometer.Draw(windowSize, scene.Player);
 
             if (scene.RiskyDriving != null)
@@ -110,7 +118,7 @@ internal sealed class UserInterface : IDisposable
 
             if (scene.Night != null && scene.Race is not { Duel: not null })
             {
-                respectDisplay.Draw(windowSize, scene.Night, scene.Player.Body.Pose);
+                respectDisplay.Draw(windowSize, scene.Night, scene.Boss, scene.Player.Body.Pose);
             }
 
             if (scene.Sprint != null)
@@ -118,9 +126,15 @@ internal sealed class UserInterface : IDisposable
                 sprintDisplay.Draw(windowSize, scene.Sprint, scene.Player.Body.Pose);
             }
 
+            if (scene.Boss != null)
+            {
+                var isHunted = scene.Police is { Pursuit.State: not PursuitState.None };
+                bossDisplay.Draw(windowSize, scene.Boss, isHunted);
+            }
+
             if (scene.Race is { Duel: { } duel } race)
             {
-                duelDisplay.Draw(windowSize, duel, race.RemainingDistance);
+                duelDisplay.Draw(windowSize, duel, race.RemainingDistance, isForQuarter: scene.Boss != null);
             }
 
             if (isOpen)

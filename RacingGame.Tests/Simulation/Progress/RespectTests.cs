@@ -11,6 +11,7 @@ public sealed class RespectTests
         Wreck = 50,
         NearMiss = 5,
         Sprint = 300,
+        MaraUnlock = 250,
         HideoutX = 0f,
         HideoutZ = 0f
     };
@@ -50,6 +51,17 @@ public sealed class RespectTests
         Assert.That(respect.Saved, Is.EqualTo(250));
         Assert.That(respect.Tonight, Is.Zero);
         Assert.That(respect.HasJustSaved);
+    }
+
+    [Test]
+    public void OnlySavedRespectUnlocksMara()
+    {
+        var respect = new Respect(Settings, saved: 200);
+        respect.AddWreck();
+        Assert.That(respect.IsMaraUnlocked, Is.False);
+
+        respect.Save();
+        Assert.That(respect.IsMaraUnlocked);
     }
 
     [Test]

@@ -18,8 +18,18 @@ public sealed class SaveFileTests
         var path = Path.Combine(folder, "new", "save.json");
         Assert.That(new SaveFile(path).Load().Respect, Is.Zero);
 
-        Assert.That(new SaveFile(path).TrySave(new SaveGame { Respect = 750 }));
-        Assert.That(new SaveFile(path).Load().Respect, Is.EqualTo(750));
+        var game = new SaveGame { Respect = 750, HasBeatenMara = true };
+        Assert.That(new SaveFile(path).TrySave(game));
+        Assert.That(new SaveFile(path).Load(), Is.EqualTo(game));
+    }
+
+    [Test]
+    public void AFileFromBeforeMaraStillLoads()
+    {
+        var path = Path.Combine(folder, "save.json");
+        File.WriteAllText(path, "{ \"respect\": 750 }");
+
+        Assert.That(new SaveFile(path).Load(), Is.EqualTo(new SaveGame { Respect = 750, HasBeatenMara = false }));
     }
 
     [TestCase("{ \"respect\": -1 }")]

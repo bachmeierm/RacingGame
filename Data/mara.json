@@ -1,0 +1,8 @@
+{
+  "gripUse": 0.95,
+  "driftTurnDegrees": 90,
+  "edgeDistance": 0.8,
+  "aggression": 0.85,
+  "mistakesPerMinute": 0,
+  "rubberBand": 0.15
+}

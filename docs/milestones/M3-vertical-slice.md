@@ -193,4 +193,5 @@ Vom Fahrer beurteilt:
 
 ## Offene Fragen
 - Bleibt das Fahrzeug von Mara ein normales Auto in anderer Farbe und Form, oder bekommt es eigene Fahrwerte?
+  Vorläufig umgesetzt: gleiches Auto, bessere Fahrerin.
 - Welche Miniviertel bleiben? Das entscheidet die Stilprobe.

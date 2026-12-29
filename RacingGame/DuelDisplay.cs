@@ -48,7 +48,8 @@ internal sealed class DuelDisplay
     /// <param name="windowSize">The size of the window in pixels.</param>
     /// <param name="duel">The duel to show.</param>
     /// <param name="remainingDistance">The distance from the player to the finish in meters.</param>
-    public void Draw(Vector2 windowSize, Duel duel, float remainingDistance)
+    /// <param name="isForQuarter">Whether a victory makes the quarter the player's.</param>
+    public void Draw(Vector2 windowSize, Duel duel, float remainingDistance, bool isForQuarter)
     {
         drawList = ImGui.GetBackgroundDrawList();
         centerX = MathF.Round(windowSize.X / 2f);
@@ -58,7 +59,7 @@ internal sealed class DuelDisplay
         {
             case DuelPhase.Countdown:
                 DrawPanel(smallLines: 1);
-                AddLine(smallFont, White, duel.IsPlayerChasing ? "RUNDE 1: BLEIB DRAN" : "RUNDE 2: HÄNG IHN AB");
+                AddLine(smallFont, White, duel.IsPlayerChasing ? "RUNDE 1: BLEIB DRAN" : "RUNDE 2: HÄNG SIE AB");
                 AddNumber(largeFont, Yellow, MathF.Ceiling(duel.Settings.CountdownTime - duel.PhaseTime), "");
                 break;
 
@@ -74,9 +75,15 @@ internal sealed class DuelDisplay
                 break;
 
             case DuelPhase.Finished:
-                DrawPanel(smallLines: 3);
+                DrawPanel(smallLines: isForQuarter && duel.HasWon ? 4 : 3);
                 AddLine(largeFont, duel.HasWon ? Green : Red, duel.HasWon ? "GEWONNEN" : "VERLOREN");
                 AddLine(smallFont, White, GetReason(duel));
+
+                if (isForQuarter && duel.HasWon)
+                {
+                    AddLine(smallFont, Yellow, "DAS SÜD-VIERTEL GEHÖRT DIR!");
+                }
+
                 AddLine(smallFont, Gray, "Enter oder Start: neues Duell");
                 AddLine(smallFont, Gray, "R oder Y: freie Fahrt");
                 break;
@@ -87,12 +94,12 @@ internal sealed class DuelDisplay
     {
         (DuelDecision.Points, true) => "Du hast deine Punkte ins Ziel gebracht.",
         (DuelDecision.Points, false) => "Deine Punkte sind aufgebraucht.",
-        (DuelDecision.Passed, true) => "Du hast ihn überholt.",
-        (DuelDecision.Passed, false) => "Er hat dich überholt.",
-        (DuelDecision.Fell, true) => "Er ist abgestürzt.",
+        (DuelDecision.Passed, true) => "Du hast Mara überholt.",
+        (DuelDecision.Passed, false) => "Mara hat dich überholt.",
+        (DuelDecision.Fell, true) => "Mara ist abgestürzt.",
         (DuelDecision.Fell, false) => "Du bist abgestürzt.",
-        (DuelDecision.LeftBehind, true) => "Du hast ihn abgehängt.",
-        _ => "Er hat dich abgehängt."
+        (DuelDecision.LeftBehind, true) => "Du hast Mara abgehängt.",
+        _ => "Mara hat dich abgehängt."
     };
 
     private void DrawRace(Duel duel, float remainingDistance)
@@ -110,7 +117,7 @@ internal sealed class DuelDisplay
                 smallFont,
                 duel.IsPlayerChasing ? Green : Red,
                 remaining,
-                duel.IsPlayerChasing ? " s vorne bleiben!" : " s, hol ihn dir zurück!");
+                duel.IsPlayerChasing ? " s vorne bleiben!" : " s, hol sie dir zurück!");
         }
         else if (duel.LeftBehindTime > 0f)
         {
@@ -119,7 +126,7 @@ internal sealed class DuelDisplay
                 smallFont,
                 duel.IsPlayerChasing ? Red : Green,
                 remaining,
-                duel.IsPlayerChasing ? " s, du wirst abgehängt!" : " s, dann ist er abgehängt!");
+                duel.IsPlayerChasing ? " s, du wirst abgehängt!" : " s, dann ist sie abgehängt!");
         }
         else if (duel.PhaseTime < StartSignalTime)
         {

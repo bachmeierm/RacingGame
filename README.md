@@ -13,7 +13,7 @@ dotnet run --project RacingGame
 ```
 
 The game starts at the hideout in the quarter. `dotnet run --project RacingGame -- --canyon` starts at the top of the
-canyon, where the duel begins. `--test-track` opens the test track with ramps and pylons instead.
+canyon for a duel without Mara. `--test-track` opens the test track with ramps and pylons instead.
 
 Performance tests only run on request:
 ```
