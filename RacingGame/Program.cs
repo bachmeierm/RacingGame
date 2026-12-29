@@ -11,11 +11,11 @@ Track track;
 switch (args)
 {
     case []:
-        track = Track.CreateCanyon();
+        track = Track.CreateCanyon() with { StartsInCity = true };
         break;
 
-    case ["--city"]:
-        track = Track.CreateCanyon() with { StartsInCity = true };
+    case ["--canyon"]:
+        track = Track.CreateCanyon();
         break;
 
     case ["--test-track"]:
@@ -23,7 +23,7 @@ switch (args)
         break;
 
     default:
-        Console.Error.WriteLine("Usage: RacingGame [--city | --test-track]");
+        Console.Error.WriteLine("Usage: RacingGame [--canyon | --test-track]");
         return 1;
 }
 

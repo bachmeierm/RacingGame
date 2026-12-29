@@ -515,7 +515,7 @@ bewusst eng:
   aber kein eigener Fahrfehler der Polizei. Wer 2 s auf dem Dach liegt, ist immer ein Wrack.
 - **Folgen:** Ein Wrack erhöht den Heat um eine halbe Stufe, rollt aus und bleibt als Hindernis liegen, bis es außer
   Sicht und 120 m entfernt ist. Erst dann wird sein Platz für neue Wagen frei. Abgefallene Teile nutzen denselben
-  begrenzten Vorrat wie die Trümmer der Leitplanken. Respekt dafür folgt in Schritt 17.
+  begrenzten Vorrat wie die Trümmer der Leitplanken.
 - **Straßensperren:** ab Heat 3, höchstens eine zugleich, nur auf Straßen des Viertels. `RoadBlock` fährt in Gedanken
   einen zufälligen Weg vor dem Spieler ab und sperrt dort außer Sicht. Bis 10,5 m Breite steht ein Wagen quer, darüber
   zwei. Es bleiben immer mindestens 2,7 m frei, die nur leichte Absperrungen füllen. Eine kostet kaum Tempo.
@@ -546,6 +546,20 @@ bewusst eng:
   Sperren, SUV und Einkesseln im Schnitt 0,74 ms, 99,9 % unter 1,3 ms, einzelne Schritte bis 1,9 ms (4800 Schritte).
 - **Debug-Build:** braucht bei Heat 4 etwa 3,7 ms pro Schritt. Mit der Darstellung reicht das nicht mehr für Echtzeit,
   das Spiel läuft dann in Zeitlupe mit etwa 10 FPS. Zum Spielen ist der Release-Build nötig.
+
+### Respekt und Spielstand
+- **Regeln:** `Respect` kennt nur Beträge: verdienen, verlieren, sichern. `Night` übersetzt, was im Viertel passiert, in
+  diese Regeln. `Hideout` ist der Ort zum Sichern.
+- **Beträge (vorläufig)** in `Data/respect.json`: Flucht 100 je Heat-Stufe, zerstörter Streifenwagen 50, knapp vorbei 5.
+  Gegenverkehr bringt nur Boost, sonst wäre stures Fahren auf der falschen Seite der einfachste Weg.
+- **Unterschlupf:** eine markierte Stelle am rechten Rand der Straße, die dem Ort in `Data/respect.json` am nächsten
+  ist. So bleibt er befahrbar, auch wenn sich die Straßen im Editor ändern. Wer dort ohne Verfolger anhält, sichert
+  sofort.
+- **Start:** Das Spiel beginnt am Unterschlupf, `--canyon` startet oben im Canyon.
+- **Spielstand:** `%LOCALAPPDATA%\Nightshift\save.json`, außerhalb des Repositorys. Er enthält nur Gesichertes. Wer das
+  Spiel beendet, verliert den Respekt der Nacht. Geschrieben wird im Moment des Sicherns, wenn das Auto steht. Das ist
+  neben dem Laden die einzige Stelle im Spiel, die Speicher anfordern darf.
+- **Beschädigte Datei:** Das Spiel startet nicht und nennt die Datei, statt sie stillschweigend zu überschreiben.
 
 ### Duell: Regeln getrennt vom Ablauf
 - `Duel` kennt nur die Regeln. Es bekommt pro Schritt Abstand, Ziel und Abstürze und braucht weder Autos noch Straße,

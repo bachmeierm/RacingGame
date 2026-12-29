@@ -43,7 +43,7 @@ Weitere Viertel und Canyons, Helikopter, Tuning, Geld, Garage, Schaden, Story, S
 - **Regeln zum Einstellen:** Größen und Abstände der Gebäude stehen je Stil in `Data/buildings.json`.
 - **Straßen:** eine schnelle Allee, normale Straßen und enge Gassen. Jedes Miniviertel hat Abkürzungen und Stellen, an
   denen man vor der Polizei abtauchen kann.
-- **Start:** Bis Schritt 17 beginnt das Spiel oben im Canyon, `--city` startet direkt im Viertel.
+- **Start:** Das Spiel beginnt am Unterschlupf im Viertel, `--canyon` startet oben im Canyon.
 
 ### Miniviertel
 Wie die Viertel aussehen sollen, ist noch offen. Deshalb entstehen verschiedene Stile nebeneinander, die sich beim

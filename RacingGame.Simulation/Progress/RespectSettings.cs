@@ -1,0 +1,22 @@
+namespace RacingGame.Simulation.Progress;
+
+/// <summary>What the player gets respect for, and where it becomes safe.</summary>
+public sealed record RespectSettings
+{
+    /// <summary>For an escape, multiplied by the heat level.</summary>
+    [ValueRange(0f, 1000f)]
+    public required int EscapePerHeatLevel { get; init; }
+
+    [ValueRange(0f, 1000f)]
+    public required int Wreck { get; init; }
+
+    [ValueRange(0f, 100f)]
+    public required int NearMiss { get; init; }
+
+    /// <summary>The place of the hideout in the world. It moves to the closest street.</summary>
+    [ValueRange(-5000f, 5000f, "m")]
+    public required float HideoutX { get; init; }
+
+    [ValueRange(-5000f, 5000f, "m")]
+    public required float HideoutZ { get; init; }
+}

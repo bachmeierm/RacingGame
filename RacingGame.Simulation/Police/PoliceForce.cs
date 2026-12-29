@@ -98,6 +98,9 @@ public sealed class PoliceForce
     /// <summary>Whether a pursuit has just ended with a result.</summary>
     public bool HasNewResult => timeSinceResult < ResultTime;
 
+    /// <summary>The number of police cars that were wrecked in pursuits so far.</summary>
+    public int WreckCount { get; private set; }
+
     /// <summary>Whether a police car has just been wrecked.</summary>
     public bool HasNewWreck => timeSinceWreck < ResultTime;
 
@@ -253,6 +256,7 @@ public sealed class PoliceForce
             if (Pursuit.State != PursuitState.None)
             {
                 Heat.AddWreck();
+                WreckCount++;
             }
         }
     }
