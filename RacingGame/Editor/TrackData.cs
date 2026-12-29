@@ -17,4 +17,19 @@ internal sealed record TrackData(
     HeightField Terrain,
     RoadsideObject[] Roadside,
     NatureObject[] Nature,
-    StreetPlan? Streets);
+    StreetPlan? Streets)
+{
+    /// <returns>The track with another road. The streets still begin where it ends.</returns>
+    public TrackData WithPoints(RoadPoint[] points)
+    {
+        var end = points[^1];
+
+        return this with
+        {
+            Points = points,
+            Streets = Streets == null
+                ? null
+                : StreetEditing.SetJunction(Streets, 0, new StreetPoint(end.X, end.Y, end.Z))
+        };
+    }
+}

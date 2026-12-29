@@ -26,7 +26,8 @@ public sealed class StreetNetworkTests
             new StreetLine(0, 4, 7f, 1f, []),
             new StreetLine(1, 5, 12f, 3f, [new StreetPoint(670, 22, -370)]),
             new StreetLine(5, 2, 10f, 2f, [])
-        ]);
+        ],
+        []);
 
     [Test]
     public void EveryStreetAndJunctionIsClosedAndLevelAcross()
@@ -147,9 +148,10 @@ public sealed class StreetNetworkTests
         // Two streets in nearly the same direction, and two junctions almost at the same place.
         AssertInvalid(new StreetPlan(
             [default, new StreetPoint(100, 0, 0), new StreetPoint(100, 0, 20)],
-            [new StreetLine(0, 1, 10f, 2f, []), new StreetLine(0, 2, 10f, 2f, [])]));
+            [new StreetLine(0, 1, 10f, 2f, []), new StreetLine(0, 2, 10f, 2f, [])],
+            []));
         AssertInvalid(new StreetPlan(
-            [default, new StreetPoint(12, 0, 0)], [new StreetLine(0, 1, 10f, 2f, [])]));
+            [default, new StreetPoint(12, 0, 0)], [new StreetLine(0, 1, 10f, 2f, [])], []));
     }
 
     private static RoadPoint CreateRoadPoint(double z)

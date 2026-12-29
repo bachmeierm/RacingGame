@@ -93,21 +93,10 @@ internal sealed class RoadTool(EditHistory<TrackData> history)
         }
 
         var handle = GetHandle(current.StartTrack.Points[current.Handle]);
-        var normal = current.IsVertical ? GetFacingNormal(input) : Vector3.UnitY;
+        var offset = input.GetDragOffset(current.StartRay, handle, current.IsVertical);
 
-        if (!current.StartRay.TryHitPlane(handle, normal, out var start) ||
-            !input.Ray.TryHitPlane(handle, normal, out var end))
-        {
-            return;
-        }
-
-        var offset = end - start;
-        offset = current.IsVertical ? new Vector3(0f, offset.Y, 0f) : offset with { Y = 0f };
-
-        history.Preview(current.StartTrack with
-        {
-            Points = RoadEditing.Move(current.StartTrack.Points, Selection, offset)
-        });
+        history.Preview(current.StartTrack.WithPoints(
+            RoadEditing.Move(current.StartTrack.Points, Selection, offset)));
     }
 
     private void Release(Drag current)
@@ -122,13 +111,6 @@ internal sealed class RoadTool(EditHistory<TrackData> history)
                 ? current.StartSelection.ExtendTo(current.Handle)
                 : new PointSelection(current.Handle, 1);
         }
-    }
-
-    /// <returns>The normal of the upright plane that faces the camera.</returns>
-    private static Vector3 GetFacingNormal(in EditorInput input)
-    {
-        var right = Vector3.Transform(Vector3.UnitX, input.Camera.Orientation);
-        return Vector3.Normalize(Vector3.Cross(right, Vector3.UnitY));
     }
 
     private sealed record Drag(

@@ -44,5 +44,10 @@ internal sealed record TrackFiles(
         {
             NatureFile.Save(NaturePath, track.Nature);
         }
+
+        if (StreetsPath != null && track.Streets != null && track.Streets != saved.Streets)
+        {
+            StreetFile.Save(StreetsPath, track.Streets);
+        }
     }
 }

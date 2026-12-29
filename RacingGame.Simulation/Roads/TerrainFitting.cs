@@ -13,23 +13,41 @@ public static class TerrainFitting
     // Longer than the diagonal of a cell, so that no triangle below the road has a corner outside of the flat part.
     private const float FlatMargin = 1.5f * HeightField.Spacing;
 
+    /// <summary>Between two cross-sections that are further apart, the terrain could rise above the road.</summary>
+    public const float MaxSampleDistance = FlatMargin;
+
+    private const int RowsPerBand = 64;
+
     /// <returns>A copy of the terrain just below the roads, which blends into its old shape beside them.</returns>
     public static HeightField Fit(HeightField terrain, Road road, StreetNetwork? streets = null)
     {
-        var influences = new Influence[terrain.Columns * terrain.Rows];
+        RoadSample[][] parts = [road.Samples.ToArray(), .. streets?.GetGroundSamples() ?? []];
+        var heights = terrain.Heights.ToArray();
+
+        // The editor waits for the result after every change. Bands of rows do not depend on each other.
+        Parallel.For(0, (terrain.Rows + RowsPerBand - 1) / RowsPerBand, band =>
+        {
+            var firstRow = band * RowsPerBand;
+            var rowCount = Math.Min(RowsPerBand, terrain.Rows - firstRow);
+            FitRows(terrain, parts, firstRow, heights.AsSpan(firstRow * terrain.Columns, rowCount * terrain.Columns));
+        });
+
+        return new HeightField(terrain.Origin.X, terrain.Origin.Z, terrain.Columns, terrain.Rows, heights);
+    }
+
+    /// <param name="terrain">The terrain without roads.</param>
+    /// <param name="parts">The cross-sections of all roads.</param>
+    /// <param name="firstRow">The first row to change.</param>
+    /// <param name="heights">The heights from this row on.</param>
+    private static void FitRows(HeightField terrain, RoadSample[][] parts, int firstRow, Span<float> heights)
+    {
+        var influences = new Influence[heights.Length];
         Array.Fill(influences, new Influence { ClosestDistance = float.PositiveInfinity });
 
-        AddInfluences(terrain, road.Samples, influences);
-
-        if (streets != null)
+        foreach (var samples in parts)
         {
-            foreach (var samples in streets.GetGroundSamples())
-            {
-                AddInfluences(terrain, samples, influences);
-            }
+            AddInfluences(terrain, samples, firstRow, influences);
         }
-
-        var heights = terrain.Heights.ToArray();
 
         for (var i = 0; i < heights.Length; i++)
         {
@@ -45,29 +63,32 @@ public static class TerrainFitting
                 heights[i] = float.Lerp(heights[i], roadHeight, influence.Strength);
             }
         }
-
-        return new HeightField(terrain.Origin.X, terrain.Origin.Z, terrain.Columns, terrain.Rows, heights);
     }
 
     private static void AddInfluences(
         HeightField terrain,
         ReadOnlySpan<RoadSample> samples,
+        int firstRow,
         Span<Influence> influences)
     {
         for (var i = 0; i < samples.Length; i++)
         {
             // The flat part continues beyond both ends of the road, like it does at the sides.
-            var flatBehind = i == 0 ? FlatMargin : Road.SampleDistance;
-            var flatAhead = i == samples.Length - 1 ? FlatMargin : Road.SampleDistance;
-            AddInfluence(terrain, samples[i], flatBehind, flatAhead, influences);
+            var flatBehind = i == 0 ? FlatMargin : GetDistance(samples[i - 1], samples[i]);
+            var flatAhead = i == samples.Length - 1 ? FlatMargin : GetDistance(samples[i], samples[i + 1]);
+            AddInfluence(terrain, samples[i], flatBehind, flatAhead, firstRow, influences);
         }
     }
+
+    private static float GetDistance(in RoadSample first, in RoadSample second) =>
+        MathF.Max(second.Distance - first.Distance, Road.SampleDistance);
 
     private static void AddInfluence(
         HeightField terrain,
         in RoadSample sample,
         float flatBehind,
         float flatAhead,
+        int bandRow,
         Span<Influence> influences)
     {
         var center = sample.Center - terrain.Origin;
@@ -83,8 +104,8 @@ public static class TerrainFitting
 
         var firstColumn = Math.Max(0, (int)MathF.Ceiling((center.X - reach) / HeightField.Spacing));
         var lastColumn = Math.Min(terrain.Columns - 1, (int)MathF.Floor((center.X + reach) / HeightField.Spacing));
-        var firstRow = Math.Max(0, (int)MathF.Ceiling((center.Z - reach) / HeightField.Spacing));
-        var lastRow = Math.Min(terrain.Rows - 1, (int)MathF.Floor((center.Z + reach) / HeightField.Spacing));
+        var firstRow = Math.Max(bandRow, (int)MathF.Ceiling((center.Z - reach) / HeightField.Spacing));
+        var lastRow = Math.Min(bandRow + influences.Length / terrain.Columns - 1, (int)MathF.Floor((center.Z + reach) / HeightField.Spacing));
 
         for (var row = firstRow; row <= lastRow; row++)
         {
@@ -103,7 +124,7 @@ public static class TerrainFitting
                 var isOnRoad = across == flatAcross && along == flatAlong;
                 var slopeWidth = sample.GetSide(isLeft: across < 0f).SlopeWidth;
 
-                influences[row * terrain.Columns + column].Add(
+                influences[(row - bandRow) * terrain.Columns + column].Add(
                     height, isOnRoad ? MathF.Abs(along) - FlatMargin : outside, slopeWidth);
             }
         }
@@ -138,7 +159,8 @@ public static class TerrainFitting
             var strength = progress * progress * (3f - 2f * progress);
 
             // Falls so quickly that the closest cross-sections dominate.
-            var weight = strength / Math.Pow(distance, 4);
+            var square = (double)distance * distance;
+            var weight = strength / (square * square);
 
             WeightedHeight += height * weight;
             TotalWeight += weight;

@@ -420,21 +420,21 @@ internal sealed class Game : IDisposable
         tireEffects.Clear();
     }
 
-    /// <summary>Puts the car on the edited road next to the camera.</summary>
+    /// <summary>Puts the car on the edited road or street next to the camera.</summary>
     private void StartTestDrive()
     {
-        if (!editor.IsRoadValid)
+        if (!editor.IsValid)
         {
             return;
         }
 
         try
         {
-            var closest = editor.Road.FindClosestSample(cameraPose.Position);
-            var last = editor.Road.Samples.Length - 1;
+            var road = editor.Streets?.FindClosestRoad(cameraPose.Position, editor.Road) ?? editor.Road;
+            var last = road.Samples.Length - 1;
             var margin = Math.Min(StartMargin, last / 2);
-            var start = editor.Road.Samples[Math.Clamp(closest, margin, last - margin)].GetPose(Vehicle.RecoveryHeight);
-            scene = CreateScene(scene.Player.Settings, start);
+            var closest = Math.Clamp(road.FindClosestSample(cameraPose.Position), margin, last - margin);
+            scene = CreateScene(scene.Player.Settings, road.Samples[closest].GetPose(Vehicle.RecoveryHeight));
             tireEffects = CreateTireEffects();
             bushEffects = new BushEffects(particles, editor.Nature);
         }

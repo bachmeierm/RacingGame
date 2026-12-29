@@ -165,9 +165,12 @@ bewusst eng:
 - **Querschnitte nach Bedarf:** in Kurven dicht, auf Geraden alle 12 m. Das spart gegenüber 1 m rund 90 % der Dreiecke.
 - **Markierungen** entstehen im Shader aus dem Ort auf der Straße, statt als eigene Flächen im Netz. Sobald eine Linie
   schmaler als ein Pixel wird, blendet sie aus, statt zu flimmern. Straßen unter 9 m Breite haben keine.
+- **Blöcke** sind die Flächen zwischen den Straßen und werden aus dem Netz gesucht. Ihr Stil hängt in der Datei an
+  einem Punkt im Block. So behält ein Block seinen Stil, wenn sich die Straßen um ihn ändern, und beim Teilen behält
+  ihn die Seite mit dem Punkt.
 - **Prüfung beim Laden:** Zu spitze Winkel und zu kurze Straßen sind Fehler mit der Nummer der Kreuzung oder Straße.
-- **Anschluss an den Canyon:** Die erste Straße beginnt genau am Ende der Canyon-Straße. Duell und Gegner kennen nur die
-  Canyon-Straße, deshalb bleiben beide getrennt.
+- **Anschluss an den Canyon:** Die erste Kreuzung liegt am Ende der Canyon-Straße, der Editor hält beide zusammen. Duell und Gegner kennen nur die
+  Canyon-Straße, deshalb bleiben beide in getrennten Dateien.
 - **Kosten:** 129 Straßen mit 23 km brauchen beim Laden etwa 0,1 s. Ein Simulationsschritt mit einem Auto dauert im
   Mittel 0,06 ms (Release).
 
@@ -294,14 +297,15 @@ bewusst eng:
   Was zu nah an der Straße läge, fehlt nur im Bild und kommt wieder, wenn die Straße wegrückt.
 
 ### Editor: unveränderliche Zustände
-- Ein Zustand besteht aus Kontrollpunkten, unberührtem Gelände, den Objekten am Straßenrand und der Natur und ändert
-  sich nie.
+- Ein Zustand besteht aus Kontrollpunkten, unberührtem Gelände, den Objekten am Straßenrand, der Natur und dem Plan der
+  Straßen und ändert sich nie.
   Rückgängig heißt deshalb nur, den vorherigen Zustand wieder anzuzeigen, Bearbeitungen brauchen keine Umkehrung.
-  Preis: Jeder Schritt am Gelände behält ein ganzes Raster, bei 2 × 2 km 4 MB. Der Verlauf ist auf 100 Schritte
+  Preis: Jeder Schritt am Gelände behält ein ganzes Raster, mit dem Viertel 12 MB. Der Verlauf ist auf 100 Schritte
   begrenzt.
-- Jede Änderung an Straße oder Gelände baut beides komplett neu, Objekte am Straßenrand nicht. Hochgeladen werden
-  nur geänderte Kacheln. Gemessen im Release-Build: etwa 28 ms pro Änderung auf der Probestrecke und 56 ms im Canyon.
-  Dort kommen rund 25 ms dazu, um die Straße von Natur freizuhalten.
+- Jede Änderung an Straße, Straßennetz oder Gelände baut alles davon komplett neu, Objekte am Straßenrand nicht.
+  Hochgeladen werden nur geänderte Kacheln und das Straßennetz. Mit dem Viertel dauert das je Änderung etwa 80 ms für
+  das Gelände, 75 ms, um Straßen von Natur freizuhalten, und 40 ms für das Netz (Release, 16 Threads). Beim Ziehen
+  ruckelt es also sichtbar, der Stil eines Blocks ändert sich sofort.
 - Die Simulation steht, solange der Editor offen ist. Eine Testfahrt erzeugt die Szene neu, weil Kollisionsnetze
   unveränderlich sind.
 
