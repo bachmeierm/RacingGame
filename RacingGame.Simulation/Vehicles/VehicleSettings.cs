@@ -185,6 +185,14 @@ public sealed record VehicleSettings
     [ValueRange(0f, 1f, "1/s")]
     public required float BoostFromDrift { get; init; }
 
+    /// <summary>The share of the boost that driving fast on the wrong side of a street fills per second.</summary>
+    [ValueRange(0f, 1f, "1/s")]
+    public required float BoostFromOncoming { get; init; }
+
+    /// <summary>The share of the boost for passing another car closely.</summary>
+    [ValueRange(0f, 1f)]
+    public required float BoostFromNearMiss { get; init; }
+
     /// <summary>The share of the boost that high speed fills per second.</summary>
     [ValueRange(0f, 1f, "1/s")]
     public required float BoostFromSpeed { get; init; }

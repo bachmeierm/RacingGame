@@ -8,7 +8,7 @@ using Silk.NET.Input;
 namespace RacingGame;
 
 /// <summary>
-/// Shows the speedometer, the duel, debug information and the editor with Dear ImGui. F1 opens and closes the debug
+/// Shows the speedometer, the duel, risky driving, debug information and the editor with Dear ImGui. F1 opens and closes the debug
 /// information. Only debug information and editor may allocate.
 /// </summary>
 internal sealed class UserInterface : IDisposable
@@ -19,6 +19,7 @@ internal sealed class UserInterface : IDisposable
     private readonly IMouse mouse;
     private readonly TuningWindow tuningWindow;
     private readonly DuelDisplay duelDisplay;
+    private readonly RiskDisplay riskDisplay;
     private readonly Speedometer speedometer = new();
     private readonly float scale;
     private bool isOpen = true;
@@ -40,6 +41,7 @@ internal sealed class UserInterface : IDisposable
         DisableSettingsFile(io);
         AddFont(io.Fonts, MathF.Round(FontSize * scale));
         duelDisplay = new DuelDisplay(scale, size => AddFont(io.Fonts, size));
+        riskDisplay = new RiskDisplay(scale, size => AddFont(io.Fonts, size));
         ImGui.GetStyle().ScaleAllSizes(scale);
 
         ImGuiKeyboard.Connect(keyboard, isActive: () => HasWindows);
@@ -89,6 +91,11 @@ internal sealed class UserInterface : IDisposable
         else
         {
             speedometer.Draw(windowSize, scene.Player);
+
+            if (scene.RiskyDriving != null)
+            {
+                riskDisplay.Draw(windowSize, scene.RiskyDriving);
+            }
 
             if (scene.Race is { Duel: { } duel } race)
             {

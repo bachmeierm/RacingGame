@@ -15,6 +15,8 @@ internal sealed class Boost
 
     public bool IsActive { get; private set; }
 
+    public void Add(float amount) => Amount = Math.Clamp(Amount + amount, 0f, 1f);
+
     /// <param name="settings">The settings of the vehicle.</param>
     /// <param name="isRequested">True while the driver holds the button.</param>
     /// <param name="driftAngle">The angle of the current drift in radians, 0 without one.</param>

@@ -86,6 +86,9 @@ public sealed class Vehicle
     /// <summary>The speed in m/s, negative while driving backwards.</summary>
     public float ForwardSpeed => Vector3.Dot(Body.LinearVelocity, GetForward(Body.Pose.Orientation));
 
+    /// <summary>Whether the vehicle is part of the world at all.</summary>
+    public bool IsActive => !physics.GetBody(bodyIndex).IsDisabled;
+
     public bool IsDrifting => drift.IsActive;
 
     public bool IsBoosting => boost.IsActive;
@@ -107,6 +110,23 @@ public sealed class Vehicle
     /// </summary>
     public float SlideAngle => GetSlideAngle(Body);
 
+    /// <summary>Takes the vehicle out of the world until the next <see cref="Reset"/>.</summary>
+    public void Deactivate()
+    {
+        ref var body = ref physics.GetBody(bodyIndex);
+        body.IsDisabled = true;
+        body.LinearVelocity = Vector3.Zero;
+        body.AngularVelocity = Vector3.Zero;
+
+        foreach (ref var wheel in wheels.AsSpan())
+        {
+            wheel.IsGrounded = false;
+        }
+    }
+
+    /// <param name="amount">The share of a full boost to add.</param>
+    public void AddBoost(float amount) => boost.Add(amount);
+
     /// <summary>Changes how the vehicle drives without interrupting its movement. Allocates memory.</summary>
     public void ApplySettings(VehicleSettings settings)
     {
@@ -124,7 +144,7 @@ public sealed class Vehicle
         UpdateWheels();
     }
 
-    /// <summary>Places the vehicle without a visible movement in between.</summary>
+    /// <summary>Places the vehicle without a visible movement in between, also one that was deactivated.</summary>
     public void Reset(in Pose pose, Vector3 velocity)
     {
         physics.ResetBody(bodyIndex, CreateBody(new VehicleStart(Settings, pose, velocity)));

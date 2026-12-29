@@ -21,6 +21,7 @@ public sealed class RoadMap
     private const int SearchStep = 8;
 
     private readonly MapWay[] ways;
+    private readonly int streetWayCount;
     private readonly int[][] waysFrom;
 
     // For each pair of ways, the first way after the one on the route to the other, and the length of the ways between.
@@ -38,6 +39,8 @@ public sealed class RoadMap
         {
             Add(street.Road, street.Line.Start, street.Line.End);
         }
+
+        streetWayCount = all.Count;
 
         if (approach != null)
         {
@@ -68,6 +71,25 @@ public sealed class RoadMap
     }
 
     public ReadOnlySpan<MapWay> Ways => ways;
+
+    public int JunctionCount => waysFrom.Length;
+
+    /// <returns>False for the ways of the road that leads to the city.</returns>
+    public bool IsStreet(int way) => way < streetWayCount;
+
+    /// <returns>True if the only way on within the city is to turn around at the end.</returns>
+    public bool IsDeadEnd(int way)
+    {
+        foreach (var next in GetWaysAfter(way))
+        {
+            if (next != GetOpposite(way) && IsStreet(next))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <returns>The same road in the other direction.</returns>
     public static int GetOpposite(int way) => way ^ 1;

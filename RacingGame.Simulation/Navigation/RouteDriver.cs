@@ -15,6 +15,9 @@ public sealed class RouteDriver
     private const float MaxSideSpeed = 4.5f;
     private const float SideSpeedShare = 0.35f;
 
+    // Cars that move along the line with less than this in m/s come closer on their own.
+    private const float OncomingSpeed = -1f;
+
     // Below this speed in m/s the car wants to stand, so it is not stuck.
     private const float MinSpeed = 2f;
 
@@ -53,9 +56,31 @@ public sealed class RouteDriver
 
     public IWayChooser Chooser { get; }
 
+    /// <summary>
+    /// Whether the driver passes cars according to the style. Otherwise, only oncoming ones are avoided.
+    /// </summary>
+    public bool MayPass { get; set; } = true;
+
     public Vehicle Vehicle => tracker.Vehicle;
 
     public RouteLine Line => line;
+
+    public RouteStyle Style => style;
+
+    /// <summary>Whether the car is between two ways.</summary>
+    public bool IsInTurn => line.IsInTurn(tracker.Closest);
+
+    /// <summary>The distance to the end of the current way in meters. Only valid outside of a turn.</summary>
+    public float DistanceToJunction
+    {
+        get
+        {
+            var place = line.GetPlace(tracker.Closest);
+            var way = map.Ways[place.Way];
+
+            return way.Length - way.GetSample(place.Sample).Distance;
+        }
+    }
 
     /// <summary>The index of the point of the line next to the car.</summary>
     public int Closest => tracker.Closest;
@@ -107,7 +132,8 @@ public sealed class RouteDriver
         if (stepsToDecision-- == 0)
         {
             stepsToDecision = StepsPerDecision - 1;
-            order = Avoidance.Decide(tracker, vehicles, style, offset, sideSpeed);
+            order = Avoidance.Decide(
+                tracker, vehicles, style, MayPass ? style.PassesBelowSpeed : OncomingSpeed, offset, sideSpeed);
         }
 
         var maxChange = sideSpeed * PhysicsWorld.TimeStep;
@@ -117,6 +143,7 @@ public sealed class RouteDriver
         var limit = MathF.Min(maxSpeed, order.MaxSpeed);
         waitTime = maxSpeed > MinSpeed && speed < MinSpeed / 2f ? waitTime + PhysicsWorld.TimeStep : 0f;
         driver.Update(new DriverOrder(offset, limit, SpeedScale: 1f));
+        Vehicle.Input = Vehicle.Input with { Throttle = MathF.Min(Vehicle.Input.Throttle, style.MaxThrottle) };
 
         if (limit <= MinSpeed && waitTime < MaxWaitTime)
         {

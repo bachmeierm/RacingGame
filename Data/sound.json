@@ -7,6 +7,8 @@
   "impactVolume": 1,
   "exhaustLength": 2.4,
   "opponentExhaustLength": 1.7,
+  "trafficVolume": 0.4,
+  "trafficExhaustLength": 3.4,
   "engineRoughness": 0.35,
   "engineUnevenness": 0.3,
   "engineRumble": 0.35,

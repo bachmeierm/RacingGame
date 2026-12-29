@@ -123,7 +123,10 @@ public sealed class GameWorld
     {
         foreach (var vehicle in vehicles)
         {
-            vehicle.ApplyForces();
+            if (vehicle.IsActive)
+            {
+                vehicle.ApplyForces();
+            }
         }
 
         roadside.Step(vehicles.Length);
@@ -136,7 +139,10 @@ public sealed class GameWorld
 
         foreach (var vehicle in vehicles)
         {
-            vehicle.UpdateWheels();
+            if (vehicle.IsActive)
+            {
+                vehicle.UpdateWheels();
+            }
         }
     }
 }

@@ -35,6 +35,13 @@ internal sealed record SoundSettings
     [ValueRange(0.5f, 6f, "m")]
     public required float OpponentExhaustLength { get; init; }
 
+    /// <summary>The engines of the traffic, compared to those of the racers.</summary>
+    [ValueRange(0f, 1f)]
+    public required float TrafficVolume { get; init; }
+
+    [ValueRange(0.5f, 6f, "m")]
+    public required float TrafficExhaustLength { get; init; }
+
     /// <summary>The share of noise in every combustion.</summary>
     [ValueRange(0f, 1f)]
     public required float EngineRoughness { get; init; }
@@ -56,6 +63,9 @@ internal sealed record SoundSettings
     public required float FullLoadCutoff { get; init; }
 
     public EngineTone GetOpponentTone() => GetPlayerTone() with { ExhaustLength = OpponentExhaustLength };
+
+    /// <summary>Quiet cars without the beat of a V8.</summary>
+    public EngineTone GetTrafficTone() => GetPlayerTone() with { ExhaustLength = TrafficExhaustLength, Rumble = 0f };
 
     public EngineTone GetPlayerTone() => new(
         ExhaustLength, EngineRoughness, EngineUnevenness, EngineRumble, CoastingCutoff, FullLoadCutoff);

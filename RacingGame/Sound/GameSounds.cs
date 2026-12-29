@@ -27,6 +27,7 @@ internal sealed class GameSounds : IDisposable
 
     private readonly AudioDevice device;
     private readonly CarSound[] cars;
+    private readonly TrafficSound[] traffic;
     private readonly WindSynthesizer wind = new();
     private readonly Voice windVoice;
     private SoundSettings settings;
@@ -34,7 +35,7 @@ internal sealed class GameSounds : IDisposable
 
     /// <param name="device">Plays the sounds. This object disposes it.</param>
     /// <param name="settings">How everything sounds.</param>
-    /// <param name="scene">Its cars that drive are heard. Other scenes must have the same number of them.</param>
+    /// <param name="scene">Its cars that drive are heard. Other scenes must have as many cars.</param>
     public GameSounds(AudioDevice device, SoundSettings settings, GameScene scene)
     {
         this.device = device;
@@ -46,6 +47,13 @@ internal sealed class GameSounds : IDisposable
         for (var i = 0; i < cars.Length; i++)
         {
             cars[i] = new CarSound(device, GetEngineTone(i), scene.World.Vehicles[i].EngineSpeed);
+        }
+
+        traffic = new TrafficSound[scene.TrafficCars.Length];
+
+        for (var i = 0; i < traffic.Length; i++)
+        {
+            traffic[i] = new TrafficSound(device, settings.GetTrafficTone(), scene.TrafficCars[i].EngineSpeed);
         }
     }
 
@@ -60,6 +68,11 @@ internal sealed class GameSounds : IDisposable
             for (var i = 0; i < cars.Length; i++)
             {
                 cars[i].EngineTone = GetEngineTone(i);
+            }
+
+            foreach (var car in traffic)
+            {
+                car.EngineTone = value.GetTrafficTone();
             }
         }
     }
@@ -126,6 +139,18 @@ internal sealed class GameSounds : IDisposable
                 pitch);
         }
 
+        for (var i = 0; i < traffic.Length; i++)
+        {
+            var vehicle = scene.TrafficCars[i];
+            var position = vehicle.GetInterpolatedPose(interpolationAmount).Position - camera.Position;
+            traffic[i].Update(
+                vehicle,
+                settings,
+                Vector3.Transform(position, toCamera),
+                Vector3.Transform(vehicle.Body.LinearVelocity - cameraVelocity, toCamera),
+                pitch);
+        }
+
         wind.Speed = cameraVelocity.Length();
         windVoice.Place(Vector3.Zero, Vector3.Zero, settings.WindVolume, pitch);
     }
@@ -136,6 +161,11 @@ internal sealed class GameSounds : IDisposable
         windVoice.Mute();
 
         foreach (var car in cars)
+        {
+            car.Mute();
+        }
+
+        foreach (var car in traffic)
         {
             car.Mute();
         }

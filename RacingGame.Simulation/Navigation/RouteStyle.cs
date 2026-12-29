@@ -8,7 +8,14 @@ namespace RacingGame.Simulation.Navigation;
 /// <param name="PassesBelowSpeed">
 /// The driver passes cars that are slower than this in m/s, and follows the others.
 /// </param>
-public sealed record RouteStyle(int Lane, float CornerCut, float LookAhead, float GripUse, float PassesBelowSpeed)
+/// <param name="MaxThrottle">The most pedal travel, from 0 to 1.</param>
+public sealed record RouteStyle(
+    int Lane,
+    float CornerCut,
+    float LookAhead,
+    float GripUse,
+    float PassesBelowSpeed,
+    float MaxThrottle = 1f)
 {
     /// <summary>The value of <see cref="Lane"/> for a driver who does not care about lanes.</summary>
     public const int MiddleOfRoad = -1;
