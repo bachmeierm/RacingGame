@@ -125,6 +125,9 @@ internal sealed class GameScene
         }
     }
 
+    /// <summary>The exhausts of the cars that drive, which are the first vehicles of the world.</summary>
+    public ReadOnlySpan<Exhaust> Exhausts => exhausts;
+
     public Vehicle Player => World.Vehicles[PlayerIndex];
 
     /// <summary>Advances the world by one step.</summary>

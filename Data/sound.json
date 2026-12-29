@@ -1,7 +1,12 @@
 {
   "volume": 0.8,
   "engineVolume": 1,
+  "tireVolume": 0.6,
+  "windVolume": 0.5,
+  "exhaustVolume": 0.8,
+  "impactVolume": 1,
   "exhaustLength": 2.4,
+  "opponentExhaustLength": 1.7,
   "engineRoughness": 0.35,
   "engineUnevenness": 0.3,
   "engineRumble": 0.35,

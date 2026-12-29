@@ -72,6 +72,12 @@ internal sealed class Exhaust(Vehicle vehicle, ExhaustSettings settings)
     /// <summary>Can be replaced at any time.</summary>
     public ExhaustSettings Settings { get; set; } = settings;
 
+    /// <summary>How strongly the boost burns, from 0 to 1.</summary>
+    public float BoostStrength => boostStrength;
+
+    /// <summary>The strength from 0 to 1 if the engine backfired in the last step, otherwise 0.</summary>
+    public float PopStrength { get; private set; }
+
     /// <summary>Must be called after every step of the simulation.</summary>
     /// <param name="particles">Receives the sparks.</param>
     public void Step(ParticleSystem particles)
@@ -82,6 +88,7 @@ internal sealed class Exhaust(Vehicle vehicle, ExhaustSettings settings)
         backfireStrength = MathF.Max(backfireStrength - PhysicsWorld.TimeStep / BackfireDuration, 0f);
         timeSinceBackfire += PhysicsWorld.TimeStep;
         timeToNextPop -= PhysicsWorld.TimeStep;
+        PopStrength = 0f;
 
         DetectBackfire();
 
@@ -177,6 +184,7 @@ internal sealed class Exhaust(Vehicle vehicle, ExhaustSettings settings)
         remainingPops--;
         timeToNextPop = float.Lerp(MinTimeBetweenPops, MaxTimeBetweenPops, random.NextSingle());
         backfireStrength = float.Lerp(0.6f, 1f, random.NextSingle());
+        PopStrength = backfireStrength;
 
         var body = vehicle.Body;
         var back = Vector3.Transform(Vector3.UnitZ, body.Pose.Orientation);

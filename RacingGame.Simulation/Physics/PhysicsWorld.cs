@@ -193,9 +193,9 @@ public sealed class PhysicsWorld
     /// <returns>True if the body touched the static world or another body in the last step.</returns>
     internal bool HasContact(int index) => solver.HasContact(index);
 
-    /// <summary>Finds the contact with the static world that pushed hardest against a body in the last step.</summary>
+    /// <summary>Finds the contact that pushed hardest against a body in the last step.</summary>
     internal bool TryGetHardestContact(int index, out SurfaceContact contact) =>
-        solver.TryGetHardestContact(index, bodies[index], out contact);
+        solver.TryGetHardestContact(bodies, index, out contact);
 
     /// <summary>Gives access to a body to apply impulses.</summary>
     internal ref RigidBody GetBody(int index) => ref bodies[index];

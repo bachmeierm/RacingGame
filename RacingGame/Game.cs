@@ -233,7 +233,7 @@ internal sealed class Game : IDisposable
         // Last, because the sound starts at once.
         if (AudioDevice.TryOpen() is { } audioDevice)
         {
-            sounds = new GameSounds(audioDevice, soundSettings, scene.Player);
+            sounds = new GameSounds(audioDevice, soundSettings, scene);
         }
         else
         {
@@ -463,10 +463,10 @@ internal sealed class Game : IDisposable
 
         if (!isEditing)
         {
-            var player = scene.Player;
             sounds?.Update(
-                player,
-                player.GetInterpolatedPose(simulationTime.InterpolationAmount),
+                scene,
+                tireEffectSettings,
+                simulationTime.InterpolationAmount,
                 cameraPose,
                 deltaTime,
                 gameTime);
@@ -559,6 +559,7 @@ internal sealed class Game : IDisposable
             tireEffects.Update(scene.World);
             bushEffects.Update(scene.World);
             scene.StepExhausts(particles);
+            sounds?.Step(scene);
             scene.Torches?.Step(particles, cameraPose.Position);
 
             foreach (ref readonly var impact in scene.World.Breaks)

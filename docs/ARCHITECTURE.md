@@ -202,6 +202,11 @@ bewusst eng:
   das ist die Verzögerung zwischen Pedal und Ohr. Spiel und Thread tauschen nur einzelne Werte aus, ohne Sperren.
 - **Motor:** ein V8 aus seinen einzelnen Zündungen. Jede schickt einen Druckstoß in das Rohr ihrer Zylinderreihe, das
   offene Ende wirft ihn zurück. Der Klang entsteht so aus Drehzahl und Last statt aus überblendeten Aufnahmen.
+- **Übrige Klänge:** Reifen, Karosserie und Auspuff entstehen aus gefiltertem Rauschen und schwingenden Resonatoren,
+  je Auto eine eigene Quelle an seinem Ort. Der Fahrtwind gehört zur Kamera. Auslöser sind dieselben Zustände wie
+  bei Funken, Rauch und Flammen, damit Bild und Ton nicht auseinanderlaufen.
+- **Ereignisse** wie Aufprall und Fehlzündung gehen nach jedem Simulationsschritt an den Thread. Mehrere innerhalb
+  eines Puffers zählen als das stärkste.
 - **Kamera als Ursprung:** Alle Orte sind relativ zur Kamera, wie beim Rendern. Zeitlupe macht alle Klänge tiefer.
 - **Ohne Tonausgabe** läuft das Spiel stumm weiter und meldet das in der Konsole. Die Werte stehen in
   `Data/sound.json`.

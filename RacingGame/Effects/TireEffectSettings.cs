@@ -27,4 +27,12 @@ internal sealed record TireEffectSettings
     /// <summary>The clouds of dust that a single tire raises on loose ground.</summary>
     [ValueRange(0f, 3f, "/m")]
     public required float DustPerMeter { get; init; }
+
+    /// <param name="slipSpeed">How fast the rubber slides over the road in m/s.</param>
+    /// <returns>0 for a rolling tire up to 1 for one that slides fast.</returns>
+    public float GetSlipStrength(float slipSpeed)
+    {
+        var range = MathF.Max(FullSlipSpeed - MinSlipSpeed, 0.1f);
+        return Math.Clamp((slipSpeed - MinSlipSpeed) / range, 0f, 1f);
+    }
 }
