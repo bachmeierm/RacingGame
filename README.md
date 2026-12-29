@@ -20,6 +20,11 @@ Performance tests only run on request:
 dotnet test -c Release --filter "FullyQualifiedName~DrawPerformance"
 ```
 
+The same applies to the test that lets traffic and police drive for an hour of game time:
+```
+dotnet test -c Release --filter "FullyQualifiedName~NobodyIsStuckForever"
+```
+
 ## Documents
 - [Game design](GAME_DESIGN.md)
 - [Architecture](docs/ARCHITECTURE.md)
