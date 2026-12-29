@@ -9,6 +9,20 @@ public static class StreetEditing
     public static StreetPlan SetStreet(StreetPlan plan, int street, StreetLine line) =>
         plan with { Streets = Replace(plan.Streets, street, line) };
 
+    /// <summary>Renames a street together with all that share its name.</summary>
+    public static StreetPlan Rename(StreetPlan plan, int street, string name)
+    {
+        var oldName = plan.Streets[street].Name;
+
+        // Streets without a name do not belong together.
+        return oldName.Length == 0
+            ? SetStreet(plan, street, plan.Streets[street] with { Name = name })
+            : plan with
+            {
+                Streets = [.. plan.Streets.Select(line => line.Name == oldName ? line with { Name = name } : line)]
+            };
+    }
+
     public static StreetPlan SetBend(StreetPlan plan, int street, int bend, StreetPoint point)
     {
         var line = plan.Streets[street];

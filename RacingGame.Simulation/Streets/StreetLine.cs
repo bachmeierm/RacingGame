@@ -6,4 +6,6 @@ namespace RacingGame.Simulation.Streets;
 /// <param name="Width">The width of all lanes in meters.</param>
 /// <param name="SidewalkWidth">The width of the sidewalk on each side in meters.</param>
 /// <param name="Points">Where the street passes between the junctions. Empty for a straight one.</param>
-public sealed record StreetLine(int Start, int End, float Width, float SidewalkWidth, StreetPoint[] Points);
+/// <param name="Name">What the sign says. Streets that continue each other share it.</param>
+public sealed record StreetLine(
+    int Start, int End, float Width, float SidewalkWidth, StreetPoint[] Points, string Name = "");

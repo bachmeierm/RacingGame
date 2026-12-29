@@ -30,21 +30,22 @@ public sealed class RoadMap
 
     /// <param name="streets">The streets of the city.</param>
     /// <param name="approach">The road whose end is the first junction of the city, or null without one.</param>
-    public RoadMap(StreetNetwork streets, Road? approach = null)
+    /// <param name="approachName">The name of that road.</param>
+    public RoadMap(StreetNetwork streets, Road? approach = null, string approachName = "")
     {
         var junctionCount = streets.Junctions.Length;
         var all = new List<MapWay>();
 
         foreach (var street in streets.Streets)
         {
-            Add(street.Road, street.Line.Start, street.Line.End);
+            Add(street.Road, street.Line.Start, street.Line.End, street.Line.Name);
         }
 
         streetWayCount = all.Count;
 
         if (approach != null)
         {
-            Add(approach, junctionCount++, 0);
+            Add(approach, junctionCount++, 0, approachName);
         }
 
         ways = [.. all];
@@ -63,10 +64,10 @@ public sealed class RoadMap
             FindRoutesTo(target);
         }
 
-        void Add(Road road, int start, int end)
+        void Add(Road road, int start, int end, string name)
         {
-            all.Add(new MapWay(road, IsForward: true, start, end));
-            all.Add(new MapWay(road, IsForward: false, end, start));
+            all.Add(new MapWay(road, IsForward: true, start, end, name));
+            all.Add(new MapWay(road, IsForward: false, end, start, name));
         }
     }
 

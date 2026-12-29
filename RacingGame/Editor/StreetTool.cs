@@ -182,6 +182,13 @@ internal sealed class StreetTool(EditHistory<TrackData> history)
     public void ChangeStreet(Func<StreetLine, StreetLine> change) =>
         SetPlan(StreetEditing.SetStreet(Plan, Selection.Index, change(Plan.Streets[Selection.Index])));
 
+    /// <summary>Renames the selected street together with all that share its name.</summary>
+    public void RenameStreet(string name)
+    {
+        SetPlan(StreetEditing.Rename(Plan, Selection.Index, name));
+        history.Commit();
+    }
+
     /// <param name="network">The visible streets.</param>
     /// <param name="style">The new style of the selected block, or null to leave it empty.</param>
     public void SetBlockStyle(StreetNetwork network, BlockStyle? style)

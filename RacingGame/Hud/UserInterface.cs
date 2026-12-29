@@ -26,6 +26,7 @@ internal sealed class UserInterface : IDisposable
     private readonly RespectDisplay respectDisplay = new();
     private readonly SprintDisplay sprintDisplay = new();
     private readonly BossDisplay bossDisplay = new();
+    private readonly StreetDisplay streetDisplay = new();
     private readonly Fade fade = new();
     private readonly Speedometer speedometer = new();
     private readonly float scale;
@@ -125,6 +126,11 @@ internal sealed class UserInterface : IDisposable
     private void DrawDisplays(GameScene scene)
     {
         speedometer.Draw(canvas, scene.Player);
+
+        if (scene.Location != null)
+        {
+            streetDisplay.Draw(canvas, scene.Location);
+        }
 
         if (scene.RiskyDriving != null)
         {

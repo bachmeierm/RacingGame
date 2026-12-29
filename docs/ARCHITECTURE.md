@@ -175,6 +175,8 @@ bewusst eng:
 - **Blöcke** sind die Flächen zwischen den Straßen und werden aus dem Netz gesucht. Ihr Stil hängt in der Datei an
   einem Punkt im Block. So behält ein Block seinen Stil, wenn sich die Straßen um ihn ändern, und beim Teilen behält
   ihn die Seite mit dem Punkt.
+- **Namen** stehen an jeder Straße. Straßen, die einander geradeaus fortsetzen, teilen sich einen. Der Editor benennt
+  sie gemeinsam um, neue Straßen übernehmen den Namen ihrer Nachbarin.
 - **Prüfung beim Laden:** Zu spitze Winkel und zu kurze Straßen sind Fehler mit der Nummer der Kreuzung oder Straße.
 - **Anschluss an den Canyon:** Die erste Kreuzung liegt am Ende der Canyon-Straße, der Editor hält beide zusammen.
   Duell und Gegner kennen nur die Canyon-Straße, deshalb bleiben beide in getrennten Dateien.
