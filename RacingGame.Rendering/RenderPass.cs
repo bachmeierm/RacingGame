@@ -5,6 +5,7 @@ public enum RenderPass
 {
     Shadows,
     Fog,
+    Reflection,
     Scene,
     Bloom,
     ToneMapping,

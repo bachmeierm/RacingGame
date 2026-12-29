@@ -55,7 +55,7 @@ internal sealed class MeshRenderer<TVertex>(GraphicsDevice device, PixelFormat c
     public void CreatePipeline(SampleCount sampleCount) => pipeline.Create(sampleCount);
 
     public void Draw(CommandList commands, in GpuView view, ReadOnlySpan<MeshInstance> instances) =>
-        Draw(commands, view, instances, pipeline.Handle);
+        Draw(commands, view, instances, pipeline.GetHandle(view));
 
     /// <summary>Draws only depth, for a shadow map.</summary>
     public void DrawDepth(CommandList commands, in GpuView view, ReadOnlySpan<MeshInstance> instances) =>

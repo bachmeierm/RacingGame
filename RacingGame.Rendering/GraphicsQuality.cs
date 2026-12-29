@@ -41,6 +41,15 @@ internal static class GraphicsQualityExtensions
         _ => throw new ArgumentOutOfRangeException(nameof(quality), quality, message: null)
     };
 
+    /// <returns>How often the size of the window is halved for reflections in wet streets.</returns>
+    public static int GetMirrorLevel(this GraphicsQuality quality) => quality switch
+    {
+        GraphicsQuality.Low or GraphicsQuality.Medium => 2,
+        GraphicsQuality.High => 1,
+        GraphicsQuality.Ultra => 0,
+        _ => throw new ArgumentOutOfRangeException(nameof(quality), quality, message: null)
+    };
+
     /// <returns>How often the size of the window is halved for the sharpest part of the glow.</returns>
     public static int GetFirstBloomLevel(this GraphicsQuality quality) => quality == GraphicsQuality.Low ? 2 : 1;
 }

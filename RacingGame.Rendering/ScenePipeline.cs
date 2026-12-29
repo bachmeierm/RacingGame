@@ -14,15 +14,28 @@ internal sealed class ScenePipeline(
     /// <summary>Only valid after <see cref="Create"/>, and until it is called again.</summary>
     public PipelineHandle Handle { get; private set; }
 
+    /// <summary>Draws the mirrored scene, which only has one sample per pixel. Always valid.</summary>
+    public PipelineHandle MirrorHandle { get; } = ShaderLibrary.CreateGraphicsPipeline(
+        device, shaderName, description with { SampleCount = SampleCount.One });
+
+    /// <summary>The pipeline for a view.</summary>
+    public PipelineHandle GetHandle(in GpuView view) => view.IsMirror ? MirrorHandle : Handle;
+
     /// <summary>Creates the pipeline or replaces it. Takes too long for a frame of the game.</summary>
     public void Create(SampleCount sampleCount)
     {
-        Dispose();
+        DestroyHandle();
         Handle = ShaderLibrary.CreateGraphicsPipeline(
             device, shaderName, description with { SampleCount = sampleCount });
     }
 
     public void Dispose()
+    {
+        DestroyHandle();
+        device.Destroy(MirrorHandle);
+    }
+
+    private void DestroyHandle()
     {
         if (Handle != default)
         {

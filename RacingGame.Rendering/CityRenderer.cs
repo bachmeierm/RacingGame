@@ -20,7 +20,7 @@ internal sealed class CityRenderer(GraphicsDevice device, PixelFormat colorForma
     /// <summary>Must come after the sky and the sea.</summary>
     public void Draw(CommandList commands, in GpuView view)
     {
-        commands.BindPipeline(pipeline.Handle);
+        commands.BindPipeline(pipeline.GetHandle(view));
         commands.SetConstants(new Constants(view.Buffer, view.Index, lightBuffer.Index));
         commands.Draw(VerticesPerLight, (uint)lights.Length);
     }

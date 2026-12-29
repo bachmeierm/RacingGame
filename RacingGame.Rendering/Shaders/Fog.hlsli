@@ -50,6 +50,12 @@ float4 GetDistantFog(ViewConstants view, float3 direction, float from, float to)
 // The light that the fog adds in front of a position, and the share of the light behind that is left.
 float4 GetFog(ViewConstants view, float3 position, float2 pixel)
 {
+    if (view.IsMirror)
+    {
+        // The grid belongs to the view of the camera.
+        return GetDistantFog(view, normalize(position), 0, min(length(position), FogEnd));
+    }
+
     Texture3D<float4> volume = VolumeTextures[view.FogVolume];
     float3 size;
     volume.GetDimensions(size.x, size.y, size.z);

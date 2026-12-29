@@ -54,6 +54,7 @@ internal sealed class Game : IDisposable
     private readonly NatureView natureView;
     private readonly CarView carView;
     private readonly LampView lampView;
+    private readonly WetGround wetGround = new();
     private readonly TrackEditor editor;
     private readonly EditorWindow editorWindow;
     private readonly EditorControls editorControls;
@@ -524,6 +525,7 @@ internal sealed class Game : IDisposable
             Flames = scene.CreateFlames(cameraPose.Position, simulationTime.InterpolationAmount),
             Lights = scene.CreateLights(
                 atmosphereSettings, cameraPose.Position, simulationTime.InterpolationAmount),
+            WetGround = wetGround.Update(editor.Streets, cameraPose.Position, deltaTime),
             LampOrigin = lampView.GetOrigin(cameraPose.Position),
             BrokenLamps = isEditing ? default : lampView.GetBrokenLamps(scene.World)
         };
@@ -532,6 +534,7 @@ internal sealed class Game : IDisposable
             allocatedBytes,
             renderer.GetGpuTime(RenderPass.Shadows),
             renderer.GetGpuTime(RenderPass.Fog),
+            renderer.GetGpuTime(RenderPass.Reflection),
             renderer.GetGpuTime(RenderPass.Scene),
             renderer.GetGpuTime(RenderPass.Bloom),
             renderer.GetGpuTime(RenderPass.ToneMapping),

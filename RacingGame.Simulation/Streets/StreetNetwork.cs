@@ -88,6 +88,38 @@ public sealed class StreetNetwork
         streets.Select(street => street.Road).Prepend(other).MinBy(
             road => (road.Samples[road.FindClosestSample(position)].Center - position).LengthSquared())!;
 
+    /// <summary>Finds the cross-section of a street close to a place. Does not allocate memory.</summary>
+    /// <param name="position">The place.</param>
+    /// <param name="maxDistance">Streets that are further away do not count.</param>
+    /// <param name="surface">Nearly the closest cross-section.</param>
+    /// <returns>False if no street is close.</returns>
+    public bool TryFindSurface(WorldPosition position, float maxDistance, out RoadSample surface)
+    {
+        // Only some of the cross-sections, because there are more than 20,000.
+        const int step = 4;
+
+        var closestDistance = maxDistance * maxDistance;
+        surface = default;
+
+        foreach (var street in streets)
+        {
+            var samples = street.Road.Samples;
+
+            for (var i = 0; i < samples.Length; i += step)
+            {
+                var distance = (samples[i].Center - position).LengthSquared();
+
+                if (distance < closestDistance)
+                {
+                    closestDistance = distance;
+                    surface = samples[i];
+                }
+            }
+        }
+
+        return closestDistance < maxDistance * maxDistance;
+    }
+
     /// <returns>The index of the street whose lanes or sidewalks are at a place, or null.</returns>
     public int? FindStreet(WorldPosition position)
     {

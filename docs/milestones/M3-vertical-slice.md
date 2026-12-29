@@ -62,8 +62,8 @@ Fahren direkt vergleichen lassen. Vorschlag:
 
 ## Licht und nasse Straßen
 - **Viele Lichter:** Laternen, Läden und Schilder sind echte Lampen. Jeder Pixel rechnet nur mit denen in seiner Nähe.
-- **Nasser Asphalt** spiegelt Lichter, Fassaden und Autos. Es gibt mehrere Verfahren mit sehr verschiedenen Kosten,
-  entschieden wird nach einem Vergleich mit Messung. Die Grafikstufen unterscheiden sich hier am stärksten.
+- **Nasser Asphalt** spiegelt Lichter, Fassaden und Autos. Dafür wird die Stadt gespiegelt ein zweites Mal gezeichnet,
+  je nach Grafikstufe verschieden scharf. Die Messung steht in `ARCHITECTURE.md`.
 - **Nur im Viertel (Vorschlag):** Der Canyon bleibt trocken, Look und Fahrgefühl dort sind abgenommen. Die Haftung
   ändert sich auf nasser Straße nicht.
 
