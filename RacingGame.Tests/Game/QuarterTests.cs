@@ -84,9 +84,8 @@ public sealed class QuarterTests
     [Test]
     public void EveryStreetCanBeDrivenOnAllWheels()
     {
-        var mesh = streets.CreateCollision();
-
-        Assert.Multiple(() => Parallel.For(0, streets.Streets.Length, i =>
+        // Every thread needs its own mesh, because it remembers what a query has visited.
+        Parallel.For(0, streets.Streets.Length, streets.CreateCollision, (i, _, mesh) =>
         {
             var street = streets.Streets[i];
             var samples = street.Road.Samples;
@@ -121,7 +120,9 @@ public sealed class QuarterTests
             var offset = place - samples[Math.Min(closest, samples.Length - 1)].Center;
             Assert.That(closest, Is.GreaterThanOrEqualTo(samples.Length - 8), $"Street {i} is blocked at {place}.");
             Assert.That(offset.Length(), Is.LessThan(street.Line.Width / 2f + 1f), $"Street {i} was left at {place}.");
-        }));
+
+            return mesh;
+        }, _ => { });
     }
 
     [Test]
