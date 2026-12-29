@@ -44,6 +44,7 @@
   "boostFromDrift": 0.2,
   "boostFromOncoming": 0.12,
   "boostFromNearMiss": 0.15,
+  "boostFromKnockOver": 0.02,
   "boostFromSpeed": 0.05,
   "boostFromSpeedStartKmh": 150
 }

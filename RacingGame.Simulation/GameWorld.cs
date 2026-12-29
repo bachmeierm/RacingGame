@@ -50,7 +50,8 @@ public sealed class GameWorld
 
         propCount = props.Length;
         this.railParts = railParts.ToArray();
-        physics = new PhysicsWorld(staticBoxes, bodies, staticMeshes, terrain, FragmentPool.Capacity)
+        physics = new PhysicsWorld(
+            staticBoxes, bodies, [.. staticMeshes, .. LampCollision.Create(roadside)], terrain, FragmentPool.Capacity)
         {
             BarrierSettings = barrierSettings
         };
@@ -118,6 +119,11 @@ public sealed class GameWorld
     /// <summary>Takes an object beside the road out of the world.</summary>
     /// <param name="index">The index in <see cref="Roadside"/>.</param>
     public void RemoveRoadside(int index) => roadside.Remove(index);
+
+    /// <summary>
+    /// Puts up what was knocked over far away from the player, one object at a time. Must be called in every step.
+    /// </summary>
+    public void RestoreDistantRoadside(WorldPosition player) => roadside.RestoreDistant(player);
 
     /// <summary>Lets parts fall off a vehicle, which keeps its shape.</summary>
     public void BreakPartsOff(Vehicle vehicle) => CarDebris.Add(fragments, vehicle);

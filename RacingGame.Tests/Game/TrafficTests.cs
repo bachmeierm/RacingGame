@@ -6,6 +6,7 @@ using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Traffic;
 using RacingGame.Simulation.Vehicles;
@@ -226,6 +227,27 @@ public sealed class TrafficTests
         Assert.That(
             player.BoostAmount,
             Is.GreaterThanOrEqualTo(expectedCount * TestData.CarSettings.BoostFromNearMiss));
+    }
+
+    [Test]
+    public void KnockingSomethingOverFillsTheBoost()
+    {
+        var pose = new Pose(new WorldPosition(0, 0.5, 0), Quaternion.Identity);
+        var bench = new StandingObject(
+            RoadsideKind.Bench, pose with { Position = new WorldPosition(0, 0.42, -6) });
+        var world = new GameWorld(
+            [], [new VehicleStart(TestData.CarSettings, pose, new Vector3(0f, 0f, -10f))], [], roadside: [bench]);
+        var risk = new RiskyDriving(Map, world, world.Vehicles[0]);
+
+        for (var i = 0; i < StepsPerSecond; i++)
+        {
+            world.Step();
+            risk.Step();
+        }
+
+        Assert.That(world.IsKnockedOver(0));
+        Assert.That(
+            world.Vehicles[0].BoostAmount, Is.EqualTo(TestData.CarSettings.BoostFromKnockOver).Within(1e-4f));
     }
 
     [Test]

@@ -49,7 +49,7 @@ internal static class LampLights
     /// <returns>The middle of the lamp relative to the center of the object, or null if it does not shine.</returns>
     public static Vector3? GetLampOffset(RoadsideKind kind) => kind switch
     {
-        RoadsideKind.Lantern => LanternOffset,
+        RoadsideKind.Lantern or RoadsideKind.CityLantern => LanternOffset,
         RoadsideKind.StreetLamp => StreetLampOffset,
         RoadsideKind.HarborLamp => HarborLampOffset,
         _ => null
@@ -156,7 +156,7 @@ internal static class LampLights
 
     private static Vector3 GetLampColor(RoadsideKind kind, AtmosphereSettings settings) => kind switch
     {
-        RoadsideKind.Lantern => LanternColor * settings.LanternBrightness,
+        RoadsideKind.Lantern or RoadsideKind.CityLantern => LanternColor * settings.LanternBrightness,
         RoadsideKind.HarborLamp => HarborLampColor * (settings.CityLampBrightness * HarborLampStrength),
         _ => StreetLampColor * settings.CityLampBrightness
     };

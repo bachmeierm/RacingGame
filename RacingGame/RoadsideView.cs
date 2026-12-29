@@ -10,11 +10,15 @@ internal sealed class RoadsideView(GameWorld world)
     // Further away, only the light of a lamp is visible, but not its pole.
     private const float PoleDistance = 350f;
 
+    // Lower things are too small to be seen from further away.
+    private const float LowDistance = 180f;
+    private const float MaxLowHalfHeight = 0.7f;
+
     private StandingObject[]? preview;
 
     /// <summary>The largest number of boxes that <see cref="WriteInstances"/> writes.</summary>
     public int InstanceCapacity =>
-        (Standing.Length + GameWorld.MaxFragmentCount) * RoadsideBoxes.MaxCount;
+        CountBoxes(Standing) + GameWorld.MaxFragmentCount * RoadsideBoxes.MaxCount;
 
     private ReadOnlySpan<StandingObject> Standing => preview ?? world.Roadside;
 
@@ -38,7 +42,8 @@ internal sealed class RoadsideView(GameWorld world)
             if (IsStanding(i))
             {
                 ref readonly var item = ref standing[i];
-                var isFar = (item.Pose.Position - cameraPosition).LengthSquared() > PoleDistance * PoleDistance;
+                var maxDistance = item.HalfSize.Y < MaxLowHalfHeight ? LowDistance : PoleDistance;
+                var isFar = (item.Pose.Position - cameraPosition).LengthSquared() > maxDistance * maxDistance;
                 count += isFar
                     ? RoadsideBoxes.WriteLamp(item.Kind, item.Pose, cameraPosition, instances[count..])
                     : RoadsideBoxes.Write(item.Kind, item.Pose, isLit: true, cameraPosition, instances[count..]);
@@ -55,6 +60,19 @@ internal sealed class RoadsideView(GameWorld world)
                 var pose = world.GetInterpolatedFragmentPose(i, interpolationAmount);
                 count += RoadsideBoxes.Write(kind, pose, isLit: false, cameraPosition, instances[count..]);
             }
+        }
+
+        return count;
+    }
+
+    private static int CountBoxes(ReadOnlySpan<StandingObject> objects)
+    {
+        Span<BoxInstance> boxes = stackalloc BoxInstance[RoadsideBoxes.MaxCount];
+        var count = 0;
+
+        foreach (ref readonly var item in objects)
+        {
+            count += RoadsideBoxes.Write(item.Kind, item.Pose, isLit: true, cameraPosition: default, boxes);
         }
 
         return count;

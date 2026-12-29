@@ -36,6 +36,7 @@ internal sealed class TrackEditor
     private TrackData? discardWarning;
     private RoadClearance clearance;
     private PlacedNature[] cityPlants = [];
+    private StandingObject[] streetObjects = [];
     private string roadError = "";
     private string streetError = "";
 
@@ -67,7 +68,6 @@ internal sealed class TrackEditor
         Streets = track.Streets == null ? null : new StreetNetwork(track.Streets);
         Terrain = TerrainFitting.Fit(track.Terrain, Road, Streets);
         Roadside = StandingObject.Place(track.Roadside, Road, Terrain);
-        StandingObjects = [.. Roadside, .. Streets == null ? [] : StreetLampPlanner.Place(Streets)];
         clearance = new RoadClearance(Road, Terrain, Streets);
         meshes.ShowRoad(Road);
         meshes.ShowTerrain(Terrain);
@@ -78,6 +78,7 @@ internal sealed class TrackEditor
             ShowBuildings(Streets, track.Streets!);
         }
 
+        StandingObjects = [.. Roadside, .. streetObjects];
         Nature = [.. PlacedNature.Place(track.Nature, clearance, Terrain), .. cityPlants];
         natureView.Show(Nature);
     }
@@ -100,8 +101,8 @@ internal sealed class TrackEditor
     public StandingObject[] Roadside { get; private set; }
 
     /// <summary>
-    /// <see cref="Roadside"/> and the lamps of the city, which follow from its streets. Every change creates a new
-    /// array.
+    /// <see cref="Roadside"/> and what stands on the sidewalks of the city, which follows from its streets. Every change
+    /// creates a new array.
     /// </summary>
     public StandingObject[] StandingObjects { get; private set; }
 
@@ -356,12 +357,14 @@ internal sealed class TrackEditor
         history.Preview(history.Current.WithPoints(points));
     }
 
-    /// <summary>Shows the buildings and creates the plants between them.</summary>
+    /// <summary>Shows the buildings and creates the plants and all other things between them.</summary>
     private void ShowBuildings(StreetNetwork network, StreetPlan plan)
     {
         var blocks = BuildingPlanner.Place(network, plan.Blocks, Terrain, buildingSettings);
         Buildings = [.. blocks.SelectMany(buildings => buildings)];
         cityPlants = PlantingPlanner.Place(network, plan.Blocks, blocks, Terrain);
+        var lamps = StreetLampPlanner.Place(network);
+        streetObjects = [.. lamps, .. StreetPropPlanner.Place(network, plan.Blocks, lamps, blocks[^1])];
         meshes.ShowBuildings(blocks);
     }
 
@@ -427,7 +430,7 @@ internal sealed class TrackEditor
         }
 
         Roadside = StandingObject.Place(current.Roadside, Road, Terrain);
-        StandingObjects = [.. Roadside, .. Streets == null ? [] : StreetLampPlanner.Place(Streets)];
+        StandingObjects = [.. Roadside, .. streetObjects];
         shown = current;
     }
 }

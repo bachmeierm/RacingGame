@@ -329,6 +329,7 @@ internal sealed class GameScene
         }
 
         World.Step();
+        World.RestoreDistantRoadside(Player.Body.Pose.Position);
 
         if (Location?.Step() == true)
         {

@@ -5,7 +5,7 @@ namespace RacingGame.Simulation.Roadside;
 
 /// <summary>
 /// The objects beside a road. They are no part of the physics until a vehicle touches them and turns them into
-/// fragments, so any number of them costs next to nothing.
+/// fragments, so any number of them costs next to nothing. Solid ones never move.
 /// </summary>
 internal sealed class RoadsideObjects
 {
@@ -16,6 +16,15 @@ internal sealed class RoadsideObjects
     private const float SpeedFactor = 1.15f;
     private const float RiseFactor = 0.14f;
 
+    // Large ones have to get out of the view of the driver.
+    private const float FrameRiseFactor = 0.3f;
+
+    // No object is larger than this, measured from its center in meters.
+    private const float MaxRadius = 3f;
+
+    // Objects this far away from the player are put up again. Nobody can see that.
+    private const float RestoreDistance = 400f;
+
     // How fast the foot of the object turns ahead of its center, as a share of the speed.
     private const float FootSpeedFactor = 0.35f;
 
@@ -24,7 +33,13 @@ internal sealed class RoadsideObjects
     private readonly StandingObject[] objects;
     private readonly bool[] areKnockedOver;
     private readonly KnockOver[] knockOvers;
+    private readonly RoadsideCells cells;
+
+    // The police moves them around, so they are in no cell.
+    private readonly int[] barriers;
+
     private int knockOverCount;
+    private int nextToRestore;
 
     /// <param name="physics">The world with the vehicles.</param>
     /// <param name="fragments">Receives the objects that were knocked over.</param>
@@ -42,6 +57,13 @@ internal sealed class RoadsideObjects
             // Nobody has put them up yet.
             areKnockedOver[i] = objects[i].Kind == RoadsideKind.PoliceBarrier;
         }
+
+        var all = this.objects;
+        barriers = [.. Enumerable.Range(0, all.Length).Where(i => all[i].Kind == RoadsideKind.PoliceBarrier)];
+        cells = new RoadsideCells(all, [.. Enumerable.Range(0, all.Length).Where(IsFixed)]);
+
+        bool IsFixed(int index) =>
+            all[index].Kind != RoadsideKind.PoliceBarrier && !StandingObject.IsSolid(all[index].Kind);
     }
 
     public ReadOnlySpan<StandingObject> Objects => objects;
@@ -60,7 +82,29 @@ internal sealed class RoadsideObjects
         }
     }
 
-    /// <summary>Puts an object somewhere else, no matter whether it was knocked over.</summary>
+    /// <summary>
+    /// Puts one object up again if it is far away. Looks at another one each time, so all of them get their turn.
+    /// </summary>
+    /// <param name="player">Who could see it.</param>
+    public void RestoreDistant(WorldPosition player)
+    {
+        if (objects.Length == 0)
+        {
+            return;
+        }
+
+        nextToRestore = (nextToRestore + 1) % objects.Length;
+        ref readonly var item = ref objects[nextToRestore];
+
+        if (areKnockedOver[nextToRestore] && item.Kind != RoadsideKind.PoliceBarrier &&
+            (item.Pose.Position - player).LengthSquared() > RestoreDistance * RestoreDistance)
+        {
+            areKnockedOver[nextToRestore] = false;
+            fragments.Remove(new Fragment(FragmentKind.RoadsideObject, nextToRestore));
+        }
+    }
+
+    /// <summary>Puts an object of the police somewhere else, no matter whether it was knocked over.</summary>
     public void Place(int index, in Pose pose)
     {
         objects[index] = objects[index] with { Pose = pose };
@@ -79,23 +123,44 @@ internal sealed class RoadsideObjects
     {
         knockOverCount = 0;
 
-        for (var i = 0; i < objects.Length; i++)
+        for (var vehicle = 0; vehicle < vehicleCount; vehicle++)
         {
-            for (var vehicle = 0; vehicle < vehicleCount && !areKnockedOver[i]; vehicle++)
+            ref readonly var body = ref physics.GetBody(vehicle);
+
+            if (body.IsDisabled)
             {
-                if (!physics.GetBody(vehicle).IsDisabled &&
-                    Touches(physics.GetBody(vehicle), objects[i], out var offset))
-                {
-                    KnockOver(i, ref physics.GetBody(vehicle), offset);
-                }
+                continue;
+            }
+
+            var range = cells.GetRange(body.Pose.Position, body.HalfSize.Length() + MaxRadius);
+
+            for (var row = range.FirstRow; row <= range.LastRow; row++)
+            {
+                KnockOver(cells.GetObjects(row, range), vehicle);
+            }
+
+            KnockOver(barriers, vehicle);
+        }
+    }
+
+    /// <summary>Knocks over those of the objects that the vehicle touches.</summary>
+    private void KnockOver(ReadOnlySpan<int> indices, int vehicle)
+    {
+        foreach (var index in indices)
+        {
+            if (!areKnockedOver[index] && Touches(physics.GetBody(vehicle), objects[index], out var offset))
+            {
+                KnockOver(index, vehicle, offset);
             }
         }
     }
 
     private static float GetMass(RoadsideKind kind) => kind switch
     {
-        RoadsideKind.StreetLamp or RoadsideKind.HarborLamp => 50f,
+        RoadsideKind.ShelterFrame => 45f,
         RoadsideKind.Lantern => 40f,
+        RoadsideKind.ShelterWall or RoadsideKind.StallFrame or RoadsideKind.StallTable => 25f,
+        RoadsideKind.Bench or RoadsideKind.Hydrant or RoadsideKind.TrashCan => 20f,
         _ => 12f
     };
 
@@ -130,8 +195,12 @@ internal sealed class RoadsideObjects
         return true;
     }
 
-    private void KnockOver(int index, ref RigidBody vehicle, Vector3 offset)
+    private static float GetRiseFactor(RoadsideKind kind) =>
+        kind is RoadsideKind.ShelterFrame or RoadsideKind.StallFrame ? FrameRiseFactor : RiseFactor;
+
+    private void KnockOver(int index, int vehicleIndex, Vector3 offset)
     {
+        ref var vehicle = ref physics.GetBody(vehicleIndex);
         ref readonly var target = ref objects[index];
         var mass = GetMass(target.Kind);
         var velocity = vehicle.GetVelocityAt(offset);
@@ -141,12 +210,12 @@ internal sealed class RoadsideObjects
         var spinAxis = Vector3.Cross(velocity, Vector3.UnitY);
 
         areKnockedOver[index] = true;
-        knockOvers[knockOverCount++] = new KnockOver(index, vehicle.Pose.Position + offset, velocity);
+        knockOvers[knockOverCount++] = new KnockOver(index, vehicleIndex, vehicle.Pose.Position + offset, velocity);
         fragments.Add(
             new Fragment(FragmentKind.RoadsideObject, index),
             new RigidBody(target.Pose, target.HalfSize, mass, Friction)
             {
-                LinearVelocity = velocity * SpeedFactor + Vector3.UnitY * (speed * RiseFactor),
+                LinearVelocity = velocity * SpeedFactor + Vector3.UnitY * (speed * GetRiseFactor(target.Kind)),
                 AngularVelocity = spinAxis * (FootSpeedFactor / target.HalfSize.Y)
             });
 

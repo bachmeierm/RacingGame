@@ -314,17 +314,29 @@ bewusst eng:
 
 ### Straßenrand: Physik erst beim Aufprall
 - **Stehende Objekte** sind nicht Teil der Physik. Pro Schritt wird nur geprüft, ob ein Auto sie berührt. Erst dann
-  entsteht ein loser Körper. So bleiben hundert Schilder nahezu kostenlos und können nicht von selbst umfallen.
+  entsteht ein loser Körper. So bleiben tausende Dinge nahezu kostenlos und können nicht von selbst umfallen. Ein Raster
+  mit Zellen von 16 m findet die Objekte neben einem Auto.
+- **In der Stadt** stellt `StreetPropPlanner` rund 6600 Dinge auf die Gehwege, passend zum Stil des Blocks. Sie folgen
+  wie die Lampen aus dem Straßenplan und stehen in keiner Datei. Haltestellen und Marktstände bestehen aus mehreren
+  Objekten, die einzeln wegfliegen.
+- **Lampen der Stadt** sind fest und Teil der Kollision. Die Laternen im Canyon lassen sich weiter umfahren, damit ein
+  Duell nicht an einem Mast endet.
+- **Wieder aufstellen:** Was mehr als 400 m vom Spieler entfernt ist, steht wieder. Pro Schritt wird ein Objekt geprüft,
+  jedes kommt also etwa alle 30 s an die Reihe.
+- **Boost:** Jedes umgefahrene Ding füllt den Boost um `boostFromKnockOver` in `Data/test-car.json`.
 - **Umfahren:** Das Objekt fliegt etwas schneller weg, als das Auto folgt, sonst geriete es unter die Räder. Das Auto
   gibt dafür Schwung ab, aber keine Drehung. Ein Schild kostet etwa 1 % des Tempos, eine Laterne 3 bis 4 %.
+  Haltestellen und Stände fliegen höher, damit sie die Sicht freigeben.
 - **Bruchstücke** von Planken und umgefahrene Objekte teilen sich einen Vorrat von 64 Körpern.
 - **Höhe:** Gespeichert sind nur Art, Ort und Richtung. Die Höhe folgt beim Laden aus Straße und Gelände, damit nichts
   schwebt, wenn sich darunter etwas ändert.
 - **Schilder** werfen das Licht einer Lampe zu ihr zurück wie echte Folie. Der Anteil ist begrenzt, sonst überstrahlt
   das Weiß den Pfeil.
-- **Laternen** werfen keine Schatten. Weiter als 350 m entfernt wird nur ihr Licht gezeichnet, nicht der Mast.
+- **Laternen** werfen keine Schatten. Weiter als 350 m entfernt wird nur ihr Licht gezeichnet, nicht der Mast. Niedrige
+  Dinge verschwinden schon nach 180 m.
 - **Kosten** im Canyon mit 100 Objekten: im Mittel 0,1 bis 0,3 ms GPU-Zeit, höchstens 8,9 ms für das ganze Bild auf
-  Ultra (Release, RTX 2070, 2548 × 1414, 60 Stellen).
+  Ultra (Release, RTX 2070, 2548 × 1414, 60 Stellen). In der Stadt ist zwischen einem Bild mit und ohne die 6600 Dinge
+  kein Unterschied messbar: 9,5 ms auf High und 7,0 ms auf Low (3840 × 2160, Median aus drei Läufen).
 
 ### Natur: wenige Formen, tausendfach gezeichnet
 - **Formen:** Kiefer, kahler Baum, Busch und Fels, je drei Varianten, beim Laden berechnet. Drehung, Größe und
