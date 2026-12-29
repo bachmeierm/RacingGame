@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Navigation;
 
 namespace RacingGame.Hud;
@@ -47,11 +48,15 @@ internal sealed class MapPainter(MapImage image, RoadMap map)
         right = new Vector2(-direction.Y, direction.X);
     }
 
-    /// <summary>Fills all blocks of the quarter. Not limited to the circle.</summary>
-    public void DrawZones(uint color)
+    /// <summary>Fills all blocks with the color of their owner. Not limited to the circle.</summary>
+    /// <param name="career">Knows the owners, or null if nothing belongs to the player.</param>
+    /// <param name="opacity">From 0 to 1.</param>
+    public void DrawZones(Career? career, float opacity)
     {
         foreach (var zone in image.Zones)
         {
+            var color = HudColors.WithOpacity(MapMarkers.GetOwnerColor(career, zone.Style), opacity);
+
             foreach (var block in zone.Blocks)
             {
                 foreach (var point in block)

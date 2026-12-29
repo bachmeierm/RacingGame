@@ -13,22 +13,31 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Tests.Game;
 
-public sealed class RespectDisplayTests : HudFixture
+public sealed class ProgressDisplayTests : HudFixture
 {
     [Test]
-    public void ShowsRespectAndTheWayToTheHideoutWithoutAllocations()
+    public void ShowsMoneyAndTheWayToTheHideoutWithoutAllocations()
     {
         var night = CreateNight(out var player);
-        var display = new RespectDisplay();
-        var countWithoutRespect = Draw(display, night, player);
+        var display = new ProgressDisplay();
+        var countWithoutLoot = Draw(display, night, player);
 
-        night.Respect.AddEscape(heatLevel: 4);
+        night.Career.AddEscape(heatLevel: 4);
         var count = Draw(display, night, player);
-        Assert.That(count, Is.GreaterThan(countWithoutRespect));
+        Assert.That(count, Is.GreaterThan(countWithoutLoot));
 
         var allocated = Allocations.StartMeasuring();
         Draw(display, night, player);
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - allocated, Is.Zero);
+    }
+
+    [TestCase(0, "0 $")]
+    [TestCase(950, "950 $")]
+    [TestCase(12050, "12.050 $")]
+    [TestCase(1000000, "1.000.000 $")]
+    public void MoneyIsEasyToRead(int amount, string expected)
+    {
+        Assert.That(new HudLine(stackalloc char[16]).AddMoney(amount).Text.ToString(), Is.EqualTo(expected));
     }
 
     private static Night CreateNight(out Vehicle player)
@@ -57,12 +66,12 @@ public sealed class RespectDisplayTests : HudFixture
             player,
             new RiskyDriving(map, world, player),
             police,
-            new Hideout(map, TestData.RespectSettings),
-            new Respect(TestData.RespectSettings, saved: 1200));
+            new Hideout(map, TestData.ProgressSettings),
+            new Career(TestData.ProgressSettings, [], respect: 1200, money: 1234567));
     }
 
     /// <returns>The number of vertices.</returns>
-    private int Draw(RespectDisplay display, Night night, Vehicle player)
+    private int Draw(ProgressDisplay display, Night night, Vehicle player)
     {
         Begin();
         display.Draw(Canvas, night, boss: null, player.Body.Pose);

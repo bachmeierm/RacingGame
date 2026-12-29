@@ -83,7 +83,7 @@ Besiegte Bosse können der Crew beitreten (Blocker, Scout, Fixer).
 | 5 | Helikopter, koordinierte Manöver |
 
 Auslöser: Eine Streife sieht Raserei oder Rammen. Streifenwagen lassen sich zerstören, das erhöht den Heat. Wer
-gefasst wird, verliert den Respekt dieser Nacht. Sicher ist er erst am Unterschlupf.
+gefasst wird, verliert Geld und Respekt dieser Nacht. Sicher sind sie erst am Unterschlupf.
 
 Regeln: nichts erscheint im Sichtfeld, Sperren werden per Funk angekündigt, Entkommen durch Sichtkontakt abbrechen und abtauchen.
 

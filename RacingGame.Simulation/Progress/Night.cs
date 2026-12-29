@@ -4,7 +4,7 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Progress;
 
-/// <summary>Turns what the player does in the city into respect.</summary>
+/// <summary>Turns what the player does in the city into respect and money.</summary>
 public sealed class Night
 {
     private readonly Vehicle player;
@@ -16,20 +16,20 @@ public sealed class Night
     /// <param name="player">The car of the player.</param>
     /// <param name="risk">What the player risks in the traffic.</param>
     /// <param name="police">Who hunts the player.</param>
-    /// <param name="hideout">Where the respect becomes safe.</param>
-    /// <param name="respect">Receives the respect.</param>
-    public Night(Vehicle player, RiskyDriving risk, PoliceForce police, Hideout hideout, Respect respect)
+    /// <param name="hideout">Where both become safe.</param>
+    /// <param name="career">Receives both.</param>
+    public Night(Vehicle player, RiskyDriving risk, PoliceForce police, Hideout hideout, Career career)
     {
         this.player = player;
         this.risk = risk;
         this.police = police;
         Hideout = hideout;
-        Respect = respect;
+        Career = career;
     }
 
     public Hideout Hideout { get; }
 
-    public Respect Respect { get; }
+    public Career Career { get; }
 
     /// <summary>Whether the player waits in the hideout in vain, because the police hunts them.</summary>
     public bool IsHideoutLocked { get; private set; }
@@ -38,25 +38,25 @@ public sealed class Night
     /// <param name="pursuit">What has happened in the pursuit.</param>
     public void Step(PursuitEvent pursuit)
     {
-        Respect.Step();
+        Career.Step();
 
         for (; nearMissCount < risk.NearMissCount; nearMissCount++)
         {
-            Respect.AddNearMiss();
+            Career.AddNearMiss();
         }
 
         for (; wreckCount < police.WreckCount; wreckCount++)
         {
-            Respect.AddWreck();
+            Career.AddWreck();
         }
 
         if (pursuit == PursuitEvent.Escaped)
         {
-            Respect.AddEscape(police.Heat.Level);
+            Career.AddEscape(police.Heat.Level);
         }
         else if (pursuit == PursuitEvent.Caught)
         {
-            Respect.LoseTonight();
+            Career.LoseTonight();
         }
 
         var isHunted = police.Pursuit.State != PursuitState.None;
@@ -65,7 +65,7 @@ public sealed class Night
 
         if (isVisiting && !isHunted)
         {
-            Respect.Save();
+            Career.Save();
         }
     }
 }

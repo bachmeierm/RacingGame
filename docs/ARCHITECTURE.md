@@ -632,19 +632,26 @@ bewusst eng:
   braucht dort 0,8 ms. **Preis:** Der Debugger zeigt in diesem Projekt nicht alle lokalen Variablen und springt beim
   Durchgehen. Wer das braucht, schaltet `Optimize` im Projekt vorübergehend ab.
 
-### Respekt und Spielstand
-- **Regeln:** `Respect` kennt nur Beträge: verdienen, verlieren, sichern. `Night` übersetzt, was im Viertel passiert, in
-  diese Regeln. `Hideout` ist der Ort zum Sichern.
-- **Beträge (vorläufig)** in `Data/respect.json`: Flucht 100 je Heat-Stufe, zerstörter Streifenwagen 50, knapp vorbei 5.
+### Geld, Zonen und Spielstand
+- **Regeln:** `Career` ist der Fortschritt: Respekt, Geld, gewonnene Rennen und die Zonen, die daraus folgen. `Loot` ist
+  ein Betrag, den man nachts sammelt, verliert oder sichert. `Night` übersetzt, was im Viertel passiert, in diese
+  Regeln. `Hideout` ist der Ort zum Sichern.
+- **Respekt:** Flucht 100 je Heat-Stufe, zerstörter Streifenwagen 50, knapp vorbei 5, gewonnenes Rennen 300.
   Gegenverkehr bringt nur Boost, sonst wäre stures Fahren auf der falschen Seite der einfachste Weg.
-- **Unterschlupf:** eine markierte Stelle am rechten Rand der Straße, die dem Ort in `Data/respect.json` am nächsten
+- **Geld:** 2 $ je Punkt Respekt, dazu das Preisgeld der Rennen von 500 bis 2200 $. Wer ein Rennen erneut gewinnt,
+  bekommt die Hälfte. Gesicherter Respekt erhöht Preisgelder, bei 10000 auf das Doppelte. Dafür braucht man ihn, seit
+  er Mara nicht mehr freischaltet.
+- **Zonen:** Eine Zone gehört dem, der alle ihre Rennen gewonnen hat. Ein Sieg ist sofort gespeichert und geht nie
+  verloren, das Preisgeld dagegen gehört bis zum Unterschlupf zur Beute der Nacht. Wer Mara besiegt hat, besitzt alles.
+- **Alle Beträge sind vorläufig** und stehen in `Data/progress.json`, die Preisgelder bei den Rennen.
+- **Unterschlupf:** eine markierte Stelle am rechten Rand der Straße, die dem Ort in `Data/progress.json` am nächsten
   ist. So bleibt er befahrbar, auch wenn sich die Straßen im Editor ändern. Wer dort ohne Verfolger anhält, sichert
   sofort.
 - **Start:** Das Spiel beginnt am Unterschlupf, `--canyon` startet oben im Canyon.
 - **Spielstand:** `%LOCALAPPDATA%\Nightshift\save.json`, außerhalb des Repositorys. Er enthält gesicherten Respekt
-  und den Sieg gegen Mara. Wer das Spiel beendet, verliert den Respekt der Nacht. Geschrieben wird beim Sichern im
-  Stand und nach einem gewonnenen Duell. Das sind neben dem Laden und dem Start eines Rennens die einzigen Stellen im
-  Spiel, die Speicher anfordern dürfen.
+  und gesichertes Geld, gewonnene Rennen und den Sieg gegen Mara. Ältere Dateien laden weiter. Wer das Spiel beendet,
+  verliert die Beute der Nacht. Geschrieben wird beim Sichern im Stand und nach einem gewonnenen Rennen oder Duell.
+  Das sind neben dem Laden und dem Start eines Rennens die einzigen Stellen im Spiel, die Speicher anfordern dürfen.
 - **Beschädigte Datei:** Das Spiel startet nicht und nennt die Datei, statt sie stillschweigend zu überschreiben.
 
 ### Rennen in der Stadt
@@ -660,8 +667,9 @@ bewusst eng:
   Kamera steht. Ein Knopf überspringt das, eine Wiederholung beginnt mit dem Countdown. In ihm lässt der Spieler die
   Reifen selbst durchdrehen.
 - **Burnout** ist eine eigene Eingabe des Autos, wie eine Linienbremse: Es steht fest, das Gas dreht nur die
-  Hinterräder. Qualm, Spuren, Klang und Fehlzündungen folgen daraus von selbst. Das Fahren ändert sich nicht, ein Test vergleicht
-  den Start mit und ohne. Stehende Reifen erzeugen nur gut ein Viertel der Wolken, weil jede im Bild Zeit kostet.
+  Hinterräder. Qualm, Spuren, Klang und Fehlzündungen folgen daraus von selbst. Das Fahren ändert sich nicht, ein Test
+  vergleicht den Start mit und ohne. Stehende Reifen erzeugen nur gut ein Viertel der Wolken,
+  weil jede im Bild Zeit kostet.
 - **Gegner** haben drei eigene Autos und denselben `RouteDriver` wie Verkehr und Polizei. Ihre Stufe von 1 bis 3 steht
   am Start und ändert sich nie. Wer vorne liegt, nimmt bis zu 35 % Tempo heraus. Nach dem Rennen verschwinden sie außer
   Sicht. Mara wartet währenddessen weiter am Canyon.
@@ -675,12 +683,12 @@ bewusst eng:
 - **Passt eine Strecke nicht mehr** zu den bearbeiteten Straßen, fehlt nur dieses Rennen, und das Spiel meldet den
   Grund. Sonst ließe sich der Fehler im Editor nicht mehr beheben.
 - **Licht:** Nur die zwei nächsten Gegner werfen Licht auf die Straße, mit niedriger Qualität einer.
-- **Vorläufig:** Zeiten, Zielpunkte, Tempo der Gegner und 300 Respekt für einen Sieg.
+- **Vorläufig:** Zeiten, Zielpunkte, Tempo der Gegner und Preisgelder.
 
 ### Mara
 - **Ablauf:** `Boss` legt fest, wann Mara wartet, annimmt und verliert. Strecke und Regeln kommen unverändert von `Race`
   und `Duel`. Sie wartet am Fuß des Canyons am rechten Rand, das Duell beginnt nach einer kurzen Blende oben.
-- **Freischalten (vorläufig):** 1000 gesicherter Respekt, `maraUnlock` in `Data/respect.json`.
+- **Freischalten (vorläufig):** fünf der sieben Zonen, `maraUnlockZones` in `Data/progress.json`.
 - **Fahrwerte:** dasselbe Auto wie der Spieler, aber eine bessere Fahrerin (`Data/mara.json`). So entscheidet das
   Können.
 - **Keine Zufallsfehler:** Simulierte Duelle zeigten, dass fast jeder Fahrfehler unter Druck im Abgrund endet und den

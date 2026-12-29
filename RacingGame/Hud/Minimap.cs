@@ -59,7 +59,7 @@ internal sealed class Minimap(MapPainter painter)
             DrawSearch(canvas, pursuit.LastKnownPosition, SearchRadius * scale);
         }
 
-        painter.DrawOwner(HudColors.WithOpacity(MapMarkers.GetOwnerColor(scene.Night?.Respect), 0.07f));
+        painter.DrawOwner(HudColors.WithOpacity(MapMarkers.GetOwnerColor(scene.Night?.Career), 0.07f));
         painter.DrawStreets(minWidth: 3.5f, StreetColor, MainStreetColor);
 
         if (scene.Guide is { } guide)

@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Races;
 
 namespace RacingGame.Hud;
@@ -29,7 +30,8 @@ internal sealed class StreetRaceDisplay
     /// <param name="races">What to show.</param>
     /// <param name="player">The place and the direction of the player.</param>
     /// <param name="canStart">Whether an offered race can start now.</param>
-    public void Draw(HudCanvas canvas, StreetRaces races, in Pose player, bool canStart)
+    /// <param name="career">Knows the prizes and the owners of the zones, or null without prizes.</param>
+    public void Draw(HudCanvas canvas, StreetRaces races, in Pose player, bool canStart, Career? career)
     {
         Span<char> buffer = stackalloc char[48];
 
@@ -37,7 +39,7 @@ internal sealed class StreetRaceDisplay
         {
             if (canStart && races.OfferedEvent is { } offered)
             {
-                DrawOffer(canvas, offered, buffer);
+                DrawOffer(canvas, offered, career, buffer);
             }
         }
         else if (race.Phase == StreetRacePhase.Countdown)
@@ -89,12 +91,12 @@ internal sealed class StreetRaceDisplay
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
     };
 
-    private static void DrawOffer(HudCanvas canvas, StreetRaceEvent offered, Span<char> buffer)
+    private static void DrawOffer(HudCanvas canvas, StreetRaceEvent offered, Career? career, Span<char> buffer)
     {
         var plan = offered.Plan;
         var color = MapMarkers.GetColor(plan.Kind);
-        var corner = new Vector2((canvas.Width - OfferWidth) / 2f, 280f);
-        canvas.DrawPanel(corner, new Vector2(OfferWidth, 176f), color);
+        var corner = new Vector2((canvas.Width - OfferWidth) / 2f, 306f);
+        canvas.DrawPanel(corner, new Vector2(OfferWidth, career == null ? 176f : 212f), color);
         MapMarkers.DrawSign(canvas, corner + new Vector2(58f, 40f), MapMarkers.GetLetter(plan.Kind), color);
         canvas.DrawText(corner + new Vector2(84f, 24f), GetName(plan.Kind), size: 30f, color, glow: 0.6f);
         canvas.DrawText(corner + new Vector2(44f, 58f), plan.Name, size: 46f, HudColors.White);
@@ -112,12 +114,41 @@ internal sealed class StreetRaceDisplay
 
         canvas.DrawText(corner + new Vector2(36f, 108f), line.Text, size: 26f, HudColors.Gray);
         DrawLevels(canvas, corner + new Vector2(OfferWidth - 40f, 121f), plan.Opponents);
+        var bottom = corner + new Vector2(OfferWidth / 2f, 140f);
+
+        if (career != null)
+        {
+            DrawReward(canvas, corner + new Vector2(30f, 140f), plan, career, buffer);
+            bottom.Y += 36f;
+        }
+
         canvas.DrawText(
-            corner + new Vector2(OfferWidth / 2f, 140f),
+            bottom,
             "ENTER ODER X: STARTEN",
             size: 28f,
             HudColors.White,
             alignment: 0.5f);
+    }
+
+    /// <summary>Draws the prize and what a victory means for the zone.</summary>
+    private static void DrawReward(
+        HudCanvas canvas, Vector2 left, StreetRacePlan plan, Career career, Span<char> buffer)
+    {
+        canvas.DrawText(
+            left, new HudLine(buffer).AddMoney(career.GetPrize(plan)).Text, size: 28f, HudColors.Amber, glow: 0.4f);
+
+        var zone = new HudLine(buffer).Add(ZoneNames.Get(plan.Zone));
+        var missing = career.GetMissingRaceCount(plan.Zone);
+        zone = career.Owns(plan.Zone) ? zone.Add(" GEHÖRT DIR")
+            : career.HasWon(plan) ? zone.Add(": SCHON GEWONNEN")
+            : missing == 1 ? zone.Add(": LETZTES RENNEN")
+            : zone.Add(": NOCH ").Add(missing).Add(" RENNEN");
+        canvas.DrawText(
+            left + new Vector2(OfferWidth - 90f, 2f),
+            zone.Text,
+            size: 24f,
+            career.Owns(plan.Zone) ? HudColors.Green : HudColors.Gray,
+            alignment: 1f);
     }
 
     /// <summary>Draws a column of bars for each opponent, one bar for each level.</summary>

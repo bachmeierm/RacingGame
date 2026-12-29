@@ -12,6 +12,9 @@ public sealed record StreetRacePlan
     /// <summary>The part of the quarter that it belongs to.</summary>
     public required BlockStyle Zone { get; init; }
 
+    /// <summary>The money for the first victory.</summary>
+    public required int Prize { get; init; }
+
     /// <summary>The start, all gates and the finish. A circuit ends at its start, which is not repeated.</summary>
     public required RacePoint[] Points { get; init; }
 
@@ -42,6 +45,7 @@ public sealed record StreetRacePlan
               Opponents.All(level => level is >= 1 and <= StreetRaceSettings.MaxLevel);
         isValid &= Kind == StreetRaceKind.Circuit ? Laps > 1 && Points.Length > 2 : Laps == 1;
         isValid &= Kind == StreetRaceKind.Drift == TargetScore > 0;
+        isValid &= Prize > 0;
 
         if (!isValid)
         {

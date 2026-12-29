@@ -15,19 +15,19 @@ internal sealed class BossDisplay
     {
         if (boss.IsPlayerClose)
         {
-            Show(boss.Respect, isHunted);
+            Show(boss.Career, isHunted);
         }
 
         message.Draw(canvas);
     }
 
-    private void Show(Respect respect, bool isHunted)
+    private void Show(Career career, bool isHunted)
     {
-        if (!respect.IsMaraUnlocked)
+        if (!career.IsMaraUnlocked)
         {
             Span<char> buffer = stackalloc char[48];
             message.Show(
-                new HudLine(buffer).Add("MARA: SICHERE ERST ").Add(respect.Settings.MaraUnlock).Add(" RESPEKT").Text,
+                new HudLine(buffer).Add("MARA: ÜBERNIMM ERST ").Add(career.Settings.MaraUnlockZones).Add(" ZONEN").Text,
                 HudColors.Red);
         }
         else if (isHunted)
@@ -37,7 +37,7 @@ internal sealed class BossDisplay
         else
         {
             message.Show(
-                respect.HasBeatenMara ? "ENTER ODER X: REVANCHE FÜR MARA" : "ENTER ODER X: MARA HERAUSFORDERN",
+                career.HasBeatenMara ? "ENTER ODER X: REVANCHE FÜR MARA" : "ENTER ODER X: MARA HERAUSFORDERN",
                 HudColors.Magenta);
         }
     }

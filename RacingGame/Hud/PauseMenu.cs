@@ -141,7 +141,7 @@ internal sealed class PauseMenu
 
     private void UpdateEntries(GameScene scene, PlayerOptions options)
     {
-        losesRespect = scene.Night is { Respect.Tonight: > 0 };
+        losesRespect = scene.Night is { Career.Money.Tonight: > 0 };
 
         mainPage[0] = new MenuEntry("WEITER");
         mainPage[1] = new MenuEntry("KARTE", IsEnabled: scene.Location != null);

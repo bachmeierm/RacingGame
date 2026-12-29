@@ -7,7 +7,7 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Progress;
 
-/// <summary>Mara, who waits at the foot of the canyon and accepts a duel from everybody with enough respect.</summary>
+/// <summary>Mara, who waits at the foot of the canyon and accepts a duel from everybody with enough zones.</summary>
 public sealed class Boss
 {
     // The place at the right edge of the road, before its end and beside the way of the player, in meters.
@@ -27,13 +27,13 @@ public sealed class Boss
     /// <param name="race">The duel.</param>
     /// <param name="player">The car of the player.</param>
     /// <param name="mara">Her car, which is the opponent in the race.</param>
-    /// <param name="respect">Decides whether she accepts, and receives the victory.</param>
-    public Boss(Road canyon, Race race, Vehicle player, Vehicle mara, Respect respect)
+    /// <param name="career">Decides whether she accepts, and receives the victory.</param>
+    public Boss(Road canyon, Race race, Vehicle player, Vehicle mara, Career career)
     {
         this.race = race;
         this.player = player;
         this.mara = mara;
-        Respect = respect;
+        Career = career;
 
         ref readonly var sample = ref canyon.Samples[Math.Max(canyon.Samples.Length - 1 - SamplesBeforeEnd, 0)];
         var pose = sample.GetPose(Vehicle.RecoveryHeight);
@@ -41,7 +41,7 @@ public sealed class Boss
         Return();
     }
 
-    public Respect Respect { get; }
+    public Career Career { get; }
 
     /// <summary>Where she waits.</summary>
     public WorldPosition Position => waitingPose.Position;
@@ -64,7 +64,7 @@ public sealed class Boss
 
         if (race.Duel is { Phase: DuelPhase.Finished, HasWon: true })
         {
-            Respect.BeatMara();
+            Career.BeatMara();
         }
     }
 
@@ -75,7 +75,7 @@ public sealed class Boss
     /// <returns>True if the player was moved.</returns>
     public bool TryContinue()
     {
-        if (race.Duel == null && !(IsPlayerClose && Respect.IsMaraUnlocked))
+        if (race.Duel == null && !(IsPlayerClose && Career.IsMaraUnlocked))
         {
             return false;
         }

@@ -61,8 +61,8 @@ internal static class TestData
     public static PoliceSettings PoliceSettings { get; } =
         new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
 
-    public static RespectSettings RespectSettings { get; } =
-        new SettingsFile<RespectSettings>(DataFolder.GetPath("respect.json")).Load();
+    public static ProgressSettings ProgressSettings { get; } =
+        new SettingsFile<ProgressSettings>(DataFolder.GetPath("progress.json")).Load();
 
     public static StreetRaceSettings StreetRaceSettings { get; } =
         new SettingsFile<StreetRaceSettings>(DataFolder.GetPath("street-races.json")).Load();

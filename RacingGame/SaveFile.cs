@@ -23,9 +23,9 @@ internal sealed class SaveFile
 
         var game = JsonFile.Load<SaveGame>(path);
 
-        return game.Respect >= 0
+        return game.Respect >= 0 && game.Money >= 0
             ? game
-            : throw new InvalidDataException($"{path}: The respect must not be negative.");
+            : throw new InvalidDataException($"{path}: Respect and money must not be negative.");
     }
 
     /// <summary>Allocates memory and waits for the disk.</summary>

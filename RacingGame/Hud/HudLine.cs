@@ -40,6 +40,27 @@ internal ref struct HudLine(Span<char> buffer)
         return line;
     }
 
+    /// <param name="amount">Not negative.</param>
+    public HudLine AddMoney(int amount)
+    {
+        var group = 1;
+
+        while (amount / group >= 1000)
+        {
+            group *= 1000;
+        }
+
+        var line = Add(amount / group);
+
+        for (group /= 1000; group > 0; group /= 1000)
+        {
+            var digits = amount / group % 1000;
+            line = line.Add(".").Add(digits / 100).Add(digits / 10 % 10).Add(digits % 10);
+        }
+
+        return line.Add(" $");
+    }
+
     /// <param name="number">Is rounded to a whole number.</param>
     public HudLine Add(float number)
     {

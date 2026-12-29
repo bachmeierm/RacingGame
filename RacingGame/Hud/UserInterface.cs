@@ -11,8 +11,8 @@ using Silk.NET.Input;
 namespace RacingGame.Hud;
 
 /// <summary>
-/// Shows the speedometer, the duel, risky driving, pursuits, respect, the sprint, Mara, debug information and the
-/// editor with Dear ImGui. F1 opens and closes the debug information. Only debug information and editor may allocate.
+/// Shows the speedometer, the duel, risky driving, pursuits, money, races, Mara, debug information and the editor with
+/// Dear ImGui. F1 opens and closes the debug information. Only debug information and editor may allocate.
 /// </summary>
 internal sealed class UserInterface : IDisposable
 {
@@ -25,7 +25,7 @@ internal sealed class UserInterface : IDisposable
     private readonly DuelDisplay duelDisplay = new();
     private readonly RiskDisplay riskDisplay = new();
     private readonly PursuitDisplay pursuitDisplay = new();
-    private readonly RespectDisplay respectDisplay = new();
+    private readonly ProgressDisplay progressDisplay = new();
     private readonly StreetRaceDisplay streetRaceDisplay = new();
     private readonly BossDisplay bossDisplay = new();
     private readonly StreetDisplay streetDisplay = new();
@@ -207,14 +207,15 @@ internal sealed class UserInterface : IDisposable
 
         if (scene.Night != null && scene.Race is not { Duel: not null })
         {
-            respectDisplay.Draw(canvas, scene.Night, scene.Boss, scene.Player.Body.Pose);
+            progressDisplay.Draw(canvas, scene.Night, scene.Boss, scene.Player.Body.Pose);
         }
 
         var isHunted = scene.Police is { Pursuit.State: not PursuitState.None };
 
         if (scene.StreetRaces != null)
         {
-            streetRaceDisplay.Draw(canvas, scene.StreetRaces, scene.Player.Body.Pose, canStart: !isHunted);
+            streetRaceDisplay.Draw(
+                canvas, scene.StreetRaces, scene.Player.Body.Pose, canStart: !isHunted, scene.Night?.Career);
         }
 
         if (scene.Boss != null)

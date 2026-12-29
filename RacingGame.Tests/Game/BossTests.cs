@@ -24,15 +24,15 @@ public sealed class BossTests
         TerrainFitting.Fit(Track.Terrain, Canyon, new StreetNetwork(Track.Streets!));
 
     [Test]
-    public void SheOnlyAcceptsEnoughRespect()
+    public void SheOnlyAcceptsEnoughZones()
     {
-        var game = new Game(TestData.RespectSettings.MaraUnlock - 1);
+        var game = new Game(TestData.ProgressSettings.MaraUnlockZones - 1);
         game.DriveToMara();
         Assert.That(game.Boss.IsPlayerClose);
         Assert.That(game.Boss.TryContinue(), Is.False);
         Assert.That(game.Race.Duel, Is.Null);
 
-        game = new Game(TestData.RespectSettings.MaraUnlock);
+        game = new Game(TestData.ProgressSettings.MaraUnlockZones);
         Assert.That(game.Boss.TryContinue(), Is.False, "The player is still at the top.");
         game.DriveToMara();
         Assert.That(game.Boss.TryContinue());
@@ -46,7 +46,7 @@ public sealed class BossTests
     [Test]
     public void SheWaitsUntilSomebodyChallengesHer()
     {
-        var game = new Game(TestData.RespectSettings.MaraUnlock);
+        var game = new Game(TestData.ProgressSettings.MaraUnlockZones);
         game.Player.Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f);
         game.Run(seconds: 5f);
 
@@ -60,11 +60,11 @@ public sealed class BossTests
     [Test]
     public void AWonDuelMakesTheQuarterYours()
     {
-        var game = new Game(TestData.RespectSettings.MaraUnlock);
+        var game = new Game(TestData.ProgressSettings.MaraUnlockZones);
         game.DriveToMara();
         game.Boss.TryContinue();
         game.Run(TestData.DuelSettings.CountdownTime + 1f);
-        Assert.That(game.Respect.HasBeatenMara, Is.False);
+        Assert.That(game.Career.HasBeatenMara, Is.False);
 
         // She falls off the road.
         var below = game.Mara.Body.Pose.Position + Vector3.UnitY * -60f;
@@ -72,20 +72,20 @@ public sealed class BossTests
         game.Run(seconds: 0.1f);
         Assert.That(game.Race.Duel, Is.Not.Null);
         Assert.That(game.Race.Duel!.Phase, Is.EqualTo(DuelPhase.Finished));
-        Assert.That(game.Respect.HasBeatenMara);
+        Assert.That(game.Career.HasBeatenMara);
     }
 
     [Test]
     public void ALostDuelChangesNothingAndCanBeRepeatedAtOnce()
     {
-        var game = new Game(TestData.RespectSettings.MaraUnlock);
+        var game = new Game(TestData.ProgressSettings.MaraUnlockZones);
         game.DriveToMara();
         game.Boss.TryContinue();
 
         // The player does not drive.
         game.Run(seconds: 60f);
         Assert.That(game.Race.Duel!.Phase, Is.EqualTo(DuelPhase.Finished));
-        Assert.That(game.Respect.HasBeatenMara, Is.False);
+        Assert.That(game.Career.HasBeatenMara, Is.False);
 
         Assert.That(game.Boss.TryContinue());
         Assert.That(game.Race.Duel!.Phase, Is.EqualTo(DuelPhase.Countdown));
@@ -94,7 +94,7 @@ public sealed class BossTests
     [Test]
     public void SheReturnsWhenThePlayerGivesUp()
     {
-        var game = new Game(TestData.RespectSettings.MaraUnlock);
+        var game = new Game(TestData.ProgressSettings.MaraUnlockZones);
         game.DriveToMara();
         game.Boss.TryContinue();
         game.Run(TestData.DuelSettings.CountdownTime + 3f);
@@ -107,7 +107,7 @@ public sealed class BossTests
     [Test]
     public void ADuelCanStartAgainAndEndAtAnyTime()
     {
-        var game = new Game(TestData.RespectSettings.MaraUnlock);
+        var game = new Game(TestData.ProgressSettings.MaraUnlockZones);
         game.DriveToMara();
         game.Boss.TryContinue();
         game.Run(TestData.DuelSettings.CountdownTime + 3f);
@@ -119,7 +119,7 @@ public sealed class BossTests
         game.Boss.GiveUp();
         Assert.That(game.Race.Duel, Is.Null);
         Assert.That((game.Mara.Body.Pose.Position - game.Boss.Position).Length(), Is.LessThan(1f));
-        Assert.That(game.Respect.HasBeatenMara, Is.False);
+        Assert.That(game.Career.HasBeatenMara, Is.False);
     }
 
     [Test]
@@ -135,7 +135,7 @@ public sealed class BossTests
     [Test]
     public void SheStaysOnTheRoadUnderPressure()
     {
-        var game = new Game(TestData.RespectSettings.MaraUnlock);
+        var game = new Game(TestData.ProgressSettings.MaraUnlockZones);
         game.DriveToMara();
         game.Boss.TryContinue();
         var settings = TestData.DriverSettings with { GripUse = 0.98f };
@@ -158,7 +158,8 @@ public sealed class BossTests
     private static float DriveDown(DriverSettings settings)
     {
         // Nobody helps or disturbs her.
-        var game = new Game(TestData.RespectSettings.MaraUnlock, settings with { RubberBand = 0f, Aggression = 0f });
+        var game = new Game(
+            TestData.ProgressSettings.MaraUnlockZones, settings with { RubberBand = 0f, Aggression = 0f });
         game.Mara.Reset(Canyon.Samples[35].GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
         var line = new RacingLine(Canyon, TestData.CarSettings, settings);
         var driver = new Opponent(game.Mara, game.Player, line, settings with { RubberBand = 0f, Aggression = 0f });
@@ -178,7 +179,7 @@ public sealed class BossTests
     private sealed class Game
     {
         // Every test needs its own meshes, because their queries are not thread-safe.
-        public Game(int savedRespect, DriverSettings? settings = null)
+        public Game(int zones, DriverSettings? settings = null)
         {
             var top = new VehicleStart(
                 TestData.CarSettings, Canyon.Samples[10].GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
@@ -192,15 +193,18 @@ public sealed class BossTests
                 TestData.BarrierSettings);
             Race = new Race(
                 Canyon, World, Player, Mara, settings ?? TestData.MaraSettings, TestData.DuelSettings);
-            Respect = new Respect(TestData.RespectSettings, savedRespect);
-            Boss = new Boss(Canyon, Race, Player, Mara, Respect);
+            Career = new Career(
+                TestData.ProgressSettings,
+                TestData.StreetRacePlans,
+                wonRaces: TestData.StreetRacePlans.Where(race => (int)race.Zone < zones).Select(race => race.Name));
+            Boss = new Boss(Canyon, Race, Player, Mara, Career);
         }
 
         public GameWorld World { get; }
 
         public Race Race { get; }
 
-        public Respect Respect { get; }
+        public Career Career { get; }
 
         public Boss Boss { get; }
 
