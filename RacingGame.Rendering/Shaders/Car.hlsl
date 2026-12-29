@@ -102,7 +102,12 @@ float3 GetMirrored(ViewConstants view, float3 normal, float3 position)
         float3 toLight;
         SpotLight lamp = GetLamp(view, lamps, i);
         float3 arriving = GetArrivingLight(lamp, position, toLight);
-        mirrored += arriving * lampStrength * pow(saturate(dot(direction, toLight)), smoothness);
+
+        [branch]
+        if (any(arriving > 0))
+        {
+            mirrored += arriving * lampStrength * pow(saturate(dot(direction, toLight)), smoothness);
+        }
     }
 
     float fresnel = 0.06 + 0.94 * pow(1 - saturate(dot(normal, toCamera)), 5);

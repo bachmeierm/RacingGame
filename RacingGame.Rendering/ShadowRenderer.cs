@@ -16,6 +16,9 @@ internal sealed class ShadowRenderer(
     // The map of the lamp comes after those of the moon.
     private const int MapCount = ShadowProjection.MoonMapCount + 1;
 
+    // Nearly the whole terrain is in this map, but a texel is larger than the distance between two of its points.
+    private const int FarMoonMap = ShadowProjection.MoonMapCount - 1;
+
     private readonly SamplerHandle sampler = device.CreateSampler(
         new SamplerDescription(TextureFilter.Linear, TextureAddressMode.ClampToEdge) { ComparesDepth = true },
         "Shadows");
@@ -79,9 +82,12 @@ internal sealed class ShadowRenderer(
                 matrix = ShadowProjection.CreateForLight(scene.Lights[0], texelsPerSide, out texelSize);
             }
 
+            var frustum = i < ShadowProjection.MoonMapCount || scene.Lights.IsEmpty
+                ? new Frustum(matrix)
+                : new Frustum(matrix, scene.Lights[0]);
             maps.Elements[i] = new ShadowMap(matrix, graph.GetTexture(textures[i]).Index, texelsPerSide, texelSize);
             constants.Elements[i] = new ViewConstants { ViewProjection = matrix };
-            views[i] = new GpuView(constants.Buffer.Index, constants.FirstElement + (uint)i, new Frustum(matrix));
+            views[i] = new GpuView(constants.Buffer.Index, constants.FirstElement + (uint)i, frustum);
         }
 
         return maps;
@@ -97,8 +103,14 @@ internal sealed class ShadowRenderer(
         }
 
         boxRenderer.DrawDepth(commands, views[map], content);
-        carRenderer.DrawDepth(commands, views[map], content);
-        meshRenderer.DrawDepth(commands, views[map], content.Scene.Meshes);
+
+        // A car would be smaller than a few texels there.
+        if (map != FarMoonMap)
+        {
+            carRenderer.DrawDepth(commands, views[map], content);
+        }
+
+        meshRenderer.DrawDepth(commands, views[map], content.Scene.Meshes, isCoarse: map == FarMoonMap);
         streetRenderer.DrawDepth(commands, views[map], content.Scene.Streets);
         buildingRenderer.DrawDepth(commands, views[map], content.Scene.Buildings);
         natureRenderer.DrawDepth(commands, views[map], content.Scene.Nature);

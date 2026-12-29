@@ -20,6 +20,7 @@ internal sealed class SceneMeshes(Renderer renderer)
     private MeshInstance[] instances = [];
     private MeshInstance[] streetInstances = [];
     private MeshInstance[] buildingInstances = [];
+    private float[] buildingDistances = [];
 
     /// <summary>Adds a mesh that never changes.</summary>
     public void Add(SceneMesh mesh)
@@ -65,6 +66,7 @@ internal sealed class SceneMeshes(Renderer renderer)
         buildingMeshes.AddRange(blocks.SelectMany(BuildingMeshes.Create).Select(
             mesh => new Entry(renderer.AddBuildingMesh(mesh.Vertices, mesh.Indices), mesh.Origin)));
         Array.Resize(ref buildingInstances, buildingMeshes.Count);
+        Array.Resize(ref buildingDistances, buildingMeshes.Count);
     }
 
     /// <summary>Uploads only the tiles that differ from the terrain shown before.</summary>
@@ -111,11 +113,21 @@ internal sealed class SceneMeshes(Renderer renderer)
     }
 
     /// <param name="cameraPosition">The origin of the result.</param>
-    /// <returns>The buildings relative to the camera. Only valid until the next call.</returns>
+    /// <returns>
+    /// The buildings relative to the camera, the closest first, so that the GPU skips the walls behind them. Only valid
+    /// until the next call.
+    /// </returns>
     public ReadOnlySpan<MeshInstance> CreateBuildingInstances(WorldPosition cameraPosition)
     {
         var next = 0;
         AddInstances(buildingMeshes, cameraPosition, buildingInstances, ref next);
+
+        for (var i = 0; i < buildingInstances.Length; i++)
+        {
+            buildingDistances[i] = buildingInstances[i].Position.LengthSquared();
+        }
+
+        Array.Sort(buildingDistances, buildingInstances);
 
         return buildingInstances;
     }
@@ -133,7 +145,7 @@ internal sealed class SceneMeshes(Renderer renderer)
     }
 
     private Entry Upload(SceneMesh mesh) =>
-        new(renderer.AddMesh(mesh.Vertices, mesh.Indices, mesh.HasGrid), mesh.Origin);
+        new(renderer.AddMesh(mesh.Vertices, mesh.Indices, mesh.HasGrid, mesh.CoarseIndices), mesh.Origin);
 
     private void ResizeInstances()
     {

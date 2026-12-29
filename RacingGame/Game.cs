@@ -94,7 +94,8 @@ internal sealed class Game : IDisposable
 
     /// <param name="track">Where to drive.</param>
     /// <param name="onValidationMessage">Receives messages of the Vulkan validation, which is off if this is null.</param>
-    public Game(Track track, Action<string>? onValidationMessage)
+    /// <param name="validateShaders">Also checks on the GPU what the shaders access, which is very slow.</param>
+    public Game(Track track, Action<string>? onValidationMessage, bool validateShaders)
     {
         var carFile = new SettingsFile<VehicleSettings>(DataFolder.GetPath("test-car.json"));
         var cameraFile = new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json"));
@@ -230,7 +231,7 @@ internal sealed class Game : IDisposable
         keyboard.KeyDown += OnKeyDown;
 
         var size = window.FramebufferSize;
-        device = new VulkanDevice(window.VkSurface!, onValidationMessage);
+        device = new VulkanDevice(window.VkSurface!, onValidationMessage, validateShaders);
         renderer = new Renderer(
             device,
             (uint)size.X,
@@ -558,7 +559,10 @@ internal sealed class Game : IDisposable
             Particles = particles.CreateInstances(cameraPose.Position),
             Flames = scene.CreateFlames(cameraPose.Position, simulationTime.InterpolationAmount),
             Lights = scene.CreateLights(
-                atmosphereSettings, cameraPose.Position, simulationTime.InterpolationAmount),
+                atmosphereSettings,
+                renderer.Quality,
+                cameraPose.Position,
+                simulationTime.InterpolationAmount),
             WetGround = wetGround.Update(editor.Streets, cameraPose.Position, deltaTime),
             LampOrigin = lampView.GetOrigin(cameraPose.Position),
             BrokenLamps = isEditing ? default : lampView.GetBrokenLamps(scene.World)

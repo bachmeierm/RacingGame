@@ -67,5 +67,7 @@ public sealed class CarLightsTests
     }
 
     private static SpotLight[] CreateLights(GameScene scene, WorldPosition origin) =>
-        scene.CreateLights(TestData.AtmosphereSettings, origin, interpolationAmount: 1f).ToArray();
+        scene
+            .CreateLights(TestData.AtmosphereSettings, GraphicsQuality.High, origin, interpolationAmount: 1f)
+            .ToArray();
 }

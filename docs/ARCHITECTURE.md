@@ -60,8 +60,9 @@ Wer das Spiel weitergibt, muss den Lizenztext von OpenAL Soft beilegen und die D
 - Bei 300 km/h bewegt sich ein Auto pro Schritt 0,35 m, bei 120 Hz wären es 0,69 m. Harte Federn und Kollisionen
   werden stabiler.
 - Die Interpolation verzögert das Bild um bis zu einen Schritt: 4,2 ms statt 8,3 ms bei 120 Hz.
-- **Preis:** doppelt so viele Schritte. Bei 60 FPS sind es vier pro Frame, daher gilt ein Budget von 0,5 ms pro Schritt
-  auch mit Verkehr und Polizei. Reicht das nicht, werden zuerst weit entfernte Autos vereinfacht.
+- **Preis:** doppelt so viele Schritte. Bei 60 FPS sind es vier pro Frame, daher galt bis Meilenstein 2 ein Budget
+  von 0,5 ms pro Schritt. Mit Verkehr und Polizei ist es 1 ms. Reicht das nicht, werden zuerst weit entfernte Autos
+  vereinfacht.
 
 - **Frame-Uhr:** Der Monitor zeigt die Frames gleichmäßig, aber der Treiber gibt den Loop ungleichmäßig frei, zum
   Beispiel abwechselnd nach 4 und 10 ms. Wer damit rechnet, ruckelt, obwohl kein Bild fehlt. `FrameClock` glättet die
@@ -384,9 +385,13 @@ bewusst eng:
   Schattenkanten beim Fahren kriechen.
 - **Scheinwerfer:** Nur die erste Lampe der Szene hat eine Karte, das sind die Scheinwerfer des Spielers. Die des
   Gegners leuchten durch Planken hindurch, das fällt kaum auf und spart einen Durchgang.
-- Alle Karten entstehen in jedem Frame neu. Netze außerhalb der Karte überspringt der Renderer.
-- **Gemessen** im Canyon (Release, RTX 2070, 2548 × 1414): 1,6 bis 2,0 ms GPU-Zeit für alle fünf Karten. Die Auflösung
-  macht wenig aus, die meiste Zeit kostet die Geometrie des Geländes.
+- Alle Karten entstehen in jedem Frame neu. Netze außerhalb der Karte überspringt der Renderer, bei den Scheinwerfern
+  auch alles jenseits ihrer Reichweite.
+- **Weiteste Mondkarte:** Sie enthält fast das ganze Gelände, deshalb zeichnet sie nur jeden zweiten Punkt und keine
+  Autos. Im Bild ändert das nichts Sichtbares, verglichen an acht Stellen auf Low.
+- **Gemessen** in einer Verfolgung im Viertel (Release, RTX 2070, 2560 × 1440): Die Einsparungen senken die GPU-Zeit
+  für alle fünf Karten auf Low von 3,4 auf 1,3 ms und auf Ultra von 5,1 auf 3,4 ms. Die meiste Zeit kostet weiterhin
+  die Geometrie, nicht die Auflösung.
 
 ### Nasse Straßen: die Szene ein zweites Mal
 - **Verfahren:** Die Stadt wird an der Straße gespiegelt in ein kleineres Bild gezeichnet, das der Asphalt nachschlägt.
@@ -533,8 +538,8 @@ bewusst eng:
   Er behält den Auftrag, solange er den Spieler sieht. In Testfahrten fuhr in 26 % der Zeit ein Wagen vor dem Spieler,
   ohne den Auftrag in 0 %.
 - **Funk:** `RadioSynthesizer` kündigt jede Sperre mit zwei Pieptönen und unverständlicher Stimme an, dazu ein Text.
-- **Lichter:** Nur die zwei nächsten Wagen mit Blaulicht haben echte Lichter, denn jedes kostet in jedem Pixel Zeit.
-  Die anderen leuchten nur selbst.
+- **Lichter:** Nur die zwei nächsten Wagen mit Blaulicht haben echte Lichter, auf Low und Medium nur der nächste, denn
+  jedes kostet in jedem Pixel Zeit. Die anderen leuchten nur selbst.
 - **Duelle:** Während eines Duells ist die Polizei außer Dienst, während einer Verfolgung beginnt kein Duell.
 - **Blaulicht:** zwei eigene Formen, die wie Scheinwerfer glühen, dazu ein echtes Licht. Der Shader bleibt gleich.
 - **Vorläufig:** alle Werte in `Data/police.json`, Klang der Sirene, Form und Farbe des Streifenwagens. Eine Streife
@@ -544,8 +549,10 @@ bewusst eng:
 - **Gemessen** in der Stadt mit 14 Autos und Verfolgung bis Heat 3 (Release, Ryzen 7 3700X, 1 Fahrt): im Schnitt
   0,53 ms pro Schritt, 99,9 % unter 0,93 ms, einzelne Schritte bis 2,1 ms. Im Spiel bei Heat 4 mit
   Sperren, SUV und Einkesseln im Schnitt 0,74 ms, 99,9 % unter 1,3 ms, einzelne Schritte bis 1,9 ms (4800 Schritte).
-- **Debug-Build:** braucht bei Heat 4 etwa 3,7 ms pro Schritt. Mit der Darstellung reicht das nicht mehr für Echtzeit,
-  das Spiel läuft dann in Zeitlupe mit etwa 10 FPS. Zum Spielen ist der Release-Build nötig.
+- **Debug-Build:** Unoptimiert brauchte die Simulation bei Heat 4 etwa 4,7 ms pro Schritt, zu viel für Echtzeit: Das
+  Spiel lief in Zeitlupe mit unter 10 FPS. `RacingGame.Simulation` ist deshalb auch im Debug-Build optimiert und
+  braucht dort 0,8 ms. **Preis:** Der Debugger zeigt in diesem Projekt nicht alle lokalen Variablen und springt beim
+  Durchgehen. Wer das braucht, schaltet `Optimize` im Projekt vorübergehend ab.
 
 ### Respekt und Spielstand
 - **Regeln:** `Respect` kennt nur Beträge: verdienen, verlieren, sichern. `Night` übersetzt, was im Viertel passiert, in

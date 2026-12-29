@@ -30,7 +30,8 @@ public abstract class GpuFixture
         });
         Window.Initialize();
 
-        Device = new VulkanDevice(Window.VkSurface!, UseValidation ? validationMessages.Enqueue : null);
+        Device = new VulkanDevice(
+            Window.VkSurface!, UseValidation ? validationMessages.Enqueue : null, validateShaders: UseValidation);
     }
 
     [TearDown]

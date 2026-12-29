@@ -1,5 +1,7 @@
 using RacingGame;
 
+const string validateShadersOption = "--validate-shaders";
+
 #if DEBUG
 Action<string>? onValidationMessage = Console.Error.WriteLine;
 #else
@@ -8,7 +10,7 @@ Action<string>? onValidationMessage = null;
 
 Track track;
 
-switch (args)
+switch (args.Where(argument => argument != validateShadersOption).ToArray())
 {
     case []:
         track = Track.CreateCanyon() with { StartsInCity = true };
@@ -23,11 +25,11 @@ switch (args)
         break;
 
     default:
-        Console.Error.WriteLine("Usage: RacingGame [--canyon | --test-track]");
+        Console.Error.WriteLine("Usage: RacingGame [--canyon | --test-track] [--validate-shaders]");
         return 1;
 }
 
-using var game = new Game(track, onValidationMessage);
+using var game = new Game(track, onValidationMessage, args.Contains(validateShadersOption));
 game.Run();
 
 return 0;

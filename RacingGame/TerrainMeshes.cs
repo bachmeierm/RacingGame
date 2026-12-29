@@ -10,6 +10,9 @@ internal static class TerrainMeshes
     // Small enough for 16 bit indices.
     private const int CellsPerMesh = 128;
 
+    // The distance between the points of the coarse triangles in cells.
+    private const int CoarseStep = 2;
+
     // The slope as the Y component of the normal, between which the ground turns into rock.
     private const float RockSlope = 0.72f;
     private const float GroundSlope = 0.9f;
@@ -72,7 +75,6 @@ internal static class TerrainMeshes
         var rows = Math.Min(CellsPerMesh, terrain.Rows - 1 - firstRow);
         var origin = new Vector3(firstColumn, 0f, firstRow) * HeightField.Spacing;
         var vertices = new List<MeshVertex>((columns + 1) * (rows + 1));
-        var indices = new List<ushort>(columns * rows * 6);
 
         for (var row = 0; row <= rows; row++)
         {
@@ -89,22 +91,37 @@ internal static class TerrainMeshes
             }
         }
 
-        for (var row = 0; row < rows; row++)
+        return new SceneMesh(
+            terrain.Origin + origin, [.. vertices], CreateIndices(columns, rows, step: 1), HasGrid: false)
         {
-            for (var column = 0; column < columns; column++)
+            CoarseIndices = CreateIndices(columns, rows, CoarseStep)
+        };
+    }
+
+    /// <param name="columns">The number of cells in a row.</param>
+    /// <param name="rows">The number of rows of cells.</param>
+    /// <param name="step">1 uses every point, 2 every second one. The border always stays complete.</param>
+    private static ushort[] CreateIndices(int columns, int rows, int step)
+    {
+        var indices = new List<ushort>((columns / step + 1) * (rows / step + 1) * 6);
+
+        for (var row = 0; row < rows; row += step)
+        {
+            for (var column = 0; column < columns; column += step)
             {
                 var near = row * (columns + 1) + column;
-                var far = near + columns + 1;
+                var far = Math.Min(row + step, rows) * (columns + 1) + column;
+                var side = Math.Min(step, columns - column);
 
                 // Must divide the cells like HeightField.
-                foreach (var index in (ReadOnlySpan<int>)[near, far, far + 1, near, far + 1, near + 1])
+                foreach (var index in (ReadOnlySpan<int>)[near, far, far + side, near, far + side, near + side])
                 {
                     indices.Add((ushort)index);
                 }
             }
         }
 
-        return new SceneMesh(terrain.Origin + origin, [.. vertices], [.. indices], HasGrid: false);
+        return [.. indices];
     }
 
     private static Vector3 GetColor(GroundKind ground) => ground switch

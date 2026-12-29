@@ -78,7 +78,8 @@ Tupel sind verboten, weil .NET ihre Felder umsortieren darf. Der Debug-Build pr�
 - **Vorteil:** Resource Layouts und Resource Sets entfallen in der API. Kein Binden pro Material, wenig Kosten pro
   Draw, und Indirect Draw wird sp채ter einfach.
 - **Nachteil:** Ein falscher Index f채llt nicht beim Kompilieren auf. Unbenutzte Textur-Pl채tze zeigen deshalb eine
-  Fehlertextur in Magenta, sie liegt auf Index 0. Leere Pl채tze meldet die GPU-gest체tzte Validierung im Debug-Build.
+  Fehlertextur in Magenta, sie liegt auf Index 0. Leere Pl채tze meldet die GPU-gest체tzte Validierung. Sie l채uft in
+  den Tests immer und im Spiel nur mit `--validate-shaders`, weil sie die GPU-Zeit vervielfacht.
 - **Grenze der Validierung:** Einen falschen Bildzustand oder eine fehlende Barriere vor dem Lesen einer
   Bindless-Textur meldet sie nicht, das haben Versuche gezeigt. Deshalb bereitet nur eine Stelle Texturen zum Lesen
   vor, der `Uploader`. F체r Render Targets leitet der Render Graph die Barrieren ab.

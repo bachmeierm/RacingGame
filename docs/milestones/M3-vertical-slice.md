@@ -1,6 +1,7 @@
 # Meilenstein 3: Vertical Slice
 
-Status: freigegeben, auch die mit **(Vorschlag)** markierten Punkte. Sie gelten, bis der Fahrer sie ändert.
+Status: alle Schritte umgesetzt. Offen sind das Urteil des Fahrers und die Bildrate auf Medium, siehe Abnahme. Die mit
+**(Vorschlag)** markierten Punkte gelten, bis der Fahrer sie ändert.
 
 ## Ziel
 Der Core Loop im Kleinen: Du fährst nachts durch ein Viertel, sammelst Respekt, hängst die Polizei ab und forderst am
@@ -170,7 +171,8 @@ stimmt.
 Automatisch getestet:
 - Jede Kreuzung ist lückenlos befahrbar, kein Auto fällt mit 300 km/h durch Straße oder Gebäude.
 - Jeder Ort im Straßennetz ist von jedem anderen aus erreichbar.
-- Verkehr und Polizei fahren eine Stunde Spielzeit, ohne dauerhaft stecken zu bleiben.
+- Verkehr und Polizei fahren eine Stunde Spielzeit, ohne dauerhaft stecken zu bleiben. ✔ 25 Verfolgungen, niemand
+  steht länger als 40 s. Dieser Test läuft nur auf Wunsch.
 - Gefasst, entkommen und jede Heat-Stufe treten genau nach ihren Regeln ein.
 - Straßensperren sperren nie den einzigen Weg ohne Lücke, und Polizei erscheint nie im Sichtfeld.
 - Gesicherter Respekt übersteht einen Neustart, ungesicherter geht beim Fassen verloren.
@@ -179,9 +181,21 @@ Automatisch getestet:
 
 Gemessen:
 - 1440p auf der RTX 2070: 144 FPS auf Low und Medium, mindestens 60 FPS auf High und Ultra, auch in der dichtesten
-  Straße mit Verkehr und Polizei
-- höchstens 1 ms pro Simulationsschritt mit Verkehr und Verfolgung **(Vorschlag)**
-- keine Meldungen der Vulkan-Validierung
+  Straße mit Verkehr und Polizei. **Auf Medium bei Heat 4 nicht erreicht.** Fahrt durch das Viertel mit 14 Autos und
+  dauernder Verfolgung bei Heat 4 (Release, Ryzen 7 3700X, 2560 × 1440, 30 s je Stufe):
+
+  | Stufe | FPS im Mittel | GPU im Mittel | GPU 99 % unter |
+  |---|---|---|---|
+  | Low | 143 | 6,3 ms | 8,3 ms |
+  | Medium | 131 | 7,6 ms | 9,5 ms |
+  | High | 102 | 9,8 ms | 11,8 ms |
+  | Ultra | 64 | 15,7 ms | 18,3 ms |
+
+  Die teuersten Stellen liegen damit auf Low bei etwa 120 FPS und auf Ultra bei etwa 55. Ohne Verfolgung braucht Medium
+  im Mittel 5,4 ms und läuft mit 144 FPS.
+- höchstens 1 ms pro Simulationsschritt mit Verkehr und Verfolgung **(Vorschlag)**. Im Mittel ✔: 0,89 ms bei Heat 4,
+  99 % unter 1,12 ms, einzelne Schritte bis 2,1 ms (31 686 Schritte)
+- keine Meldungen der Vulkan-Validierung ✔ (alle vier Stufen, während einer Verfolgung)
 
 Vom Fahrer beurteilt:
 - Man will durch die Stadt fahren, auch ohne Ziel.

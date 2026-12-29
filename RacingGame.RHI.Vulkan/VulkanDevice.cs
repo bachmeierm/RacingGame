@@ -52,9 +52,12 @@ public sealed unsafe class VulkanDevice : GraphicsDevice
     /// Receives warnings and errors of the Vulkan validation layer, possibly from other threads. Must not throw.
     /// Validation is off if this is null.
     /// </param>
-    public VulkanDevice(IVkSurface surface, Action<string>? onValidationMessage = null)
+    /// <param name="validateShaders">
+    /// Lets the validation also find invalid bindless indices in shaders, which multiplies the time on the GPU.
+    /// </param>
+    public VulkanDevice(IVkSurface surface, Action<string>? onValidationMessage = null, bool validateShaders = false)
     {
-        instance = new VulkanInstance(surface, onValidationMessage);
+        instance = new VulkanInstance(surface, onValidationMessage, validateShaders);
 
         if (!Api.TryGetInstanceExtension(Instance, out KhrSurface surfaceExtension))
         {

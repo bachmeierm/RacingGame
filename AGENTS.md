@@ -28,7 +28,8 @@ trade-offs, not what the code already shows.
 - One logical change per commit. Agents commit on their own once the change is verified; they never push, merge or
   rewrite history without being asked.
 - Commit messages: imperative subject, body explaining why. Never commit a state that does not build or pass its tests.
-- Before committing: build with 0 warnings, tests green, and for rendering changes a run with Vulkan validation layers.
+- Before committing: build with 0 warnings, tests green, and for rendering changes a run of the Debug build with
+  `--validate-shaders`.
 - Stay inside the scope of the current milestone. Put ideas for later into the documents, not into the code.
 
 ## PlanetEngine

@@ -24,13 +24,23 @@ internal sealed class MeshRenderer<TVertex>(GraphicsDevice device, PixelFormat c
     private readonly List<Mesh> meshes = [];
     private readonly Stack<int> freePlaces = [];
 
+    /// <param name="vertices">The corners.</param>
+    /// <param name="indices">Three corners for each triangle, counterclockwise when seen from the front.</param>
+    /// <param name="hasGrid">Draws the grid of the ground on top of the colors.</param>
+    /// <param name="coarseIndices">Fewer triangles for the shadows of distant things, or none if there are few.</param>
     /// <returns>The number of the mesh.</returns>
-    public int Add(ReadOnlySpan<TVertex> vertices, ReadOnlySpan<ushort> indices, bool hasGrid)
+    public int Add(
+        ReadOnlySpan<TVertex> vertices,
+        ReadOnlySpan<ushort> indices,
+        bool hasGrid,
+        ReadOnlySpan<ushort> coarseIndices = default)
     {
         var mesh = new Mesh(
             device.CreateBuffer(vertices, $"{shaderName} vertices"),
             device.CreateBuffer(indices, $"{shaderName} indices"),
             (uint)indices.Length,
+            coarseIndices.IsEmpty ? default : device.CreateBuffer(coarseIndices, $"{shaderName} coarse indices"),
+            (uint)coarseIndices.Length,
             hasGrid,
             GetBounds(vertices));
 
@@ -55,11 +65,16 @@ internal sealed class MeshRenderer<TVertex>(GraphicsDevice device, PixelFormat c
     public void CreatePipeline(SampleCount sampleCount) => pipeline.Create(sampleCount);
 
     public void Draw(CommandList commands, in GpuView view, ReadOnlySpan<MeshInstance> instances) =>
-        Draw(commands, view, instances, pipeline.GetHandle(view));
+        Draw(commands, view, instances, pipeline.GetHandle(view), isCoarse: false);
 
     /// <summary>Draws only depth, for a shadow map.</summary>
-    public void DrawDepth(CommandList commands, in GpuView view, ReadOnlySpan<MeshInstance> instances) =>
-        Draw(commands, view, instances, depthPipeline);
+    /// <param name="commands">Receives the draws.</param>
+    /// <param name="view">What the light sees.</param>
+    /// <param name="instances">The meshes.</param>
+    /// <param name="isCoarse">Whether the map is so coarse that fewer triangles look the same.</param>
+    public void DrawDepth(
+        CommandList commands, in GpuView view, ReadOnlySpan<MeshInstance> instances, bool isCoarse = false) =>
+        Draw(commands, view, instances, depthPipeline, isCoarse);
 
     public void Dispose()
     {
@@ -94,7 +109,8 @@ internal sealed class MeshRenderer<TVertex>(GraphicsDevice device, PixelFormat c
         CommandList commands,
         in GpuView view,
         ReadOnlySpan<MeshInstance> instances,
-        PipelineHandle boundPipeline)
+        PipelineHandle boundPipeline,
+        bool isCoarse)
     {
         commands.BindPipeline(boundPipeline);
 
@@ -107,19 +123,25 @@ internal sealed class MeshRenderer<TVertex>(GraphicsDevice device, PixelFormat c
                 continue;
             }
 
-            commands.BindIndexBuffer(mesh.Indices);
+            var usesCoarse = isCoarse && mesh.CoarseIndexCount > 0;
+            commands.BindIndexBuffer(usesCoarse ? mesh.CoarseIndices : mesh.Indices);
             commands.SetConstants(new Constants(
                 view.Buffer,
                 view.Index,
                 mesh.Vertices.Index,
                 mesh.HasGrid ? 1u : 0u,
                 instance.Position));
-            commands.DrawIndexed(mesh.IndexCount);
+            commands.DrawIndexed(usesCoarse ? mesh.CoarseIndexCount : mesh.IndexCount);
         }
     }
 
     private void Destroy(in Mesh mesh)
     {
+        if (mesh.CoarseIndexCount > 0)
+        {
+            device.Destroy(mesh.CoarseIndices);
+        }
+
         device.Destroy(mesh.Indices);
         device.Destroy(mesh.Vertices);
     }
@@ -130,6 +152,8 @@ internal sealed class MeshRenderer<TVertex>(GraphicsDevice device, PixelFormat c
         BufferHandle Vertices,
         BufferHandle Indices,
         uint IndexCount,
+        BufferHandle CoarseIndices,
+        uint CoarseIndexCount,
         bool HasGrid,
         Sphere Bounds);
 

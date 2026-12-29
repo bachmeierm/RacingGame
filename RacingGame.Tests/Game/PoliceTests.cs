@@ -427,6 +427,20 @@ public sealed class PoliceTests
         Assert.That(share, Is.GreaterThan(0.2f));
     }
 
+    /// <summary>Needs more than a minute in a Release build.</summary>
+    [Test]
+    [Explicit]
+    public void NobodyIsStuckForeverInAnHour()
+    {
+        const float maxStandstill = 180f;
+        var chase = new Chase(seed: 1);
+        var longest = chase.GetLongestStandstill(seconds: 3600f, out var pursuits, out var place);
+        TestContext.Out.WriteLine($"{pursuits} pursuits, longest standstill {longest:F0} s at {place}");
+
+        Assert.That(pursuits, Is.GreaterThan(5));
+        Assert.That(longest, Is.LessThan(maxStandstill));
+    }
+
     [Test]
     public void ThePoliceDoesNotAllocate()
     {
@@ -588,6 +602,58 @@ public sealed class PoliceTests
             }
 
             return count;
+        }
+
+        /// <summary>
+        /// Lets the player drive slowly and too fast in turn, and watches everybody who should drive.
+        /// </summary>
+        public float GetLongestStandstill(float seconds, out int pursuits, out WorldPosition place)
+        {
+            const float minDistance = 5f;
+            const int secondsPerPace = 40;
+            var positions = new WorldPosition[world.Vehicles.Length];
+            var times = new float[world.Vehicles.Length];
+            var longest = 0f;
+            pursuits = 0;
+            place = default;
+
+            for (var i = 0; i < seconds * StepsPerSecond; i++)
+            {
+                var isFast = i / (secondsPerPace * StepsPerSecond) % 2 == 0;
+                var result = Step(isFast ? 35f : 15f);
+                pursuits += result == PursuitEvent.Started ? 1 : 0;
+
+                if (result == PursuitEvent.Caught || driver.IsLost)
+                {
+                    HidePlayer();
+                }
+
+                // The player is the first vehicle.
+                for (var car = 1; car < positions.Length; car++)
+                {
+                    var vehicle = world.Vehicles[car];
+                    var position = vehicle.Body.Pose.Position;
+                    var police = car <= Police.Cars.Length ? Police.Cars[car - 1] : null;
+                    var mayStand = !vehicle.IsActive || police is { IsWrecked: true } or { IsBlocking: true };
+
+                    if (mayStand || (position - positions[car]).Length() > minDistance)
+                    {
+                        positions[car] = position;
+                        times[car] = 0f;
+                        continue;
+                    }
+
+                    times[car] += PhysicsWorld.TimeStep;
+
+                    if (times[car] > longest)
+                    {
+                        longest = times[car];
+                        place = position;
+                    }
+                }
+            }
+
+            return longest;
         }
 
         /// <summary>Moves the player to the street that is the furthest away from the police.</summary>
