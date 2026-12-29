@@ -29,7 +29,9 @@ public sealed class RoadMap
     private readonly float[] distances;
 
     /// <param name="streets">The streets of the city.</param>
-    /// <param name="approach">The road whose end is the first junction of the city, or null without one.</param>
+    /// <param name="approach">
+    /// The road whose end is the first junction of the city, or null without one. It may also start at a junction.
+    /// </param>
     /// <param name="approachName">The name of that road.</param>
     public RoadMap(StreetNetwork streets, Road? approach = null, string approachName = "")
     {
@@ -45,7 +47,7 @@ public sealed class RoadMap
 
         if (approach != null)
         {
-            Add(approach, junctionCount++, 0, approachName);
+            Add(approach, streets.FindJunction(approach.Samples[0].Center) ?? junctionCount++, 0, approachName);
         }
 
         ways = [.. all];

@@ -2,7 +2,9 @@ namespace RacingGame.Simulation.Navigation;
 
 /// <summary>How a car follows its route.</summary>
 /// <param name="Lane">The lane counted from the curb, or <see cref="MiddleOfRoad"/>.</param>
-/// <param name="CornerCut">How far before and after a junction the car already turns, in meters.</param>
+/// <param name="CornerCut">
+/// How far before and after a junction the car turns at most, in meters. It turns later where the corner is in the way.
+/// </param>
 /// <param name="LookAhead">How far ahead the route is planned in meters. Must be enough to stop.</param>
 /// <param name="GripUse">The share of the grip and the brakes that the driver plans with.</param>
 /// <param name="PassesBelowSpeed">

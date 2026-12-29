@@ -135,6 +135,39 @@ public sealed class RoadMapTests
     }
 
     [Test]
+    public void TheSummitIsConnectedWithTheCityOnBothSides([Values] bool isUphill)
+    {
+        var canyonUp = RoadMap.GetOpposite(Map.Approach!.Value);
+        var passDown = 2 * Array.FindIndex(Streets.Streets.ToArray(), street => street.Line.Name == "Alte Passstraße");
+        var way = isUphill ? RoadMap.GetOpposite(passDown) : canyonUp;
+        var target = isUphill ? Map.Approach!.Value : passDown;
+        var start = Map.Ways[way].GetSample(isUphill ? 60 : Map.Ways[way].SampleCount - 100);
+        var world = new GameWorld(
+            [],
+            [new VehicleStart(TestData.CarSettings, start.GetPose(Vehicle.RecoveryHeight), Vector3.Zero)],
+            [],
+            [Streets.CreateCollision(), RoadProfile.CreateCollision(Canyon)]);
+        var driver = new RouteDriver(Map, world.Vehicles[0], Fast, new WayTo(Map, target));
+        var seconds = 0f;
+
+        // To the end of the back road, or from there through the summit into the canyon.
+        while (driver.Way != target || driver.IsInTurn || (!isUphill && driver.DistanceToJunction > 40f))
+        {
+            driver.Update(world.Vehicles, maxSpeed: 60f);
+            world.Step();
+            seconds += PhysicsWorld.TimeStep;
+
+            var point = driver.Line.Points[driver.Closest];
+            var across = Vector3.Dot(driver.Vehicle.Body.Pose.Position - point.Position, point.Right);
+            Assert.That(across, Is.InRange(-point.RoomLeft - 1f, point.RoomRight + 1f),
+                $"At {driver.Vehicle.Body.Pose.Position}");
+            Assert.That(seconds, Is.LessThan(240f), $"At {driver.Vehicle.Body.Pose.Position}");
+        }
+
+        TestContext.Out.WriteLine($"{seconds:F0} s");
+    }
+
+    [Test]
     public void ADriverPassesACarThatStandsInTheWay([Values] bool isFast)
     {
         var start = TestData.GetStreet(Streets, "Laternenstraße").Samples[20];
@@ -183,6 +216,47 @@ public sealed class RoadMapTests
         }
 
         Assert.That(farthest, Is.GreaterThan(1f));
+    }
+
+    [Test]
+    public void ADriverWhoIsStuckLooksBehindBeforeReversing()
+    {
+        var road = TestData.GetStreet(Streets, "Laternenstraße");
+        var stuck = road.Samples.Length / 2;
+        var hits = 0;
+
+        // Another car arrives from behind at every moment of the attempts to get free.
+        for (var delay = 20; delay <= 100; delay += 5)
+        {
+            var world = CreateWorld(GetPose(stuck + 6), GetPose(stuck), GetPose(stuck - 25));
+            var waiting = new RouteDriver(Map, world.Vehicles[1], Calm, new RandomWays(Map, 1));
+            var arriving = new RouteDriver(Map, world.Vehicles[2], Calm, new RandomWays(Map, 1)) { MayPass = false };
+            world.Vehicles[0].Input = Input.Standing;
+            world.Vehicles[2].Input = Input.Standing;
+
+            for (var i = 0; i < 20 * 240; i++)
+            {
+                waiting.Update(world.Vehicles, 14f);
+
+                if (i > delay * 24)
+                {
+                    arriving.Update(world.Vehicles, 14f);
+                }
+
+                world.Step();
+                hits += world.Vehicles[2].TryGetHardestContact(out _) ? 1 : 0;
+            }
+        }
+
+        Assert.That(hits, Is.Zero);
+
+        Pose GetPose(int i)
+        {
+            var sample = road.Samples[i];
+            var pose = sample.GetPose(Vehicle.RecoveryHeight);
+
+            return pose with { Position = pose.Position + sample.Right * Calm.GetOffset(sample.Width) };
+        }
     }
 
     [Test]
@@ -253,6 +327,11 @@ public sealed class RoadMapTests
     private static class Input
     {
         public static VehicleInput Standing { get; } = new(0f, 0f, 0f, Handbrake: true);
+    }
+
+    private sealed class WayTo(RoadMap map, int target) : IWayChooser
+    {
+        public int ChooseNext(int way) => map.GetNext(way, target);
     }
 
     private sealed class RandomWays(RoadMap map, int seed) : IWayChooser

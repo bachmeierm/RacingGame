@@ -32,7 +32,7 @@ public static class RoadProfile
 
     // Where a guardrail meets a rock face, it bends away from the road and ends deep inside of the rock. The rock in
     // turn ends inside of the guardrail. An end near the surface would catch cars that scrape along. At the ends of
-    // the road, where the rail of another road may continue, guardrails bend away as well.
+    // the road, where another road may continue, both step back as well.
     private const int GuardrailOverlap = 5;
     private const int RockOverlap = 1;
     private const float GuardrailBend = 0.05f;
@@ -131,7 +131,7 @@ public static class RoadProfile
         var hasLastOverlap = last < end && GetShape(samples[last], isLeft) == neighbor;
         var firstOverlap = hasFirstOverlap ? Math.Min(overlap, first) : 0;
         var lastOverlap = hasLastOverlap ? Math.Min(overlap, end - last) : 0;
-        var freeLength = isRock ? 0 : Math.Min(GuardrailOverlap, (last - first) / 2);
+        var freeLength = Math.Min(GuardrailOverlap, (last - first) / 2);
 
         return new RoadBody(
             shape,

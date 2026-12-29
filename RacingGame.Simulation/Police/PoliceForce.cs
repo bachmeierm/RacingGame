@@ -33,6 +33,7 @@ public sealed class PoliceForce
     private PoliceCar? boxer;
     private int step;
     private int stepsSinceRam = StepsPerLook;
+    private Vector3 previousPlayerVelocity;
     private float timeSinceResult = float.PositiveInfinity;
     private float timeSinceWreck = float.PositiveInfinity;
     private float timeSinceRoadBlock = float.PositiveInfinity;
@@ -139,6 +140,7 @@ public sealed class PoliceForce
     {
         timeSinceResult += PhysicsWorld.TimeStep;
         stepsSinceRam = IsRamming() ? 0 : stepsSinceRam + 1;
+        previousPlayerVelocity = player.Body.LinearVelocity;
         step = (step + 1) % StepsPerLook;
         TakeDamage();
 
@@ -455,7 +457,9 @@ public sealed class PoliceForce
         return count;
     }
 
-    /// <returns>True if the player and another car next to it have been hit hard in the last step.</returns>
+    /// <returns>
+    /// True if the player has driven hard into another car in the last step. Being hit by somebody does not count.
+    /// </returns>
     private bool IsRamming()
     {
         if (!IsHit(player))
@@ -467,7 +471,10 @@ public sealed class PoliceForce
         {
             var offset = vehicle.Body.Pose.Position - player.Body.Pose.Position;
 
-            if (vehicle != player && vehicle.IsActive && offset.Length() < TouchDistance && IsHit(vehicle))
+            var distance = offset.Length();
+            var isApproaching = Vector3.Dot(previousPlayerVelocity, offset) > settings.RammingKmh / 3.6f * distance;
+
+            if (vehicle != player && vehicle.IsActive && distance < TouchDistance && isApproaching && IsHit(vehicle))
             {
                 return true;
             }

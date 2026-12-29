@@ -181,10 +181,12 @@ bewusst eng:
 - **Landstraßen** haben statt Gehwegen und Laternen dasselbe Profil wie die Canyon-Straße: Kiesstreifen, Leitplanken
   oder Fels, dazu Querneigung. Die Angaben stehen an ihren Zwischenpunkten (`CountryProfile`). Ihre Leitplanken können
   noch nicht durchbrechen, der Plan wird dann abgelehnt.
-  An den Enden einer Straße biegen sich Leitplanken 25 cm nach außen, sonst bleibt ein schrammendes Auto dort hängen.
+  An den Enden einer Straße weichen Leitplanken und Fels zurück, sonst bleibt ein schrammendes Auto dort hängen.
 - **Anschluss an den Canyon:** Die erste Kreuzung liegt am Ende der Canyon-Straße, der Editor hält beide zusammen. Eine
   Landstraße setzt sie von dort fort, mit gleicher Breite und gleichen Seiten, deshalb ist kein Übergang zu sehen.
   Duell und Gegner kennen nur die Canyon-Straße, deshalb bleiben beide in getrennten Dateien.
+- **Anschluss am Gipfel:** Liegt eine Kreuzung am Anfang der Canyon-Straße, verbindet das Wegenetz beide. Der Editor
+  hält sie dort nicht zusammen: Wer den Anfang verschiebt, muss die Kreuzung mitnehmen, sonst scheitert ein Test.
 - **Kosten:** 147 Straßen mit 25 km brauchen beim Laden etwa 25 ms (Ryzen 7 3700X). Ein Simulationsschritt mit einem
   Auto dauert im Mittel 0,06 ms (beides Release).
 
@@ -488,8 +490,9 @@ bewusst eng:
   allererste bis zu 14 ms.
 
 ### Wege durch die Stadt: Tabelle und rollende Linie
-- **Wegenetz:** Jede Straße hat zwei Wege, einen je Richtung. Die Straße zum Canyon gehört dazu. Beim Laden entsteht für
-  jedes Paar von Wegen der kürzeste Weg. Danach ist „wohin an der nächsten Kreuzung?“ ein Zugriff auf eine Tabelle von
+- **Wegenetz:** Jede Straße hat zwei Wege, einen je Richtung. Die Straße durch den Canyon gehört dazu und
+  ist an beiden Enden angeschlossen. Der Verkehr meidet sie, die Rückstraße nicht. Beim Laden entsteht für jedes
+  Paar von Wegen der kürzeste Weg. Danach ist „wohin an der nächsten Kreuzung?“ ein Zugriff auf eine Tabelle von
   rund 400 kB. Eine Suche während der Fahrt entfällt, und jeder Verfolger kann sein Ziel ständig wechseln.
 - **Rollende Linie:** `RouteLine` hängt vorne Punkte an und verwirft sie hinten. Wohin es weitergeht, entscheidet ein
   `IWayChooser`: für den Verkehr der Zufall, für die Polizei ihr Ziel. Die Linie reicht immer weiter als der Bremsweg.
@@ -498,6 +501,12 @@ bewusst eng:
 - **Ausweichen:** Jedes Auto im Weg sperrt einen Streifen quer zur Linie. Der Fahrer nimmt den nächsten freien Versatz
   innerhalb der Fahrbahn. Reichen Platz oder Zeit nicht, bremst er so, dass er dahinter zum Stehen kommt. Autos, denen
   der Stil nur folgen soll, bestimmen allein das Tempo.
+- **Kurvenschneiden:** Wie weit die Linie eine Ecke schneiden darf, folgt aus Straßenbreite und Winkel. Mit einem
+  festen Wert fuhr das innere Rad an engen Ecken über den Bordstein, und das Auto sprang aus der Kurve (14 von 160
+  Testfahrten, jetzt 0).
+- **Zurücksetzen:** Wer feststeckt, wartet mit dem Rangieren, bis hinter und vor ihm frei ist. Von hinten kommende
+  Autos zählen 1,5 s vorher. Nach 8 s rangiert er trotzdem, sonst wartet ein Stau ewig auf sich selbst. In 16 Läufen
+  zu je 5 Minuten prallten so 2 statt 4 Mal Autos aufeinander.
 - **Grenzen:** Fahrer kennen nur andere Autos, keine losen Teile. Gewendet wird nur am Ende einer Straße oder auf
   Befehl. Höfe und Durchgänge gehören nicht zum Netz.
 
@@ -518,6 +527,8 @@ bewusst eng:
 ### Polizei: Regeln getrennt vom Fahren
 - **Regeln:** `Pursuit` entscheidet allein aus Sichtkontakt, Abstand und Tempo über Beginn, Suche, gefasst und
   entkommen. So lassen sich die Regeln ohne Welt testen.
+- **Rammen** heißt, dass der Spieler sich vor dem Stoß auf das andere Auto zubewegt hat. Wer steht und angefahren
+  wird, bekommt keine Verfolgung.
 - **Streife:** fährt wie ein Zivilist und beachtet die Kreuzungen. Erst eine Verfolgung wechselt den Fahrer.
 - **Sicht:** nach vorne bis 150 m, wenn nichts dazwischen steht, ganz nah auch nach hinten. Geprüft wird alle 0,1 s.
 - **Jagd:** über das Straßennetz zum zuletzt bekannten Ort, ab 35 m mit Sichtkontakt direkt auf den Spieler zu. Ist der
@@ -548,7 +559,7 @@ bewusst eng:
   Federn, sonst dieselben Fahrwerte und dieselbe Größe im Physikmodell.
 - **Einkesseln:** ab Heat 4 überholt ein Wagen den Spieler auf der Seite mit mehr Straße und bremst ihn von vorne aus.
   Er behält den Auftrag, solange er den Spieler sieht. In Testfahrten fuhr in 26 % der Zeit ein Wagen vor dem Spieler,
-  ohne den Auftrag in 0 %.
+  ohne den Auftrag in 0 %. Steht der Spieler, fährt auch dieser Wagen auf ihn zu, statt den anderen im Weg zu sein.
 - **Funk:** `RadioSynthesizer` kündigt jede Sperre mit zwei Pieptönen und unverständlicher Stimme an, dazu ein Text.
 - **Lichter:** Nur die zwei nächsten Wagen mit Blaulicht haben echte Lichter, auf Low und Medium nur der nächste, denn
   jedes kostet in jedem Pixel Zeit. Die anderen leuchten nur selbst.
