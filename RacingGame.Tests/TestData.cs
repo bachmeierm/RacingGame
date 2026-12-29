@@ -33,6 +33,9 @@ internal static class TestData
     public static DriverSettings DriverSettings { get; } =
         new SettingsFile<DriverSettings>(DataFolder.GetPath("driver.json")).Load();
 
+    public static DriverSettings MaraSettings { get; } =
+        new SettingsFile<DriverSettings>(DataFolder.GetPath("mara.json")).Load();
+
     public static GraphicsSettings GraphicsSettings { get; } =
         new SettingsFile<GraphicsSettings>(DataFolder.GetPath("graphics.json")).Load();
 

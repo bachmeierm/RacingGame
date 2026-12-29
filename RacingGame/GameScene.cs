@@ -33,9 +33,12 @@ internal sealed class GameScene
     private const int SpikeStripCount = 1;
     private const float SpikeStripHeight = 0.05f;
 
+    private const int BossMarkerCount = 1;
+
     // The same traffic after every start makes problems repeatable.
     private const int TrafficSeed = 1;
 
+    private static readonly Vector3 BossGlow = new(2f, 0.3f, 3f);
     private static readonly Vector3 PylonColor = new(0.9f, 0.08f, 0.25f);
     private static readonly Vector3 PlayerColor = new(0.02f, 0.13f, 0.5f);
     private static readonly Vector3 OpponentColor = new(0.38f, 0.015f, 0.02f);
@@ -88,6 +91,10 @@ internal sealed class GameScene
     /// <param name="sprintSettings">The sprint, which needs an opponent and streets, or null if there is none.</param>
     /// <param name="sprintPoints">The course of the sprint.</param>
     /// <param name="respect">Receives what the player earns with traffic and police, or null for nothing.</param>
+    /// <param name="hasBoss">
+    /// Whether the opponent is Mara, who waits at the foot of the canyon. Otherwise, it always drives next to the
+    /// player.
+    /// </param>
     public GameScene(
         VehicleSettings carSettings,
         BarrierSettings barrierSettings,
@@ -107,7 +114,8 @@ internal sealed class GameScene
         PoliceSettings? policeSettings = null,
         SprintSettings? sprintSettings = null,
         SprintPoint[]? sprintPoints = null,
-        Respect? respect = null)
+        Respect? respect = null,
+        bool hasBoss = false)
     {
         this.road = road;
         this.streets = streets;
@@ -155,6 +163,12 @@ internal sealed class GameScene
             ArgumentNullException.ThrowIfNull(torchSettings);
             Race = new Race(road, World, Player, World.Vehicles[OpponentIndex], opponentSettings, duelSettings);
             Torches = new Torches(road, Race, torchSettings);
+
+            if (hasBoss)
+            {
+                ArgumentNullException.ThrowIfNull(respect);
+                Boss = new Boss(road, Race, Player, World.Vehicles[OpponentIndex], respect);
+            }
         }
 
         if (streets != null && trafficSettings != null)
@@ -203,6 +217,9 @@ internal sealed class GameScene
 
     /// <summary>The sprint through the city, or null if there is none.</summary>
     public SprintRace? Sprint { get; }
+
+    /// <summary>Mara, or null if the opponent is somebody else.</summary>
+    public Boss? Boss { get; }
 
     /// <summary>What the player earns in the city, or null if there is nothing.</summary>
     public Night? Night { get; }
@@ -324,7 +341,12 @@ internal sealed class GameScene
             return false;
         }
 
-        return Sprint is { IsAtStart: true } ? Sprint.TryStart() : Race?.Continue() == true;
+        if (Sprint is { IsAtStart: true })
+        {
+            return Sprint.TryStart();
+        }
+
+        return Boss?.TryContinue() ?? Race?.Continue() == true;
     }
 
     /// <returns>True if the player has just won a sprint.</returns>
@@ -332,7 +354,15 @@ internal sealed class GameScene
     {
         if (Sprint is not { UsesOpponent: true })
         {
-            Race?.Update();
+            if (Boss != null)
+            {
+                Boss.Step();
+            }
+            else
+            {
+                Race?.Update();
+            }
+
             return false;
         }
 
@@ -340,10 +370,22 @@ internal sealed class GameScene
 
         if (!Sprint.UsesOpponent)
         {
-            Race!.OnOpponentReturned();
+            ReturnOpponent();
         }
 
         return hasWon;
+    }
+
+    private void ReturnOpponent()
+    {
+        if (Boss != null)
+        {
+            Boss.Return();
+        }
+        else
+        {
+            Race!.OnOpponentReturned();
+        }
     }
 
     /// <returns>
@@ -402,6 +444,10 @@ internal sealed class GameScene
         if (Sprint is { UsesOpponent: true })
         {
             // The opponent drives on.
+        }
+        else if (Boss != null)
+        {
+            Boss.OnPlayerRecovered(closestIndex);
         }
         else if (Race != null)
         {
@@ -463,6 +509,12 @@ internal sealed class GameScene
         {
             HideoutMarker.Write(Night.Hideout, cameraPosition, instances.AsSpan(next, HideoutMarker.Count));
             next += HideoutMarker.Count;
+        }
+
+        if (Boss is { Respect.IsMaraUnlocked: true } && Race is { Duel: null })
+        {
+            instances[next++] = GlowingPost.CreateBeam(
+                Boss.Position - cameraPosition, Quaternion.Identity, BossGlow);
         }
 
         if (Sprint != null)
@@ -627,7 +679,7 @@ internal sealed class GameScene
             objects.Boxes.Length + World.Props.Length +
             (Torches == null ? 0 : Torches.Count) + roadsideView.InstanceCapacity + postCount +
             GameWorld.MaxFragmentCount + SpikeStripCount + HideoutMarker.Count +
-            SprintMarker.MaxCount];
+            SprintMarker.MaxCount + BossMarkerCount];
     }
 
     /// <returns>A flat box with warning stripes, because single nails would be too small to see.</returns>

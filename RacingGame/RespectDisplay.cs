@@ -1,13 +1,14 @@
 using System.Numerics;
 using ImGuiNET;
+using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Progress;
 
 namespace RacingGame;
 
 /// <summary>
-/// Shows the respect at the upper right and, as long as there is something to save, the way to the hideout. Does not
-/// allocate.
+/// Shows the respect at the upper right and the next goal: the hideout as long as there is something to save, otherwise
+/// Mara. Does not allocate.
 /// </summary>
 internal sealed class RespectDisplay
 {
@@ -26,6 +27,7 @@ internal sealed class RespectDisplay
     private const uint Yellow = 0xFF20C8FF;
     private const uint Green = 0xFF60E070;
     private const uint Red = 0xFF5060FF;
+    private const uint Purple = 0xFFFF70D0;
 
     private readonly float scale;
     private readonly HudText text;
@@ -40,8 +42,9 @@ internal sealed class RespectDisplay
 
     /// <param name="windowSize">The size of the window in pixels.</param>
     /// <param name="night">What to show.</param>
+    /// <param name="boss">The next goal, or null if there is none.</param>
     /// <param name="player">The place and the direction of the player.</param>
-    public void Draw(Vector2 windowSize, Night night, in Pose player)
+    public void Draw(Vector2 windowSize, Night night, Boss? boss, in Pose player)
     {
         var respect = night.Respect;
         var right = new Vector2(windowSize.X - Margin * scale, Margin * scale);
@@ -54,7 +57,11 @@ internal sealed class RespectDisplay
         {
             text.DrawRight(right, HudText.Write(buffer, "UNGESICHERT ", respect.Tonight), Yellow);
             right.Y += text.Height * LineSpacing;
-            DrawWay(right, night.Hideout, player, buffer);
+            DrawWay(right, "UNTERSCHLUPF ", night.Hideout.Pose.Position, Green, player, buffer);
+        }
+        else if (boss != null)
+        {
+            DrawBoss(right, boss, player, buffer);
         }
 
         DrawMessage(new Vector2(windowSize.X / 2f, windowSize.Y * MessageHeight), night, buffer);
@@ -76,14 +83,32 @@ internal sealed class RespectDisplay
         }
     }
 
-    /// <summary>Draws the distance to the hideout and an arrow that points there, seen from the player.</summary>
-    private void DrawWay(Vector2 right, Hideout hideout, in Pose player, Span<char> buffer)
+    private void DrawBoss(Vector2 right, Boss boss, in Pose player, Span<char> buffer)
     {
-        var offset = hideout.Pose.Position - player.Position;
-        var distance = HudText.Write(buffer, "UNTERSCHLUPF ", (int)MathF.Round(offset.Length()), " m");
+        var respect = boss.Respect;
+
+        if (respect.HasBeatenMara)
+        {
+            text.DrawRight(right, "DEIN VIERTEL", Green);
+        }
+        else if (respect.IsMaraUnlocked)
+        {
+            DrawWay(right, "MARA ", boss.Position, Purple, player, buffer);
+        }
+        else
+        {
+            text.DrawRight(right, HudText.Write(buffer, "MARA AB ", respect.Settings.MaraUnlock), Gray);
+        }
+    }
+
+    /// <summary>Draws the distance to a place and an arrow that points there, seen from the player.</summary>
+    private void DrawWay(
+        Vector2 right, string name, WorldPosition target, uint color, in Pose player, Span<char> buffer)
+    {
+        var distance = HudText.Write(buffer, name, (int)MathF.Round((target - player.Position).Length()), " m");
         var size = text.Height * ArrowSize;
         text.DrawRight(right - new Vector2(size * 3f, 0f), distance, Gray);
 
-        HudArrow.Draw(right + new Vector2(-size, text.Height / 2f), size, player, hideout.Pose.Position, Green);
+        HudArrow.Draw(right + new Vector2(-size, text.Height / 2f), size, player, target, color);
     }
 }

@@ -36,6 +36,7 @@ internal sealed class Game : IDisposable
 
     private readonly SceneObjects objects;
     private readonly bool hasOpponent;
+    private readonly bool hasBoss;
     private readonly TrafficSettings trafficSettings;
     private readonly PoliceSettings policeSettings;
     private readonly SprintSettings sprintSettings;
@@ -89,7 +90,7 @@ internal sealed class Game : IDisposable
     private float cameraFieldOfView;
     private long allocatedBytes;
     private double playedTime;
-    private int storedRespect;
+    private SaveGame storedGame;
 
     /// <param name="track">Where to drive.</param>
     /// <param name="onValidationMessage">Receives messages of the Vulkan validation, which is off if this is null.</param>
@@ -98,7 +99,8 @@ internal sealed class Game : IDisposable
         var carFile = new SettingsFile<VehicleSettings>(DataFolder.GetPath("test-car.json"));
         var cameraFile = new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json"));
         var barrierFile = new SettingsFile<BarrierSettings>(DataFolder.GetPath("barriers.json"));
-        var opponentFile = new SettingsFile<DriverSettings>(DataFolder.GetPath("driver.json"));
+        var opponentFile = new SettingsFile<DriverSettings>(
+            DataFolder.GetPath(track.StartsInCity ? "mara.json" : "driver.json"));
         var duelFile = new SettingsFile<DuelSettings>(DataFolder.GetPath("duel.json"));
         var graphicsFile = new SettingsFile<GraphicsSettings>(DataFolder.GetPath("graphics.json"));
         var atmosphereFile = new SettingsFile<AtmosphereSettings>(DataFolder.GetPath("atmosphere.json"));
@@ -122,13 +124,16 @@ internal sealed class Game : IDisposable
         var trackData = track.Files.Load();
         objects = track.Objects;
         hasOpponent = track.HasOpponent;
+        hasBoss = track.StartsInCity;
         trafficSettings = new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();
         policeSettings = new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
         sprintSettings = new SettingsFile<SprintSettings>(DataFolder.GetPath("sprint.json")).Load();
         sprintPoints = JsonFile.Load<SprintPoint[]>(DataFolder.GetPath("sprint-course.json"));
-        storedRespect = saveFile.Load().Respect;
+        storedGame = saveFile.Load();
         respect = new Respect(
-            new SettingsFile<RespectSettings>(DataFolder.GetPath("respect.json")).Load(), storedRespect);
+            new SettingsFile<RespectSettings>(DataFolder.GetPath("respect.json")).Load(),
+            storedGame.Respect,
+            storedGame.HasBeatenMara);
         chaseCamera = new ChaseCamera(cameraSettings);
         crashEffects = new CrashEffects(particles);
         wreckEffects = new WreckEffects(particles, crashEffects, PoliceForce.GetCarCount(policeSettings));
@@ -430,7 +435,8 @@ internal sealed class Game : IDisposable
         policeSettings,
         sprintSettings,
         sprintPoints,
-        respect);
+        respect,
+        hasBoss);
 
     private bool ShouldClose()
     {
@@ -607,6 +613,7 @@ internal sealed class Game : IDisposable
         if (vehicleControls.WantsRace && scene.TryStartRace())
         {
             OnPlayerMoved();
+            userInterface.StartFade();
         }
 
         for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
@@ -614,6 +621,7 @@ internal sealed class Game : IDisposable
             if (scene.Step())
             {
                 OnPlayerMoved();
+                userInterface.StartFade();
             }
 
             crashEffects.Update(scene.World);
@@ -633,12 +641,12 @@ internal sealed class Game : IDisposable
             }
         }
 
-        if (respect.Saved != storedRespect)
+        if (respect.Saved != storedGame.Respect || respect.HasBeatenMara != storedGame.HasBeatenMara)
         {
-            // Happens only while the car stands in the hideout, so the time for the disk does not matter. A failure is
-            // reported once and tried again with the next save.
-            storedRespect = respect.Saved;
-            saveFile.TrySave(new SaveGame { Respect = storedRespect });
+            // Happens only while the car stands in the hideout or after a won duel, so the time for the disk does not
+            // matter. A failure is reported once and tried again with the next save.
+            storedGame = new SaveGame { Respect = respect.Saved, HasBeatenMara = respect.HasBeatenMara };
+            saveFile.TrySave(storedGame);
         }
     }
 

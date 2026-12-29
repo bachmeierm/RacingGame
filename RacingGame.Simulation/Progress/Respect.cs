@@ -16,11 +16,13 @@ public sealed class Respect
 
     /// <param name="settings">What brings how much.</param>
     /// <param name="saved">The respect from earlier nights.</param>
-    public Respect(RespectSettings settings, int saved)
+    /// <param name="hasBeatenMara">Whether the player has won against her before.</param>
+    public Respect(RespectSettings settings, int saved, bool hasBeatenMara = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(saved);
         Settings = settings;
         Saved = saved;
+        HasBeatenMara = hasBeatenMara;
     }
 
     public RespectSettings Settings { get; }
@@ -30,6 +32,12 @@ public sealed class Respect
 
     /// <summary>What nobody can take away any more.</summary>
     public int Saved { get; private set; }
+
+    /// <summary>Whether enough respect is safe for a duel against Mara.</summary>
+    public bool IsMaraUnlocked => Saved >= Settings.MaraUnlock;
+
+    /// <summary>Whether the quarter belongs to the player. That stays forever.</summary>
+    public bool HasBeatenMara { get; private set; }
 
     /// <summary>The sum of what the player got recently.</summary>
     public int LastGain { get; private set; }
@@ -55,6 +63,9 @@ public sealed class Respect
 
     /// <summary>For a won sprint.</summary>
     public void AddSprint() => Add(Settings.Sprint);
+
+    /// <summary>The player has won the duel, which makes the quarter theirs.</summary>
+    public void BeatMara() => HasBeatenMara = true;
 
     /// <summary>The police has caught the player.</summary>
     public void LoseTonight()

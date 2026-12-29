@@ -17,6 +17,10 @@ public sealed record RespectSettings
     [ValueRange(0f, 2000f)]
     public required int Sprint { get; init; }
 
+    /// <summary>How much has to be saved until Mara accepts a duel.</summary>
+    [ValueRange(0f, 100000f)]
+    public required int MaraUnlock { get; init; }
+
     /// <summary>The place of the hideout in the world. It moves to the closest street.</summary>
     [ValueRange(-5000f, 5000f, "m")]
     public required float HideoutX { get; init; }
