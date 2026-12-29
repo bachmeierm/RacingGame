@@ -11,11 +11,13 @@ internal static class LampLights
 {
     private const float ShopRange = 13f;
     private const float SignRange = 24f;
+    private const float PassageRange = 14f;
 
     // Shares of the brightness of a street lamp.
     private const float HarborLampStrength = 1.8f;
     private const float ShopStrength = 0.3f;
     private const float SignStrength = 0.75f;
+    private const float PassageStrength = 0.8f;
 
     private static readonly Vector3 LanternColor = new(1f, 0.62f, 0.28f);
     private static readonly Vector3 StreetLampColor = new(0.95f, 0.88f, 0.75f);
@@ -86,7 +88,18 @@ internal static class LampLights
 
         foreach (ref readonly var building in buildings)
         {
-            if (building.Kind is BuildingKind.Tower or BuildingKind.Hotel)
+            if (building.Clearance > 0f)
+            {
+                // A lamp at the ceiling of a passage.
+                result.Add(new SpotLight(
+                    building.Position - origin + new Vector3(0f, building.Clearance - 0.2f, 0f),
+                    -Vector3.UnitY,
+                    LanternColor * (settings.CityLampBrightness * PassageStrength),
+                    PassageRange,
+                    LampOuterCosine,
+                    LampInnerCosine));
+            }
+            else if (building.Kind is BuildingKind.Tower or BuildingKind.Hotel)
             {
                 AddSurface(
                     building,

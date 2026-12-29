@@ -47,15 +47,17 @@ internal readonly record struct BuildingSign(Vector3 Center, Vector3 HalfSize, V
                     Colors[seed / 5 % Colors.Length]);
             }
 
-            if (seed % 3 != 0)
+            // Every passage has a sign, so that it can be found.
+            if (seed % 3 != 0 || building.Clearance > 0f)
             {
                 signs[count++] = new BuildingSign(
-                    new Vector3(0f, BannerHeight, building.HalfDepth + 0.12f),
+                    new Vector3(
+                        0f, MathF.Max(BannerHeight, building.Clearance + 0.8f), building.HalfDepth + 0.12f),
                     new Vector3(building.HalfWidth * (0.3f + seed % 7 * 0.06f), 0.5f, 0.12f),
                     Colors[seed / 11 % Colors.Length]);
             }
         }
-        else if (building.Kind == BuildingKind.Hotel)
+        else if (building is { Kind: BuildingKind.Hotel, Clearance: 0f })
         {
             // On the roof, to be seen from far away.
             signs[count++] = new BuildingSign(

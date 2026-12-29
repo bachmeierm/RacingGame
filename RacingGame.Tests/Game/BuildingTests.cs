@@ -49,12 +49,132 @@ public sealed class BuildingTests
 
                     for (var k = 0; k < buildings.Length; k++)
                     {
-                        // Garden walls meet at the corners of the block.
-                        var areWalls = (buildings[j].Kind, buildings[k].Kind) ==
-                                       (BuildingKind.GardenWall, BuildingKind.GardenWall);
+                        // Walls meet each other and houses at the corners of the block.
+                        var hasWall = IsWall(buildings[j]) || IsWall(buildings[k]);
                         Assert.That(
-                            j == k || areWalls || !IsInside(buildings[k], corner), $"{buildings[j]}, {buildings[k]}");
+                            j == k || hasWall || !IsInside(buildings[k], corner, margin: -0.05f),
+                            $"{buildings[j]}, {buildings[k]}");
                     }
+                }
+            }
+        }
+    }
+
+    [Test]
+    public void NoStreetFrontHasAHole()
+    {
+        const float step = 1f;
+        const float depthStep = 0.2f;
+
+        // Yards in front of the houses and the triangle in front of a corner house end before this distance.
+        const float maxDistance = 16f;
+
+        // Half of the width of a slit between two fronts in a curve that does not count.
+        const float slit = 0.15f;
+        var holes = new Dictionary<BlockStyle, int>();
+        var places = new List<string>();
+
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            // Gardens have walls along the sidewalk with open gates.
+            if (streets.Blocks[i].Style is not { } style || style == BlockStyle.Villas)
+            {
+                continue;
+            }
+
+            var outline = streets.Blocks[i].Outline;
+
+            for (var j = 0; j < outline.Length; j++)
+            {
+                var (from, to) = (outline[j], outline[(j + 1) % outline.Length]);
+                var along = Vector3.Normalize(to - from);
+                var inwards = new Vector3(along.Z, 0f, -along.X);
+
+                for (var distance = 0f; distance < Vector3.Distance(from, to); distance += step)
+                {
+                    var place = from + along * distance;
+
+                    if (LeadsIntoTheBlock(i, place, inwards))
+                    {
+                        holes[style] = holes.GetValueOrDefault(style) + 1;
+                        places.Add($"{style} {streets.Origin + place}");
+                    }
+                }
+            }
+        }
+
+        Assert.That(places, Is.Empty, string.Join(", ", holes));
+
+        // Follows a line from the sidewalk until it meets a building, comes back to a street or is far inside.
+        bool LeadsIntoTheBlock(int index, Vector3 place, Vector3 direction)
+        {
+            var block = streets.Blocks[index];
+
+            while (true)
+            {
+                place += direction * depthStep;
+
+                if (!block.Contains(place.X, place.Z) || Array.Exists(
+                        blocks[index], building => IsInside(building, streets.Origin + place, slit)))
+                {
+                    return false;
+                }
+
+                if (GetDistanceToStreets(block, place) > maxDistance)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+
+    [Test]
+    public void CarsFitThroughEveryPassage()
+    {
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            var arches = Array.FindAll(blocks[i], building => building.Clearance > 0f);
+
+            if (arches.Length == 0)
+            {
+                Assert.That(streets.Blocks[i].Style, Is.Null.Or.EqualTo(BlockStyle.Villas));
+                continue;
+            }
+
+            var world = new PhysicsWorld([], [], [BuildingCollision.Create(blocks[i])!], terrain: null);
+
+            foreach (var arch in arches)
+            {
+                var depth = 2f * arch.HalfDepth + 4f;
+                var start = arch.Position + arch.Front * (arch.HalfDepth + 1f);
+
+                foreach (var side in (ReadOnlySpan<float>)[-1f, 1f])
+                {
+                    var place = start + arch.Side * (side * (arch.HalfWidth - 0.4f)) + 2.5f * Vector3.UnitY;
+                    Assert.That(world.TryCastRay(place, -arch.Front, depth, out _), Is.False, arch.ToString());
+                }
+
+                Assert.That(world.TryCastRay(
+                    arch.Position + Vector3.UnitY, Vector3.UnitY, arch.Clearance, out _), arch.ToString());
+            }
+        }
+    }
+
+    [Test]
+    public void NeighborsInARowLookDifferent()
+    {
+        foreach (var buildings in blocks)
+        {
+            for (var i = 1; i < buildings.Length; i++)
+            {
+                var (left, right) = (buildings[i - 1], buildings[i]);
+                var gap = left.Position + left.GetOffset(1f, 1f) - (right.Position + right.GetOffset(-1f, 1f));
+
+                if (left.Kind == right.Kind && !IsWall(left) && (gap with { Y = 0f }).Length() < 0.1f)
+                {
+                    // The colors and shapes of BuildingMeshes follow from these numbers.
+                    var (first, second) = (left.Seed / 7, right.Seed / 7);
+                    Assert.That(first % 3 != second % 3 && first % 4 != second % 4 && first % 5 != second % 5);
                 }
             }
         }
@@ -66,8 +186,8 @@ public sealed class BuildingTests
         // Half the width of a car and a little room.
         const float clearance = 1.3f;
         const float cellSize = 1f;
-        // Small pockets between containers do not matter.
-        const int maxTrappedCells = 100;
+        // Small pockets between containers and yards that nobody can enter do not matter.
+        const int maxTrappedCells = 200;
 
         for (var i = 0; i < blocks.Length; i++)
         {
@@ -85,7 +205,7 @@ public sealed class BuildingTests
                     var place = streets.Origin + minimum + new Vector3((x - 1) * cellSize, 0f, (z - 1) * cellSize);
                     isFree[x, z] = !Array.Exists(
                         blocks[i], building => building.Kind != BuildingKind.GardenWall &&
-                                               IsInside(building, place, clearance));
+                                               building.Clearance == 0f && IsInside(building, place, clearance));
                 }
             }
 
@@ -289,10 +409,31 @@ public sealed class BuildingTests
         building.Position + building.GetOffset(1f, 1f), building.Position + building.GetOffset(-1f, 1f)
     ];
 
+    private static float GetDistanceToStreets(StreetBlock block, Vector3 place)
+    {
+        var result = float.PositiveInfinity;
+
+        for (var i = 0; i < block.Outline.Length; i++)
+        {
+            var from = block.Outline[i];
+            var edge = block.Outline[(i + 1) % block.Outline.Length] - from;
+            var share = Math.Clamp(Vector3.Dot(place - from, edge) / edge.LengthSquared(), 0f, 1f);
+            result = MathF.Min(result, ((place - from - edge * share) with { Y = 0f }).Length());
+        }
+
+        return result;
+    }
+
+    private static bool IsWall(in Building building) =>
+        building.Kind is BuildingKind.GardenWall or BuildingKind.YardWall or BuildingKind.Fence;
+
     private static bool IsInside(in Building building, WorldPosition position, float margin = -0.01f)
     {
         var offset = position - building.Position;
-        return MathF.Abs(Vector3.Dot(offset, building.Side)) < building.HalfWidth + margin &&
-               MathF.Abs(Vector3.Dot(offset, building.Front)) < building.HalfDepth + margin;
+        var ahead = Vector3.Dot(offset, building.Front);
+        var halfWidth = building.HalfWidth - building.Taper * (1f - ahead / building.HalfDepth) / 2f;
+
+        return MathF.Abs(ahead) < building.HalfDepth + margin &&
+               MathF.Abs(Vector3.Dot(offset, building.Side)) < halfWidth + margin;
     }
 }

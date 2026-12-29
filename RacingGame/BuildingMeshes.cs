@@ -1,6 +1,5 @@
 using System.Numerics;
 using RacingGame.Rendering;
-using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
 
 namespace RacingGame;
@@ -19,28 +18,28 @@ internal static class BuildingMeshes
     // Balconies end before the sides of the building.
     private const float BalconyMargin = 0.4f;
 
-    private const float RoofOverhang = 0.45f;
-    private const float RoofPitch = 0.5f;
-    private const float ParapetHeight = 0.9f;
-    private const float ParapetThickness = 0.3f;
-
     // Small enough for 16 bit indices with the largest building behind it.
     private const int MaxVertexCount = 60_000;
 
+    // Buildings with more taper stand at a corner.
+    private const float MinCornerTaper = 2f;
+
+    private const float CanopyHeight = 3.75f;
+    private const float AwningHeight = 2.75f;
+
     private static readonly Vector3 RoofColor = new(0.05f, 0.05f, 0.052f);
-    private static readonly Vector3 TileColor = new(0.2f, 0.065f, 0.035f);
 
     private static readonly Vector3[] TowerColors =
-        [new(0.09f, 0.09f, 0.1f), new(0.16f, 0.15f, 0.14f), new(0.05f, 0.055f, 0.07f), new(0.12f, 0.09f, 0.075f)];
+        [new(0.09f, 0.09f, 0.1f), new(0.2f, 0.18f, 0.16f), new(0.05f, 0.055f, 0.07f), new(0.15f, 0.075f, 0.05f)];
 
     private static readonly Vector3[] HouseColors =
     [
-        new(0.55f, 0.47f, 0.36f), new(0.6f, 0.55f, 0.47f), new(0.5f, 0.33f, 0.2f), new(0.48f, 0.4f, 0.24f),
-        new(0.44f, 0.27f, 0.2f)
+        new(0.58f, 0.42f, 0.2f), new(0.6f, 0.55f, 0.47f), new(0.5f, 0.24f, 0.13f), new(0.3f, 0.36f, 0.4f),
+        new(0.38f, 0.38f, 0.22f)
     ];
 
     private static readonly Vector3[] HotelColors =
-        [new(0.55f, 0.53f, 0.5f), new(0.48f, 0.4f, 0.36f), new(0.38f, 0.45f, 0.47f)];
+        [new(0.55f, 0.53f, 0.5f), new(0.55f, 0.36f, 0.33f), new(0.3f, 0.46f, 0.48f)];
 
     private static readonly Vector3[] HallColors =
         [new(0.16f, 0.19f, 0.22f), new(0.24f, 0.23f, 0.2f), new(0.1f, 0.15f, 0.2f)];
@@ -51,21 +50,28 @@ internal static class BuildingMeshes
         new(0.3f, 0.3f, 0.3f)
     ];
 
-    // Keeps the glyphs in front of the box behind them.
-    private const float SignGap = 0.02f;
+    private static readonly Vector3[] AwningColors =
+        [new(0.35f, 0.03f, 0.03f), new(0.03f, 0.16f, 0.1f), new(0.05f, 0.08f, 0.25f), new(0.4f, 0.28f, 0.05f)];
 
-    private static readonly Vector3 SignColor = new(0.015f, 0.015f, 0.018f);
+    private static readonly Vector3[] GlowColors =
+    [
+        new(1f, 0.08f, 0.4f), new(0.05f, 0.65f, 1f), new(0.55f, 0.15f, 1f), new(0.1f, 1f, 0.55f),
+        new(1f, 0.45f, 0.08f)
+    ];
+
     private static readonly Vector3 CraneColor = new(0.42f, 0.2f, 0.02f);
     private static readonly Vector3 GardenWallColor = new(0.36f, 0.33f, 0.28f);
+    private static readonly Vector3 WoodColor = new(0.1f, 0.06f, 0.04f);
+    private static readonly Vector3 ConcreteColor = new(0.2f, 0.2f, 0.2f);
 
     /// <param name="buildings">The buildings of one block.</param>
     public static IEnumerable<BuildingMesh> Create(Building[] buildings)
     {
-        Builder? builder = null;
+        BuildingMeshBuilder? builder = null;
 
         foreach (var building in buildings)
         {
-            builder ??= new Builder(building.Position);
+            builder ??= new BuildingMeshBuilder(building.Position);
             AddBuilding(builder, building);
 
             if (builder.VertexCount > MaxVertexCount)
@@ -81,7 +87,7 @@ internal static class BuildingMeshes
         }
     }
 
-    private static void AddBuilding(Builder builder, in Building building)
+    private static void AddBuilding(BuildingMeshBuilder builder, in Building building)
     {
         builder.Begin(building);
 
@@ -92,8 +98,7 @@ internal static class BuildingMeshes
                 break;
 
             case BuildingKind.TownHouse:
-                builder.AddWalls(BuildingSurface.HouseFacade, Pick(HouseColors, building.Seed));
-                AddGable(builder, building);
+                AddTownHouse(builder, building);
                 break;
 
             case BuildingKind.Hotel:
@@ -101,14 +106,13 @@ internal static class BuildingMeshes
                 break;
 
             case BuildingKind.Hall:
-                builder.AddWalls(BuildingSurface.HallFacade, Pick(HallColors, building.Seed));
-                AddParapet(builder, building, Pick(HallColors, building.Seed));
+                AddHall(builder, building);
                 break;
 
             case BuildingKind.Containers:
-                var color = Pick(ContainerColors, building.Seed);
+                var color = Pick(ContainerColors, building);
                 builder.AddWalls(BuildingSurface.Container, color);
-                builder.AddRoof(color);
+                builder.AddRoof(color, building.Height);
                 break;
 
             case BuildingKind.Villa:
@@ -117,7 +121,17 @@ internal static class BuildingMeshes
 
             case BuildingKind.GardenWall:
                 builder.AddWalls(BuildingSurface.Plain, GardenWallColor);
-                builder.AddRoof(GardenWallColor);
+                builder.AddRoof(GardenWallColor, building.Height);
+                break;
+
+            case BuildingKind.YardWall:
+                AddYardWall(builder, building);
+                break;
+
+            case BuildingKind.Fence:
+                var sheet = Pick(ContainerColors, building) * 0.6f;
+                builder.AddWalls(BuildingSurface.HallFacade, sheet);
+                builder.AddRoof(sheet, building.Height);
                 break;
 
             case BuildingKind.Crane:
@@ -131,7 +145,7 @@ internal static class BuildingMeshes
         AddSigns(builder, building);
     }
 
-    private static void AddSigns(Builder builder, in Building building)
+    private static void AddSigns(BuildingMeshBuilder builder, in Building building)
     {
         Span<BuildingSign> signs = stackalloc BuildingSign[BuildingSign.MaxCount];
 
@@ -141,40 +155,186 @@ internal static class BuildingMeshes
         }
     }
 
-    private static T Pick<T>(T[] items, uint seed) => items[seed / 7 % (uint)items.Length];
+    // Neighbors in a row have different numbers here, whether divided by 3, 4 or 5. See RowPlanner.
+    private static uint GetLook(in Building building) => building.Seed / 7;
 
-    private static void AddTower(Builder builder, in Building building)
+    private static Vector3 Pick(Vector3[] colors, in Building building) =>
+        colors[GetLook(building) % (uint)colors.Length] * (0.85f + building.Seed % 31 / 100f);
+
+    private static void AddTower(BuildingMeshBuilder builder, in Building building)
     {
-        var color = Pick(TowerColors, building.Seed);
-        builder.AddWalls(BuildingSurface.TowerFacade, color);
-        AddParapet(builder, building, color);
+        const float minTierHeight = 26f;
+        const float minFinHeight = 14f;
+        const float finDistance = 3.6f;
 
-        // The housing of the elevators.
-        var size = new Vector3(building.HalfWidth * 0.35f, 1.8f, building.HalfDepth * 0.35f);
-        var side = building.Seed % 3 - 1f;
-        builder.AddBox(new Vector3(side * building.HalfWidth * 0.4f, building.Height + size.Y, 0f), size, color * 0.8f);
+        var color = Pick(TowerColors, building);
+        var (width, height) = (building.HalfWidth, building.Height);
+        var style = GetLook(building) % 5;
+        var glow = GlowColors[building.Seed / 3 % GlowColors.Length];
+
+        if (building.Taper > MinCornerTaper)
+        {
+            // Everybody sees corners from far away.
+            builder.AddWalls(BuildingSurface.TowerFacade, color);
+            builder.AddParapet(color, height);
+            builder.AddRing(glow, height - 0.9f, height - 0.55f, -0.12f, 0.2f, BuildingSurface.Glow);
+            builder.AddRing(glow, 5.1f, 5.3f, -0.12f, 0.2f, BuildingSurface.Glow);
+        }
+        else if (style == 1 && height > minTierHeight && building.Clearance == 0f)
+        {
+            // The upper floors stand back.
+            var ledge = height * (0.45f + building.Seed % 4 * 0.08f);
+            var inset = MathF.Min(width, building.HalfDepth) * 0.22f;
+            builder.AddWalls(BuildingSurface.TowerFacade, color, -building.Foundation, ledge, inset: 0f);
+            builder.AddParapet(color, ledge);
+            builder.AddWalls(BuildingSurface.TowerFacade, color * 0.9f, ledge, height, inset);
+            builder.AddParapet(color, height, inset);
+        }
+        else
+        {
+            builder.AddWalls(BuildingSurface.TowerFacade, color);
+            builder.AddParapet(color, height);
+        }
+
+        if (style == 2 && height > minFinHeight)
+        {
+            // Pillars in front of the facade.
+            var count = (int)(2f * width / finDistance);
+
+            for (var i = 0; i <= count; i++)
+            {
+                var x = (width - 0.2f) * (2f * i / count - 1f);
+                builder.AddBox(
+                    new Vector3(x, (height + 6.4f) / 2f, building.HalfDepth + 0.2f),
+                    new Vector3(0.18f, (height - 4.6f) / 2f, 0.2f),
+                    color * 1.4f);
+            }
+        }
+        else if (style == 3)
+        {
+            builder.AddBox(
+                new Vector3(0f, height + 0.35f, building.HalfDepth + 0.06f),
+                new Vector3(width, 0.14f, 0.08f),
+                glow,
+                BuildingSurface.Glow);
+        }
+
+        AddRoofTechnology(builder, building, color);
+
+        if (building.Clearance == 0f && GetLook(building) % 3 != 0)
+        {
+            AddCanopy(builder, building, width * 0.75f, color * 0.6f);
+        }
+    }
+
+    private static void AddRoofTechnology(BuildingMeshBuilder builder, in Building building, Vector3 color)
+    {
+        // The upper floors of some towers and the back of corner houses are smaller.
+        var space = MathF.Min(building.HalfWidth - building.Taper, building.HalfWidth * 0.7f);
+
+        if (space < 2f || building.HalfDepth < 4f)
+        {
+            return;
+        }
+
+        var side = (building.Seed % 3 - 1f) * space * 0.35f;
+
+        if (building.Seed % 4 == 0)
+        {
+            // A water tank on legs.
+            builder.AddBox(new Vector3(side, building.Height + 1f, 0f), new Vector3(0.9f, 1f, 0.9f), RoofColor);
+            builder.AddBox(
+                new Vector3(side, building.Height + 3.3f, 0f), new Vector3(1.4f, 1.3f, 1.4f), WoodColor);
+        }
+        else
+        {
+            // The housing of the elevators.
+            var size = new Vector3(space * 0.45f, 1.8f, building.HalfDepth * 0.35f);
+            builder.AddBox(new Vector3(side, building.Height + size.Y, 0f), size, color * 0.8f);
+        }
 
         // A thin mast on the high ones.
         if (building.Height > 45f)
         {
             builder.AddBox(
-                new Vector3(side * building.HalfWidth * 0.4f, building.Height + 9f, 0f),
-                new Vector3(0.12f, 6f, 0.12f),
-                RoofColor);
+                new Vector3(side, building.Height + 9f, 0f), new Vector3(0.12f, 6f, 0.12f), RoofColor);
         }
     }
 
-    private static void AddHotel(Builder builder, in Building building)
+    private static void AddTownHouse(BuildingMeshBuilder builder, in Building building)
     {
-        var color = Pick(HotelColors, building.Seed);
+        const float maxFrontGableWidth = 6f;
+
+        var color = Pick(HouseColors, building);
+        var style = GetLook(building) % 4;
+        builder.AddWalls(BuildingSurface.HouseFacade, color);
+
+        if (building.Taper > 0.5f || style == 2)
+        {
+            builder.AddRing(color * 1.2f, building.Height - 0.35f, building.Height, -0.3f, 0.3f);
+            builder.AddParapet(color, building.Height);
+        }
+        else if (style == 3 && building.HalfWidth < maxFrontGableWidth)
+        {
+            BuildingRoofs.AddFrontGable(builder, building, color);
+        }
+        else
+        {
+            BuildingRoofs.AddGable(builder, building, color);
+        }
+
+        if (building.Seed % 3 != 0)
+        {
+            // A chimney, higher than every roof.
+            builder.AddBox(
+                builder.GetCorner(0.5f, -0.4f, building.Height + 2f),
+                new Vector3(0.35f, 2.2f, 0.35f),
+                color * 0.7f);
+        }
+
+        if (building.Clearance > 0f)
+        {
+            AddArch(builder, building, color * 0.8f);
+        }
+        else if (building.Seed % 5 < 2)
+        {
+            AddAwning(builder, building);
+        }
+    }
+
+    private static void AddHotel(BuildingMeshBuilder builder, in Building building)
+    {
+        var color = Pick(HotelColors, building);
+        var glow = GlowColors[building.Seed / 3 % GlowColors.Length];
+        var style = GetLook(building) % 4;
         builder.AddWalls(BuildingSurface.HotelFacade, color);
-        AddParapet(builder, building, color);
+        builder.AddParapet(color, building.Height);
 
         var halfWidth = building.HalfWidth - BalconyMargin;
         var front = building.HalfDepth + BalconyDepth / 2f;
 
         for (var floor = HotelGroundFloor; floor + HotelFloorHeight < building.Height; floor += HotelFloorHeight)
         {
+            if (floor < building.Clearance)
+            {
+                continue;
+            }
+
+            if (style == 1)
+            {
+                // Bands of light instead of balconies.
+                builder.AddBox(
+                    new Vector3(0f, floor, building.HalfDepth + 0.1f),
+                    new Vector3(halfWidth, 0.22f, 0.12f),
+                    color * 1.2f);
+                builder.AddBox(
+                    new Vector3(0f, floor, building.HalfDepth + 0.24f),
+                    new Vector3(halfWidth, 0.06f, 0.03f),
+                    glow,
+                    BuildingSurface.Glow);
+                continue;
+            }
+
             builder.AddBox(
                 new Vector3(0f, floor, front), new Vector3(halfWidth, 0.1f, BalconyDepth / 2f), color * 1.1f);
             builder.AddBox(
@@ -182,11 +342,76 @@ internal static class BuildingMeshes
                 new Vector3(halfWidth, RailingHeight / 2f, 0.05f),
                 color * 0.6f);
         }
+
+        if (style >= 2 && building.Clearance == 0f)
+        {
+            // A blade in the middle that rises above the roof, with light along its edge.
+            var middle = (CanopyHeight + building.Height + 4.5f) / 2f;
+            var halfHeight = (building.Height + 4.5f - CanopyHeight) / 2f;
+            builder.AddBox(
+                new Vector3(0f, middle, building.HalfDepth + 0.9f),
+                new Vector3(0.7f, halfHeight, 0.95f),
+                color * 1.25f);
+            builder.AddBox(
+                new Vector3(0f, middle, building.HalfDepth + 1.9f),
+                new Vector3(0.08f, halfHeight, 0.06f),
+                glow,
+                BuildingSurface.Glow);
+        }
+
+        if (building.Clearance == 0f)
+        {
+            AddCanopy(builder, building, MathF.Min(building.HalfWidth * 0.4f, 5f), color * 0.8f);
+        }
     }
 
-    private static void AddVilla(Builder builder, in Building building)
+    private static void AddHall(BuildingMeshBuilder builder, in Building building)
     {
-        var color = Pick(HouseColors, building.Seed);
+        const float teethPitch = 0.45f;
+
+        var color = Pick(HallColors, building);
+
+        if (building.Clearance > 0f)
+        {
+            // The beam above a gate.
+            builder.AddWalls(BuildingSurface.Plain, CraneColor);
+            builder.AddRoof(CraneColor, building.Height);
+            return;
+        }
+
+        builder.AddWalls(BuildingSurface.HallFacade, color);
+
+        if (building.Taper > 0.5f || GetLook(building) % 4 < 2)
+        {
+            builder.AddParapet(color, building.Height);
+            return;
+        }
+
+        // A saw-tooth roof.
+        var (width, depth, height) = (building.HalfWidth, building.HalfDepth, building.Height);
+        var count = Math.Max((int)(width / 4f), 1);
+        var length = 2f * width / count;
+        var rise = length * teethPitch;
+
+        for (var i = 0; i < count; i++)
+        {
+            var (left, right) = (-width + i * length, -width + (i + 1) * length);
+            builder.AddFlat(
+                new(right, height, depth), new(right, height, -depth), new(left, height + rise, -depth),
+                new(left, height + rise, depth), RoofColor);
+            builder.AddFlat(
+                new(left, height, -depth), new(left, height, depth), new(left, height + rise, depth),
+                new(left, height + rise, -depth), color * 1.3f);
+            builder.AddTriangle(
+                new(left, height, depth), new(right, height, depth), new(left, height + rise, depth), color);
+            builder.AddTriangle(
+                new(right, height, -depth), new(left, height, -depth), new(left, height + rise, -depth), color);
+        }
+    }
+
+    private static void AddVilla(BuildingMeshBuilder builder, in Building building)
+    {
+        var color = Pick(HouseColors, building);
         builder.AddWalls(BuildingSurface.VillaFacade, color);
 
         // Half of them are modern with a flat roof.
@@ -199,277 +424,111 @@ internal static class BuildingMeshes
         }
         else
         {
-            AddHip(builder, building);
+            BuildingRoofs.AddHip(builder, building);
         }
     }
 
+    private static void AddYardWall(BuildingMeshBuilder builder, in Building building)
+    {
+        var color = Pick(HouseColors, building) * 0.7f;
+        builder.AddWalls(BuildingSurface.Plain, color);
+
+        // The coping ends with the wall, because the next piece has its own.
+        builder.AddBox(
+            new Vector3(0f, building.Height + 0.08f, 0f),
+            new Vector3(building.HalfWidth, 0.08f, building.HalfDepth + 0.08f),
+            ConcreteColor);
+    }
+
     /// <summary>A tower crane with its arm to the front.</summary>
-    private static void AddCrane(Builder builder, in Building building)
+    private static void AddCrane(BuildingMeshBuilder builder, in Building building)
     {
         var (width, height) = (building.HalfWidth, building.Height);
         var arm = height * 0.9f;
         builder.AddWalls(BuildingSurface.Lattice, CraneColor);
-        builder.AddRoof(CraneColor);
+        builder.AddRoof(CraneColor, height);
         builder.AddBox(new Vector3(0f, height + 1.2f, arm / 2f), new Vector3(0.5f, 0.5f, arm / 2f), CraneColor);
         builder.AddBox(new Vector3(0f, height + 1.2f, -5f), new Vector3(0.6f, 0.4f, 5f), CraneColor);
         builder.AddBox(new Vector3(0f, height + 0.2f, -8.5f), new Vector3(1.2f, 1.4f, 1.3f), RoofColor);
         builder.AddBox(new Vector3(0f, height + 4f, 0f), new Vector3(0.35f, 4f, 0.35f), CraneColor);
-        builder.AddBox(new Vector3(width + 0.9f, height - 0.8f, 0.6f), new Vector3(0.9f, 1.2f, 1.1f), new Vector3(0.3f));
+        builder.AddBox(
+            new Vector3(width + 0.9f, height - 0.8f, 0.6f), new Vector3(0.9f, 1.2f, 1.1f), new Vector3(0.3f));
 
         // The rope with its hook, high above everything.
         var hook = height * (0.45f + building.Seed % 10 * 0.03f);
         builder.AddBox(
-            new Vector3(0f, (height + hook) / 2f, arm * 0.7f), new Vector3(0.05f, (height - hook) / 2f, 0.05f), RoofColor);
+            new Vector3(0f, (height + hook) / 2f, arm * 0.7f),
+            new Vector3(0.05f, (height - hook) / 2f, 0.05f),
+            RoofColor);
         builder.AddBox(new Vector3(0f, hook, arm * 0.7f), new Vector3(0.35f, 0.5f, 0.35f), CraneColor);
     }
 
-    private static void AddParapet(Builder builder, in Building building, Vector3 color)
+    /// <summary>A roof above the sidewalk in front of the entrance.</summary>
+    private static void AddCanopy(BuildingMeshBuilder builder, in Building building, float halfWidth, Vector3 color)
     {
-        const float half = ParapetThickness / 2f;
-        var height = building.Height + ParapetHeight / 2f;
-        builder.AddRoof(RoofColor);
+        const float depth = 1.5f;
+
+        builder.AddBox(
+            new Vector3(0f, CanopyHeight, building.HalfDepth + depth / 2f),
+            new Vector3(halfWidth, 0.12f, depth / 2f),
+            color);
+
+        // Light for those who wait below.
+        builder.AddBox(
+            new Vector3(0f, CanopyHeight - 0.14f, building.HalfDepth + depth - 0.2f),
+            new Vector3(halfWidth - 0.1f, 0.03f, 0.06f),
+            new Vector3(1f, 0.8f, 0.55f),
+            BuildingSurface.Glow);
+    }
+
+    /// <summary>A sloped cloth above the window of a shop.</summary>
+    private static void AddAwning(BuildingMeshBuilder builder, in Building building)
+    {
+        const float depth = 1.3f;
+        const float drop = 0.55f;
+
+        var color = AwningColors[building.Seed / 5 % AwningColors.Length];
+        var halfWidth = building.HalfWidth - 0.7f;
+        var (wall, edge) = (building.HalfDepth + 0.02f, building.HalfDepth + depth);
+        Vector3 left = new(-halfWidth, AwningHeight, wall);
+        Vector3 right = new(halfWidth, AwningHeight, wall);
+        Vector3 leftEdge = new(-halfWidth, AwningHeight - drop, edge);
+        Vector3 rightEdge = new(halfWidth, AwningHeight - drop, edge);
+
+        builder.AddFlat(leftEdge, rightEdge, right, left, color);
+        builder.AddFlat(rightEdge, leftEdge, left, right, color * 0.5f);
+        builder.AddTriangle(left, leftEdge, left - new Vector3(0f, drop, 0f), color);
+        builder.AddTriangle(right, right - new Vector3(0f, drop, 0f), rightEdge, color);
+    }
+
+    /// <summary>Slanted corners below the ceiling of a passage.</summary>
+    private static void AddArch(BuildingMeshBuilder builder, in Building building, Vector3 color)
+    {
+        const float width = 1.4f;
+        const float rise = 1.1f;
+
+        var (depth, top) = (building.HalfDepth, building.Clearance);
 
         foreach (var side in (ReadOnlySpan<float>)[-1f, 1f])
         {
-            builder.AddBox(
-                new Vector3(0f, height, side * (building.HalfDepth - half)),
-                new Vector3(building.HalfWidth, ParapetHeight / 2f, half),
-                color);
-            builder.AddBox(
-                new Vector3(side * (building.HalfWidth - half), height, 0f),
-                new Vector3(half, ParapetHeight / 2f, building.HalfDepth - ParapetThickness),
-                color);
-        }
-    }
+            var outer = side * building.HalfWidth;
+            var inner = outer - side * width;
+            Vector3 low = new(outer, top - rise, depth);
+            Vector3 high = new(inner, top, depth);
+            Vector3 corner = new(outer, top, depth);
+            var back = new Vector3(0f, 0f, 2f * depth);
 
-    /// <summary>A roof whose ridge runs along the front, so that houses side by side fit together.</summary>
-    private static void AddGable(Builder builder, in Building building)
-    {
-        var (width, depth, height) = (building.HalfWidth, building.HalfDepth, building.Height);
-        var ridge = height + depth * RoofPitch;
-        var eave = height - RoofOverhang * RoofPitch;
-        var reach = depth + RoofOverhang;
-        var color = TileColor * (0.75f + building.Seed % 50 / 100f);
-
-        builder.AddQuad(
-            new(-width, eave, reach), new(width, eave, reach), new(width, ridge, 0f), new(-width, ridge, 0f), color);
-        builder.AddQuad(
-            new(width, eave, -reach), new(-width, eave, -reach), new(-width, ridge, 0f), new(width, ridge, 0f), color);
-
-        // The ends between the walls and the roof, and the overhang from below.
-        var wall = Pick(HouseColors, building.Seed);
-        builder.AddTriangle(new(width, height, depth), new(width, height, -depth), new(width, ridge, 0f), wall);
-        builder.AddTriangle(new(-width, height, -depth), new(-width, height, depth), new(-width, ridge, 0f), wall);
-        AddEaves(builder, building, sideOverhang: 0f, eave);
-    }
-
-    /// <summary>A roof that slopes to all sides.</summary>
-    private static void AddHip(Builder builder, in Building building)
-    {
-        var height = building.Height;
-        var (width, depth) = (building.HalfWidth + RoofOverhang, building.HalfDepth + RoofOverhang);
-        var rise = MathF.Min(width, depth);
-        var ridge = height + rise * RoofPitch;
-        var eave = height - 0.05f;
-
-        // The ends of the ridge.
-        var (ridgeX, ridgeZ) = (width - rise, depth - rise);
-        Vector3 left = new(-ridgeX, ridge, ridgeZ);
-        Vector3 right = new(ridgeX, ridge, -ridgeZ);
-        var color = TileColor * (0.75f + building.Seed % 50 / 100f);
-        Vector3 a = new(-width, eave, depth);
-        Vector3 b = new(width, eave, depth);
-        Vector3 c = new(width, eave, -depth);
-        Vector3 d = new(-width, eave, -depth);
-
-        if (width >= depth)
-        {
-            builder.AddQuad(a, b, right, left, color);
-            builder.AddTriangle(b, c, right, color, BuildingSurface.Tiles);
-            builder.AddQuad(c, d, left, right, color);
-            builder.AddTriangle(d, a, left, color, BuildingSurface.Tiles);
-        }
-        else
-        {
-            builder.AddTriangle(a, b, left, color, BuildingSurface.Tiles);
-            builder.AddQuad(b, c, right, left, color);
-            builder.AddTriangle(c, d, right, color, BuildingSurface.Tiles);
-            builder.AddQuad(d, a, left, right, color);
-        }
-
-        AddEaves(builder, building, RoofOverhang, eave);
-    }
-
-    /// <summary>Closes the overhang from below.</summary>
-    private static void AddEaves(Builder builder, in Building building, float sideOverhang, float height)
-    {
-        var width = building.HalfWidth + sideOverhang;
-        var depth = building.HalfDepth + RoofOverhang;
-        builder.AddFlat(
-            new(-width, height, -depth), new(width, height, -depth), new(width, height, depth),
-            new(-width, height, depth), RoofColor);
-    }
-
-    /// <summary>Collects the triangles of a block. Positions are relative to the current building.</summary>
-    private sealed class Builder(WorldPosition origin)
-    {
-        private readonly List<BuildingVertex> vertices = [];
-        private readonly List<ushort> indices = [];
-        private Building current;
-
-        public int VertexCount => vertices.Count;
-
-        public BuildingMesh Build() => new(origin, [.. vertices], [.. indices]);
-
-        public void Begin(in Building building)
-        {
-            current = building;
-        }
-
-        /// <summary>Adds the four outer walls from the foundation to the roof.</summary>
-        public void AddWalls(BuildingSurface surface, Vector3 color)
-        {
-            var (width, depth) = (current.HalfWidth, current.HalfDepth);
-            AddWall(new(-width, 0f, depth), new(width, 0f, depth), surface, color);
-            AddWall(new(width, 0f, depth), new(width, 0f, -depth), surface, color);
-            AddWall(new(width, 0f, -depth), new(-width, 0f, -depth), surface, color);
-            AddWall(new(-width, 0f, -depth), new(-width, 0f, depth), surface, color);
-        }
-
-        public void AddRoof(Vector3 color)
-        {
-            var (width, depth, height) = (current.HalfWidth, current.HalfDepth, current.Height);
-            AddFlat(
-                new(-width, height, depth), new(width, height, depth), new(width, height, -depth),
-                new(-width, height, -depth), color);
-        }
-
-        public void AddBox(Vector3 center, Vector3 halfSize, Vector3 color)
-        {
-            Span<Vector3> corners = stackalloc Vector3[8];
-
-            for (var i = 0; i < corners.Length; i++)
+            if (side < 0f)
             {
-                corners[i] = center + halfSize * new Vector3(
-                    (i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f);
+                builder.AddTriangle(low, high, corner, color);
+                builder.AddTriangle(low - back, corner - back, high - back, color);
+                builder.AddFlat(low - back, high - back, high, low, color);
             }
-
-            AddFlat(corners[4], corners[5], corners[7], corners[6], color);
-            AddFlat(corners[1], corners[0], corners[2], corners[3], color);
-            AddFlat(corners[5], corners[1], corners[3], corners[7], color);
-            AddFlat(corners[0], corners[4], corners[6], corners[2], color);
-            AddFlat(corners[6], corners[7], corners[3], corners[2], color);
-            AddFlat(corners[0], corners[1], corners[5], corners[4], color);
-        }
-
-        /// <summary>Adds a dark box with glyphs on both of its large sides.</summary>
-        public void AddSign(in BuildingSign sign)
-        {
-            AddBox(sign.Center, sign.HalfSize, SignColor);
-
-            // The large sides are either those of X or those of Z.
-            var isBlade = sign.HalfSize.X < sign.HalfSize.Z;
-            var up = new Vector3(0f, sign.HalfSize.Y, 0f);
-
-            foreach (var side in (ReadOnlySpan<float>)[-1f, 1f])
+            else
             {
-                var normal = (isBlade ? Vector3.UnitX : Vector3.UnitZ) * side;
-                var right = Vector3.Cross(Vector3.UnitY, normal) * (isBlade ? sign.HalfSize.Z : sign.HalfSize.X);
-                var middle = sign.Center + normal * ((isBlade ? sign.HalfSize.X : sign.HalfSize.Z) + SignGap);
-                var size = new Vector2(right.Length(), sign.HalfSize.Y) * 2f;
-                var first = vertices.Count;
-
-                Add(middle - right - up, normal, sign.Color, Vector2.Zero, size, BuildingSurface.Sign);
-                Add(middle + right - up, normal, sign.Color, size with { Y = 0f }, size, BuildingSurface.Sign);
-                Add(middle + right + up, normal, sign.Color, size, size, BuildingSurface.Sign);
-                Add(middle - right + up, normal, sign.Color, size with { X = 0f }, size, BuildingSurface.Sign);
-                AddIndices(first, 4);
-            }
-        }
-
-        /// <summary>Adds a surface without a pattern.</summary>
-        public void AddFlat(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 color) =>
-            AddSurface([a, b, c, d], color, BuildingSurface.Plain);
-
-        /// <summary>Adds a part of a tiled roof, whose first edge is the lowest.</summary>
-        public void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 color) =>
-            AddSurface([a, b, c, d], color, BuildingSurface.Tiles);
-
-        public void AddTriangle(
-            Vector3 a,
-            Vector3 b,
-            Vector3 c,
-            Vector3 color,
-            BuildingSurface surface = BuildingSurface.Plain) => AddSurface([a, b, c], color, surface);
-
-        private void AddWall(Vector3 left, Vector3 right, BuildingSurface surface, Vector3 color)
-        {
-            var bottom = new Vector3(0f, -current.Foundation, 0f);
-            var top = new Vector3(0f, current.Height, 0f);
-            var width = Vector3.Distance(left, right);
-            var size = new Vector2(width, current.Height);
-            var normal = Vector3.Normalize(Vector3.Cross(right - left, Vector3.UnitY));
-            var first = vertices.Count;
-
-            Add(left + bottom, normal, color, new Vector2(0f, bottom.Y), size, surface);
-            Add(right + bottom, normal, color, new Vector2(width, bottom.Y), size, surface);
-            Add(right + top, normal, color, new Vector2(width, top.Y), size, surface);
-            Add(left + top, normal, color, new Vector2(0f, top.Y), size, surface);
-            AddIndices(first, 4);
-        }
-
-        private void AddSurface(ReadOnlySpan<Vector3> corners, Vector3 color, BuildingSurface surface)
-        {
-            var normal = Vector3.Normalize(Vector3.Cross(corners[1] - corners[0], corners[2] - corners[0]));
-            var along = Vector3.Normalize(corners[1] - corners[0]);
-            var up = Vector3.Cross(normal, along);
-            var first = vertices.Count;
-
-            foreach (var corner in corners)
-            {
-                var offset = corner - corners[0];
-                var place = new Vector2(Vector3.Dot(offset, along), Vector3.Dot(offset, up));
-
-                // Dirt begins at the ground, which is far below.
-                Add(
-                    corner,
-                    normal,
-                    color,
-                    place + new Vector2(0f, current.Height),
-                    new Vector2(0f, current.Height),
-                    surface);
-            }
-
-            AddIndices(first, corners.Length);
-        }
-
-        private void Add(
-            Vector3 position,
-            Vector3 normal,
-            Vector3 color,
-            Vector2 place,
-            Vector2 size,
-            BuildingSurface surface) =>
-            vertices.Add(new BuildingVertex(
-                current.Position - origin + Rotate(position),
-                Rotate(normal),
-                color,
-                place,
-                size,
-                surface,
-                current.Seed));
-
-        private Vector3 Rotate(Vector3 vector) =>
-            current.Side * vector.X + current.Front * vector.Z + new Vector3(0f, vector.Y, 0f);
-
-        /// <summary>Connects the last corners, which lie in a plane.</summary>
-        private void AddIndices(int first, int count)
-        {
-            for (var i = 1; i < count - 1; i++)
-            {
-                indices.Add(checked((ushort)first));
-                indices.Add(checked((ushort)(first + i)));
-                indices.Add(checked((ushort)(first + i + 1)));
+                builder.AddTriangle(low, corner, high, color);
+                builder.AddTriangle(low - back, high - back, corner - back, color);
+                builder.AddFlat(low, high, high - back, low - back, color);
             }
         }
     }

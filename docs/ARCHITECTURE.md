@@ -194,14 +194,21 @@ bewusst eng:
 - **Bebauung:** `BuildingPlanner` füllt jeden Block nach den Regeln seines Stils, von der Straße aus nach innen. Breite,
   Tiefe, Höhe, Abstände und Durchfahrten stehen in `Data/buildings.json`. Der Zufall hängt nur am Punkt des Blocks.
   Ein Block bekommt also immer dieselben Häuser, und eine Änderung an einem Block lässt alle anderen in Ruhe.
-- **Form:** Jedes Gebäude ist ein Quader. Dächer, Balkone und Aufbauten sind nur sichtbar und liegen über den Autos.
+- **Geschlossene Fronten:** `RowPlanner` teilt die Fluchtlinie eines Blocks ohne Rest in Häuser auf. An Ecken und in
+  Kurven verjüngen sie sich nach hinten, deshalb berühren sich die Fronten überall. Wo kein Haus passt, steht eine Mauer
+  oder im Hafen ein Blechzaun, das sind etwa 2 % der Länge. Nur die Villen stehen frei hinter Gartenmauern.
+- **Nachbarn sehen verschieden aus:** Farbe, Dach und Vorbauten folgen aus einer Zahl, die sich beim nächsten Haus der
+  Reihe in jeder Auswahl unterscheidet.
+- **Form:** Jedes Gebäude ist ein Quader, dessen Rückseite kürzer sein darf. Dächer, Balkone und Aufbauten
+  sind nur sichtbar und liegen über den Autos.
 - **Häuserreihen sind ein Körper.** Einzelne Quader würden schrammende Autos an jeder Fuge aufhalten. In einer Reihe
   reicht die Kollision überall bis zum höchsten Dach, was nur die Kamera merken kann.
 - **Fassaden** rechnet der Shader aus dem Ort auf der Wand: Fenster, Läden, Türen und Tore. Texturen gibt es keine. In
   der Ferne ersetzt der Mittelwert die einzelnen Fenster, damit nichts flimmert. Preis: Nische und Fenstertiefe fehlen.
-- **Höfe und Durchgänge:** In Neon-Allee und Altstadt führt spätestens nach einer festen Länge Fassade ein Durchgang in
-  den Hof. Dort lassen weitere Häuser Gassen frei. So hat jeder Block Abkürzungen und Verstecke. Ein Test flutet jeden
-  Block von der Straße aus und findet Höfe ohne Zugang.
+- **Höfe und Durchgänge:** Überall außer bei den Villen führt spätestens nach einer festen Länge Fassade ein Durchgang
+  in den Hof. Er ist überbaut, beleuchtet und in der Neon-Allee beschildert, im Hafen ist es ein Tor. Im Hof lassen
+  weitere Häuser Gassen frei. So hat jeder Block Abkürzungen und Verstecke. Ein Test flutet jeden Block von der Straße
+  aus und findet Höfe ohne Zugang.
 - **Pflanzen und Lampen** folgen ebenfalls aus dem Stil: Palmen an der Promenade, Gärten bei den Villen, kaltes Licht
   im Hafen. Sie stehen nicht in den Daten und lassen sich im Editor nur über Stil und Straßen ändern.
 - **Boden:** Das Gelände kennt je Zelle eine Art: wild, Rasen oder befestigt. Befestigter Boden fährt sich wie Asphalt.
@@ -434,6 +441,8 @@ bewusst eng:
   8,0 statt 11,5 und 11,4 statt 14,9 ms.
 - **In einer Fahrt** in 4K auf High mit Heat 4 waren es im Mittel 123 FPS. 99 % der Bilder brauchten höchstens 12,1 ms,
   vorher 14,2. Verfolgt wurde das Auto dabei in 28 % der Zeit.
+- **Mit geschlossenen Fronten** braucht dieselbe Messung im Mittel 6,4 ms auf Low und 8,7 ms auf High, an der teuersten
+  Stelle etwa 9,8 und 13,2 ms.
 
 ### Nebel: ein Raster vor der Kamera
 - **Verfahren:** Compute-Shader füllen ein 3D-Raster bis 250 m vor der Kamera, erst mit Dichte und ankommendem Licht,

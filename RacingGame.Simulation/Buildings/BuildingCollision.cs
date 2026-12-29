@@ -46,6 +46,7 @@ public static class BuildingCollision
     }
 
     private static bool AreConnected(in Building left, in Building right) =>
+        left.Clearance == 0f && right.Clearance == 0f &&
         Vector3.Dot(left.Front, right.Front) > MinRowCosine &&
         GetLevelDistance(GetCorner(left, 1f, 1f), GetCorner(right, -1f, 1f)) < MaxSeam;
 
@@ -69,7 +70,8 @@ public static class BuildingCollision
         foreach (ref readonly var building in row)
         {
             var floor = (float)(building.Position.Y - origin.Y);
-            bottom = MathF.Min(bottom, floor - building.Foundation);
+            var lowest = building.Clearance > 0f ? building.Clearance : -building.Foundation;
+            bottom = MathF.Min(bottom, floor + lowest);
             top = MathF.Max(top, floor + building.Height);
 
             foreach (var along in (ReadOnlySpan<float>)[-1f, 1f])
@@ -96,6 +98,13 @@ public static class BuildingCollision
             AddWall(back[i + 1], back[i]);
             AddTriangle(At(front[i], top), At(front[i + 1], top), At(back[i + 1], top));
             AddTriangle(At(front[i], top), At(back[i + 1], top), At(back[i], top));
+        }
+
+        if (row[0].Clearance > 0f)
+        {
+            // Not connected to others, so this is all of it.
+            AddTriangle(At(back[0], bottom), At(back[1], bottom), At(front[1], bottom));
+            AddTriangle(At(back[0], bottom), At(front[1], bottom), At(front[0], bottom));
         }
 
         AddWall(back[0], front[0]);

@@ -32,5 +32,8 @@ public enum BuildingSurface : uint
     Sign,
 
     /// <summary>The struts of a mast.</summary>
-    Lattice
+    Lattice,
+
+    /// <summary>A tube or a band that shines everywhere.</summary>
+    Glow
 }
