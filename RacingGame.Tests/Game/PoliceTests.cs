@@ -1,0 +1,292 @@
+using System.Numerics;
+using NUnit.Framework;
+using RacingGame.Editor;
+using RacingGame.Simulation;
+using RacingGame.Simulation.Buildings;
+using RacingGame.Simulation.Navigation;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Police;
+using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Streets;
+using RacingGame.Simulation.Traffic;
+using RacingGame.Simulation.Vehicles;
+
+namespace RacingGame.Tests.Game;
+
+/// <summary>Lets the police of the shipped quarter hunt.</summary>
+[Parallelizable(ParallelScope.All)]
+public sealed class PoliceTests
+{
+    private const int StepsPerSecond = 240;
+
+    private static readonly TrackData Track = RacingGame.Track.CreateCanyon().Files.Load();
+    private static readonly Road Canyon = new(Track.Points);
+    private static readonly StreetNetwork Streets = new(Track.Streets!);
+    private static readonly RoadMap Map = new(Streets, Canyon);
+    private static readonly HeightField Terrain = TerrainFitting.Fit(Track.Terrain, Canyon, Streets);
+    private static readonly Building[] Buildings =
+    [
+        .. BuildingPlanner.Place(Streets, Track.Streets!.Blocks, Terrain, TestData.BuildingSettings)
+            .SelectMany(block => block)
+    ];
+
+    [Test]
+    public void AnOffenderWhoStopsIsCaught([Values(1, 2, 3, 4)] int seed)
+    {
+        var game = new Chase(seed);
+        game.StartPursuit();
+
+        // Flees for a while and gives up then.
+        var result = game.Run(seconds: 120f, time => time < 15f ? 25f : 0f);
+
+        Assert.That(result, Is.EqualTo(PursuitEvent.Caught));
+    }
+
+    [Test]
+    public void APatrolIgnoresAPlayerWhoObeysTheRules()
+    {
+        var game = new Chase(seed: 1);
+
+        Assert.That(game.Run(seconds: 120f, _ => 13f), Is.EqualTo(PursuitEvent.None));
+        Assert.That(game.Police.Vehicle.IsActive);
+    }
+
+    [Test]
+    public void WhoLosesThePoliceEscapes()
+    {
+        var game = new Chase(seed: 1);
+        game.StartPursuit();
+        game.HidePlayer();
+
+        Assert.That(game.Run(seconds: 120f, _ => 0f), Is.EqualTo(PursuitEvent.Escaped));
+        Assert.That(game.Police.HasNewResult);
+        Assert.That(game.Police.PursuitTime, Is.Zero);
+    }
+
+    [Test]
+    public void ThePoliceTurnsAroundEvenIfItCannotReverse()
+    {
+        var samples = Streets.Streets[90].Road.Samples;
+        var place = samples[100].GetPose(Vehicle.RecoveryHeight);
+        var wall = new StaticBox(
+            place with { Position = place.Position + samples[100].Forward * -3f }, new Vector3(1.5f, 1f, 0.3f));
+        var game = new Chase(seed: 1, wall);
+        game.StartPursuit();
+        game.PlacePlayer(samples[10], isBackwards: true);
+        game.PlacePolice(samples[100], isBackwards: false);
+
+        Assert.That(game.Run(seconds: 40f, _ => 0f), Is.EqualTo(PursuitEvent.Caught));
+    }
+
+    [Test]
+    public void APursuitContinuesInTheCanyon()
+    {
+        var game = new Chase(seed: 1);
+        game.StartPursuit();
+
+        // The canyon ends in the city. The police is behind the player.
+        var end = Canyon.Samples.Length - 1;
+        game.PlacePlayer(Canyon.Samples[end - 150], isBackwards: true);
+        game.PlacePolice(Canyon.Samples[end - 120], isBackwards: true);
+
+        Assert.That(
+            game.Run(seconds: 60f, time => time < 20f ? 22f : 0f),
+            Is.EqualTo(PursuitEvent.Caught));
+        Assert.That(Canyon.Samples[Canyon.FindClosestSample(game.PlayerPosition)]
+            .IsOnSurface(game.PlayerPosition));
+    }
+
+    [Test]
+    public void AfterARamThatThePatrolSeesItHunts()
+    {
+        var game = new Chase(seed: 1);
+
+        // Drives slowly into the patrol itself.
+        Assert.That(game.RamPolice(), Is.EqualTo(PursuitEvent.Started));
+    }
+
+    [Test]
+    public void OffDutyThePoliceGivesUp()
+    {
+        var game = new Chase(seed: 1);
+        game.StartPursuit();
+        game.Police.Step(isOnDuty: false);
+
+        Assert.That(game.Police.Pursuit.State, Is.EqualTo(PursuitState.None));
+    }
+
+    [Test]
+    public void ThePoliceDoesNotAllocate()
+    {
+        var game = new Chase(seed: 2);
+        game.StartPursuit();
+        var allocated = Allocations.StartMeasuring();
+
+        for (var i = 0; i < 30 * StepsPerSecond; i++)
+        {
+            game.Step(maxSpeed: 25f);
+        }
+
+        Assert.That(GC.GetAllocatedBytesForCurrentThread() - allocated, Is.Zero);
+    }
+
+    /// <summary>A player, some traffic and a patrol.</summary>
+    private sealed class Chase : IWayChooser
+    {
+        private readonly GameWorld world;
+        private readonly CityTraffic traffic;
+        private readonly RouteDriver driver;
+        private readonly Random random;
+
+        // Every test needs its own meshes, because their queries are not thread-safe.
+        public Chase(int seed, params StaticBox[] obstacles)
+        {
+            random = new Random(seed);
+            var start = new VehicleStart(TestData.CarSettings, Streets.GetStartPose(), Vector3.Zero);
+            world = new GameWorld(
+                obstacles,
+                [.. Enumerable.Repeat(start, 2 + TestData.TrafficSettings.CarCount)],
+                [],
+                [Streets.CreateCollision(), RoadProfile.CreateCollision(Canyon), BuildingCollision.Create(Buildings)!],
+                Terrain);
+            var place = Streets.Streets[60].Road.Samples[60];
+            Player.Reset(place.GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
+            traffic = new CityTraffic(Map, world, firstVehicle: 2, TestData.TrafficSettings, seed);
+            Police = new PolicePatrol(
+                Map,
+                world,
+                Player,
+                world.Vehicles[1],
+                traffic,
+                TestData.TrafficSettings,
+                TestData.PoliceSettings,
+                seed);
+            driver = new RouteDriver(
+                Map,
+                Player,
+                new RouteStyle(
+                    RouteStyle.MiddleOfRoad, CornerCut: 8f, LookAhead: 280f, GripUse: 0.7f, float.PositiveInfinity),
+                this);
+        }
+
+        public PolicePatrol Police { get; }
+
+        public WorldPosition PlayerPosition => Player.Body.Pose.Position;
+
+        private Vehicle Player => world.Vehicles[0];
+
+        public int ChooseNext(int way)
+        {
+            var ways = Map.GetWaysAfter(way);
+            int next;
+
+            do
+            {
+                next = ways[random.Next(ways.Length)];
+            }
+            while (next == RoadMap.GetOpposite(way) || !Map.IsStreet(next) || Map.IsDeadEnd(next));
+
+            return next;
+        }
+
+        /// <summary>Moves the player to the street that is the furthest away from the police.</summary>
+        public void HidePlayer()
+        {
+            var police = Police.Vehicle.Body.Pose.Position;
+            var street = Streets.Streets.ToArray().MaxBy(
+                street => (street.Road.Samples[street.Road.Samples.Length / 2].Center - police).Length())!;
+            PlacePlayer(street.Road.Samples[street.Road.Samples.Length / 2], isBackwards: false);
+        }
+
+        public void PlacePlayer(in RoadSample sample, bool isBackwards)
+        {
+            Place(Player, sample, isBackwards);
+            driver.Restart();
+        }
+
+        public void PlacePolice(in RoadSample sample, bool isBackwards) =>
+            Place(Police.Vehicle, sample, isBackwards);
+
+        /// <returns>What the police does after a crash at a speed that is allowed.</returns>
+        public PursuitEvent RamPolice()
+        {
+            // The patrol needs a moment to appear.
+            for (var i = 0; i < 10 * StepsPerSecond; i++)
+            {
+                Step(maxSpeed: 0f);
+            }
+
+            Assert.That(Police.Vehicle.IsActive);
+            var pose = Police.Vehicle.Body.Pose;
+            var forward = Vector3.Transform(-Vector3.UnitZ, pose.Orientation);
+            Player.Reset(
+                pose with { Position = pose.Position + forward * -6f },
+                Police.Vehicle.Body.LinearVelocity + forward * 6f);
+            Player.Input = default;
+
+            for (var i = 0; i < 3 * StepsPerSecond; i++)
+            {
+                var result = Police.Step(isOnDuty: true);
+                world.Step();
+
+                if (result != PursuitEvent.None)
+                {
+                    return result;
+                }
+            }
+
+            return PursuitEvent.None;
+        }
+
+        private static void Place(Vehicle vehicle, in RoadSample sample, bool isBackwards)
+        {
+            var pose = sample.GetPose(Vehicle.RecoveryHeight);
+            var turn = isBackwards ? Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI) : Quaternion.Identity;
+            vehicle.Reset(pose with { Orientation = pose.Orientation * turn }, Vector3.Zero);
+        }
+
+        /// <summary>Speeds through the city until the patrol sees it.</summary>
+        public void StartPursuit()
+        {
+            for (var i = 0; i < 300 * StepsPerSecond; i++)
+            {
+                if (Step(maxSpeed: 35f) == PursuitEvent.Started)
+                {
+                    return;
+                }
+            }
+
+            Assert.Fail("Nobody has seen the player.");
+        }
+
+        public PursuitEvent Step(float maxSpeed)
+        {
+            driver.Update(world.Vehicles, maxSpeed);
+            traffic.Step(Player.Body.Pose.Position);
+            var result = Police.Step(isOnDuty: true);
+            world.Step();
+
+            return result;
+        }
+
+        /// <returns>The first event, or none within the time.</returns>
+        public PursuitEvent Run(float seconds, Func<float, float> getSpeed)
+        {
+            for (var i = 0; i < seconds * StepsPerSecond; i++)
+            {
+                var result = Step(getSpeed((float)i / StepsPerSecond));
+
+                if (result != PursuitEvent.None)
+                {
+                    TestContext.Out.WriteLine($"{result} after {i / StepsPerSecond} s");
+                    return result;
+                }
+            }
+
+            var distance = (Police.Vehicle.Body.Pose.Position - Player.Body.Pose.Position).Length();
+            TestContext.Out.WriteLine($"{Police.Pursuit.State}, {distance:F0} m away");
+
+            return PursuitEvent.None;
+        }
+    }
+}

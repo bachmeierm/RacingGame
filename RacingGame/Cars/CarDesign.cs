@@ -46,4 +46,7 @@ internal sealed record CarDesign
 
     /// <summary>Whether a single taillamp reaches from one side to the other.</summary>
     public required bool HasTaillampBar { get; init; }
+
+    /// <summary>Whether the lamps of the police are on the roof.</summary>
+    public required bool HasLightBar { get; init; }
 }

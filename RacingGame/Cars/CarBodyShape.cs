@@ -43,6 +43,22 @@ internal static class CarBodyShape
         return builder.Build();
     }
 
+    /// <summary>One lamp of the light bar. It glows like a headlamp.</summary>
+    /// <param name="design">The car below it.</param>
+    /// <param name="side">-1 for the left lamp and 1 for the right one.</param>
+    public static CarShape CreateBeacon(CarDesign design, float side)
+    {
+        var builder = new CarShapeBuilder();
+        var center = GetLightBarCenter(design);
+        builder.AddBox(
+            center with { X = side * 0.3f }, new Vector3(0.22f, 0.055f, 0.09f), Straight, CarMaterial.Headlamp);
+
+        return builder.Build();
+    }
+
+    private static Vector3 GetLightBarCenter(CarDesign design) =>
+        new(0f, design.Roof.Maximum + 0.04f, design.RoofStart + 0.4f);
+
     private static void AddLowerBody(CarShapeBuilder builder, CarDesign design)
     {
         var sections = GetSections(design);
@@ -345,6 +361,12 @@ internal static class CarBodyShape
             new Vector3(0.06f, 0.02f, design.AxleDistance - design.ArchRadius - 0.03f),
             yaw: 0f,
             CarMaterial.Plastic);
+
+        if (design.HasLightBar)
+        {
+            builder.AddBox(
+                GetLightBarCenter(design), new Vector3(0.08f, 0.05f, 0.1f), Straight, CarMaterial.Plastic);
+        }
 
         if (design.WingHeight > 0f)
         {

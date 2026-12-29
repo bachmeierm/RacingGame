@@ -94,8 +94,20 @@ public sealed class RouteDriver
     /// <summary>True if the car can no longer reach the road on its own.</summary>
     public bool IsLost => recovery.IsLost;
 
+    /// <returns>Where the car stands in its lane.</returns>
+    public Pose GetPose(MapPlace place)
+    {
+        var sample = map.Ways[place.Way].GetSample(place.Sample);
+        var pose = sample.GetPose(Vehicle.RecoveryHeight);
+
+        return pose with { Position = pose.Position + sample.Right * style.GetOffset(sample.Width) };
+    }
+
+    /// <returns>The closest place on the map in the direction of the car.</returns>
+    public MapPlace FindPlace() => FindPlace(Vehicle);
+
     /// <summary>Starts again where the car is now.</summary>
-    public void Restart() => Restart(FindPlace(Vehicle));
+    public void Restart() => Restart(FindPlace());
 
     /// <summary>Starts again on a way. A car that faces the other direction turns around first.</summary>
     public void Restart(MapPlace place)

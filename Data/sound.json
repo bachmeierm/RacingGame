@@ -9,6 +9,7 @@
   "opponentExhaustLength": 1.7,
   "trafficVolume": 0.4,
   "trafficExhaustLength": 3.4,
+  "sirenVolume": 0.35,
   "engineRoughness": 0.35,
   "engineUnevenness": 0.3,
   "engineRumble": 0.35,

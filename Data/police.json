@@ -1,0 +1,16 @@
+{
+  "speedingKmh": 80,
+  "rammingKmh": 3,
+  "maxSpeedKmh": 230,
+  "enginePower": 1.1,
+  "gripUse": 0.8,
+  "minDistance": 120,
+  "maxDistance": 300,
+  "sightDistance": 150,
+  "memoryTime": 1.5,
+  "caughtTime": 3,
+  "caughtDistance": 7,
+  "caughtSpeedKmh": 5,
+  "escapeTime": 10,
+  "escapeDistance": 200
+}

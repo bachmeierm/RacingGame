@@ -15,6 +15,7 @@ internal sealed class CarView
 
     private readonly int wheelShape;
     private readonly BodyShape[] bodyShapes;
+    private readonly int[] beaconShapes;
     private readonly CarInstance[] instances;
 
     /// <summary>Uploads all shapes, so only call this while loading.</summary>
@@ -24,14 +25,20 @@ internal sealed class CarView
     {
         var wheel = WheelShape.Create();
         wheelShape = renderer.AddCarShape(wheel.Vertices, wheel.Indices);
-        bodyShapes = [.. Enum.GetValues<CarModel>().Select(model => AddBody(renderer, GetDesign(model)))];
-        instances = new CarInstance[vehicleCapacity * PartsPerCar];
+        bodyShapes = [.. Enum.GetValues<CarModel>().Select(GetDesign).Select(
+            design => AddBody(renderer, CarBodyShape.Create(design), design))];
+        beaconShapes =
+        [
+            AddBody(renderer, CarBodyShape.CreateBeacon(CarDesigns.Patrol, side: -1f), CarDesigns.Patrol).Number,
+            AddBody(renderer, CarBodyShape.CreateBeacon(CarDesigns.Patrol, side: 1f), CarDesigns.Patrol).Number
+        ];
+        instances = new CarInstance[vehicleCapacity * PartsPerCar + PoliceBeacons.Count];
     }
 
     /// <param name="scene">The vehicles and their looks.</param>
     /// <param name="cameraPosition">The origin of the result.</param>
     /// <param name="interpolationAmount">The time between the last two steps of the simulation, from 0 to 1.</param>
-    /// <returns>The bodies and then the wheels of all active cars. Only valid until the next call.</returns>
+    /// <returns>The bodies, the wheels and the beacons of all active cars. Only valid until the next call.</returns>
     public ReadOnlySpan<CarInstance> CreateInstances(
         GameScene scene,
         WorldPosition cameraPosition,
@@ -66,6 +73,23 @@ internal sealed class CarView
             }
         }
 
+        if (scene.Police is { Vehicle.IsActive: true } police)
+        {
+            var pose = police.Vehicle.GetInterpolatedPose(interpolationAmount);
+
+            for (var i = 0; i < beaconShapes.Length; i++)
+            {
+                instances[next++] = new CarInstance(
+                    beaconShapes[i],
+                    pose.Position - cameraPosition,
+                    pose.Orientation,
+                    police.Vehicle.Settings.BodySize / CarDesigns.Patrol.BodySize,
+                    Color: Vector3.Zero,
+                    PoliceBeacons.GetGlow(i, police),
+                    TaillampGlow: Vector3.Zero);
+            }
+        }
+
         return instances.AsSpan(0, next);
     }
 
@@ -74,12 +98,12 @@ internal sealed class CarView
         CarModel.Player => CarDesigns.Player,
         CarModel.Rival => CarDesigns.Rival,
         CarModel.Traffic => CarDesigns.Traffic,
+        CarModel.Patrol => CarDesigns.Patrol,
         _ => throw new ArgumentOutOfRangeException(nameof(model), model, message: null)
     };
 
-    private static BodyShape AddBody(Renderer renderer, CarDesign design)
+    private static BodyShape AddBody(Renderer renderer, CarShape shape, CarDesign design)
     {
-        var shape = CarBodyShape.Create(design);
         return new BodyShape(renderer.AddCarShape(shape.Vertices, shape.Indices), design.BodySize);
     }
 

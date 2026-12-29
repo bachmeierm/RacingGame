@@ -9,6 +9,7 @@ using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Streets;
@@ -31,6 +32,7 @@ internal sealed class GameScene
     private static readonly Vector3 PylonColor = new(0.9f, 0.08f, 0.25f);
     private static readonly Vector3 PlayerColor = new(0.02f, 0.13f, 0.5f);
     private static readonly Vector3 OpponentColor = new(0.38f, 0.015f, 0.02f);
+    private static readonly Vector3 PoliceColor = new(0.2f, 0.22f, 0.26f);
     private static readonly Vector3 ParkedCarColor = new(0.45f, 0.45f, 0.5f);
 
     private static readonly Vector3[] TrafficColors =
@@ -49,7 +51,9 @@ internal sealed class GameScene
     private readonly SpotLight[] lights;
     private readonly int racerCount;
     private readonly int trafficCount;
+    private readonly int policeCount;
     private readonly CityTraffic? traffic;
+    private readonly StreetNetwork? streets;
     private readonly Exhaust[] exhausts;
     private readonly ParticleInstance[] flames;
     private BoxInstance[] instances = [];
@@ -73,6 +77,7 @@ internal sealed class GameScene
     /// <param name="duelSettings">The rules of a duel, only needed with an opponent.</param>
     /// <param name="torchSettings">The torches at start and finish of a duel, only needed with an opponent.</param>
     /// <param name="trafficSettings">The traffic in the city, or null if there is none.</param>
+    /// <param name="policeSettings">The police, which needs traffic, or null if there is none.</param>
     public GameScene(
         VehicleSettings carSettings,
         BarrierSettings barrierSettings,
@@ -88,18 +93,21 @@ internal sealed class GameScene
         DriverSettings? opponentSettings = null,
         DuelSettings? duelSettings = null,
         TorchSettings? torchSettings = null,
-        TrafficSettings? trafficSettings = null)
+        TrafficSettings? trafficSettings = null,
+        PoliceSettings? policeSettings = null)
     {
         this.road = road;
+        this.streets = streets;
         this.objects = objects;
         racerCount = opponentSettings == null ? 1 : 2;
         trafficCount = streets == null || trafficSettings == null ? 0 : trafficSettings.CarCount;
+        policeCount = trafficCount == 0 || policeSettings == null ? 0 : 1;
 
         VehicleStart[] cars =
         [
             new VehicleStart(carSettings, playerStart, Vector3.Zero),
             .. opponentSettings == null ? [] : GetOpponentStart(carSettings, road, playerStart),
-            .. Enumerable.Repeat(new VehicleStart(carSettings, playerStart, Vector3.Zero), trafficCount),
+            .. Enumerable.Repeat(new VehicleStart(carSettings, playerStart, Vector3.Zero), trafficCount + policeCount),
             .. objects.ParkedCars.Select(pose => new VehicleStart(carSettings, pose, Vector3.Zero))
         ];
 
@@ -118,7 +126,7 @@ internal sealed class GameScene
             barrierSettings,
             roadside);
         roadsideView = new RoadsideView(World);
-        lights = new SpotLight[racerCount * (CarLights.Count + 1) + Torches.Count];
+        lights = new SpotLight[(racerCount + policeCount) * (CarLights.Count + 1) + Torches.Count];
         exhausts = new Exhaust[racerCount];
         flames = new ParticleInstance[racerCount * Exhaust.MaxFlameCount];
 
@@ -140,6 +148,19 @@ internal sealed class GameScene
             var map = new RoadMap(streets, road);
             traffic = new CityTraffic(map, World, racerCount, trafficSettings, TrafficSeed);
             RiskyDriving = new RiskyDriving(map, World, Player);
+
+            if (policeSettings != null && policeCount > 0)
+            {
+                Police = new PolicePatrol(
+                    map,
+                    World,
+                    Player,
+                    World.Vehicles[racerCount + trafficCount],
+                    traffic,
+                    trafficSettings,
+                    policeSettings,
+                    TrafficSeed);
+            }
         }
 
         ResizeInstances(World.RailParts);
@@ -152,6 +173,9 @@ internal sealed class GameScene
 
     /// <summary>What the player risks in the traffic, or null without traffic.</summary>
     public RiskyDriving? RiskyDriving { get; }
+
+    /// <summary>The police, or null if there is none.</summary>
+    public PolicePatrol? Police { get; }
 
     /// <summary>The cars of the traffic. Only some of them are active.</summary>
     public ReadOnlySpan<Vehicle> TrafficCars => World.Vehicles.Slice(racerCount, trafficCount);
@@ -189,8 +213,13 @@ internal sealed class GameScene
             return new CarLook(CarModel.Rival, OpponentColor, HasLights: true);
         }
 
-        return index < racerCount + trafficCount
-            ? new CarLook(CarModel.Traffic, TrafficColors[index % TrafficColors.Length], HasLights: true)
+        if (index < racerCount + trafficCount)
+        {
+            return new CarLook(CarModel.Traffic, TrafficColors[index % TrafficColors.Length], HasLights: true);
+        }
+
+        return index < racerCount + trafficCount + policeCount
+            ? new CarLook(CarModel.Patrol, PoliceColor, HasLights: true)
             : new CarLook(CarModel.Player, ParkedCarColor, HasLights: false);
     }
 
@@ -212,13 +241,30 @@ internal sealed class GameScene
     }
 
     /// <summary>Advances the world by one step.</summary>
-    public void Step()
+    /// <returns>True if the player was caught and stands at the edge of the quarter now.</returns>
+    public bool Step()
     {
         Race?.Update();
         traffic?.Step(Player.Body.Pose.Position);
+
+        // Duels are not disturbed.
+        var isCaught = Police?.Step(isOnDuty: Race is not { Duel: not null }) == PursuitEvent.Caught;
+
+        if (isCaught)
+        {
+            Player.Reset(streets!.GetStartPose(), Vector3.Zero);
+        }
+
         World.Step();
         RiskyDriving?.Step();
+
+        return isCaught;
     }
+
+    /// <summary>Starts a duel or its next round, but not during a pursuit.</summary>
+    /// <returns>True if the player was moved.</returns>
+    public bool TryContinueDuel() =>
+        Police is not { Pursuit.State: not PursuitState.None } && Race?.Continue() == true;
 
     /// <summary>Lets the cars backfire. Must be called after every step.</summary>
     /// <param name="particles">Receives the sparks.</param>
@@ -361,6 +407,16 @@ internal sealed class GameScene
         }
 
         count += Torches?.WriteLights(cameraPosition, lights.AsSpan(count)) ?? 0;
+
+        // A patrol looks like the traffic. In a pursuit, there is only one and it is close.
+        if (Police != null &&
+            PoliceBeacons.TryGetLight(Police, cameraPosition, interpolationAmount, out var beaconLight))
+        {
+            CarLights.Write(
+                Police.Vehicle, settings, cameraPosition, interpolationAmount, lights.AsSpan(count, CarLights.Count));
+            count += CarLights.Count;
+            lights[count++] = beaconLight;
+        }
 
         return lights.AsSpan(0, count);
     }

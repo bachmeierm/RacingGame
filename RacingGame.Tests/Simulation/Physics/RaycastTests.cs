@@ -62,7 +62,9 @@ public sealed class RaycastTests
             var up = Vector3.UnitY * 3f;
 
             return new TriangleMesh(
-                origin + direction * wallDistance, [-right - up, right - up, right + up, up - right], [0, 1, 2, 0, 2, 3]);
+                origin + direction * wallDistance,
+                [-right - up, right - up, right + up, up - right],
+                [0, 1, 2, 0, 2, 3]);
         }
     }
 

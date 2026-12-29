@@ -19,6 +19,9 @@ internal sealed class GameSounds : IDisposable
     // A knocked over object belongs to the car within this distance in meters.
     private const float KnockOverReach = 4f;
 
+    // Up to this distance in meters, the siren keeps its full volume.
+    private const float SirenDistance = 12f;
+
     // A camera that moves faster in m/s has jumped to another place, which must not shift the pitch.
     private const float MaxCameraSpeed = 200f;
 
@@ -28,6 +31,11 @@ internal sealed class GameSounds : IDisposable
     private readonly AudioDevice device;
     private readonly CarSound[] cars;
     private readonly TrafficSound[] traffic;
+    private readonly SirenSynthesizer siren = new();
+
+    // Null without police.
+    private readonly TrafficSound? police;
+    private readonly Voice? sirenVoice;
     private readonly WindSynthesizer wind = new();
     private readonly Voice windVoice;
     private SoundSettings settings;
@@ -55,6 +63,12 @@ internal sealed class GameSounds : IDisposable
         {
             traffic[i] = new TrafficSound(device, settings.GetTrafficTone(), scene.TrafficCars[i].EngineSpeed);
         }
+
+        if (scene.Police != null)
+        {
+            police = new TrafficSound(device, settings.GetOpponentTone(), scene.Police.Vehicle.EngineSpeed);
+            sirenVoice = device.AddVoice(siren, SirenDistance);
+        }
     }
 
     /// <summary>Can be replaced at any time.</summary>
@@ -73,6 +87,11 @@ internal sealed class GameSounds : IDisposable
             foreach (var car in traffic)
             {
                 car.EngineTone = value.GetTrafficTone();
+            }
+
+            if (police != null)
+            {
+                police.EngineTone = value.GetOpponentTone();
             }
         }
     }
@@ -151,6 +170,16 @@ internal sealed class GameSounds : IDisposable
                 pitch);
         }
 
+        if (scene.Police is { } patrol)
+        {
+            var position = Vector3.Transform(
+                patrol.Vehicle.GetInterpolatedPose(interpolationAmount).Position - camera.Position, toCamera);
+            var velocity = Vector3.Transform(patrol.Vehicle.Body.LinearVelocity - cameraVelocity, toCamera);
+            police?.Update(patrol.Vehicle, settings, position, velocity, pitch);
+            siren.IsOn = patrol.PursuitTime > 0f;
+            sirenVoice?.Place(position, velocity, settings.SirenVolume, pitch);
+        }
+
         wind.Speed = cameraVelocity.Length();
         windVoice.Place(Vector3.Zero, Vector3.Zero, settings.WindVolume, pitch);
     }
@@ -159,6 +188,8 @@ internal sealed class GameSounds : IDisposable
     public void Mute()
     {
         windVoice.Mute();
+        police?.Mute();
+        sirenVoice?.Mute();
 
         foreach (var car in cars)
         {

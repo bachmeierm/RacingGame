@@ -22,7 +22,8 @@ internal static class CarDesigns
         ArchRadius = 0.39f,
         FlareWidth = 0.055f,
         WingHeight = 0f,
-        HasTaillampBar = false
+        HasTaillampBar = false,
+        HasLightBar = false
     };
 
     /// <summary>A flat wedge with a wing and its cabin far in front.</summary>
@@ -42,7 +43,8 @@ internal static class CarDesigns
         ArchRadius = 0.4f,
         FlareWidth = 0.06f,
         WingHeight = 0.24f,
-        HasTaillampBar = true
+        HasTaillampBar = true,
+        HasLightBar = false
     };
 
     /// <summary>A high sedan that nobody turns around for.</summary>
@@ -61,6 +63,27 @@ internal static class CarDesigns
         ArchRadius = 0.38f,
         FlareWidth = 0.02f,
         WingHeight = 0f,
-        HasTaillampBar = false
+        HasTaillampBar = false,
+        HasLightBar = false
+    };
+
+    /// <summary>A wide sedan with a light bar.</summary>
+    public static readonly CarDesign Patrol = new()
+    {
+        BodySize = new Vector3(1.8f, 0.7f, 4.2f),
+        Top = new Curve((-2.1f, 0.18f), (-1.9f, 0.28f), (-0.8f, 0.38f), (0.4f, 0.4f), (1.5f, 0.45f), (2.1f, 0.42f)),
+        Side = new Curve((-2.1f, 0.78f), (-1.85f, 0.86f), (-1.3f, 0.87f), (1.3f, 0.88f), (1.9f, 0.86f), (2.1f, 0.8f)),
+        Roof = new Curve((-0.95f, 0.36f), (-0.1f, 0.84f), (0.4f, 0.88f), (0.95f, 0.83f), (1.65f, 0.42f)),
+        SillWidth = 0.78f,
+        RoofWidth = 0.6f,
+        RoofStart = -0.1f,
+        RoofEnd = 0.93f,
+        AxleDistance = 1.3f,
+        AxleHeight = -0.17f,
+        ArchRadius = 0.39f,
+        FlareWidth = 0.05f,
+        WingHeight = 0f,
+        HasTaillampBar = false,
+        HasLightBar = true
     };
 }

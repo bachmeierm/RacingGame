@@ -42,6 +42,9 @@ internal sealed record SoundSettings
     [ValueRange(0.5f, 6f, "m")]
     public required float TrafficExhaustLength { get; init; }
 
+    [ValueRange(0f, 1f)]
+    public required float SirenVolume { get; init; }
+
     /// <summary>The share of noise in every combustion.</summary>
     [ValueRange(0f, 1f)]
     public required float EngineRoughness { get; init; }
