@@ -35,5 +35,17 @@ public enum BuildingSurface : uint
     Lattice,
 
     /// <summary>A tube or a band that shines everywhere.</summary>
-    Glow
+    Glow,
+
+    /// <summary>The upper floors of a house above shops in Chinatown.</summary>
+    ShopHouseFacade,
+
+    /// <summary>Bricks with tall windows.</summary>
+    CollegeFacade,
+
+    /// <summary>Paper with a light behind it.</summary>
+    Paper,
+
+    /// <summary>A shining sign with ornaments along its longer side.</summary>
+    OrnamentSign
 }

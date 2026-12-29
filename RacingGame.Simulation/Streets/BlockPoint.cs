@@ -9,6 +9,9 @@ namespace RacingGame.Simulation.Streets;
 /// <param name="X">The position in meters.</param>
 /// <param name="Z">The position in meters.</param>
 /// <param name="Style">How the block looks.</param>
+/// <param name="IsOpen">
+/// True for a park with single buildings instead of closed rows. Only the university has them.
+/// </param>
 // Without the attribute, a struct is created empty and missing values in a file go unnoticed.
 [method: JsonConstructor]
-public readonly record struct BlockPoint(double X, double Z, BlockStyle Style);
+public readonly record struct BlockPoint(double X, double Z, BlockStyle Style, bool IsOpen = false);

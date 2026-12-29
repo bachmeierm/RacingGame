@@ -252,12 +252,24 @@ internal sealed class EditorWindow(TrackEditor editor)
     {
         var point = network.Blocks[tool.Selection.Index].Point;
 
+        var current = point is { } index && index < plan.Blocks.Length ? plan.Blocks[index] : (BlockPoint?)null;
+
         // The first name stands for a block without a style.
-        var style = point is { } index && index < plan.Blocks.Length ? (int)plan.Blocks[index].Style + 1 : 0;
+        var style = current is { } block ? (int)block.Style + 1 : 0;
 
         if (ImGui.Combo("Block", ref style, BlockNames, BlockNames.Length))
         {
             tool.SetBlockStyle(network, style == 0 ? null : (BlockStyle)(style - 1));
+        }
+
+        if (current is { Style: BlockStyle.University } university)
+        {
+            var isOpen = university.IsOpen;
+
+            if (ImGui.Checkbox("Park", ref isOpen))
+            {
+                tool.SetBlock(network, university with { IsOpen = isOpen });
+            }
         }
     }
 

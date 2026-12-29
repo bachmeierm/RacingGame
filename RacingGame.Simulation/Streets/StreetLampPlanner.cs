@@ -17,13 +17,13 @@ public static class StreetLampPlanner
     private const float HarborDistance = 30f;
     private const float VillasDistance = 38f;
 
+    // Lanterns above the street also shine.
+    private const float ChinatownDistance = 30f;
+
     // Leaves room for the corners of the junctions.
     private const float EndDistance = 5f;
 
     private const float CurbDistance = 0.45f;
-
-    // From the lanes to a place that is certainly behind the sidewalk.
-    private const float BlockDistance = StreetNetwork.MaxSidewalkWidth + 1f;
 
     /// <returns>Lamps on alternating sides of every street in the city.</returns>
     public static StandingObject[] Place(StreetNetwork network)
@@ -37,37 +37,20 @@ public static class StreetLampPlanner
                 continue;
             }
 
-            var samples = street.Road.Samples;
-            ref readonly var middle = ref samples[samples.Length / 2];
-            var (left, right) = (GetStyle(network, middle, isLeft: true), GetStyle(network, middle, isLeft: false));
-            var length = samples[^1].Distance - 2f * EndDistance;
+            ref readonly var middle = ref street.Road.GetSampleAt(street.Road.Length / 2f);
+            var (left, right) = (
+                network.GetBlockStyle(middle, isLeft: true), network.GetBlockStyle(middle, isLeft: false));
+            var length = street.Road.Length - 2f * EndDistance;
             var count = Math.Max((int)MathF.Round(length / GetDistance(left, right, street.Line.Width)), 1);
 
             for (var i = 0; i < count; i++)
             {
-                var distance = EndDistance + length * (i + 0.5f) / count;
-                ref readonly var sample = ref samples[(int)(distance / samples[^1].Distance * (samples.Length - 1))];
+                ref readonly var sample = ref street.Road.GetSampleAt(EndDistance + length * (i + 0.5f) / count);
                 result.Add(CreateLamp(sample, GetKind(left, right, street.Line.Width), isLeft: i % 2 == 0));
             }
         }
 
         return [.. result];
-    }
-
-    private static BlockStyle? GetStyle(StreetNetwork network, in RoadSample sample, bool isLeft)
-    {
-        var place = sample.Center - network.Origin +
-                    sample.Right * ((sample.Width / 2f + BlockDistance) * (isLeft ? -1f : 1f));
-
-        foreach (var block in network.Blocks)
-        {
-            if (block.Contains(place.X, place.Z))
-            {
-                return block.Style;
-            }
-        }
-
-        return null;
     }
 
     /// <returns>True if a style is on one side, and nothing else on the other one.</returns>
@@ -77,6 +60,7 @@ public static class StreetLampPlanner
     private static float GetDistance(BlockStyle? left, BlockStyle? right, float width) =>
         IsOnly(BlockStyle.Villas, left, right) ? VillasDistance
         : IsOnly(BlockStyle.Harbor, left, right) ? HarborDistance
+        : IsOnly(BlockStyle.Chinatown, left, right) ? ChinatownDistance
         : width >= MinWideStreet ? WideStreetDistance : NarrowStreetDistance;
 
     private static RoadsideKind GetKind(BlockStyle? left, BlockStyle? right, float width) =>

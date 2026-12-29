@@ -24,9 +24,6 @@ internal static class BuildingMeshes
     // Buildings with more taper stand at a corner.
     private const float MinCornerTaper = 2f;
 
-    private const float CanopyHeight = 3.75f;
-    private const float AwningHeight = 2.75f;
-
     private static readonly Vector3 RoofColor = new(0.05f, 0.05f, 0.052f);
 
     private static readonly Vector3[] TowerColors =
@@ -48,15 +45,6 @@ internal static class BuildingMeshes
     [
         new(0.3f, 0.05f, 0.03f), new(0.03f, 0.1f, 0.25f), new(0.05f, 0.18f, 0.1f), new(0.4f, 0.16f, 0.03f),
         new(0.3f, 0.3f, 0.3f)
-    ];
-
-    private static readonly Vector3[] AwningColors =
-        [new(0.35f, 0.03f, 0.03f), new(0.03f, 0.16f, 0.1f), new(0.05f, 0.08f, 0.25f), new(0.4f, 0.28f, 0.05f)];
-
-    private static readonly Vector3[] GlowColors =
-    [
-        new(1f, 0.08f, 0.4f), new(0.05f, 0.65f, 1f), new(0.55f, 0.15f, 1f), new(0.1f, 1f, 0.55f),
-        new(1f, 0.45f, 0.08f)
     ];
 
     private static readonly Vector3 CraneColor = new(0.42f, 0.2f, 0.02f);
@@ -110,7 +98,7 @@ internal static class BuildingMeshes
                 break;
 
             case BuildingKind.Containers:
-                var color = Pick(ContainerColors, building);
+                var color = BuildingLook.Pick(ContainerColors, building);
                 builder.AddWalls(BuildingSurface.Container, color);
                 builder.AddRoof(color, building.Height);
                 break;
@@ -129,9 +117,29 @@ internal static class BuildingMeshes
                 break;
 
             case BuildingKind.Fence:
-                var sheet = Pick(ContainerColors, building) * 0.6f;
+                var sheet = BuildingLook.Pick(ContainerColors, building) * 0.6f;
                 builder.AddWalls(BuildingSurface.HallFacade, sheet);
                 builder.AddRoof(sheet, building.Height);
+                break;
+
+            case BuildingKind.ShopHouse:
+                ChinatownShapes.AddShopHouse(builder, building);
+                break;
+
+            case BuildingKind.Gate:
+                ChinatownShapes.AddGate(builder, building);
+                break;
+
+            case BuildingKind.GatePost:
+                ChinatownShapes.AddGatePost(builder, building);
+                break;
+
+            case BuildingKind.Lanterns:
+                ChinatownShapes.AddLanterns(builder, building);
+                break;
+
+            case BuildingKind.College:
+                CollegeShape.Add(builder, building);
                 break;
 
             case BuildingKind.Crane:
@@ -155,22 +163,16 @@ internal static class BuildingMeshes
         }
     }
 
-    // Neighbors in a row have different numbers here, whether divided by 3, 4 or 5. See RowPlanner.
-    private static uint GetLook(in Building building) => building.Seed / 7;
-
-    private static Vector3 Pick(Vector3[] colors, in Building building) =>
-        colors[GetLook(building) % (uint)colors.Length] * (0.85f + building.Seed % 31 / 100f);
-
     private static void AddTower(BuildingMeshBuilder builder, in Building building)
     {
         const float minTierHeight = 26f;
         const float minFinHeight = 14f;
         const float finDistance = 3.6f;
 
-        var color = Pick(TowerColors, building);
+        var color = BuildingLook.Pick(TowerColors, building);
         var (width, height) = (building.HalfWidth, building.Height);
-        var style = GetLook(building) % 5;
-        var glow = GlowColors[building.Seed / 3 % GlowColors.Length];
+        var style = BuildingLook.GetNumber(building) % 5;
+        var glow = BuildingLook.GetGlow(building);
 
         if (building.Taper > MinCornerTaper)
         {
@@ -221,9 +223,9 @@ internal static class BuildingMeshes
 
         AddRoofTechnology(builder, building, color);
 
-        if (building.Clearance == 0f && GetLook(building) % 3 != 0)
+        if (building.Clearance == 0f && BuildingLook.GetNumber(building) % 3 != 0)
         {
-            AddCanopy(builder, building, width * 0.75f, color * 0.6f);
+            BuildingParts.AddCanopy(builder, building, width * 0.75f, color * 0.6f);
         }
     }
 
@@ -265,8 +267,8 @@ internal static class BuildingMeshes
     {
         const float maxFrontGableWidth = 6f;
 
-        var color = Pick(HouseColors, building);
-        var style = GetLook(building) % 4;
+        var color = BuildingLook.Pick(HouseColors, building);
+        var style = BuildingLook.GetNumber(building) % 4;
         builder.AddWalls(BuildingSurface.HouseFacade, color);
 
         if (building.Taper > 0.5f || style == 2)
@@ -294,19 +296,19 @@ internal static class BuildingMeshes
 
         if (building.Clearance > 0f)
         {
-            AddArch(builder, building, color * 0.8f);
+            BuildingParts.AddArch(builder, building, color * 0.8f);
         }
         else if (building.Seed % 5 < 2)
         {
-            AddAwning(builder, building);
+            BuildingParts.AddAwning(builder, building);
         }
     }
 
     private static void AddHotel(BuildingMeshBuilder builder, in Building building)
     {
-        var color = Pick(HotelColors, building);
-        var glow = GlowColors[building.Seed / 3 % GlowColors.Length];
-        var style = GetLook(building) % 4;
+        var color = BuildingLook.Pick(HotelColors, building);
+        var glow = BuildingLook.GetGlow(building);
+        var style = BuildingLook.GetNumber(building) % 4;
         builder.AddWalls(BuildingSurface.HotelFacade, color);
         builder.AddParapet(color, building.Height);
 
@@ -346,8 +348,8 @@ internal static class BuildingMeshes
         if (style >= 2 && building.Clearance == 0f)
         {
             // A blade in the middle that rises above the roof, with light along its edge.
-            var middle = (CanopyHeight + building.Height + 4.5f) / 2f;
-            var halfHeight = (building.Height + 4.5f - CanopyHeight) / 2f;
+            var middle = (BuildingParts.CanopyHeight + building.Height + 4.5f) / 2f;
+            var halfHeight = (building.Height + 4.5f - BuildingParts.CanopyHeight) / 2f;
             builder.AddBox(
                 new Vector3(0f, middle, building.HalfDepth + 0.9f),
                 new Vector3(0.7f, halfHeight, 0.95f),
@@ -361,7 +363,7 @@ internal static class BuildingMeshes
 
         if (building.Clearance == 0f)
         {
-            AddCanopy(builder, building, MathF.Min(building.HalfWidth * 0.4f, 5f), color * 0.8f);
+            BuildingParts.AddCanopy(builder, building, MathF.Min(building.HalfWidth * 0.4f, 5f), color * 0.8f);
         }
     }
 
@@ -369,7 +371,7 @@ internal static class BuildingMeshes
     {
         const float teethPitch = 0.45f;
 
-        var color = Pick(HallColors, building);
+        var color = BuildingLook.Pick(HallColors, building);
 
         if (building.Clearance > 0f)
         {
@@ -381,7 +383,7 @@ internal static class BuildingMeshes
 
         builder.AddWalls(BuildingSurface.HallFacade, color);
 
-        if (building.Taper > 0.5f || GetLook(building) % 4 < 2)
+        if (building.Taper > 0.5f || BuildingLook.GetNumber(building) % 4 < 2)
         {
             builder.AddParapet(color, building.Height);
             return;
@@ -411,7 +413,7 @@ internal static class BuildingMeshes
 
     private static void AddVilla(BuildingMeshBuilder builder, in Building building)
     {
-        var color = Pick(HouseColors, building);
+        var color = BuildingLook.Pick(HouseColors, building);
         builder.AddWalls(BuildingSurface.VillaFacade, color);
 
         // Half of them are modern with a flat roof.
@@ -430,7 +432,7 @@ internal static class BuildingMeshes
 
     private static void AddYardWall(BuildingMeshBuilder builder, in Building building)
     {
-        var color = Pick(HouseColors, building) * 0.7f;
+        var color = BuildingLook.Pick(HouseColors, building) * 0.7f;
         builder.AddWalls(BuildingSurface.Plain, color);
 
         // The coping ends with the wall, because the next piece has its own.
@@ -461,75 +463,5 @@ internal static class BuildingMeshes
             new Vector3(0.05f, (height - hook) / 2f, 0.05f),
             RoofColor);
         builder.AddBox(new Vector3(0f, hook, arm * 0.7f), new Vector3(0.35f, 0.5f, 0.35f), CraneColor);
-    }
-
-    /// <summary>A roof above the sidewalk in front of the entrance.</summary>
-    private static void AddCanopy(BuildingMeshBuilder builder, in Building building, float halfWidth, Vector3 color)
-    {
-        const float depth = 1.5f;
-
-        builder.AddBox(
-            new Vector3(0f, CanopyHeight, building.HalfDepth + depth / 2f),
-            new Vector3(halfWidth, 0.12f, depth / 2f),
-            color);
-
-        // Light for those who wait below.
-        builder.AddBox(
-            new Vector3(0f, CanopyHeight - 0.14f, building.HalfDepth + depth - 0.2f),
-            new Vector3(halfWidth - 0.1f, 0.03f, 0.06f),
-            new Vector3(1f, 0.8f, 0.55f),
-            BuildingSurface.Glow);
-    }
-
-    /// <summary>A sloped cloth above the window of a shop.</summary>
-    private static void AddAwning(BuildingMeshBuilder builder, in Building building)
-    {
-        const float depth = 1.3f;
-        const float drop = 0.55f;
-
-        var color = AwningColors[building.Seed / 5 % AwningColors.Length];
-        var halfWidth = building.HalfWidth - 0.7f;
-        var (wall, edge) = (building.HalfDepth + 0.02f, building.HalfDepth + depth);
-        Vector3 left = new(-halfWidth, AwningHeight, wall);
-        Vector3 right = new(halfWidth, AwningHeight, wall);
-        Vector3 leftEdge = new(-halfWidth, AwningHeight - drop, edge);
-        Vector3 rightEdge = new(halfWidth, AwningHeight - drop, edge);
-
-        builder.AddFlat(leftEdge, rightEdge, right, left, color);
-        builder.AddFlat(rightEdge, leftEdge, left, right, color * 0.5f);
-        builder.AddTriangle(left, leftEdge, left - new Vector3(0f, drop, 0f), color);
-        builder.AddTriangle(right, right - new Vector3(0f, drop, 0f), rightEdge, color);
-    }
-
-    /// <summary>Slanted corners below the ceiling of a passage.</summary>
-    private static void AddArch(BuildingMeshBuilder builder, in Building building, Vector3 color)
-    {
-        const float width = 1.4f;
-        const float rise = 1.1f;
-
-        var (depth, top) = (building.HalfDepth, building.Clearance);
-
-        foreach (var side in (ReadOnlySpan<float>)[-1f, 1f])
-        {
-            var outer = side * building.HalfWidth;
-            var inner = outer - side * width;
-            Vector3 low = new(outer, top - rise, depth);
-            Vector3 high = new(inner, top, depth);
-            Vector3 corner = new(outer, top, depth);
-            var back = new Vector3(0f, 0f, 2f * depth);
-
-            if (side < 0f)
-            {
-                builder.AddTriangle(low, high, corner, color);
-                builder.AddTriangle(low - back, corner - back, high - back, color);
-                builder.AddFlat(low - back, high - back, high, low, color);
-            }
-            else
-            {
-                builder.AddTriangle(low, corner, high, color);
-                builder.AddTriangle(low - back, high - back, corner - back, color);
-                builder.AddFlat(low, high, high - back, low - back, color);
-            }
-        }
     }
 }

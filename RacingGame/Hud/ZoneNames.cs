@@ -12,6 +12,8 @@ internal static class ZoneNames
         BlockStyle.Promenade => "PROMENADE",
         BlockStyle.Harbor => "HAFEN",
         BlockStyle.Villas => "VILLENHANG",
+        BlockStyle.Chinatown => "CHINATOWN",
+        BlockStyle.University => "UNIVERSITÄT",
         _ => throw new ArgumentOutOfRangeException(nameof(style), style, "This zone has no name.")
     };
 }

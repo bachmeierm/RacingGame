@@ -16,5 +16,11 @@ public enum BlockStyle
     Harbor,
 
     /// <summary>Houses with walls and gardens.</summary>
-    Villas
+    Villas,
+
+    /// <summary>Narrow houses with shops, lanterns above the street and gates.</summary>
+    Chinatown,
+
+    /// <summary>Brick buildings around lawns with old trees.</summary>
+    University
 }

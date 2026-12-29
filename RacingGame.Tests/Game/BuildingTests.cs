@@ -20,6 +20,7 @@ public sealed class BuildingTests
     private readonly StreetNetwork streets;
     private readonly HeightField terrain;
     private readonly Building[][] blocks;
+    private readonly Building[] spans;
 
     public BuildingTests()
     {
@@ -27,7 +28,8 @@ public sealed class BuildingTests
         plan = track.Streets!;
         streets = new StreetNetwork(plan);
         terrain = TerrainFitting.Fit(track.Terrain, new Road(track.Points), streets);
-        blocks = BuildingPlanner.Place(streets, plan.Blocks, terrain, TestData.BuildingSettings);
+        var buildings = BuildingPlanner.Place(streets, plan.Blocks, terrain, TestData.BuildingSettings);
+        (blocks, spans) = (buildings[..^1], buildings[^1]);
     }
 
     [Test]
@@ -76,8 +78,8 @@ public sealed class BuildingTests
 
         for (var i = 0; i < blocks.Length; i++)
         {
-            // Gardens have walls along the sidewalk with open gates.
-            if (streets.Blocks[i].Style is not { } style || style == BlockStyle.Villas)
+            // Gardens have walls along the sidewalk with open gates, and parks are open.
+            if (streets.Blocks[i].Style is not { } style || style == BlockStyle.Villas || IsPark(streets.Blocks[i]))
             {
                 continue;
             }
@@ -137,7 +139,8 @@ public sealed class BuildingTests
 
             if (arches.Length == 0)
             {
-                Assert.That(streets.Blocks[i].Style, Is.Null.Or.EqualTo(BlockStyle.Villas));
+                var block = streets.Blocks[i];
+                Assert.That(block.Style, IsPark(block) ? Is.Not.Null : Is.Null.Or.EqualTo(BlockStyle.Villas));
                 continue;
             }
 
@@ -177,6 +180,35 @@ public sealed class BuildingTests
                     Assert.That(first % 3 != second % 3 && first % 4 != second % 4 && first % 5 != second % 5);
                 }
             }
+        }
+    }
+
+    [Test]
+    public void GatesStandAtTheBordersOfChinatownAndLeaveTheLanesFree()
+    {
+        var gates = Array.FindAll(spans, span => span.Kind == BuildingKind.Gate);
+        var posts = Array.FindAll(spans, span => span.Kind == BuildingKind.GatePost);
+        Assert.That(gates, Has.Length.GreaterThan(3));
+        Assert.That(posts, Has.Length.EqualTo(2 * gates.Length));
+
+        foreach (var post in posts)
+        {
+            Assert.That(streets.TryFindSurface(post.Position, maxDistance: 20f, out var sample));
+            Assert.That(
+                MathF.Abs(Vector3.Dot(post.Position - sample.Center, sample.Right)),
+                Is.GreaterThan(sample.Width / 2f + 0.4f));
+            Assert.That(blocks.SelectMany(buildings => buildings).All(house => !house.Contains(post.Position)));
+        }
+
+        // Even a truck that jumps passes below, and a car above the ropes meets nothing.
+        Assert.That(gates.Min(gate => gate.Clearance), Is.GreaterThan(5f));
+        var world = new PhysicsWorld([], [], [BuildingCollision.Create(spans)!], terrain: null);
+        var ropes = Array.FindAll(spans, span => span.Kind == BuildingKind.Lanterns);
+        Assert.That(ropes, Has.Length.GreaterThan(30));
+
+        foreach (var rope in ropes)
+        {
+            Assert.That(world.TryCastRay(rope.Position, Vector3.UnitY, maxDistance: 20f, out _), Is.False);
         }
     }
 
@@ -295,7 +327,7 @@ public sealed class BuildingTests
     [Test]
     public void TheVisibleWallsFaceOutwards()
     {
-        foreach (var mesh in blocks.SelectMany(BuildingMeshes.Create))
+        foreach (var mesh in blocks.Append(spans).SelectMany(BuildingMeshes.Create))
         {
             for (var i = 0; i < mesh.Indices.Length; i += 3)
             {
@@ -337,6 +369,7 @@ public sealed class BuildingTests
         var plants = PlantingPlanner.Place(streets, plan.Blocks, blocks, terrain);
         Assert.That(plants.Count(plant => plant.Kind == NatureKind.Palm), Is.GreaterThan(50));
         Assert.That(plants.Count(plant => plant.Kind == NatureKind.Pine), Is.GreaterThan(50));
+        Assert.That(plants.Count(plant => plant.Kind == NatureKind.Oak), Is.GreaterThan(200));
 
         foreach (var plant in plants)
         {
@@ -396,12 +429,16 @@ public sealed class BuildingTests
             Assert.That(world.TryCastRay(
                 place + 100f * Vector3.UnitY, -Vector3.UnitY, maxDistance: 300f, out var hit));
             Assert.That(
-                hit.IsLoose, Is.EqualTo(block.Style is null or BlockStyle.Villas), $"{block.Style} at {place}");
+                hit.IsLoose,
+                Is.EqualTo(block.Style is null or BlockStyle.Villas or BlockStyle.University),
+                $"{block.Style} at {place}");
             checkedBlocks += block.Style is null ? 0 : 1;
         }
 
         Assert.That(checkedBlocks, Is.EqualTo(plan.Blocks.Length));
     }
+
+    private bool IsPark(StreetBlock block) => block.Point is { } point && plan.Blocks[point].IsOpen;
 
     private static WorldPosition[] GetCorners(Building building) =>
     [

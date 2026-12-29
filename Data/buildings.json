@@ -58,5 +58,41 @@
     "minGap": 10,
     "maxGap": 22,
     "passageDistance": null
+  },
+  "chinatown": {
+    "minWidth": 9,
+    "maxWidth": 16,
+    "minDepth": 10,
+    "maxDepth": 14,
+    "minHeight": 10,
+    "maxHeight": 24,
+    "setback": 0.1,
+    "minGap": 0,
+    "maxGap": 0,
+    "passageDistance": 60
+  },
+  "university": {
+    "minWidth": 22,
+    "maxWidth": 38,
+    "minDepth": 12,
+    "maxDepth": 17,
+    "minHeight": 11,
+    "maxHeight": 17,
+    "setback": 3,
+    "minGap": 0,
+    "maxGap": 0,
+    "passageDistance": 75
+  },
+  "campus": {
+    "minWidth": 22,
+    "maxWidth": 34,
+    "minDepth": 14,
+    "maxDepth": 18,
+    "minHeight": 11,
+    "maxHeight": 17,
+    "setback": 10,
+    "minGap": 24,
+    "maxGap": 40,
+    "passageDistance": null
   }
 }

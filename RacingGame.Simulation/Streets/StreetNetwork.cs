@@ -82,6 +82,26 @@ public sealed class StreetNetwork
         return pose with { Position = pose.Position + sample.Right * (sample.Width / 4f) };
     }
 
+    /// <param name="sample">A cross-section of a street.</param>
+    /// <param name="isLeft">The side to look at.</param>
+    /// <returns>The style of the block beside the street, or null if there is none or it is empty.</returns>
+    public BlockStyle? GetBlockStyle(in RoadSample sample, bool isLeft)
+    {
+        // Certainly behind the sidewalk.
+        const float distance = MaxSidewalkWidth + 1f;
+        var place = sample.Center - Origin + sample.Right * ((sample.Width / 2f + distance) * (isLeft ? -1f : 1f));
+
+        foreach (var block in blocks)
+        {
+            if (block.Contains(place.X, place.Z))
+            {
+                return block.Style;
+            }
+        }
+
+        return null;
+    }
+
     /// <param name="position">A place.</param>
     /// <param name="other">A road that does not belong to the network.</param>
     /// <returns>The closest street, or the other road if that one is closer.</returns>

@@ -51,10 +51,14 @@ public readonly record struct PlacedNature(
         return [.. result];
     }
 
+    /// <returns>True for everything with a trunk.</returns>
+    public static bool IsTree(NatureKind kind) =>
+        kind is NatureKind.Pine or NatureKind.DeadTree or NatureKind.Palm or NatureKind.Oak;
+
     /// <returns>The distance to the road that keeps cars and the view of the driver clear.</returns>
     public static float GetMinClearance(NatureKind kind, float scale) => kind switch
     {
-        NatureKind.Pine or NatureKind.DeadTree or NatureKind.Palm => 1f + 2.5f * scale,
+        _ when IsTree(kind) => 1f + 2.5f * scale,
         NatureKind.Rock => 0.5f + 1.3f * scale,
         _ => 1f * scale
     };
@@ -65,7 +69,7 @@ public readonly record struct PlacedNature(
     /// </summary>
     private static float GetFootHeight(in NatureObject item, float height, HeightField terrain)
     {
-        if (item.Kind is NatureKind.Pine or NatureKind.DeadTree or NatureKind.Palm)
+        if (IsTree(item.Kind))
         {
             return height;
         }

@@ -14,6 +14,7 @@ internal static class NatureShapes
     private const int PineTipCount = 8;
     private const int BranchCount = 9;
     private const int BushLeafCount = 64;
+    private const int OakCrownCount = 7;
 
     private const float PineHeight = 9f;
     private const float PineCrownStart = 1.5f;
@@ -21,6 +22,9 @@ internal static class NatureShapes
     private const float DeadTreeHeight = 6.5f;
     private const float DeadTreeBend = 0.35f;
     private const float BushRadius = 0.95f;
+    private const float OakHeight = 7.4f;
+    private const float OakForkHeight = 2.5f;
+    private const float OakCrownRadius = 1.75f;
     private const float PalmHeight = 7.5f;
     private const float PalmBend = 0.9f;
     private const int FrondCount = 13;
@@ -34,6 +38,8 @@ internal static class NatureShapes
     private static readonly Vector3 DeadWoodColor = new(0.13f, 0.115f, 0.1f);
     private static readonly Vector3 BushColor = new(0.024f, 0.03f, 0.014f);
     private static readonly Vector3 BushTipColor = new(0.045f, 0.052f, 0.022f);
+    private static readonly Vector3 OakColor = new(0.03f, 0.042f, 0.016f);
+    private static readonly Vector3 OakTipColor = new(0.075f, 0.085f, 0.026f);
     private static readonly Vector3 PalmBarkColor = new(0.12f, 0.095f, 0.07f);
     private static readonly Vector3 FrondColor = new(0.035f, 0.06f, 0.022f);
     private static readonly Vector3 FrondTipColor = new(0.075f, 0.1f, 0.035f);
@@ -62,6 +68,10 @@ internal static class NatureShapes
 
             case NatureKind.Palm:
                 AddPalm(builder, random);
+                break;
+
+            case NatureKind.Oak:
+                AddOak(builder, random);
                 break;
 
             case NatureKind.Rock:
@@ -186,6 +196,50 @@ internal static class NatureShapes
         }
     }
 
+    /// <summary>A short trunk that divides into branches, each of them with a ball of leaves.</summary>
+    private static void AddOak(Builder builder, Random random)
+    {
+        var fork = new Vector3(0f, OakForkHeight, 0f);
+        builder.AddTube(Vector3.UnitY * -BuriedHeight, fork, 0.3f, 0.2f, sideCount: 6, BarkColor);
+
+        for (var i = 0; i < OakCrownCount; i++)
+        {
+            // The last ones are in the middle above the others.
+            var isTop = i >= OakCrownCount - 2;
+            var (sine, cosine) = MathF.SinCos(i * 2.4f + random.NextSingle() * 0.6f);
+            var distance = isTop ? 0.7f : 2f * Vary(random, 0.2f);
+            var height = (isTop ? OakHeight - 1.6f : OakForkHeight + 1.7f) * Vary(random, 0.12f);
+            var center = new Vector3(cosine * distance, height, sine * distance);
+            builder.AddTube(fork, center, 0.12f, 0.05f, sideCount: 4, BarkColor);
+            AddCrown(builder, random, center, OakCrownRadius * Vary(random, 0.18f));
+        }
+    }
+
+    /// <summary>Overlapping leaves on a ball.</summary>
+    private static void AddCrown(Builder builder, Random random, Vector3 center, float radius)
+    {
+        const int leafCount = 26;
+
+        for (var i = 0; i < leafCount; i++)
+        {
+            var (sine, cosine) = MathF.SinCos(i * 2.4f + random.NextSingle() * 0.5f);
+            var height = float.Lerp(-0.85f, 1f, (i + random.NextSingle()) / leafCount);
+            var beside = MathF.Sqrt(MathF.Max(1f - height * height, 0f));
+            var direction = new Vector3(cosine * beside, height, sine * beside);
+            var across = Vector3.Normalize(Vector3.Cross(direction, GetRandomDirection(random)));
+            var up = Vector3.Cross(across, direction);
+            var middle = center + direction * (radius * Vary(random, 0.12f));
+            var size = radius * 0.5f * Vary(random, 0.25f);
+
+            // Lit like a ball, and darker below.
+            var color = Vector3.Lerp(OakColor * 0.6f, OakTipColor, height * 0.5f + 0.5f);
+            // Only visible from outside, because hundreds of them stand in a park.
+            builder.AddFrontLeaf(
+                middle - up * size, middle + across * size, middle + up * size - direction * (0.4f * size),
+                middle - across * size, direction, color * 0.7f, color, color);
+        }
+    }
+
     /// <summary>A trunk that leans a little below fronds that rise and then hang down.</summary>
     private static void AddPalm(Builder builder, Random random)
     {
@@ -207,7 +261,8 @@ internal static class NatureShapes
             var (sine, cosine) = MathF.SinCos(i * 2.4f + random.NextSingle() * 0.4f);
 
             // The inner fronds stand upright, the outer ones hang.
-            AddFrond(builder, previous, new Vector3(cosine, 0f, sine), rise: float.Lerp(-0.1f, 1f, i / (FrondCount - 1f)));
+            var rise = float.Lerp(-0.1f, 1f, i / (FrondCount - 1f));
+            AddFrond(builder, previous, new Vector3(cosine, 0f, sine), rise);
         }
     }
 
@@ -283,6 +338,24 @@ internal static class NatureShapes
             var c = new MeshVertex(tip, normal, tipColor);
             var d = new MeshVertex(left, normal, sideColor);
             vertices.AddRange([a, b, c, a, c, d, a, c, b, a, d, c]);
+        }
+
+        /// <summary>Adds a leaf that is only visible from the side of its normal.</summary>
+        public void AddFrontLeaf(
+            Vector3 start,
+            Vector3 left,
+            Vector3 tip,
+            Vector3 right,
+            Vector3 normal,
+            Vector3 startColor,
+            Vector3 sideColor,
+            Vector3 tipColor)
+        {
+            var a = new MeshVertex(start, normal, startColor);
+            var b = new MeshVertex(right, normal, sideColor);
+            var c = new MeshVertex(tip, normal, tipColor);
+            var d = new MeshVertex(left, normal, sideColor);
+            vertices.AddRange([a, b, c, a, c, d]);
         }
 
         /// <summary>Adds a deformed <see cref="Icosphere"/>.</summary>

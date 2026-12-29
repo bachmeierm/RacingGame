@@ -47,6 +47,14 @@ public sealed class Road
     /// </summary>
     public ReadOnlySpan<RoadSample> Samples => samples;
 
+    /// <summary>The length of the center line in meters.</summary>
+    public float Length => samples[^1].Distance;
+
+    /// <param name="distance">The distance from the start along the center line in meters.</param>
+    /// <returns>Nearly the cross-section at this place.</returns>
+    public ref readonly RoadSample GetSampleAt(float distance) =>
+        ref samples[(int)(Math.Clamp(distance / Length, 0f, 1f) * (samples.Length - 1))];
+
     /// <returns>The index of the sample that is closest to a position. Checks all of them.</returns>
     public int FindClosestSample(WorldPosition position)
     {

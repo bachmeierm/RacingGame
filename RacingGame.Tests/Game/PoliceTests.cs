@@ -190,6 +190,9 @@ public sealed class PoliceTests
         game.Run(seconds: 60f, _ => 0f);
         Assert.That(game.Police.Pursuit.State, Is.EqualTo(PursuitState.None));
 
+        // After the crash, cars can lie on each other. A player would also ask for a new start.
+        game.PutPlayerOnStreet();
+
         for (var i = 0; i < 120 * StepsPerSecond && game.CountActive() > 1; i++)
         {
             game.Step(maxSpeed: 15f);
@@ -495,8 +498,7 @@ public sealed class PoliceTests
                 [Streets.CreateCollision(), RoadProfile.CreateCollision(Canyon), BuildingCollision.Create(Buildings)!],
                 Terrain,
                 roadside: RoadBlock.CreateBarriers());
-            var place = TestData.GetStreet(Streets, "Laternenstraße").Samples[60];
-            Player.Reset(place.GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
+            PutPlayerOnStreet();
             traffic = new CityTraffic(
                 Map, world, firstVehicle: 1 + PoliceForce.GetCarCount(TestData.PoliceSettings), TestData.TrafficSettings, seed);
             Police = new PoliceForce(
@@ -553,6 +555,12 @@ public sealed class PoliceTests
         public Vehicle Patrol => PatrolCar.Vehicle;
 
         private Vehicle Player => world.Vehicles[0];
+
+        public void PutPlayerOnStreet()
+        {
+            var place = TestData.GetStreet(Streets, "Laternenstraße").Samples[60];
+            Player.Reset(place.GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
+        }
 
         public int ChooseNext(int way)
         {
