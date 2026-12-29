@@ -158,6 +158,9 @@ bewusst eng:
 - **Zeichnen:** ein instanzierter Aufruf mit Flächen zur Kamera, nach allem anderen. Durchsichtige Flächen prüfen die
   Tiefe, schreiben sie aber nicht. Sortiert wird nur nach Rauch, Staub und Funken. Wo Staub das Gelände schneidet,
   sieht man eine Kante, bis die Tiefe im Shader lesbar ist.
+- **Funken** kühlen von Weißgelb nach Rot ab und verlieren dabei Helligkeit. Ihre Farbe entsteht erst dadurch, denn
+  das Tonemapping macht alles sehr Helle weiß. Sind sie dünner als ein Pixel, werden sie breiter und durchsichtiger
+  statt zu flimmern.
 
 ### Editor: unveränderliche Zustände
 - Ein Zustand besteht aus Kontrollpunkten und unberührtem Gelände und ändert sich nie. Rückgängig heißt deshalb nur,
