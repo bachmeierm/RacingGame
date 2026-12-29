@@ -25,6 +25,7 @@
 RacingGame              Programm: Fenster, Eingabe, Kamera, UI, Spielablauf
 RacingGame.Simulation   Physik, Fahrmodell, KI-Fahrer, Duell, später Polizei
 RacingGame.Rendering    Renderer, Shader, ImGui-Ausgabe
+RacingGame.Audio        Tonausgabe, berechnete Klänge
 RacingGame.RHI          Grafik-Abstraktion
 RacingGame.RHI.Vulkan   Vulkan-Backend
 RacingGame.Tests        Tests
@@ -34,10 +35,12 @@ Abhängigkeiten:
 RacingGame ──> Simulation
            ──> Rendering ──> RHI
            ──> RHI.Vulkan ─> RHI
+           ──> Audio
 ```
 - `Simulation` und `Rendering` kennen sich nicht. `RacingGame` überträgt den Zustand in Renderdaten.
 - `Rendering` kennt nur die RHI. Das Backend wählt allein der Einstiegspunkt.
-- `ProjectDependencyTests` prüft diese Regeln für `Simulation`, `Rendering` und `RHI`.
+- `Audio` kennt keines der anderen Projekte. `RacingGame` gibt Drehzahl, Last und Orte weiter.
+- `ProjectDependencyTests` prüft diese Regeln für `Simulation`, `Rendering`, `Audio` und `RHI`.
 
 ## Abhängigkeiten von außen
 | Paket | Zweck | Lizenz |
@@ -45,7 +48,11 @@ RacingGame ──> Simulation
 | Silk.NET.Windowing, Silk.NET.Input | Fenster und Eingabe über GLFW, direkte GLFW-Aufrufe für die Anzeigeskalierung | MIT |
 | Silk.NET.Vulkan mit den Erweiterungen KHR und EXT | Vulkan-Aufrufe, Swapchain, Debug-Meldungen | MIT |
 | ImGui.NET | Dear ImGui für Debug-Fenster, Editor, Tacho und Duell-Anzeige | MIT |
+| Silk.NET.OpenAL | Aufrufe von OpenAL | MIT |
+| Silk.NET.OpenAL.Soft.Native | OpenAL Soft als eigene DLL `soft_oal.dll` | LGPL-2.0-or-later |
 | NUnit, NUnit3TestAdapter, Microsoft.NET.Test.Sdk | nur Tests | MIT |
+
+Wer das Spiel weitergibt, muss den Lizenztext von OpenAL Soft beilegen und die DLL austauschbar lassen.
 
 ## Entscheidungen mit Begründung
 
@@ -187,6 +194,17 @@ bewusst eng:
 - **Bremsspuren** sind Flächen von 1 m Länge, 2 cm über der Straße, 8192 in einem Ring. Sie hängen an der Welt statt an
   einer Textur der Straße, die bei 4,6 km viel zu groß wäre. Auf losem Untergrund gibt es keine, dort staubt es.
 - Menge und Haltbarkeit stehen in `Data/tires.json` und im Tuning-Fenster unter „Tires“.
+
+### Ton: berechnet auf eigenem Thread
+- **Kein Klang kommt aus Dateien.** Ein `ISynthesizer` berechnet fortlaufend Samples, OpenAL Soft mischt, legt sie in
+  den Raum und verschiebt die Tonhöhe bei Bewegung.
+- **Eigener Thread:** Er füllt die Puffer nach, sonst risse der Ton bei jedem langen Frame ab. Vier Puffer sind 43 ms,
+  das ist die Verzögerung zwischen Pedal und Ohr. Spiel und Thread tauschen nur einzelne Werte aus, ohne Sperren.
+- **Motor:** ein V8 aus seinen einzelnen Zündungen. Jede schickt einen Druckstoß in das Rohr ihrer Zylinderreihe, das
+  offene Ende wirft ihn zurück. Der Klang entsteht so aus Drehzahl und Last statt aus überblendeten Aufnahmen.
+- **Kamera als Ursprung:** Alle Orte sind relativ zur Kamera, wie beim Rendern. Zeitlupe macht alle Klänge tiefer.
+- **Ohne Tonausgabe** läuft das Spiel stumm weiter und meldet das in der Konsole. Die Werte stehen in
+  `Data/sound.json`.
 
 ### Gänge und Tacho: nur Anzeige
 - `Gearbox` leitet Gang und Drehzahl in jedem Schritt aus Tempo und Pedalen ab und wirkt auf nichts zurück. Er liegt

@@ -1,0 +1,10 @@
+{
+  "volume": 0.8,
+  "engineVolume": 1,
+  "exhaustLength": 2.4,
+  "engineRoughness": 0.35,
+  "engineUnevenness": 0.3,
+  "engineRumble": 0.35,
+  "coastingCutoff": 1400,
+  "fullLoadCutoff": 7000
+}

@@ -99,6 +99,9 @@ public sealed class Vehicle
     /// <summary>The speed of the engine in rad/s. Does not change how the vehicle drives.</summary>
     public float EngineSpeed => gearbox.EngineSpeed;
 
+    /// <summary>How far the throttle of the engine is open, from 0 to 1. It closes while the gearbox shifts.</summary>
+    public float EngineLoad => gearbox.EngineLoad;
+
     /// <summary>
     /// The angle from the movement to the direction of the vehicle in radians, positive if it points to the left.
     /// </summary>

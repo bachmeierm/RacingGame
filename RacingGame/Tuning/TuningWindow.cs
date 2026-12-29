@@ -5,6 +5,7 @@ using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Vehicles;
+using RacingGame.Sound;
 
 namespace RacingGame.Tuning;
 
@@ -20,7 +21,8 @@ internal sealed class TuningWindow(
     TuningPanel<TorchSettings> torches,
     TuningPanel<TireEffectSettings> tires,
     TuningPanel<ExhaustSettings> exhaust,
-    TuningPanel<SlowMotionSettings> slowMotion)
+    TuningPanel<SlowMotionSettings> slowMotion,
+    TuningPanel<SoundSettings> sound)
 {
     private static readonly Vector2 Position = new(16f, 266f);
     private static readonly Vector2 Size = new(650f, 440f);
@@ -44,6 +46,7 @@ internal sealed class TuningWindow(
             tires.Draw();
             exhaust.Draw();
             slowMotion.Draw();
+            sound.Draw();
             ImGui.EndTabBar();
         }
 
