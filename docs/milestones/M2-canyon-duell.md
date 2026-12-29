@@ -1,6 +1,6 @@
 # Meilenstein 2: Canyon-Duell
 
-Status: freigegeben.
+Status: abgeschlossen am 29.12.2026.
 
 ## Ziel
 Ein glaubwürdiges Canyon-Duell wie in NFS Carbon: nachts, Serpentinen, Abgrund, ein Gegner. Ist das richtig gut, trägt
@@ -221,9 +221,7 @@ Richtung stimmt.
 18. ✔ **Straßenrand:** Schilder, Barken und Laternen, im Editor platzierbar
 19. ✔ **Natur** und die Messungen für die Abnahme
 
-Offen ist nur noch das Urteil des Fahrers, siehe Abnahme.
-
-Danach ist der Umfang geschlossen: Neue Ideen kommen in die Planung von Meilenstein 3, nur Fehler werden noch behoben.
+Der Umfang ist geschlossen: Neue Ideen kommen in die Planung von Meilenstein 3, nur Fehler werden noch behoben.
 
 ## Risiken
 - **Kollision mit Dreiecken** war das größte technische Risiko und kam deshalb zuerst. Die eigene Physik trägt und

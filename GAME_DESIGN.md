@@ -32,7 +32,8 @@ Garage → freie Fahrt → Events (Geld, Respekt) → Heat steigt → weiterfahr
                    |
               SÜD-CANYON
 ```
-- **Stil (Vorschlag):** Mittelmeer-Küstenstadt bei Nacht, Neon
+- **Stil (Vorschlag):** Mittelmeer-Küstenstadt bei Nacht, Neon. Der Look der Viertel entscheidet sich in Meilenstein 3
+  an mehreren Minivierteln mit unterschiedlichem Stil und nassem, spiegelndem Asphalt.
 - **City:** Neon-Zentrum, Altstadtgassen, Abkürzungen, Sprünge
 - **Küste (West):** Hafen, Promenade
 - **Nord:** Wald, enge Haarnadeln, technisch
@@ -56,6 +57,8 @@ Besetzung **(Vorschlag)**, die Reviere sind die Viertel in der jeweiligen Himmel
 | Süd | Mara | alte Partnerin, Canyon-Spezialistin |
 | City (Finale) | Viktor Sand | Supersportwagen, hat Teile der Polizei gekauft |
 
+Entschieden ist Mara: Sie besitzt das Süd-Viertel und ist der erste Boss, in Meilenstein 3.
+
 Besiegte Bosse können der Crew beitreten (Blocker, Scout, Fixer).
 
 ## Events
@@ -72,6 +75,9 @@ Besiegte Bosse können der Crew beitreten (Blocker, Scout, Fixer).
 | 3 | Straßensperren |
 | 4 | Nagelbänder, SUVs, Einkesseln |
 | 5 | Helikopter, koordinierte Manöver |
+
+Auslöser: Eine Streife sieht Raserei oder Rammen. Streifenwagen lassen sich zerstören, das erhöht den Heat. Wer
+gefasst wird, verliert den Respekt dieser Nacht. Sicher ist er erst am Unterschlupf.
 
 Regeln: nichts erscheint im Sichtfeld, Sperren werden per Funk angekündigt, Entkommen durch Sichtkontakt abbrechen und abtauchen.
 
@@ -98,14 +104,15 @@ Zuerst Kratzer, Funken, Crash-Kamera. Später Verformung und abfallende Teile.
 ## Technik
 - C#, Vulkan über Silk.NET, eigener Code in diesem Repo (PlanetEngine nur als Referenz), eigene RHI
 - Physik: eigene Lösung, zugeschnitten auf Autos
-- Audio: OpenAL oder FMOD
+- Audio: OpenAL Soft, alle Geräusche berechnet
 - Editor im Spiel (Dear ImGui): Straßen-Splines, Events, Speichern als JSON
 - Fester Physik-Zeitschritt, datengetriebene Inhalte, keine Allokationen im Frame-Loop
 
 ## Meilensteine
 1. **Testfahrt:** Kasten auf vier Rädern, Controller, flaches Gelände
 2. **Canyon-Duell:** eine Canyon-Strecke mit Gelände und Editor, ein Gegner, Nachtstimmung
-3. **Vertical Slice:** City-Viertel mit Kreuzungen, ein Boss, Polizei mit einem Verfolger
+3. **Vertical Slice:** Süd-Viertel mit Kreuzungen und dünnem Verkehr, Sound, Polizei bis Heat 4, Mara als
+   Boss
 4. **Ausbau:** Küste, Nord, Ost, alle Bosse, Tuning, Story
 
 ## Vorerst nicht
@@ -114,6 +121,6 @@ Multiplayer, Filmsequenzen, Tag-Nacht-Wechsel, echte Fahrzeugmarken.
 ## Offene Fragen
 - Nur für dich oder später veröffentlichen? (Vorschlag: für dich, lizenzsauber)
 - Reviere: In welchen Canyons finden die Duelle für Hafen und City statt? Beide grenzen an keinen eigenen Canyon.
-- Zivilverkehr: Gegenverkehr und Beinahe-Unfälle setzen ihn voraus. Wie dicht, und ab welchem Meilenstein?
+- Zivilverkehr: In Meilenstein 3 dünn und nur im Süd-Viertel. Wie dicht wird er danach?
 - Multiplayer irgendwann? (Vorschlag: nein)
 - Endgültiger Titel

@@ -9,6 +9,8 @@
 - Fester Physik-Zeitschritt, datengetriebene Inhalte
 - Keine verwalteten Allokationen zur Laufzeit, durch Tests abgesichert
 - Editor im Spiel mit Dear ImGui, Daten als JSON
+- Audio mit OpenAL Soft über Silk.NET, alle Geräusche berechnet das Spiel, siehe `milestones/M3-vertical-slice.md`
+- Automodelle berechnet der Code, ein Format für fremde Modelle ist nicht nötig
 - Grafikeinstellungen mit den Stufen Low, Medium, High und Ultra. Ziel bei 1440p auf der RTX 2070:
 
   | Stufe | Bildrate | Zeit pro Frame |
@@ -398,7 +400,5 @@ bewusst eng:
 ## Später zu klären
 | Frage | Spätestens |
 |---|---|
-| Woher kommen Automodelle, welches Format (glTF?) | Meilenstein 3 |
-| Licht in der Stadt: viele Lichter, Spiegelungen | Meilenstein 3 |
-| Audio: OpenAL oder FMOD (Lizenz prüfen) | Meilenstein 3 |
+| Licht in der Stadt: viele Lichter, Verfahren für Spiegelungen | Meilenstein 3, Schritte 7 und 8 |
 | Kachelgröße und Streaming | Meilenstein 4 |
