@@ -86,11 +86,11 @@ internal sealed class NatureView
     /// <returns>The distance in meters up to which a kind is drawn. Then it is only a few pixels large.</returns>
     private static float GetMaxDistance(NatureKind kind) => kind switch
     {
-        NatureKind.Bush => 220f,
+        NatureKind.Bush or NatureKind.Hedge or NatureKind.Ivy => 220f,
         NatureKind.Rock => 450f,
 
         // Houses hide them earlier.
-        NatureKind.Oak => 600f,
+        NatureKind.Oak or NatureKind.StreetTree => 600f,
         _ => 1300f
     };
 

@@ -17,5 +17,14 @@ public enum NatureKind
     Palm,
 
     /// <summary>A large tree with a round crown.</summary>
-    Oak
+    Oak,
+
+    /// <summary>A small tree on a sidewalk.</summary>
+    StreetTree,
+
+    /// <summary>A piece of a hedge along its X axis. Vehicles drive through it.</summary>
+    Hedge,
+
+    /// <summary>Leaves that grow up a wall. The wall is behind it at Z = 0.</summary>
+    Ivy
 }

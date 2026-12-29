@@ -20,7 +20,7 @@ public sealed class RoadBlock
     public const int MaxBarriers = 6;
 
     // How far the cars stand on the sidewalk, and the width of a street from which on two of them fit, in meters.
-    private const float SidewalkShare = 0.9f;
+    private const float SidewalkShare = 0.3f;
     private const float MinWidthForTwo = 10.5f;
 
     private const float BarrierSpacing = 1.35f;

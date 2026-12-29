@@ -53,7 +53,8 @@ public readonly record struct PlacedNature(
 
     /// <returns>True for everything with a trunk.</returns>
     public static bool IsTree(NatureKind kind) =>
-        kind is NatureKind.Pine or NatureKind.DeadTree or NatureKind.Palm or NatureKind.Oak;
+        kind is NatureKind.Pine or NatureKind.DeadTree or NatureKind.Palm or NatureKind.Oak or
+            NatureKind.StreetTree;
 
     /// <returns>The distance to the road that keeps cars and the view of the driver clear.</returns>
     public static float GetMinClearance(NatureKind kind, float scale) => kind switch

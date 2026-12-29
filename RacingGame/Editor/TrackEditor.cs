@@ -362,9 +362,10 @@ internal sealed class TrackEditor
     {
         var blocks = BuildingPlanner.Place(network, plan.Blocks, Terrain, buildingSettings);
         Buildings = [.. blocks.SelectMany(buildings => buildings)];
-        cityPlants = PlantingPlanner.Place(network, plan.Blocks, blocks, Terrain);
         var lamps = StreetLampPlanner.Place(network);
-        streetObjects = [.. lamps, .. StreetPropPlanner.Place(network, plan.Blocks, lamps, blocks[^1])];
+        cityPlants = PlantingPlanner.Place(network, plan.Blocks, blocks, Terrain, lamps);
+        streetObjects =
+            [.. lamps, .. StreetPropPlanner.Place(network, plan.Blocks, lamps, cityPlants, blocks[^1])];
         meshes.ShowBuildings(blocks);
     }
 

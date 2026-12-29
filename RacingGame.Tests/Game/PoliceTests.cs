@@ -309,7 +309,9 @@ public sealed class PoliceTests
                     spikeCount += block.Spikes == null ? 0 : 1;
                     Assert.That(game.Police.HasNewRoadBlock);
                     Assert.That(game.CanPlayerSee(block.Position), Is.False);
-                    Assert.That((block.Position - game.PlayerPosition).Length(), Is.LessThan(320f));
+
+                    // The junctions on the way do not count for the distance.
+                    Assert.That((block.Position - game.PlayerPosition).Length(), Is.LessThan(350f));
                     Assert.That(game.CountBarriers(), Is.GreaterThanOrEqualTo(2));
                     narrowest = MathF.Min(narrowest, game.GetWidestGap());
                 }

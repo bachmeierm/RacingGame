@@ -1,12 +1,15 @@
 using System.Numerics;
 using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Streets;
 
 namespace RacingGame.Simulation.Buildings;
 
 /// <summary>
-/// Plants palms along the promenade and trees in gardens and parks. The same block always looks the same.
+/// Plants palms along the promenade, trees along the streets and in gardens and parks, hedges, and ivy on walls. The
+/// same block always looks the same.
 /// </summary>
 public static class PlantingPlanner
 {
@@ -24,18 +27,44 @@ public static class PlantingPlanner
     private const float ParkTreeInset = 3f;
     private const float ParkTreeShare = 0.75f;
 
+    // Squares have a pavement and fewer trees.
+    private const float SquareTreeShare = 0.4f;
+
     // Between a plant and a wall.
     private const float WallDistance = 1.2f;
+
+    // Trees on a sidewalk stand beside the curb. Only some streets have them.
+    private const float MinTreeSidewalkWidth = 3f;
+    private const float StreetTreeDistance = 17f;
+    private const float StreetTreeInset = 0.75f;
+    private const float StreetTreeEndDistance = 12f;
+    private const float StreetTreeShare = 0.65f;
+    private const float LampDistance = 3.5f;
+
+    // The hedge grows behind the wall of a garden and looks over it.
+    private const float HedgeShare = 0.45f;
+    private const float HedgeDistance = 0.65f;
+    private const float HedgeScale = 2.1f;
+
+    private const float WallIvyShare = 0.3f;
+    private const float HouseIvyShare = 0.3f;
+    private const float MinHouseIvySize = 3f;
+    private const float MaxHouseIvySize = 6f;
+
+    // The width of ivy compared to its height, including its lean.
+    private const float IvyHalfWidth = 1.3f;
 
     /// <param name="network">The streets with their blocks.</param>
     /// <param name="points">The points of the plan that belong to the blocks.</param>
     /// <param name="buildings">The buildings of each block.</param>
     /// <param name="terrain">The ground with the streets cut into it.</param>
+    /// <param name="lamps">The lamps on the sidewalks.</param>
     public static PlacedNature[] Place(
         StreetNetwork network,
         ReadOnlySpan<BlockPoint> points,
         Building[][] buildings,
-        HeightField terrain)
+        HeightField terrain,
+        ReadOnlySpan<StandingObject> lamps)
     {
         var result = new List<PlacedNature>();
 
@@ -51,9 +80,11 @@ public static class PlantingPlanner
             var random = new Random((int)(points[point].X * 6133) ^ (int)(points[point].Z * 15101));
             var places = block.Style switch
             {
+                BlockStyle.OldTown or BlockStyle.Neon or BlockStyle.Promenade when points[point].IsOpen =>
+                    GetParkTrees(block, random, NatureKind.StreetTree, SquareTreeShare),
                 BlockStyle.Promenade => GetPalms(block),
                 BlockStyle.Villas => GetGardenPlants(block, random),
-                BlockStyle.University => GetParkTrees(block, random),
+                BlockStyle.University => GetParkTrees(block, random, NatureKind.Oak, ParkTreeShare),
                 _ => []
             };
 
@@ -72,9 +103,116 @@ public static class PlantingPlanner
                         float.Lerp(0.8f, 1.2f, random.NextSingle())));
                 }
             }
+
+            AddWallPlants(result, buildings[i], random);
         }
 
+        AddStreetTrees(result, network, lamps);
+
         return [.. result];
+    }
+
+    /// <summary>Adds hedges behind the walls of gardens and ivy in front of walls and houses.</summary>
+    private static void AddWallPlants(List<PlacedNature> result, Building[] buildings, Random random)
+    {
+        foreach (ref readonly var building in buildings.AsSpan())
+        {
+            var yaw = MathF.Atan2(building.Front.X, building.Front.Z);
+            var variant = random.Next(PlacedNature.VariantCount);
+
+            if (building.Kind == BuildingKind.GardenWall)
+            {
+                if (random.NextSingle() < HedgeShare)
+                {
+                    var place = building.Position + building.Front * -(building.HalfDepth + HedgeDistance);
+                    result.Add(new PlacedNature(NatureKind.Hedge, variant, place, yaw, HedgeScale));
+                }
+
+                if (random.NextSingle() < WallIvyShare)
+                {
+                    AddIvy(result, building, variant, along: 0f, building.Height);
+                }
+            }
+            else if (building.Kind is BuildingKind.TownHouse or BuildingKind.College &&
+                     random.NextSingle() < HouseIvyShare)
+            {
+                // Must not grow beyond the edges of the front.
+                var size = MathF.Min(
+                    float.Lerp(MinHouseIvySize, MaxHouseIvySize, random.NextSingle()),
+                    MathF.Min(building.HalfWidth / IvyHalfWidth, building.Height));
+                var room = 1f - size * IvyHalfWidth / building.HalfWidth;
+                AddIvy(result, building, variant, along: (random.NextSingle() * 2f - 1f) * room, size);
+            }
+        }
+    }
+
+    private static void AddIvy(
+        List<PlacedNature> result, in Building building, int variant, float along, float height) => result.Add(
+        new PlacedNature(
+            NatureKind.Ivy,
+            variant,
+            building.Position + building.GetOffset(along, ahead: 1f),
+            MathF.Atan2(building.Front.X, building.Front.Z),
+            height));
+
+    private static void AddStreetTrees(
+        List<PlacedNature> result, StreetNetwork network, ReadOnlySpan<StandingObject> lamps)
+    {
+        foreach (var street in network.Streets)
+        {
+            var road = street.Road;
+            var start = road.Samples[0].Center;
+            var random = new Random((int)(start.X * 7919) ^ (int)(start.Z * 10007));
+
+            if (street.IsCountryRoad || street.Line.SidewalkWidth < MinTreeSidewalkWidth ||
+                random.NextSingle() > StreetTreeShare)
+            {
+                continue;
+            }
+
+            for (var distance = StreetTreeEndDistance;
+                 distance < road.Length - StreetTreeEndDistance;
+                 distance += StreetTreeDistance)
+            {
+                AddStreetTree(result, network, road.GetSampleAt(distance), isLeft: true, lamps, random);
+                AddStreetTree(result, network, road.GetSampleAt(distance), isLeft: false, lamps, random);
+            }
+        }
+    }
+
+    private static void AddStreetTree(
+        List<PlacedNature> result,
+        StreetNetwork network,
+        in RoadSample sample,
+        bool isLeft,
+        ReadOnlySpan<StandingObject> lamps,
+        Random random)
+    {
+        var place = sample.Center + sample.Right * ((sample.Width / 2f + StreetTreeInset) * (isLeft ? -1f : 1f)) +
+                    Vector3.UnitY * CurbPoint.CurbHeight;
+
+        if (network.GetBlockStyle(sample, isLeft) is not
+            (BlockStyle.Neon or BlockStyle.OldTown or BlockStyle.University or BlockStyle.Villas))
+        {
+            return;
+        }
+
+        foreach (ref readonly var lamp in lamps)
+        {
+            var offset = lamp.Pose.Position - place;
+
+            if (new Vector2(offset.X, offset.Z).Length() < LampDistance)
+            {
+                return;
+            }
+        }
+
+        result.Add(new PlacedNature(
+            NatureKind.StreetTree,
+            random.Next(PlacedNature.VariantCount),
+            place,
+            random.NextSingle() * MathF.Tau,
+            float.Lerp(0.95f, 1.25f, random.NextSingle())));
     }
 
     private static IEnumerable<(NatureKind Kind, Vector2 Place)> GetPalms(StreetBlock block)
@@ -110,7 +248,8 @@ public static class PlantingPlanner
         }
     }
 
-    private static IEnumerable<(NatureKind Kind, Vector2 Place)> GetParkTrees(StreetBlock block, Random random)
+    private static IEnumerable<(NatureKind Kind, Vector2 Place)> GetParkTrees(
+        StreetBlock block, Random random, NatureKind kind, float share)
     {
         var minimum = block.Outline.Aggregate(Vector3.Min);
         var maximum = block.Outline.Aggregate(Vector3.Max);
@@ -122,9 +261,9 @@ public static class PlantingPlanner
                 var shift = new Vector2(random.NextSingle() - 0.5f, random.NextSingle() - 0.5f) * (2f * ParkTreeShift);
                 var place = new Vector2(x, z) + shift;
 
-                if (random.NextSingle() < ParkTreeShare && IsInside(block, place, ParkTreeInset))
+                if (random.NextSingle() < share && IsInside(block, place, ParkTreeInset))
                 {
-                    yield return (NatureKind.Oak, place);
+                    yield return (kind, place);
                 }
             }
         }

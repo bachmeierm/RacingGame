@@ -19,6 +19,10 @@ internal static class PropBoxes
     private static readonly Vector3 White = new(0.4f, 0.4f, 0.4f);
     private static readonly Vector3 AwningRed = new(0.38f, 0.02f, 0.015f);
     private static readonly Vector3 Orange = new(0.5f, 0.17f, 0.01f);
+    private static readonly Vector3 Concrete = new(0.17f, 0.165f, 0.155f);
+    private static readonly Vector3 Leaves = new(0.025f, 0.05f, 0.015f);
+    private static readonly Vector3 FlowerPink = new(0.5f, 0.05f, 0.2f);
+    private static readonly Vector3 FlowerYellow = new(0.55f, 0.35f, 0.02f);
     private static readonly Vector3 Green = new(0.09f, 0.25f, 0.02f);
 
     private static readonly Vector3 PosterGlow = new Vector3(0.35f, 0.75f, 1f) * 1.6f;
@@ -104,6 +108,22 @@ internal static class PropBoxes
         AddRound(ref writer, Vector3.Zero, radius: 0.27f, halfHeight: 0.45f, BarrelBlue);
         AddRound(ref writer, new Vector3(0f, 0.15f, 0f), radius: 0.29f, halfHeight: 0.02f, BarrelBlue * 1.6f);
         AddRound(ref writer, new Vector3(0f, -0.15f, 0f), radius: 0.29f, halfHeight: 0.02f, BarrelBlue * 1.6f);
+    }
+
+    public static void AddPlanter(ref RoadsideWriter writer)
+    {
+        writer.Add(new Vector3(0f, -0.2f, 0f), new Vector3(0.42f, 0.25f, 0.42f), Concrete);
+        writer.Add(new Vector3(0f, 0.06f, 0f), new Vector3(0.45f, 0.04f, 0.45f), Concrete * 1.3f);
+        writer.Add(new Vector3(0f, 0.18f, 0f), new Vector3(0.36f, 0.12f, 0.36f), Leaves);
+        writer.Add(new Vector3(0f, 0.22f, 0f), new Vector3(0.28f, 0.15f, 0.28f), Leaves * 1.4f, rotation: EighthTurn);
+        ReadOnlySpan<Vector3> places =
+            [new(-0.2f, 0.33f, 0.14f), new(0.18f, 0.36f, 0.2f), new(0.05f, 0.39f, -0.12f), new(-0.17f, 0.35f, -0.22f)];
+
+        for (var i = 0; i < places.Length; i++)
+        {
+            var color = i % 2 == 0 ? FlowerPink : FlowerYellow;
+            writer.Add(places[i], new Vector3(0.075f, 0.05f, 0.075f), color, rotation: EighthTurn);
+        }
     }
 
     public static void AddShelterFrame(ref RoadsideWriter writer, bool isLit)
