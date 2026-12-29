@@ -22,6 +22,8 @@ internal sealed class SelfRecovery(LineTracker tracker)
     private const float DoneAngle = 0.5f;
     private const float DoneSpeed = 3f;
 
+    // A vehicle that already points to the line may still have an obstacle in front of it, so it always backs off.
+    private const float MinReverseTime = 1.2f;
     private const float MaxReverseTime = 1.8f;
     private const float Pedal = 0.6f;
     private const float SteeringGain = 2f;
@@ -74,7 +76,8 @@ internal sealed class SelfRecovery(LineTracker tracker)
             isActive = isStuck || (speed < TurnAroundSpeed && MathF.Abs(angle) > TurnAroundAngle);
             StartPhase(reverses: true);
         }
-        else if (isStuck || (isReversing && (phaseTime > MaxReverseTime || MathF.Abs(angle) < DoneAngle / 2f)))
+        else if (isStuck ||
+                 (isReversing && phaseTime > (MathF.Abs(angle) < DoneAngle / 2f ? MinReverseTime : MaxReverseTime)))
         {
             StartPhase(!isReversing);
         }
