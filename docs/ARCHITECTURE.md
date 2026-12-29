@@ -54,6 +54,10 @@ RacingGame ──> Simulation
 - **Preis:** doppelt so viele Schritte. Bei 60 FPS sind es vier pro Frame, daher gilt ein Budget von 0,5 ms pro Schritt
   auch mit Verkehr und Polizei. Reicht das nicht, werden zuerst weit entfernte Autos vereinfacht.
 
+- **Frame-Uhr:** Der Monitor zeigt die Frames gleichmäßig, aber der Treiber gibt den Loop ungleichmäßig frei, zum
+  Beispiel abwechselnd nach 4 und 10 ms. Wer damit rechnet, ruckelt, obwohl kein Bild fehlt. `FrameClock` glättet die
+  gemessene Zeit und folgt auf Dauer genau der echten. Gemessen bei 144 Hz: statt 4 bis 18 ms rechnet das Spiel mit 6,4
+  bis 7,7 ms (1. bis 99. Perzentil, High). Preis: Ein echter Einbruch der Bildrate kommt erst nach rund 20 Frames an.
 - **Zeitlupe** ändert nicht den Schritt, sondern lässt ihn seltener laufen. Die Ergebnisse der Simulation bleiben damit
   gleich, und die Interpolation hält das Bild flüssig.
 

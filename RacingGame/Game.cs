@@ -46,6 +46,7 @@ internal sealed class Game : IDisposable
     private readonly TrackEditor editor;
     private readonly EditorWindow editorWindow;
     private readonly EditorControls editorControls;
+    private readonly FrameClock frameClock = new();
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
     private GameScene scene;
@@ -203,7 +204,7 @@ internal sealed class Game : IDisposable
             var deltaTime = (float)Stopwatch.GetElapsedTime(lastFrame, now).TotalSeconds;
             lastFrame = now;
 
-            if (!RunFrame(Math.Min(deltaTime, MaxDeltaTime)))
+            if (!RunFrame(frameClock.Advance(Math.Min(deltaTime, MaxDeltaTime))))
             {
                 // Presenting paces the loop. Without it, a minimized window would occupy a CPU core.
                 Thread.Sleep(millisecondsTimeout: 5);
