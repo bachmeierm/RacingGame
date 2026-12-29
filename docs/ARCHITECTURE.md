@@ -161,15 +161,30 @@ bewusst eng:
 
 ### Partikel: auf der CPU
 - **Nur fürs Auge:** Partikel gehören nicht zur Simulation und berühren nichts. Ihr Zufall kann das Rennen deshalb nicht
-  verändern. Neue entstehen nach jedem Simulationsschritt aus den Kontakten der Autos und an den Fackeln.
+  verändern. Neue entstehen nach jedem Simulationsschritt aus den Kontakten von Karosserie und Reifen und an den
+  Fackeln.
 - **Feste Menge:** 8192 in einem Ring, die ältesten werden ersetzt. Bewegen und Aufbereiten kostet am Ziel 0,09 ms
   CPU-Zeit pro Frame (Release), dafür lohnt sich keine Berechnung auf der GPU.
 - **Zeichnen:** ein instanzierter Aufruf mit Flächen zur Kamera, nach allem anderen. Durchsichtige Flächen prüfen die
-  Tiefe, schreiben sie aber nicht. Sortiert wird nur nach Rauch, Staub und Funken. Wo Staub das Gelände schneidet,
-  sieht man eine Kante, bis die Tiefe im Shader lesbar ist.
+  Tiefe, schreiben sie aber nicht. Sortiert wird nur nach Rauch, Staub und Funken.
+- **Kante am Boden:** Wolken von Reifen kennen die Ebene des Bodens unter sich und lösen sich dort weich auf, ohne die
+  Tiefe zu lesen. Wo Wolken Felsen oder Planken schneiden, bleibt eine Kante.
+- **Sicht geht vor:** Wie viel Licht von Lampen eine Wolke zurückwirft, ist begrenzt, und direkt vor der Kamera sind
+  Wolken unsichtbar. Sonst blendet der Qualm des Gegners im eigenen Scheinwerferlicht, und der eigene füllt das Bild.
+- **Kosten:** Nebel und Licht werden pro Ecke statt pro Pixel berechnet, weil sich Wolken vielfach überdecken. Gemessen
+  mit zwei Autos im Drift (Release, RTX 2070, 2548 × 1414): das ganze Bild braucht dann höchstens 4,6 ms GPU-Zeit auf
+  Low, 6,0 auf High und 11,5 auf Ultra.
 - **Funken** kühlen von Weißgelb nach Rot ab und verlieren dabei Helligkeit. Ihre Farbe entsteht erst dadurch, denn
   das Tonemapping macht alles sehr Helle weiß. Sind sie dünner als ein Pixel, werden sie breiter und durchsichtiger
   statt zu flimmern.
+
+### Reifen: Rutschen wird geschätzt
+- Die Räder drehen und blockieren im Fahrmodell nicht. Wie schnell der Gummi rutscht, folgt deshalb aus dem seitlichen
+  Tempo jenseits des Schräglaufs mit dem meisten Grip und daraus, wie nah die Bremskraft am Grip liegt. Der Wert ist nur
+  für das Auge und ändert keine Kraft.
+- **Bremsspuren** sind Flächen von 1 m Länge, 2 cm über der Straße, 8192 in einem Ring. Sie hängen an der Welt statt an
+  einer Textur der Straße, die bei 4,6 km viel zu groß wäre. Auf losem Untergrund gibt es keine, dort staubt es.
+- Menge und Haltbarkeit stehen in `Data/tires.json` und im Tuning-Fenster unter „Tires“.
 
 ### Editor: unveränderliche Zustände
 - Ein Zustand besteht aus Kontrollpunkten und unberührtem Gelände und ändert sich nie. Rückgängig heißt deshalb nur,

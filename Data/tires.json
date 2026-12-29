@@ -1,0 +1,8 @@
+{
+  "minSlipSpeed": 1.5,
+  "fullSlipSpeed": 12,
+  "skidMarkOpacity": 0.8,
+  "skidMarkLifetime": 180,
+  "smokePerSecond": 60,
+  "dustPerMeter": 0.5
+}

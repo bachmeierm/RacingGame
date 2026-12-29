@@ -15,6 +15,7 @@ public sealed class Renderer : IDisposable
     private readonly SeaRenderer seaRenderer;
     private readonly BoxRenderer boxRenderer;
     private readonly MeshRenderer meshRenderer;
+    private readonly SkidMarkRenderer skidMarkRenderer;
     private readonly ParticleRenderer particleRenderer;
     private readonly SkyRenderer skyRenderer;
     private readonly ShadowRenderer shadowRenderer;
@@ -55,6 +56,7 @@ public sealed class Renderer : IDisposable
         seaRenderer = new SeaRenderer(device, SceneFormat);
         boxRenderer = new BoxRenderer(device, SceneFormat);
         meshRenderer = new MeshRenderer(device, SceneFormat);
+        skidMarkRenderer = new SkidMarkRenderer(device, SceneFormat);
         particleRenderer = new ParticleRenderer(device, SceneFormat);
         skyRenderer = new SkyRenderer(device, SceneFormat);
         shadowRenderer = new ShadowRenderer(device, boxRenderer, meshRenderer);
@@ -170,6 +172,7 @@ public sealed class Renderer : IDisposable
         shadowRenderer.Dispose();
         skyRenderer.Dispose();
         particleRenderer.Dispose();
+        skidMarkRenderer.Dispose();
         meshRenderer.Dispose();
         boxRenderer.Dispose();
         cityRenderer?.Dispose();
@@ -188,6 +191,7 @@ public sealed class Renderer : IDisposable
         cityRenderer?.CreatePipeline(sampleCount);
         boxRenderer.CreatePipeline(sampleCount);
         meshRenderer.CreatePipeline(sampleCount);
+        skidMarkRenderer.CreatePipeline(sampleCount);
         particleRenderer.CreatePipeline(sampleCount);
         skyRenderer.CreatePipeline(sampleCount);
 
@@ -259,7 +263,8 @@ public sealed class Renderer : IDisposable
 
     private void DrawScene(CommandList commands, in FrameContent content)
     {
-        // Ground and sky come after the others, because they hide parts of them. Particles blend with what is behind.
+        // Ground and sky come after the others, because they hide parts of them. Marks and particles
+        // blend with what is behind.
         boxRenderer.Draw(commands, content.View, content);
         meshRenderer.Draw(commands, content.View, content.Scene.Meshes);
 
@@ -274,6 +279,7 @@ public sealed class Renderer : IDisposable
 
         skyRenderer.Draw(commands, content.View);
         cityRenderer?.Draw(commands, content.View);
+        skidMarkRenderer.Draw(commands, content.View, content.Scene.SkidMarks);
         particleRenderer.Draw(commands, content.View, content.Scene.Particles);
     }
 

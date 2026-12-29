@@ -5,6 +5,7 @@ using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Maths;
 
@@ -14,6 +15,7 @@ public sealed class RendererTests : GpuFixture
 {
     private readonly GameScene scene = TestData.CreateScene();
     private readonly ParticleSystem particles = new();
+    private readonly SkidMarks skidMarks = new(vehicleCount: 1);
     private readonly FreeCamera camera = new(new WorldPosition(0, 3, 0));
 
     private Renderer renderer = null!;
@@ -41,6 +43,13 @@ public sealed class RendererTests : GpuFixture
         particles.Add(ParticleKind.Spark, new WorldPosition(0, 2, -5), Vector3.UnitX, lifetime: 100f);
         particles.Add(ParticleKind.Dust, new WorldPosition(0, 3, -5), Vector3.Zero, lifetime: 100f);
         particles.Add(ParticleKind.Dust, camera.Position, Vector3.Zero, lifetime: 100f);
+
+        for (var i = 0; i < 10; i++)
+        {
+            var position = new WorldPosition(0, 0, -i);
+            skidMarks.Extend(
+                tire: 0, new TireContact(position, Vector3.UnitY, Vector3.Zero, SlipSpeed: 10f, IsLoose: false), 1f);
+        }
     }
 
     [TearDown]
@@ -179,6 +188,7 @@ public sealed class RendererTests : GpuFixture
                 Boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f),
                 RailBeams = scene.CreateRailBeams(camera.Position, interpolationAmount: 0f),
                 Meshes = meshes.CreateInstances(camera.Position),
+                SkidMarks = skidMarks.CreateInstances(camera.Position, lifetime: 100f),
                 Particles = particles.CreateInstances(camera.Position),
                 Lights = scene.CreateLights(TestData.AtmosphereSettings, camera.Position, interpolationAmount: 0f)
             };

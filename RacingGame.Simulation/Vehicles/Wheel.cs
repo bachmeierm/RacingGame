@@ -27,6 +27,9 @@ internal struct Wheel
     /// <summary>The force between the wheel and the surface in N.</summary>
     public float Load { get; set; }
 
+    /// <summary>How fast the tire slides over the surface in m/s.</summary>
+    public float SlipSpeed { get; set; }
+
     /// <summary>The speed of the rolling wheel in rad/s, positive forwards.</summary>
     public float RollSpeed { get; set; }
 

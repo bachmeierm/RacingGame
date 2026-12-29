@@ -50,11 +50,13 @@ internal sealed class Game : IDisposable
     private readonly FixedTimeStep simulationTime = new(PhysicsWorld.TimeStep);
 
     private GameScene scene;
+    private TireEffects tireEffects;
     private BarrierSettings barrierSettings;
     private DriverSettings opponentSettings;
     private DuelSettings duelSettings;
     private AtmosphereSettings atmosphereSettings;
     private TorchSettings torchSettings;
+    private TireEffectSettings tireEffectSettings;
     private Road? previewedRoad;
     private bool usesFreeCamera;
     private bool isEditing;
@@ -75,6 +77,7 @@ internal sealed class Game : IDisposable
         var graphicsFile = new SettingsFile<GraphicsSettings>(DataFolder.GetPath("graphics.json"));
         var atmosphereFile = new SettingsFile<AtmosphereSettings>(DataFolder.GetPath("atmosphere.json"));
         var torchFile = new SettingsFile<TorchSettings>(DataFolder.GetPath("torches.json"));
+        var tireEffectFile = new SettingsFile<TireEffectSettings>(DataFolder.GetPath("tires.json"));
         var slowMotionFile = new SettingsFile<SlowMotionSettings>(DataFolder.GetPath("slow-motion.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
@@ -84,6 +87,7 @@ internal sealed class Game : IDisposable
         var graphicsSettings = graphicsFile.Load();
         atmosphereSettings = atmosphereFile.Load();
         torchSettings = torchFile.Load();
+        tireEffectSettings = tireEffectFile.Load();
 
         var trackData = track.Files.Load();
         objects = track.Objects;
@@ -155,6 +159,12 @@ internal sealed class Game : IDisposable
                 torchSettings,
                 copy: values => values with { },
                 ApplyTorchSettings),
+            new TuningPanel<TireEffectSettings>(
+                "Tires",
+                tireEffectFile,
+                tireEffectSettings,
+                copy: values => values with { },
+                ApplyTireEffectSettings),
             new TuningPanel<SlowMotionSettings>(
                 "Slow motion",
                 slowMotionFile,
@@ -186,6 +196,7 @@ internal sealed class Game : IDisposable
         editorControls = new EditorControls(keyboard, mouse, editor);
 
         scene = CreateScene(carSettings, PlayerStartSample);
+        tireEffects = CreateTireEffects();
 
         foreach (var mesh in objects.Meshes)
         {
@@ -300,6 +311,14 @@ internal sealed class Game : IDisposable
         }
     }
 
+    private void ApplyTireEffectSettings(TireEffectSettings values)
+    {
+        tireEffectSettings = values;
+        tireEffects.Settings = values;
+    }
+
+    private TireEffects CreateTireEffects() => new(particles, tireEffectSettings, scene.World.Vehicles.Length);
+
     private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(
         carSettings,
         barrierSettings,
@@ -334,6 +353,7 @@ internal sealed class Game : IDisposable
         userInterface.ShowEditor(editorWindow);
         previewedRoad = null;
         particles.Clear();
+        tireEffects.Clear();
     }
 
     /// <summary>Puts the car on the edited road next to the camera.</summary>
@@ -350,6 +370,7 @@ internal sealed class Game : IDisposable
             var last = editor.Road.Samples.Length - 1;
             var margin = Math.Min(StartMargin, last / 2);
             scene = CreateScene(scene.Player.Settings, Math.Clamp(closest, margin, last - margin));
+            tireEffects = CreateTireEffects();
         }
         catch (ArgumentException exception)
         {
@@ -404,6 +425,7 @@ internal sealed class Game : IDisposable
             Boxes = boxes,
             RailBeams = scene.CreateRailBeams(cameraPose.Position, simulationTime.InterpolationAmount),
             Meshes = meshes.CreateInstances(cameraPose.Position),
+            SkidMarks = tireEffects.CreateSkidMarks(cameraPose.Position),
             Particles = particles.CreateInstances(cameraPose.Position),
             Lights = scene.CreateLights(
                 atmosphereSettings, cameraPose.Position, simulationTime.InterpolationAmount)
@@ -463,6 +485,7 @@ internal sealed class Game : IDisposable
         {
             scene.Step();
             crashEffects.Update(scene.World);
+            tireEffects.Update(scene.World);
             scene.Torches?.Step(particles, cameraPose.Position);
 
             foreach (ref readonly var impact in scene.World.Breaks)
