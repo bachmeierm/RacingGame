@@ -48,6 +48,9 @@ internal sealed class Gearbox
     /// <summary>In rad/s.</summary>
     public float EngineSpeed { get; private set; }
 
+    /// <summary>How far the throttle is open, from 0 to 1. It closes for a moment after shifting.</summary>
+    public float EngineLoad { get; private set; }
+
     public void Apply(VehicleSettings settings)
     {
         idleSpeed = settings.IdleRpm * RadiansPerSecondPerRpm;
@@ -69,6 +72,7 @@ internal sealed class Gearbox
     {
         Gear = 1;
         EngineSpeed = idleSpeed;
+        EngineLoad = 0f;
         timeSinceShift = shiftTime;
     }
 
@@ -97,6 +101,7 @@ internal sealed class Gearbox
         var launchShare = isReverse ? input.Brake : Gear == 1 ? input.Throttle : 0f;
         var target = redline * MathF.Max(wheelShare, launchShare * LaunchShare);
 
+        EngineLoad = timeSinceShift < shiftTime ? 0f : isReverse ? input.Brake : input.Throttle;
         EngineSpeed += (Math.Clamp(target, idleSpeed, redline) - EngineSpeed) * EngineRate * PhysicsWorld.TimeStep;
     }
 

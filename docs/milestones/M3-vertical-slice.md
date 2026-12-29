@@ -1,6 +1,6 @@
 # Meilenstein 3: Vertical Slice
 
-Status: Entwurf, noch nicht freigegeben. **(Vorschlag)** = noch nicht entschieden.
+Status: freigegeben, auch die mit **(Vorschlag)** markierten Punkte. Sie gelten, bis der Fahrer sie ändert.
 
 ## Ziel
 Der Core Loop im Kleinen: Du fährst nachts durch ein Viertel, sammelst Respekt, hängst die Polizei ab und forderst am

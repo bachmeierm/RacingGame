@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
+using RacingGame.Audio;
 using RacingGame.Editor;
 using RacingGame.Effects;
 using RacingGame.Rendering;
@@ -10,6 +11,7 @@ using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Vehicles;
+using RacingGame.Sound;
 using RacingGame.Tuning;
 using Silk.NET.Input;
 using Silk.NET.Maths;
@@ -42,6 +44,10 @@ internal sealed class Game : IDisposable
     private readonly CrashEffects crashEffects;
     private readonly FreeCamera freeCamera = new(default);
     private readonly FreeCameraControls freeCameraControls;
+
+    // Null if the computer cannot play sounds.
+    private readonly GameSounds? sounds;
+
     private readonly SceneMeshes meshes;
     private readonly NatureView natureView;
     private readonly TrackEditor editor;
@@ -83,6 +89,7 @@ internal sealed class Game : IDisposable
         var tireEffectFile = new SettingsFile<TireEffectSettings>(DataFolder.GetPath("tires.json"));
         var exhaustFile = new SettingsFile<ExhaustSettings>(DataFolder.GetPath("exhaust.json"));
         var slowMotionFile = new SettingsFile<SlowMotionSettings>(DataFolder.GetPath("slow-motion.json"));
+        var soundFile = new SettingsFile<SoundSettings>(DataFolder.GetPath("sound.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
         barrierSettings = barrierFile.Load();
@@ -93,6 +100,7 @@ internal sealed class Game : IDisposable
         torchSettings = torchFile.Load();
         tireEffectSettings = tireEffectFile.Load();
         exhaustSettings = exhaustFile.Load();
+        var soundSettings = soundFile.Load();
 
         var trackData = track.Files.Load();
         objects = track.Objects;
@@ -181,7 +189,13 @@ internal sealed class Game : IDisposable
                 slowMotionFile,
                 slowMotion.Settings,
                 copy: values => values with { },
-                values => slowMotion.Settings = values));
+                values => slowMotion.Settings = values),
+            new TuningPanel<SoundSettings>(
+                "Sound",
+                soundFile,
+                soundSettings,
+                copy: values => values with { },
+                ApplySoundSettings));
         userInterface = new UserInterface(keyboard, mouse, WindowScale.Get(window), tuningWindow);
         keyboard.KeyDown += OnKeyDown;
 
@@ -215,6 +229,16 @@ internal sealed class Game : IDisposable
         {
             meshes.Add(mesh);
         }
+
+        // Last, because the sound starts at once.
+        if (AudioDevice.TryOpen() is { } audioDevice)
+        {
+            sounds = new GameSounds(audioDevice, soundSettings, scene.Player);
+        }
+        else
+        {
+            Console.Error.WriteLine("The game is silent, because there is no working audio output.");
+        }
     }
 
     public void Run()
@@ -238,6 +262,7 @@ internal sealed class Game : IDisposable
 
     public void Dispose()
     {
+        sounds?.Dispose();
         renderer.Dispose();
         device.Dispose();
         userInterface.Dispose();
@@ -336,6 +361,14 @@ internal sealed class Game : IDisposable
         scene.ExhaustSettings = values;
     }
 
+    private void ApplySoundSettings(SoundSettings values)
+    {
+        if (sounds != null)
+        {
+            sounds.Settings = values;
+        }
+    }
+
     private TireEffects CreateTireEffects() => new(particles, tireEffectSettings, scene.World.Vehicles.Length);
 
     private GameScene CreateScene(VehicleSettings carSettings, int startSample) => new(
@@ -374,6 +407,7 @@ internal sealed class Game : IDisposable
         freeCamera.Place(cameraPose);
         userInterface.ShowEditor(editorWindow);
         previewedRoadside = null;
+        sounds?.Mute();
         particles.Clear();
         tireEffects.Clear();
     }
@@ -426,6 +460,17 @@ internal sealed class Game : IDisposable
         }
 
         UpdateCamera(deltaTime, gameTime);
+
+        if (!isEditing)
+        {
+            var player = scene.Player;
+            sounds?.Update(
+                player,
+                player.GetInterpolatedPose(simulationTime.InterpolationAmount),
+                cameraPose,
+                deltaTime,
+                gameTime);
+        }
 
         // Every change of the track places the objects again.
         if (isEditing && previewedRoadside != editor.Roadside)

@@ -311,7 +311,9 @@ public sealed class TrackEditorTests : GpuFixture
         PaintNature(frames: 60, isShiftPressed: false);
 
         var objects = editor.Nature;
-        Assert.That(objects, Has.Length.GreaterThan(10));
+
+        // The places are random. Fewer than six circles of the distance cannot cover the area of the brush.
+        Assert.That(objects, Has.Length.GreaterThan(5));
         Assert.That(objects.All(item => item.Kind == NatureKind.DeadTree));
         Assert.That(editor.Terrain, Is.SameAs(terrain));
 

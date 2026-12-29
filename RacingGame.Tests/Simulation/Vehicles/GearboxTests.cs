@@ -46,6 +46,25 @@ public sealed class GearboxTests
     }
 
     [Test]
+    public void TheThrottleOfTheEngineClosesWhileShifting()
+    {
+        var gearbox = new Gearbox(Settings);
+        var closedSteps = 0;
+        var shifts = 0;
+
+        for (var speed = 0f; speed < Settings.TopSpeedKmh / 3.6f; speed += 8f / StepsPerSecond)
+        {
+            var gear = gearbox.Gear;
+            gearbox.Update(speed, FullThrottle);
+            shifts += gearbox.Gear == gear ? 0 : 1;
+            closedSteps += gearbox.EngineLoad == 0f ? 1 : 0;
+        }
+
+        Assert.That(shifts, Is.Positive);
+        Assert.That(closedSteps, Is.EqualTo(shifts * Settings.ShiftTime * StepsPerSecond).Within(shifts));
+    }
+
+    [Test]
     public void TappingTheThrottleDoesNotShiftAgainAndAgain()
     {
         for (var speed = 1f; speed < Settings.BoostTopSpeedKmh / 3.6f; speed += 1f)

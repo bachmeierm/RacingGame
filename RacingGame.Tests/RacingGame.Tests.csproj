@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../RacingGame/RacingGame.csproj" />
+    <ProjectReference Include="../RacingGame.Audio/RacingGame.Audio.csproj" />
     <ProjectReference Include="../RacingGame.Rendering/RacingGame.Rendering.csproj" />
     <ProjectReference Include="../RacingGame.RHI.Vulkan/RacingGame.RHI.Vulkan.csproj" />
     <ProjectReference Include="../RacingGame.Simulation/RacingGame.Simulation.csproj" />
