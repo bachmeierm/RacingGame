@@ -10,7 +10,10 @@ namespace RacingGame.Simulation.Buildings;
 /// <param name="Setback">The distance to the sidewalk.</param>
 /// <param name="MinGap">The smallest distance between two buildings.</param>
 /// <param name="MaxGap">The largest distance between two buildings.</param>
-/// <param name="PassageShare">The share of buildings with a passage beside them that a car fits through.</param>
+/// <param name="PassageDistance">
+/// After this length of fronts without a gap, there is a passage that a car fits through. It leads into the courtyard.
+/// Null if the gaps are wide enough.
+/// </param>
 public sealed record BlockRules(
     float MinWidth,
     float MaxWidth,
@@ -21,4 +24,4 @@ public sealed record BlockRules(
     float Setback,
     float MinGap,
     float MaxGap,
-    float PassageShare);
+    float? PassageDistance);

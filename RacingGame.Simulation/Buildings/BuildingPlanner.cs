@@ -20,19 +20,20 @@ public static class BuildingPlanner
     /// <returns>The buildings of each block, in the order of the blocks.</returns>
     public static Building[][] Place(
         StreetNetwork network,
-        ReadOnlySpan<BlockPoint> points,
+        BlockPoint[] points,
         HeightField terrain,
         BuildingSettings settings)
     {
         var result = new Building[network.Blocks.Length][];
 
-        for (var i = 0; i < result.Length; i++)
+        // The blocks do not depend on each other.
+        Parallel.For(0, result.Length, i =>
         {
             var block = network.Blocks[i];
             result[i] = block.Point is { } point
                 ? FillBlock(block, points[point], network.Origin, terrain, settings.GetRules(points[point].Style))
                 : [];
-        }
+        });
 
         return result;
     }
@@ -52,10 +53,12 @@ public static class BuildingPlanner
         {
             case BlockStyle.Neon:
                 lots.LineStreets(BuildingKind.Tower, rules);
+                lots.FillCourtyard(BuildingKind.Tower, rules);
                 break;
 
             case BlockStyle.OldTown:
                 lots.LineStreets(BuildingKind.TownHouse, rules);
+                lots.FillCourtyard(BuildingKind.TownHouse, rules);
                 break;
 
             case BlockStyle.Promenade:

@@ -9,7 +9,7 @@
     "setback": 0.3,
     "minGap": 0,
     "maxGap": 0,
-    "passageShare": 0.15
+    "passageDistance": 90
   },
   "oldTown": {
     "minWidth": 8,
@@ -21,7 +21,7 @@
     "setback": 0.1,
     "minGap": 0,
     "maxGap": 0,
-    "passageShare": 0.12
+    "passageDistance": 55
   },
   "promenade": {
     "minWidth": 24,
@@ -33,7 +33,7 @@
     "setback": 7,
     "minGap": 8,
     "maxGap": 16,
-    "passageShare": 0
+    "passageDistance": null
   },
   "harbor": {
     "minWidth": 30,
@@ -45,7 +45,7 @@
     "setback": 8,
     "minGap": 14,
     "maxGap": 26,
-    "passageShare": 0
+    "passageDistance": null
   },
   "villas": {
     "minWidth": 12,
@@ -57,6 +57,6 @@
     "setback": 8,
     "minGap": 10,
     "maxGap": 22,
-    "passageShare": 0
+    "passageDistance": null
   }
 }
