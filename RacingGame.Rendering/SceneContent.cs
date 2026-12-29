@@ -14,6 +14,9 @@ public readonly ref struct SceneContent
     /// <summary>The beams of the breakable guardrails. X points towards the road.</summary>
     public required ReadOnlySpan<BoxInstance> RailBeams { get; init; }
 
+    /// <summary>The bodies and wheels of the cars. Those with the same shape should follow each other.</summary>
+    public required ReadOnlySpan<CarInstance> Cars { get; init; }
+
     public required ReadOnlySpan<MeshInstance> Meshes { get; init; }
 
     /// <summary>The plants and rocks. Batches with the same shape should follow each other.</summary>

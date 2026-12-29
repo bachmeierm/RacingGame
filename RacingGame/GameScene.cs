@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Cars;
 using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
@@ -21,8 +22,8 @@ internal sealed class GameScene
     private const int OpponentIndex = 1;
 
     private static readonly Vector3 PylonColor = new(0.9f, 0.08f, 0.25f);
-    private static readonly Vector3 PlayerColor = new(0.05f, 0.25f, 0.8f);
-    private static readonly Vector3 OpponentColor = new(0.55f, 0.03f, 0.04f);
+    private static readonly Vector3 PlayerColor = new(0.02f, 0.13f, 0.5f);
+    private static readonly Vector3 OpponentColor = new(0.38f, 0.015f, 0.02f);
     private static readonly Vector3 ParkedCarColor = new(0.45f, 0.45f, 0.5f);
 
     private readonly Road road;
@@ -130,6 +131,19 @@ internal sealed class GameScene
 
     public Vehicle Player => World.Vehicles[PlayerIndex];
 
+    /// <param name="index">The index in the vehicles of the world.</param>
+    public CarLook GetCarLook(int index)
+    {
+        if (index == PlayerIndex)
+        {
+            return new CarLook(CarModel.Player, PlayerColor, HasLights(index));
+        }
+
+        return index == OpponentIndex && Race != null
+            ? new CarLook(CarModel.Rival, OpponentColor, HasLights(index))
+            : new CarLook(CarModel.Player, ParkedCarColor, HasLights(index));
+    }
+
     /// <summary>Advances the world by one step.</summary>
     public void Step()
     {
@@ -207,14 +221,6 @@ internal sealed class GameScene
         }
 
         var next = objects.Boxes.Length;
-
-        for (var i = 0; i < World.Vehicles.Length; i++)
-        {
-            var color = GetCarColor(i);
-            var car = instances.AsSpan(next, TestCar.InstanceCount);
-            TestCar.WriteInstances(World.Vehicles[i], color, HasLights(i), cameraPosition, interpolationAmount, car);
-            next += TestCar.InstanceCount;
-        }
 
         for (var i = 0; i < World.Props.Length; i++)
         {
@@ -301,16 +307,6 @@ internal sealed class GameScene
     /// <summary>Parked cars come after those that drive and are dark.</summary>
     private bool HasLights(int carIndex) => carIndex < litCarCount;
 
-    private Vector3 GetCarColor(int index)
-    {
-        if (index == PlayerIndex)
-        {
-            return PlayerColor;
-        }
-
-        return index == OpponentIndex && Race != null ? OpponentColor : ParkedCarColor;
-    }
-
     /// <summary>Adds either the posts or the beams of the breakable guardrails, no matter whether broken.</summary>
     /// <returns>Their number.</returns>
     private int AddRailParts(
@@ -362,7 +358,7 @@ internal sealed class GameScene
         // Fragments stay in the world after their guardrail was restored, so they need their own room.
         railBeams = new BoxInstance[railParts.Length - postCount + GameWorld.MaxFragmentCount];
         instances = new BoxInstance[
-            objects.Boxes.Length + World.Vehicles.Length * TestCar.InstanceCount + World.Props.Length +
+            objects.Boxes.Length + World.Props.Length +
             (Torches == null ? 0 : Torches.Count) + roadsideView.InstanceCapacity + postCount +
             GameWorld.MaxFragmentCount];
     }

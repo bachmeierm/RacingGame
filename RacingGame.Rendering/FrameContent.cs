@@ -15,6 +15,9 @@ internal readonly ref struct FrameContent
     /// <summary>The beams of the breakable guardrails, already uploaded.</summary>
     public required FrameData<BoxInstance> RailBeams { get; init; }
 
+    /// <summary>The bodies and wheels of the cars, already uploaded.</summary>
+    public required FrameData<CarInstance> Cars { get; init; }
+
     public required SceneContent Scene { get; init; }
 
     public required PostProcessing PostProcessing { get; init; }
