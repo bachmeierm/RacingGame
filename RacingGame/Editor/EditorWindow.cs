@@ -3,6 +3,7 @@ using ImGuiNET;
 using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Roadside;
+using RacingGame.Simulation.Streets;
 
 namespace RacingGame.Editor;
 
@@ -18,6 +19,7 @@ internal sealed class EditorWindow(TrackEditor editor)
     private static readonly string[] BarrierNames = Enum.GetNames<RoadBarrier>();
     private static readonly string[] KindNames = ["Curve sign, left", "Curve sign, right", "Warning board", "Lantern"];
     private static readonly string[] NatureNames = ["Pine", "Dead tree", "Bush", "Rock"];
+    private static readonly string[] BlockNames = ["Empty", .. Enum.GetNames<BlockStyle>()];
 
     /// <param name="scale">Enlarges the window on displays with a high resolution.</param>
     public void Draw(float scale)
@@ -42,7 +44,7 @@ internal sealed class EditorWindow(TrackEditor editor)
 
     private void DrawFileButtons()
     {
-        DrawButton("Save", editor.HasUnsavedChanges && editor.IsRoadValid, editor.Save);
+        DrawButton("Save", editor.HasUnsavedChanges && editor.IsValid, editor.Save);
         ImGui.SameLine();
         DrawButton("Undo", editor.CanUndo, editor.Undo);
         ImGui.SameLine();
@@ -93,6 +95,13 @@ internal sealed class EditorWindow(TrackEditor editor)
         {
             editor.Mode = EditorMode.Nature;
             DrawNature();
+            ImGui.EndTabItem();
+        }
+
+        if (editor is { Streets: { } network, StreetPlan: { } plan } && ImGui.BeginTabItem("Streets"))
+        {
+            editor.Mode = EditorMode.Streets;
+            DrawStreets(network, plan);
             ImGui.EndTabItem();
         }
 
@@ -175,6 +184,73 @@ internal sealed class EditorWindow(TrackEditor editor)
         paint.Size = DrawSlider("Size", paint.Size, 0.3f, 3f, "%.1f", out _);
         ImGui.EndDisabled();
         ImGui.Text($"{editor.Nature.Length} plants and rocks");
+    }
+
+    private void DrawStreets(StreetNetwork network, StreetPlan plan)
+    {
+        var tool = editor.StreetTool;
+        ImGui.TextWrapped(
+            "Click: select a cube, a street or a block. Drag: move. Shift+drag: height. " +
+            "Shift+click: connect two junctions. Ins: new junction or bend below the mouse.");
+        ImGui.Text($"{plan.Junctions.Length} junctions, {plan.Streets.Length} streets, {network.Blocks.Length} blocks");
+        ImGui.Separator();
+        DrawButton("Remove (Del)", tool.CanRemove, editor.RemoveSelection);
+        ImGui.SameLine();
+        DrawButton("Make junction", tool.Selection.Part == StreetPart.Bend, tool.SplitStreet);
+
+        // The buttons may have changed the plan, and the visible network follows in the next frame.
+        var selection = tool.Selection;
+        plan = editor.StreetPlan!;
+        ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X * 0.55f);
+
+        if (selection.Part is StreetPart.Street or StreetPart.Bend && selection.Index < plan.Streets.Length)
+        {
+            DrawStreet(tool, plan.Streets[selection.Index]);
+        }
+        else if (selection.Part == StreetPart.Block && selection.Index < network.Blocks.Length)
+        {
+            DrawBlock(tool, network, plan);
+        }
+
+        ImGui.PopItemWidth();
+    }
+
+    private static void DrawStreet(StreetTool tool, StreetLine street)
+    {
+        ImGui.Text($"Street from junction {street.Start} to {street.End}");
+        var width = DrawSlider(
+            "Width", street.Width, StreetNetwork.MinWidth, StreetNetwork.MaxWidth, "%.1f m", out var hasChanged);
+
+        if (hasChanged)
+        {
+            tool.ChangeStreet(old => old with { Width = width });
+        }
+
+        var sidewalk = DrawSlider(
+            "Sidewalks",
+            street.SidewalkWidth,
+            StreetNetwork.MinSidewalkWidth,
+            StreetNetwork.MaxSidewalkWidth,
+            "%.1f m",
+            out hasChanged);
+
+        if (hasChanged)
+        {
+            tool.ChangeStreet(old => old with { SidewalkWidth = sidewalk });
+        }
+    }
+
+    private static void DrawBlock(StreetTool tool, StreetNetwork network, StreetPlan plan)
+    {
+        var point = network.Blocks[tool.Selection.Index].Point;
+
+        // The first name stands for a block without a style.
+        var style = point is { } index && index < plan.Blocks.Length ? (int)plan.Blocks[index].Style + 1 : 0;
+
+        if (ImGui.Combo("Block", ref style, BlockNames, BlockNames.Length))
+        {
+            tool.SetBlockStyle(network, style == 0 ? null : (BlockStyle)(style - 1));
+        }
     }
 
     private static void DrawObject(RoadsideTool tool, RoadsideObject item)

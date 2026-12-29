@@ -32,6 +32,7 @@ public sealed class StreetNetwork
 
     private readonly Street[] streets;
     private readonly StreetJunction[] junctions;
+    private readonly StreetBlock[] blocks;
 
     /// <param name="plan">The streets.</param>
     /// <exception cref="ArgumentException">The plan has a street or a junction that is not possible.</exception>
@@ -54,6 +55,8 @@ public sealed class StreetNetwork
         {
             junctions[i] = CreateJunction(plan, i, layouts[i]);
         }
+
+        blocks = BlockFinder.Find(this, plan.Blocks);
     }
 
     /// <summary>The origin of all relative positions.</summary>
@@ -65,6 +68,9 @@ public sealed class StreetNetwork
     /// <summary>In the order of the plan.</summary>
     public ReadOnlySpan<StreetJunction> Junctions => junctions;
 
+    /// <summary>The areas between the streets.</summary>
+    public ReadOnlySpan<StreetBlock> Blocks => blocks;
+
     /// <returns>The pose of a car on the right lane at the start of the first street.</returns>
     public Pose GetStartPose()
     {
@@ -73,6 +79,33 @@ public sealed class StreetNetwork
         var pose = sample.GetPose(Vehicle.RecoveryHeight);
 
         return pose with { Position = pose.Position + sample.Right * (sample.Width / 4f) };
+    }
+
+    /// <param name="position">A place.</param>
+    /// <param name="other">A road that does not belong to the network.</param>
+    /// <returns>The closest street, or the other road if that one is closer.</returns>
+    public Road FindClosestRoad(WorldPosition position, Road other) =>
+        streets.Select(street => street.Road).Prepend(other).MinBy(
+            road => (road.Samples[road.FindClosestSample(position)].Center - position).LengthSquared())!;
+
+    /// <returns>The index of the street whose lanes or sidewalks are at a place, or null.</returns>
+    public int? FindStreet(WorldPosition position)
+    {
+        for (var i = 0; i < streets.Length; i++)
+        {
+            var road = streets[i].Road;
+            ref readonly var sample = ref road.Samples[road.FindClosestSample(position)];
+            var offset = position - sample.Center;
+            var reach = streets[i].Line.Width / 2f + streets[i].Line.SidewalkWidth;
+
+            if (MathF.Abs(Vector3.Dot(offset, sample.Right)) < reach &&
+                MathF.Abs(Vector3.Dot(offset, sample.Forward)) < Road.SampleDistance)
+            {
+                return i;
+            }
+        }
+
+        return null;
     }
 
     /// <returns>The solid surface of everything.</returns>
@@ -119,7 +152,7 @@ public sealed class StreetNetwork
     {
         foreach (var street in streets)
         {
-            yield return street.Road.Samples.ToArray();
+            yield return CreateGroundSamples(street.Road.Samples);
         }
 
         foreach (var junction in junctions)
@@ -153,6 +186,21 @@ public sealed class StreetNetwork
         }
     }
 
+    /// <returns>Only as many cross-sections as the ground needs, because fitting it takes most of the time.</returns>
+    private static RoadSample[] CreateGroundSamples(ReadOnlySpan<RoadSample> samples)
+    {
+        var result = new List<RoadSample>();
+
+        for (var i = 0; i < samples.Length - 1; i += (int)(TerrainFitting.MaxSampleDistance / Road.SampleDistance))
+        {
+            result.Add(samples[i]);
+        }
+
+        result.Add(samples[^1]);
+
+        return [.. result];
+    }
+
     /// <returns>Cross-sections from the center of a junction to its edge, level like the junction.</returns>
     private static RoadSample[] CreateSpoke(WorldPosition center, in RoadSample end)
     {
@@ -160,12 +208,16 @@ public sealed class StreetNetwork
         var length = toEnd.Length();
         var forward = toEnd / length;
         var right = Vector3.Normalize(Vector3.Cross(forward, Vector3.UnitY));
-        var count = (int)MathF.Ceiling(length / Road.SampleDistance);
+        var count = (int)MathF.Ceiling(length / TerrainFitting.MaxSampleDistance);
         var result = new RoadSample[count + 1];
 
         for (var i = 0; i <= count; i++)
         {
-            result[i] = end with { Center = center + toEnd * ((float)i / count), Forward = forward, Right = right };
+            var distance = length * i / count;
+            result[i] = end with
+            {
+                Center = center + forward * distance, Forward = forward, Right = right, Distance = distance
+            };
         }
 
         return result;

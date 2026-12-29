@@ -13,11 +13,12 @@ internal enum EditorMode
     Road,
     Terrain,
     Roadside,
-    Nature
+    Nature,
+    Streets
 }
 
 /// <summary>
-/// Edits the road, the terrain, the roadside and nature and shows every change immediately.
+/// Edits the road, the terrain, the roadside, nature and the streets and shows every change immediately.
 /// May allocate while it is open.
 /// </summary>
 internal sealed class TrackEditor
@@ -33,6 +34,7 @@ internal sealed class TrackEditor
     private TrackData? discardWarning;
     private RoadClearance clearance;
     private string roadError = "";
+    private string streetError = "";
 
     /// <param name="files">Where the track is stored.</param>
     /// <param name="track">The contents of the files.</param>
@@ -48,13 +50,14 @@ internal sealed class TrackEditor
         TerrainPaint = new TerrainPaint(history);
         RoadsideTool = new RoadsideTool(history);
         NaturePaint = new NaturePaint(history);
+        StreetTool = new StreetTool(history);
 
         shown = track;
         Road = new Road(track.Points);
         Streets = track.Streets == null ? null : new StreetNetwork(track.Streets);
         Terrain = TerrainFitting.Fit(track.Terrain, Road, Streets);
         Roadside = StandingObject.Place(track.Roadside, Road, Terrain);
-        clearance = new RoadClearance(Road, Terrain);
+        clearance = new RoadClearance(Road, Terrain, Streets);
         Nature = PlacedNature.Place(track.Nature, clearance, Terrain);
         meshes.ShowRoad(Road);
         meshes.ShowTerrain(Terrain);
@@ -71,8 +74,8 @@ internal sealed class TrackEditor
     /// <summary>The last valid road.</summary>
     public Road Road { get; private set; }
 
-    /// <summary>The streets of the city, or null without one.</summary>
-    public StreetNetwork? Streets { get; }
+    /// <summary>The last valid streets of the city, or null without one.</summary>
+    public StreetNetwork? Streets { get; private set; }
 
     /// <summary>The terrain with road and streets cut into it.</summary>
     public HeightField Terrain { get; private set; }
@@ -89,17 +92,26 @@ internal sealed class TrackEditor
 
     public NaturePaint NaturePaint { get; }
 
+    /// <summary>Only useful with <see cref="Streets"/>.</summary>
+    public StreetTool StreetTool { get; }
+
     public RoadPoint[] Points => history.Current.Points;
 
     public RoadsideObject[] Objects => history.Current.Roadside;
+
+    /// <summary>The plan of the streets, or null without a city.</summary>
+    public StreetPlan? StreetPlan => history.Current.Streets;
 
     public PointSelection Selection => roadTool.Selection;
 
     /// <summary>False while the points do not form a road that can be driven.</summary>
     public bool IsRoadValid => roadError.Length == 0;
 
+    /// <summary>False while something cannot be driven and therefore not be saved.</summary>
+    public bool IsValid => IsRoadValid && streetError.Length == 0;
+
     /// <summary>What went wrong, or empty.</summary>
-    public string Message => IsRoadValid ? FileMessage : roadError;
+    public string Message => !IsRoadValid ? roadError : streetError.Length > 0 ? streetError : FileMessage;
 
     public bool HasUnsavedChanges => history.HasUnsavedChanges;
 
@@ -108,7 +120,8 @@ internal sealed class TrackEditor
     public bool CanRedo => history.CanRedo;
 
     private bool IsBusy =>
-        roadTool.IsDragging || TerrainPaint.IsPainting || RoadsideTool.IsDragging || NaturePaint.IsPainting;
+        roadTool.IsDragging || TerrainPaint.IsPainting || RoadsideTool.IsDragging || NaturePaint.IsPainting ||
+        StreetTool.IsDragging;
 
     private string FileMessage { get; set; } = "";
 
@@ -130,6 +143,10 @@ internal sealed class TrackEditor
 
             case EditorMode.Nature:
                 NaturePaint.Update(input, Terrain, clearance);
+                break;
+
+            case EditorMode.Streets when Streets != null:
+                StreetTool.Update(input, Streets, Terrain);
                 break;
         }
 
@@ -158,6 +175,10 @@ internal sealed class TrackEditor
             case EditorMode.Nature:
                 NaturePaint.AddMarkers(cameraPosition, Terrain, markers);
                 break;
+
+            case EditorMode.Streets when Streets != null:
+                StreetTool.AddMarkers(cameraPosition, Streets, markers);
+                break;
         }
 
         return markers;
@@ -176,7 +197,9 @@ internal sealed class TrackEditor
         }
     }
 
-    /// <summary>Adds a point behind the selected ones or an object below the mouse, depending on the mode.</summary>
+    /// <summary>
+    /// Adds a point behind the selected ones, or an object or a street below the mouse, depending on the mode.
+    /// </summary>
     public void Insert()
     {
         // The new point lies on the visible road, which an invalid road does not have.
@@ -195,9 +218,13 @@ internal sealed class TrackEditor
         {
             RoadsideTool.Insert(Road);
         }
+        else if (Mode == EditorMode.Streets && Streets != null)
+        {
+            StreetTool.Insert(Streets);
+        }
     }
 
-    /// <summary>Removes the selected points or the selected object, depending on the mode.</summary>
+    /// <summary>Removes the selected points, object or street, depending on the mode.</summary>
     public void RemoveSelection()
     {
         if (IsBusy)
@@ -212,6 +239,10 @@ internal sealed class TrackEditor
         else if (Mode == EditorMode.Roadside)
         {
             RoadsideTool.RemoveSelection();
+        }
+        else if (Mode == EditorMode.Streets && Streets != null)
+        {
+            StreetTool.RemoveSelection();
         }
     }
 
@@ -235,8 +266,8 @@ internal sealed class TrackEditor
     {
         ShowChanges();
 
-        // The game could not load an invalid road anymore.
-        if (IsBusy || !IsRoadValid)
+        // The game could not load an invalid track anymore.
+        if (IsBusy || !IsValid)
         {
             return;
         }
@@ -300,7 +331,7 @@ internal sealed class TrackEditor
 
     private void PreviewPoints(RoadPoint[] points)
     {
-        history.Preview(history.Current with { Points = points });
+        history.Preview(history.Current.WithPoints(points));
     }
 
     private void ShowChanges()
@@ -327,12 +358,30 @@ internal sealed class TrackEditor
             }
         }
 
-        var hasNewGround = current.Points != shown.Points || current.Terrain != shown.Terrain;
+        if (current.Streets != null && current.Streets != shown.Streets)
+        {
+            try
+            {
+                Streets = new StreetNetwork(current.Streets);
+                streetError = "";
+                meshes.ShowStreets(Streets);
+            }
+            catch (ArgumentException exception)
+            {
+                // Keeps showing the last valid streets.
+                streetError = exception.Message;
+            }
+        }
+
+        // The style of a block does not change the ground.
+        var hasNewGround = current.Points != shown.Points || current.Terrain != shown.Terrain ||
+            current.Streets?.Junctions != shown.Streets?.Junctions ||
+            current.Streets?.Streets != shown.Streets?.Streets;
 
         if (hasNewGround)
         {
             Terrain = TerrainFitting.Fit(current.Terrain, Road, Streets);
-            clearance = new RoadClearance(Road, Terrain);
+            clearance = new RoadClearance(Road, Terrain, Streets);
             meshes.ShowTerrain(Terrain);
         }
 

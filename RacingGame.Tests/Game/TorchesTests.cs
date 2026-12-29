@@ -37,7 +37,7 @@ public sealed class TorchesTests
             terrain,
             new SceneObjects(),
             StandingObject.Place(track.Roadside, road, terrain),
-            PlacedNature.Place(track.Nature, new RoadClearance(road, terrain), terrain),
+            PlacedNature.Place(track.Nature, new RoadClearance(road, terrain, streets), terrain),
             streets,
             road.Samples[10].GetPose(height: 0.5f),
             TestData.ExhaustSettings,

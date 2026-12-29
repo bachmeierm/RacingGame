@@ -45,7 +45,8 @@ public sealed class RendererTests : GpuFixture
         meshes.ShowTerrain(TestData.Terrain);
         meshes.ShowStreets(new StreetNetwork(new StreetPlan(
             [new StreetPoint(-40, 0, -30), new StreetPoint(40, 0, -30), new StreetPoint(0, 0, -90)],
-            [new StreetLine(0, 1, 12f, 3f, []), new StreetLine(1, 2, 20f, 3f, []), new StreetLine(2, 0, 8f, 2f, [])])));
+            [new StreetLine(0, 1, 12f, 3f, []), new StreetLine(1, 2, 20f, 3f, []), new StreetLine(2, 0, 8f, 2f, [])],
+            [])));
 
         carView = new CarView(renderer, scene.World.Vehicles.Length);
         natureView = new NatureView(renderer);

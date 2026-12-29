@@ -14,6 +14,9 @@ public readonly record struct CurbPoint(Vector3 Position, Vector3 Outwards, floa
     /// </summary>
     public const int CornerCount = 4;
 
+    /// <summary>The corner at the outer edge of the sidewalk.</summary>
+    public const int OuterCorner = 2;
+
     public const float CurbHeight = 0.12f;
 
     // Slanted, so that bodies that slide along do not get caught.

@@ -1,11 +1,12 @@
 using System.Numerics;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Streets;
 
 namespace RacingGame.Simulation.Nature;
 
 /// <summary>
-/// Knows how far places are away from a road and its barriers. A grid remembers the closest part of the road, because
+/// Knows how far places are away from roads and their barriers. A grid remembers the closest part of a road, because
 /// searching all of them for thousands of plants would take too long while editing.
 /// </summary>
 public sealed class RoadClearance
@@ -14,8 +15,9 @@ public sealed class RoadClearance
     public const float MaxDistance = 15f;
 
     private const int NoSample = -1;
+    private const int RowsPerBand = 64;
 
-    private readonly Road road;
+    private readonly RoadSample[] samples;
     private readonly WorldPosition origin;
     private readonly int columns;
     private readonly int rows;
@@ -23,9 +25,10 @@ public sealed class RoadClearance
 
     /// <param name="road">The road.</param>
     /// <param name="terrain">Only places on this terrain are measured.</param>
-    public RoadClearance(Road road, HeightField terrain)
+    /// <param name="streets">The streets of a city, if there is one.</param>
+    public RoadClearance(Road road, HeightField terrain, StreetNetwork? streets = null)
     {
-        this.road = road;
+        samples = [.. road.Samples, .. streets?.GetGroundSamples().SelectMany(part => part) ?? []];
         origin = terrain.Origin;
         columns = terrain.Columns;
         rows = terrain.Rows;
@@ -35,10 +38,17 @@ public sealed class RoadClearance
         var distances = new float[closestSamples.Length];
         Array.Fill(distances, float.PositiveInfinity);
 
-        for (var i = 0; i < road.Samples.Length; i++)
+        // The editor waits for the result after every change. Bands of rows do not depend on each other.
+        Parallel.For(0, (rows + RowsPerBand - 1) / RowsPerBand, band =>
         {
-            Mark(i, distances);
-        }
+            var firstRow = band * RowsPerBand;
+            var lastRow = Math.Min(firstRow + RowsPerBand, rows) - 1;
+
+            for (var i = 0; i < samples.Length; i++)
+            {
+                Mark(i, distances, firstRow, lastRow);
+            }
+        });
     }
 
     /// <summary>Measures the distance to the part of the road that leaves the least room.</summary>
@@ -60,7 +70,7 @@ public sealed class RoadClearance
             return float.PositiveInfinity;
         }
 
-        ref readonly var sample = ref road.Samples[index];
+        ref readonly var sample = ref samples[index];
         return GetClearance(sample, new Vector2((float)(x - sample.Center.X), (float)(z - sample.Center.Z)));
     }
 
@@ -73,16 +83,16 @@ public sealed class RoadClearance
     }
 
     /// <summary>Remembers a sample at all grid points around it where no other one leaves less room.</summary>
-    private void Mark(int index, float[] distances)
+    private void Mark(int index, float[] distances, int minRow, int maxRow)
     {
-        ref readonly var sample = ref road.Samples[index];
+        ref readonly var sample = ref samples[index];
         var reach = MaxDistance + MathF.Max(
             RoadProfile.GetReach(sample, isLeft: true), RoadProfile.GetReach(sample, isLeft: false));
         var center = sample.Center - origin;
         var firstColumn = Math.Max((int)((center.X - reach) / HeightField.Spacing), 0);
         var lastColumn = Math.Min((int)((center.X + reach) / HeightField.Spacing), columns - 1);
-        var firstRow = Math.Max((int)((center.Z - reach) / HeightField.Spacing), 0);
-        var lastRow = Math.Min((int)((center.Z + reach) / HeightField.Spacing), rows - 1);
+        var firstRow = Math.Max((int)((center.Z - reach) / HeightField.Spacing), minRow);
+        var lastRow = Math.Min((int)((center.Z + reach) / HeightField.Spacing), maxRow);
 
         for (var row = firstRow; row <= lastRow; row++)
         {
