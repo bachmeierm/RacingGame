@@ -37,7 +37,8 @@ public sealed class BuildingTests
         {
             var block = streets.Blocks[i];
             var buildings = blocks[i];
-            Assert.That(buildings, Has.Length.GreaterThan(2), $"Block {i}, {block.Style}");
+            Assert.That(
+                buildings, block.Style is null ? Is.Empty : Has.Length.GreaterThan(2), $"Block {i}, {block.Style}");
 
             for (var j = 0; j < buildings.Length; j++)
             {
@@ -100,16 +101,32 @@ public sealed class BuildingTests
                 }
             }
 
-            while (open.TryPop(out var cell))
+            Spread();
+
+            for (var x = 0; x < columns; x++)
             {
-                Visit(cell.X - 1, cell.Z);
-                Visit(cell.X + 1, cell.Z);
-                Visit(cell.X, cell.Z - 1);
-                Visit(cell.X, cell.Z + 1);
+                for (var z = 0; z < rows; z++)
+                {
+                    Visit(x, z);
+                    Assert.That(Spread(), Is.LessThan(maxTrappedCells), $"Block {i}, {block.Style}");
+                }
             }
 
-            var trapped = isFree.Cast<bool>().Count(cell => cell);
-            Assert.That(trapped, Is.LessThan(maxTrappedCells), $"Block {i}, {block.Style}");
+            int Spread()
+            {
+                var count = 0;
+
+                while (open.TryPop(out var cell))
+                {
+                    count++;
+                    Visit(cell.X - 1, cell.Z);
+                    Visit(cell.X + 1, cell.Z);
+                    Visit(cell.X, cell.Z - 1);
+                    Visit(cell.X, cell.Z + 1);
+                }
+
+                return count;
+            }
 
             void Visit(int x, int z)
             {
@@ -258,8 +275,9 @@ public sealed class BuildingTests
             var place = streets.Origin + block.GetInnerPoint();
             Assert.That(world.TryCastRay(
                 place with { Y = 200 }, -Vector3.UnitY, maxDistance: 300f, out var hit));
-            Assert.That(hit.IsLoose, Is.EqualTo(block.Style == BlockStyle.Villas), $"{block.Style} at {place}");
-            checkedBlocks++;
+            Assert.That(
+                hit.IsLoose, Is.EqualTo(block.Style is null or BlockStyle.Villas), $"{block.Style} at {place}");
+            checkedBlocks += block.Style is null ? 0 : 1;
         }
 
         Assert.That(checkedBlocks, Is.EqualTo(plan.Blocks.Length));

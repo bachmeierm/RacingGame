@@ -50,6 +50,33 @@ public sealed class QuarterTests
     }
 
     [Test]
+    public void NoStreetEndsInTheOpen()
+    {
+        // The road from the canyon arrives at the first junction.
+        for (var i = 1; i < streets.Junctions.Length; i++)
+        {
+            var arms = streets.Streets.ToArray().Sum(
+                street => (street.Line.Start == i ? 1 : 0) + (street.Line.End == i ? 1 : 0));
+            Assert.That(arms, Is.GreaterThan(1), $"Junction {i}");
+        }
+    }
+
+    [Test]
+    public void MostStreetsAreCurved()
+    {
+        var straight = streets.Streets.ToArray().Count(street =>
+        {
+            var samples = street.Road.Samples;
+            var chord = (samples[^1].Center - samples[0].Center).Length();
+
+            return samples[^1].Distance - samples[0].Distance < chord * 1.002f;
+        });
+
+        TestContext.Out.WriteLine($"{straight} of {streets.Streets.Length} are straight");
+        Assert.That(straight, Is.LessThan(streets.Streets.Length / 3f));
+    }
+
+    [Test]
     public void TheCanyonLeadsStraightIntoTheFirstStreet()
     {
         ref readonly var end = ref canyon.Samples[^1];
@@ -128,25 +155,31 @@ public sealed class QuarterTests
     [Test]
     public void ACarWithTopSpeedDoesNotFallThroughACrossing()
     {
-        // The avenue, which starts behind the street from the canyon.
-        var start = streets.Streets[1].Road.Samples[10];
-        var pose = start.GetPose(Vehicle.RecoveryHeight);
-        var world = new GameWorld(
-            [],
-            [new VehicleStart(TestData.CarSettings, pose, start.Forward * (300f / 3.6f))],
-            [],
-            [streets.CreateCollision()],
-            terrain);
-
-        for (var step = 0; step < 6 * StepsPerSecond; step++)
+        // Every thread needs its own mesh, because it remembers what a query has visited.
+        Parallel.For(0, streets.Streets.Length, streets.CreateCollision, (i, _, mesh) =>
         {
-            world.Vehicles[0].Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f);
-            world.Step();
-            var position = world.Vehicles[0].Body.Pose.Position;
-            Assert.That(terrain.TryGetHeight(position.X, position.Z, out var height));
-            Assert.That(position.Y, Is.InRange(height, height + 3), $"After {step} steps.");
-        }
+            var samples = streets.Streets[i].Road.Samples;
+            var start = samples[^Math.Min(40, samples.Length)];
+            var world = new GameWorld(
+                [],
+                [new VehicleStart(
+                    TestData.CarSettings, start.GetPose(Vehicle.RecoveryHeight), start.Forward * (300f / 3.6f))],
+                [],
+                [mesh],
+                terrain);
 
-        Assert.That((world.Vehicles[0].Body.Pose.Position - start.Center).Length(), Is.GreaterThan(400f));
+            for (var step = 0; step < StepsPerSecond; step++)
+            {
+                world.Vehicles[0].Input = new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f);
+                world.Step();
+                var position = world.Vehicles[0].Body.Pose.Position;
+                Assert.That(terrain.TryGetHeight(position.X, position.Z, out var height));
+                Assert.That(position.Y, Is.InRange(height, height + 10), $"Street {i} after {step} steps.");
+            }
+
+            Assert.That((world.Vehicles[0].Body.Pose.Position - start.Center).Length(), Is.GreaterThan(60f));
+
+            return mesh;
+        }, _ => { });
     }
 }

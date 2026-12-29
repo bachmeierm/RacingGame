@@ -41,7 +41,7 @@ public sealed class TrafficTests
         var traffic = new CityTraffic(Map, world, FirstCivilian, TestData.TrafficSettings, seed);
 
         // The player blocks a lane in the middle of the city.
-        var place = Streets.Streets[60].Road.Samples[60];
+        var place = TestData.GetStreet(Streets, "Viale Magnum").Samples[60];
         var pose = place.GetPose(Vehicle.RecoveryHeight);
         world.Vehicles[0].Reset(
             pose with { Position = pose.Position + place.Right * (place.Width / 4f) }, Vector3.Zero);
@@ -152,7 +152,7 @@ public sealed class TrafficTests
         var world = CreateWorld(civilianCount: 1);
         var player = world.Vehicles[isFirst ? 1 : 0];
         var other = world.Vehicles[isFirst ? 0 : 1];
-        var sample = Streets.Streets[60].Road.Samples[30];
+        var sample = TestData.GetStreet(Streets, "Laternenstraße").Samples[30];
         var pose = sample.GetPose(Vehicle.RecoveryHeight);
         player.Reset(pose, Vector3.Zero);
         other.Reset(pose, Vector3.Zero);
@@ -186,7 +186,7 @@ public sealed class TrafficTests
         var world = CreateWorld(civilianCount: 0);
         var player = world.Vehicles[0];
         var risk = new RiskyDriving(Map, world, player);
-        var sample = Streets.Streets[60].Road.Samples[30];
+        var sample = TestData.GetStreet(Streets, "Laternenstraße").Samples[30];
         var pose = sample.GetPose(Vehicle.RecoveryHeight);
         player.Reset(pose with { Position = pose.Position + sample.Right * across }, sample.Forward * speed);
 
@@ -208,7 +208,7 @@ public sealed class TrafficTests
         var world = CreateWorld(civilianCount: 1);
         var player = world.Vehicles[0];
         var risk = new RiskyDriving(Map, world, player);
-        var samples = Streets.Streets[60].Road.Samples;
+        var samples = TestData.GetStreet(Streets, "Laternenstraße").Samples;
         var pose = samples[20].GetPose(Vehicle.RecoveryHeight);
         player.Reset(pose, samples[20].Forward * 25f);
         world.Vehicles[1].Reset(

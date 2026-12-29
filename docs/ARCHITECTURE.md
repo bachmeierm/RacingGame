@@ -180,8 +180,8 @@ bewusst eng:
 - **Prüfung beim Laden:** Zu spitze Winkel und zu kurze Straßen sind Fehler mit der Nummer der Kreuzung oder Straße.
 - **Anschluss an den Canyon:** Die erste Kreuzung liegt am Ende der Canyon-Straße, der Editor hält beide zusammen.
   Duell und Gegner kennen nur die Canyon-Straße, deshalb bleiben beide in getrennten Dateien.
-- **Kosten:** 129 Straßen mit 23 km brauchen beim Laden etwa 0,1 s. Ein Simulationsschritt mit einem Auto dauert im
-  Mittel 0,06 ms (Release).
+- **Kosten:** 147 Straßen mit 25 km brauchen beim Laden etwa 25 ms (Ryzen 7 3700X). Ein Simulationsschritt mit einem
+  Auto dauert im Mittel 0,06 ms (beides Release).
 
 ### Gebäude: Regeln statt Entwurf
 - **Bebauung:** `BuildingPlanner` füllt jeden Block nach den Regeln seines Stils, von der Straße aus nach innen. Breite,

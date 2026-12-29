@@ -101,7 +101,8 @@ public sealed class MapTests : HudFixture
     public void AChosenTargetShowsTheWayUntilThePlayerArrives()
     {
         var scene = CreateScene();
-        var target = Streets.Streets[60].Road.Samples[20].Center;
+        var street = TestData.GetStreet(Streets, "Laternenstraße");
+        var target = street.Samples[20].Center;
 
         // A click next to the street is enough.
         scene.SetTarget(target + new Vector3(3f, 0f, 3f));
@@ -109,7 +110,7 @@ public sealed class MapTests : HudFixture
         Assert.That((scene.Guide.Target!.Value - target).Length(), Is.LessThan(6f));
         Assert.That(scene.Guide.Route.Legs.Length, Is.GreaterThan(1));
 
-        scene.Player.Reset(Streets.Streets[60].Road.Samples[25].GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
+        scene.Player.Reset(street.Samples[25].GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
 
         for (var i = 0; i < 60; i++)
         {
