@@ -1,5 +1,4 @@
 using System.Numerics;
-using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 
@@ -9,7 +8,7 @@ namespace RacingGame.Simulation.Drivers;
 /// The way through all curves of a road with the least bending, and the speed that a car can drive on it. It is
 /// computed once, so following it costs next to nothing.
 /// </summary>
-public sealed class RacingLine
+public sealed class RacingLine : IDrivingLine
 {
     // The line is bent on few points first. Otherwise, long curves would need far more iterations.
     private const int CoarsestStride = 32;
@@ -17,12 +16,6 @@ public sealed class RacingLine
 
     // Curves with a larger radius in meters are too fast to drift.
     private const float MaxDriftRadius = 40f;
-
-    // The share of the weight that must remain on the wheels on a crest.
-    private const float MinLoad = 0.4f;
-
-    // The planned speed is 0 on this many points before the end of the road, so that the car stops on it.
-    private const int StopPoints = 5;
 
     private readonly RacingLinePoint[] points;
 
@@ -35,7 +28,7 @@ public sealed class RacingLine
         points = CreatePoints(road.Samples, offsets, vehicle.BodyWidth / 2f);
 
         MarkDrifts(points, float.DegreesToRadians(driver.DriftTurnDegrees));
-        PlanSpeeds(road.Samples, vehicle, driver.GripUse);
+        SpeedPlan.Apply(points, vehicle, driver.GripUse);
     }
 
     /// <summary>One point for each sample of the road.</summary>
@@ -119,6 +112,7 @@ public sealed class RacingLine
                 samples[i].Center + samples[i].Right * offsets[i],
                 Vector3.Normalize(before + after),
                 samples[i].Right,
+                samples[i].Up,
                 (after / afterLength - before / beforeLength) * (2f / (beforeLength + afterLength)),
                 distance,
                 RoomLeft: MathF.Max(limit + offsets[i], 0f),
@@ -162,42 +156,5 @@ public sealed class RacingLine
     {
         var turn = Vector3.Cross(point.Forward, point.Curvature).Y;
         return MathF.Abs(turn) < 1f / MaxDriftRadius ? 0 : MathF.Sign(turn);
-    }
-
-    /// <summary>Goes backwards from the place where the car stops, and brakes early enough everywhere.</summary>
-    private void PlanSpeeds(ReadOnlySpan<RoadSample> samples, VehicleSettings vehicle, float gripUse)
-    {
-        var grip = MathF.Min(vehicle.FrontGrip, vehicle.RearGrip) * gripUse;
-        var braking = vehicle.BrakingDeceleration * gripUse;
-        var speedSquared = 0f;
-
-        for (var i = points.Length - 1 - StopPoints; i >= 0; i--)
-        {
-            ref var point = ref points[i];
-            var step = points[i + 1].Distance - point.Distance;
-            var up = samples[i].Up;
-            var side = Vector3.Cross(point.Forward, up);
-            var load = -Vector3.Dot(PhysicsWorld.Gravity, up);
-            var loadChange = Vector3.Dot(point.Curvature, up);
-            var sideGravity = Vector3.Dot(PhysicsWorld.Gravity, side);
-            var sideCurvature = Vector3.Dot(point.Curvature, side);
-
-            // The tires hold the car as long as |sideCurvature * v² - sideGravity| <= grip * (load + loadChange * v²).
-            var limit = float.PositiveInfinity;
-            limit = Limit(limit, sideCurvature - grip * loadChange, grip * load + sideGravity);
-            limit = Limit(limit, -sideCurvature - grip * loadChange, grip * load - sideGravity);
-            limit = Limit(limit, -loadChange, load * (1f - MinLoad));
-
-            var sideForce = sideCurvature * speedSquared - sideGravity;
-            var available = grip * (load + loadChange * speedSquared);
-            var remaining = MathF.Sqrt(MathF.Max(available * available - sideForce * sideForce, 0f));
-            var deceleration = MathF.Min(braking, remaining) - Vector3.Dot(PhysicsWorld.Gravity, point.Forward);
-
-            speedSquared = MathF.Min(limit, speedSquared + 2f * MathF.Max(deceleration, 0f) * step);
-            point = point with { Speed = MathF.Sqrt(speedSquared) };
-        }
-
-        static float Limit(float limit, float factor, float maximum) =>
-            factor > 0f ? MathF.Min(limit, MathF.Max(maximum, 0f) / factor) : limit;
     }
 }

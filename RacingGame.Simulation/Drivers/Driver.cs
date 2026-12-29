@@ -4,7 +4,7 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Drivers;
 
-/// <summary>Drives a vehicle along a racing line with the same controls as a player.</summary>
+/// <summary>Drives a vehicle along a line with the same controls as a player.</summary>
 /// <remarks>
 /// The steering chooses the side force of the front tires that leads back to the line. That works in the same way with
 /// and without a drift, because the direction of the wheels follows from the movement and not from the car.
@@ -44,7 +44,7 @@ public sealed class Driver
 
     /// <param name="vehicle">The car to drive.</param>
     /// <param name="line">The line to follow.</param>
-    public Driver(Vehicle vehicle, RacingLine line)
+    public Driver(Vehicle vehicle, IDrivingLine line)
     {
         tracker = new LineTracker(vehicle, line);
     }
