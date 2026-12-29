@@ -86,4 +86,24 @@ internal static class CarDesigns
         HasTaillampBar = false,
         HasLightBar = true
     };
+
+    /// <summary>A high box of the police with an upright front.</summary>
+    public static readonly CarDesign Suv = new()
+    {
+        BodySize = new Vector3(1.8f, 0.7f, 4.2f),
+        Top = new Curve((-2.1f, 0.38f), (-1.95f, 0.5f), (-0.9f, 0.56f), (0.4f, 0.58f), (1.6f, 0.6f), (2.1f, 0.58f)),
+        Side = new Curve((-2.1f, 0.82f), (-1.9f, 0.88f), (-1.3f, 0.89f), (1.3f, 0.89f), (1.95f, 0.88f), (2.1f, 0.84f)),
+        Roof = new Curve((-1.0f, 0.54f), (-0.4f, 1.16f), (0.3f, 1.2f), (1.6f, 1.16f), (2.0f, 0.6f)),
+        SillWidth = 0.8f,
+        RoofWidth = 0.68f,
+        RoofStart = -0.4f,
+        RoofEnd = 1.6f,
+        AxleDistance = 1.3f,
+        AxleHeight = -0.17f,
+        ArchRadius = 0.41f,
+        FlareWidth = 0.07f,
+        WingHeight = 0f,
+        HasTaillampBar = false,
+        HasLightBar = true
+    };
 }

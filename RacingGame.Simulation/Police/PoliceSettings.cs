@@ -31,6 +31,10 @@ public sealed record PoliceSettings
     [ValueRange(5f, 300f, "s")]
     public required float RoadBlockInterval { get; init; }
 
+    /// <summary>The mass of an SUV relative to a normal car.</summary>
+    [ValueRange(1f, 3f)]
+    public required float SuvMass { get; init; }
+
     /// <summary>The share of the grip that is left with flat tires.</summary>
     [ValueRange(0.2f, 1f)]
     public required float FlatTireGrip { get; init; }

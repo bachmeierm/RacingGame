@@ -113,7 +113,8 @@ internal sealed class GameScene
         [
             new VehicleStart(carSettings, playerStart, Vector3.Zero),
             .. opponentSettings == null ? [] : GetOpponentStart(carSettings, road, playerStart),
-            .. Enumerable.Repeat(new VehicleStart(carSettings, playerStart, Vector3.Zero), trafficCount + policeCount),
+            .. Enumerable.Repeat(new VehicleStart(carSettings, playerStart, Vector3.Zero), trafficCount),
+            .. policeCount == 0 ? [] : PoliceForce.CreateVehicles(carSettings, policeSettings!, playerStart),
             .. objects.ParkedCars.Select(pose => new VehicleStart(carSettings, pose, Vector3.Zero))
         ];
 
@@ -227,10 +228,13 @@ internal sealed class GameScene
             return new CarLook(CarModel.Traffic, TrafficColors[index % TrafficColors.Length], HasLights: true);
         }
 
-        return index < racerCount + trafficCount + policeCount
-            ? new CarLook(
-                CarModel.Patrol, PoliceColor, HasLights: !PoliceCars[index - racerCount - trafficCount].IsWrecked)
-            : new CarLook(CarModel.Player, ParkedCarColor, HasLights: false);
+        if (index < racerCount + trafficCount + policeCount)
+        {
+            var car = PoliceCars[index - racerCount - trafficCount];
+            return new CarLook(car.IsSuv ? CarModel.Suv : CarModel.Patrol, PoliceColor, HasLights: !car.IsWrecked);
+        }
+
+        return new CarLook(CarModel.Player, ParkedCarColor, HasLights: false);
     }
 
     private static List<TriangleMesh> CreateCityCollision(StreetNetwork? streets, ReadOnlySpan<Building> buildings)

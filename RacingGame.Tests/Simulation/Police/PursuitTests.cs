@@ -16,6 +16,7 @@ public sealed class PursuitTests
         MinDamageKmh = 10f,
         WreckKmh = 100f,
         RoadBlockInterval = 25f,
+        SuvMass = 1.7f,
         FlatTireGrip = 0.65f,
         FlatTireResistance = 0.15f,
         MaxCars = 5,

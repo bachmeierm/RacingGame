@@ -6,6 +6,7 @@
   "minDamageKmh": 10,
   "wreckKmh": 100,
   "roadBlockInterval": 25,
+  "suvMass": 1.7,
   "flatTireGrip": 0.65,
   "flatTireResistance": 0.15,
   "maxCars": 5,

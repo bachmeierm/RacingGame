@@ -32,7 +32,7 @@ Weitere Viertel und Canyons, Helikopter, Tuning, Geld, Garage, Schaden, Story, S
 ## Automodelle
 - **Im Code berechnet** wie Bäume und Leitplanken: einheitlicher Look, lizenzsauber, kein Lader für fremde Formate.
   Preis: weniger Details als bei modellierten Autos.
-- **Vier Formen (Vorschlag):** Spieler, Mara, Streifenwagen, Verkehr. Die Farbe wechselt pro Auto.
+- **Fünf Formen (Vorschlag):** Spieler, Mara, Streifenwagen, SUV der Polizei, Verkehr. Die Farbe wechselt pro Auto.
 - Das Fahrgefühl ändert sich nicht, Kollisionskasten und Räder bleiben, wie sie sind.
 
 ## Das Süd-Viertel

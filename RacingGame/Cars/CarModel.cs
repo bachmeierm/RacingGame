@@ -6,5 +6,8 @@ internal enum CarModel
     Player,
     Rival,
     Traffic,
-    Patrol
+    Patrol,
+
+    /// <summary>The heavy car of the police.</summary>
+    Suv
 }

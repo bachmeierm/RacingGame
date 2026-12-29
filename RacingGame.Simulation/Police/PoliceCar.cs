@@ -23,7 +23,12 @@ public sealed class PoliceCar
     private readonly CarDamage damage;
 
     internal PoliceCar(
-        GameWorld world, Vehicle player, PoliceSettings settings, Civilian calmDriver, PursuitDriver pursuitDriver)
+        GameWorld world,
+        Vehicle player,
+        PoliceSettings settings,
+        Civilian calmDriver,
+        PursuitDriver pursuitDriver,
+        bool isSuv)
     {
         this.world = world;
         this.player = player;
@@ -31,10 +36,14 @@ public sealed class PoliceCar
         this.calmDriver = calmDriver;
         this.pursuitDriver = pursuitDriver;
         damage = new CarDamage(settings);
+        IsSuv = isSuv;
         calmDriver.Vanish();
     }
 
     public Vehicle Vehicle => calmDriver.Vehicle;
+
+    /// <summary>Whether this is one of the heavy cars for the last heat level.</summary>
+    public bool IsSuv { get; }
 
     /// <summary>How long the car has been hunting the player in seconds, or 0 if it is not.</summary>
     public float HuntingTime { get; private set; }

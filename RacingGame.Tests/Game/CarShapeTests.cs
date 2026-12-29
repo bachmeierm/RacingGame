@@ -9,11 +9,11 @@ public sealed class CarShapeTests
 {
     private static readonly CarDesign[] Designs = 
     [
-        CarDesigns.Player, CarDesigns.Rival, CarDesigns.Traffic, CarDesigns.Patrol
+        CarDesigns.Player, CarDesigns.Rival, CarDesigns.Traffic, CarDesigns.Patrol, CarDesigns.Suv
     ];
 
     [Test]
-    public void ThePaintFacesOutwards([Values(0, 1, 2, 3)] int design)
+    public void ThePaintFacesOutwards([Values(0, 1, 2, 3, 4)] int design)
     {
         var shape = CarBodyShape.Create(Designs[design]);
         var (area, turnedArea) = (0f, 0f);
@@ -44,7 +44,7 @@ public sealed class CarShapeTests
     }
 
     [Test]
-    public void TheBodyIsSymmetricAndHasItsSize([Values(0, 1, 2, 3)] int design)
+    public void TheBodyIsSymmetricAndHasItsSize([Values(0, 1, 2, 3, 4)] int design)
     {
         var positions = CarBodyShape.Create(Designs[design]).Vertices.Select(vertex => vertex.Position).ToArray();
         var halfSize = Designs[design].BodySize / 2f;

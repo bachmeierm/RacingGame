@@ -527,9 +527,14 @@ bewusst eng:
   auf Straßen ab etwa 6,9 m. Das Band liegt im scheinbar offenen Teil, die Absperrungen stehen auf der sicheren Spur.
 - **Platte Reifen** haben weniger Haftung und mehr Rollwiderstand (`Vehicle.TireGrip`, `TireResistance`), bis die
   Verfolgung endet. Nur der Spieler fährt sich Reifen platt. Ohne Schaden rechnet das Fahrmodell unverändert.
+- **SUVs:** ab Heat 4 kommen neue Wagen zuerst als einer von zwei SUVs. Sie haben 1,7-fache Masse und passend härtere
+  Federn, sonst dieselben Fahrwerte und dieselbe Größe im Physikmodell.
+- **Einkesseln:** ab Heat 4 überholt ein Wagen den Spieler auf der Seite mit mehr Straße und bremst ihn von vorne aus.
+  Er behält den Auftrag, solange er den Spieler sieht. In Testfahrten fuhr in 26 % der Zeit ein Wagen vor dem Spieler,
+  ohne den Auftrag in 0 %.
 - **Funk:** `RadioSynthesizer` kündigt jede Sperre mit zwei Pieptönen und unverständlicher Stimme an, dazu ein Text.
-- **Lichter:** Nur die zwei nächsten Wagen mit Blaulicht haben echte Lichter, denn jedes kostet in jedem Pixel Zeit. Die anderen
-  leuchten nur selbst.
+- **Lichter:** Nur die zwei nächsten Wagen mit Blaulicht haben echte Lichter, denn jedes kostet in jedem Pixel Zeit.
+  Die anderen leuchten nur selbst.
 - **Duelle:** Während eines Duells ist die Polizei außer Dienst, während einer Verfolgung beginnt kein Duell.
 - **Blaulicht:** zwei eigene Formen, die wie Scheinwerfer glühen, dazu ein echtes Licht. Der Shader bleibt gleich.
 - **Vorläufig:** alle Werte in `Data/police.json`, Klang der Sirene, Form und Farbe des Streifenwagens. Eine Streife
@@ -537,8 +542,8 @@ bewusst eng:
 - **Grenze:** Ein Verfolger, der auf einer Gehwegkante aufsitzt, fällt für diese Verfolgung aus. Danach verschwindet er,
   sobald ihn niemand sieht.
 - **Gemessen** in der Stadt mit 14 Autos und Verfolgung bis Heat 3 (Release, Ryzen 7 3700X, 1 Fahrt): im Schnitt
-  0,53 ms pro Schritt, 99,9 % unter 0,93 ms, einzelne Schritte bis 2,1 ms. Im Spiel bei Heat 4 mit 5 Wagen im Schnitt
-  0,71 ms.
+  0,53 ms pro Schritt, 99,9 % unter 0,93 ms, einzelne Schritte bis 2,1 ms. Im Spiel bei Heat 4 mit
+  Sperren, SUV und Einkesseln im Schnitt 0,74 ms, 99,9 % unter 1,3 ms, einzelne Schritte bis 1,9 ms (4800 Schritte).
 - **Debug-Build:** braucht bei Heat 4 etwa 3,7 ms pro Schritt. Mit der Darstellung reicht das nicht mehr für Echtzeit,
   das Spiel läuft dann in Zeitlupe mit etwa 10 FPS. Zum Spielen ist der Release-Build nötig.
 

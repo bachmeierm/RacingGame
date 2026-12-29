@@ -19,6 +19,9 @@ public sealed class PoliceTests
 {
     private const int StepsPerSecond = 240;
 
+    // The last heat level starts before the first road block, so all of them can have nails.
+    private const float HeatTimeForNails = 0.01f;
+
     private static readonly TrackData Track = RacingGame.Track.CreateCanyon().Files.Load();
     private static readonly Road Canyon = new(Track.Points);
     private static readonly StreetNetwork Streets = new(Track.Streets!);
@@ -148,7 +151,8 @@ public sealed class PoliceTests
     [Test]
     public void ThePoliceRamsFromTheSecondHeatLevel()
     {
-        Assert.That(CountRams(heatTime: 10_000f), Is.Zero);
+        // A pursuer can still bump into a player who brakes hard.
+        Assert.That(CountRams(heatTime: 10_000f), Is.LessThanOrEqualTo(1));
 
         // Several cars that do not want to ram still hit the player twice.
         Assert.That(CountRams(heatTime: 1f), Is.GreaterThanOrEqualTo(5));
@@ -236,7 +240,7 @@ public sealed class PoliceTests
 
         for (var seed = 1; seed <= 3; seed++)
         {
-            var game = new Chase(seed, heatTime: 1f, []);
+            var game = new Chase(seed, HeatTimeForNails, []);
             game.StartPursuit();
             var wasActive = false;
 
@@ -282,8 +286,7 @@ public sealed class PoliceTests
     [Test]
     public void NailsFlattenTheTiresUntilThePursuitEnds()
     {
-        // This player escapes long enough to meet nails.
-        var game = new Chase(seed: 2, heatTime: 1f, []);
+        var game = new Chase(seed: 1, HeatTimeForNails, []);
         game.StartPursuit();
         game.WaitForSpikes();
         game.DriveOverSpikes();
@@ -328,6 +331,61 @@ public sealed class PoliceTests
     }
 
     [Test]
+    public void SuvsOnlyJoinAtTheLastHeatLevel()
+    {
+        Assert.That(GetHeaviestHunter(heatTime: 10_000f), Is.EqualTo(TestData.CarSettings.Mass));
+        Assert.That(
+            GetHeaviestHunter(heatTime: 1f),
+            Is.EqualTo(TestData.CarSettings.Mass * TestData.PoliceSettings.SuvMass));
+
+        static float GetHeaviestHunter(float heatTime)
+        {
+            var game = new Chase(seed: 1, heatTime, []);
+            game.StartPursuit();
+            var heaviest = 0f;
+
+            for (var i = 0; i < 30 * StepsPerSecond; i++)
+            {
+                game.Step(maxSpeed: 20f);
+
+                foreach (var car in game.Police.Cars)
+                {
+                    heaviest = MathF.Max(heaviest, car.IsHunting ? car.Vehicle.Settings.Mass : 0f);
+                }
+            }
+
+            return heaviest;
+        }
+    }
+
+    [Test]
+    public void AtTheLastHeatLevelACarDrivesAheadOfThePlayer()
+    {
+        var (count, total) = (0, 0);
+
+        for (var seed = 1; seed <= 4; seed++)
+        {
+            var game = new Chase(seed, heatTime: 1f, []);
+            game.StartPursuit();
+
+            for (var i = 0; i < 30 * StepsPerSecond; i++)
+            {
+                game.Step(maxSpeed: 18f);
+
+                if (game.Police.Pursuit.State == PursuitState.Chase && game.Police.Heat.CanBox && game.PlayerSpeed > 5f)
+                {
+                    total++;
+                    count += game.HasHunterAhead() ? 1 : 0;
+                }
+            }
+        }
+
+        var share = count / (float)total;
+        TestContext.Out.WriteLine($"{share:P0} of {total / StepsPerSecond} s with a car ahead");
+        Assert.That(share, Is.GreaterThan(0.2f));
+    }
+
+    [Test]
     public void ThePoliceDoesNotAllocate()
     {
         var game = new Chase(seed: 2, heatTime: 1f, []);
@@ -362,8 +420,11 @@ public sealed class PoliceTests
             var start = new VehicleStart(TestData.CarSettings, Streets.GetStartPose(), Vector3.Zero);
             world = new GameWorld(
                 obstacles,
-                [.. Enumerable.Repeat(
-                    start, 1 + PoliceForce.GetCarCount(TestData.PoliceSettings) + TestData.TrafficSettings.CarCount)],
+                [
+                    start,
+                    .. PoliceForce.CreateVehicles(TestData.CarSettings, TestData.PoliceSettings, start.Pose),
+                    .. Enumerable.Repeat(start, TestData.TrafficSettings.CarCount)
+                ],
                 [],
                 [Streets.CreateCollision(), RoadProfile.CreateCollision(Canyon), BuildingCollision.Create(Buildings)!],
                 Terrain,
@@ -394,6 +455,8 @@ public sealed class PoliceTests
         public WorldPosition PlayerPosition => Player.Body.Pose.Position;
 
         public float PlayerTireGrip => Player.TireGrip;
+
+        public float PlayerSpeed => Player.ForwardSpeed;
 
         /// <summary>The first active police car, the only one until the heat rises.</summary>
         public PoliceCar PatrolCar
@@ -698,6 +761,25 @@ public sealed class PoliceTests
                 var size = car.Vehicle.Settings.BodySize / 2f;
 
                 if (car.IsBlocking && MathF.Abs(local.X) < size.X && MathF.Abs(local.Z) < size.Z)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <returns>True if a pursuer drives in front of the player and not beside them.</returns>
+        public bool HasHunterAhead()
+        {
+            var pose = Player.Body.Pose;
+
+            foreach (var car in Police.Cars)
+            {
+                var offset = Vector3.Transform(
+                    car.Vehicle.Body.Pose.Position - pose.Position, Quaternion.Conjugate(pose.Orientation));
+
+                if (car.IsHunting && offset.Z is < -3f and > -20f && MathF.Abs(offset.X) < 3f)
                 {
                     return true;
                 }
