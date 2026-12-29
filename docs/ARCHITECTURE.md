@@ -656,6 +656,12 @@ bewusst eng:
   scharfe Ecken, breite Straßen, möglichst in der eigenen Zone.
 - **Regeln:** `StreetRace` kennt nur Tore, Reihenfolge, Zeit und Punkte. `StreetRaces` bietet die Rennen an und stellt
   die Autos auf, `StreetRacer` fährt einen Gegner.
+- **Start:** Vor dem Countdown fährt die Kamera 1,3 s je Auto dicht an allen vorbei und endet genau dort, wo die normale
+  Kamera steht. Ein Knopf überspringt das, eine Wiederholung beginnt mit dem Countdown. In ihm lässt der Spieler die
+  Reifen selbst durchdrehen.
+- **Burnout** ist eine eigene Eingabe des Autos, wie eine Linienbremse: Es steht fest, das Gas dreht nur die
+  Hinterräder. Qualm, Spuren, Klang und Fehlzündungen folgen daraus von selbst. Das Fahren ändert sich nicht, ein Test vergleicht
+  den Start mit und ohne. Stehende Reifen erzeugen nur gut ein Viertel der Wolken, weil jede im Bild Zeit kostet.
 - **Gegner** haben drei eigene Autos und denselben `RouteDriver` wie Verkehr und Polizei. Ihre Stufe von 1 bis 3 steht
   am Start und ändert sich nie. Wer vorne liegt, nimmt bis zu 35 % Tempo heraus. Nach dem Rennen verschwinden sie außer
   Sicht. Mara wartet währenddessen weiter am Canyon.

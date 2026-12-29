@@ -78,7 +78,7 @@ internal sealed class Gearbox
 
     /// <summary>Advances by one step of the simulation.</summary>
     /// <param name="forwardSpeed">The speed in m/s, negative while driving backwards.</param>
-    /// <param name="input">The pedals.</param>
+    /// <param name="input">The pedals. In a burnout, nothing slows down the engine.</param>
     public void Update(float forwardSpeed, in VehicleInput input)
     {
         timeSinceShift += PhysicsWorld.TimeStep;
@@ -99,7 +99,7 @@ internal sealed class Gearbox
         var isReverse = Gear == Vehicle.ReverseGear;
         var wheelShare = isReverse ? -forwardSpeed / reverseTopSpeed : forwardSpeed / topSpeeds[Gear - 1];
         var launchShare = isReverse ? input.Brake : Gear == 1 ? input.Throttle : 0f;
-        var target = redline * MathF.Max(wheelShare, launchShare * LaunchShare);
+        var target = redline * MathF.Max(wheelShare, launchShare * (input.Burnout ? 1f : LaunchShare));
 
         EngineLoad = timeSinceShift < shiftTime ? 0f : isReverse ? input.Brake : input.Throttle;
         EngineSpeed += (Math.Clamp(target, idleSpeed, redline) - EngineSpeed) * EngineRate * PhysicsWorld.TimeStep;

@@ -63,6 +63,22 @@ internal sealed class StreetRaceDisplay
         reason.Draw(canvas);
     }
 
+    /// <summary>Shows only the title of the race.</summary>
+    public static void DrawIntro(HudCanvas canvas, StreetRacePlan plan)
+    {
+        var color = MapMarkers.GetColor(plan.Kind);
+        var corner = new Vector2(70f, 850f);
+        canvas.DrawPanel(corner, new Vector2(620f, 132f), color);
+        canvas.DrawText(corner + new Vector2(48f, 14f), GetName(plan.Kind), size: 32f, color, glow: 0.6f);
+        canvas.DrawText(corner + new Vector2(40f, 48f), plan.Name, size: 62f, HudColors.White);
+        canvas.DrawText(
+            new Vector2(canvas.Width - 60f, 950f),
+            "ENTER ODER X: ÜBERSPRINGEN",
+            size: 26f,
+            HudColors.Gray,
+            alignment: 1f);
+    }
+
     /// <returns>What a kind of race is called.</returns>
     public static string GetName(StreetRaceKind kind) => kind switch
     {

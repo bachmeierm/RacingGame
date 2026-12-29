@@ -379,15 +379,23 @@ internal sealed class GameScene
     }
 
     /// <summary>
-    /// Starts a race in the city if the player stands at its start, otherwise a duel or its next round. Gives a running
-    /// race in the city up. During a pursuit, no race can start.
+    /// Starts a race in the city if the player stands at its start, otherwise a duel or its next round. Skips the intro
+    /// of a race in the city and gives a running one up. During a pursuit, no race can start.
     /// </summary>
     /// <returns>True if the player was moved.</returns>
     public bool TryStartRace()
     {
         if (StreetRaces?.Current is { } race)
         {
-            race.Lose();
+            if (race.Phase == StreetRacePhase.Intro)
+            {
+                race.SkipIntro();
+            }
+            else
+            {
+                race.Lose();
+            }
+
             return false;
         }
 
@@ -451,6 +459,9 @@ internal sealed class GameScene
         }
     }
 
+    /// <summary>Whether the camera shows the cars at the start of a race in the city.</summary>
+    public bool IsInIntro => StreetRaces?.Current is { Phase: StreetRacePhase.Intro };
+
     /// <summary>Whether a race in the city or a duel is not decided yet.</summary>
     public bool IsInRace =>
         StreetRaces?.Current is { Phase: not StreetRacePhase.Finished } ||
@@ -511,7 +522,7 @@ internal sealed class GameScene
     /// <returns>False if the player must not recover now.</returns>
     public bool TryRecoverPlayer()
     {
-        if (Race is { CanRecover: false } || StreetRaces?.Current is { Phase: StreetRacePhase.Countdown })
+        if (Race is { CanRecover: false } || StreetRaces?.Current is { IsWaiting: true })
         {
             return false;
         }

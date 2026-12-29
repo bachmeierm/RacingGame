@@ -6,6 +6,10 @@ public sealed record StreetRaceSettings
     /// <summary>The level of the best opponents.</summary>
     public const int MaxLevel = 3;
 
+    /// <summary>How long the camera shows each car before the countdown.</summary>
+    [ValueRange(0.5f, 4f, "s")]
+    public required float IntroTimePerCar { get; init; }
+
     [ValueRange(1f, 10f, "s")]
     public required float CountdownTime { get; init; }
 
