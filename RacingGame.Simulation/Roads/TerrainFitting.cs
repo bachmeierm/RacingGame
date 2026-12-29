@@ -1,9 +1,10 @@
 using System.Numerics;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Streets;
 
 namespace RacingGame.Simulation.Roads;
 
-/// <summary>Cuts a road into the landscape.</summary>
+/// <summary>Cuts roads into the landscape.</summary>
 public static class TerrainFitting
 {
     // Hides the terrain below the surface of the road. The slanted sides of the road cover the step.
@@ -12,20 +13,20 @@ public static class TerrainFitting
     // Longer than the diagonal of a cell, so that no triangle below the road has a corner outside of the flat part.
     private const float FlatMargin = 1.5f * HeightField.Spacing;
 
-    /// <returns>A copy of the terrain that lies just below the road and blends into its old shape beside it.</returns>
-    public static HeightField Fit(HeightField terrain, Road road)
+    /// <returns>A copy of the terrain just below the roads, which blends into its old shape beside them.</returns>
+    public static HeightField Fit(HeightField terrain, Road road, StreetNetwork? streets = null)
     {
         var influences = new Influence[terrain.Columns * terrain.Rows];
         Array.Fill(influences, new Influence { ClosestDistance = float.PositiveInfinity });
 
-        var samples = road.Samples;
+        AddInfluences(terrain, road.Samples, influences);
 
-        for (var i = 0; i < samples.Length; i++)
+        if (streets != null)
         {
-            // The flat part continues beyond both ends of the road, like it does at the sides.
-            var flatBehind = i == 0 ? FlatMargin : Road.SampleDistance;
-            var flatAhead = i == samples.Length - 1 ? FlatMargin : Road.SampleDistance;
-            AddInfluence(terrain, samples[i], flatBehind, flatAhead, influences);
+            foreach (var samples in streets.GetGroundSamples())
+            {
+                AddInfluences(terrain, samples, influences);
+            }
         }
 
         var heights = terrain.Heights.ToArray();
@@ -46,6 +47,20 @@ public static class TerrainFitting
         }
 
         return new HeightField(terrain.Origin.X, terrain.Origin.Z, terrain.Columns, terrain.Rows, heights);
+    }
+
+    private static void AddInfluences(
+        HeightField terrain,
+        ReadOnlySpan<RoadSample> samples,
+        Span<Influence> influences)
+    {
+        for (var i = 0; i < samples.Length; i++)
+        {
+            // The flat part continues beyond both ends of the road, like it does at the sides.
+            var flatBehind = i == 0 ? FlatMargin : Road.SampleDistance;
+            var flatAhead = i == samples.Length - 1 ? FlatMargin : Road.SampleDistance;
+            AddInfluence(terrain, samples[i], flatBehind, flatAhead, influences);
+        }
     }
 
     private static void AddInfluence(

@@ -153,6 +153,24 @@ bewusst eng:
 - **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. Auf Low flimmern sie in der Ferne, weil dort
   die Kantenglättung fehlt.
 
+### Straßennetz: Kreuzungen und Linien dazwischen
+- **Plan und Netz:** Die Datei enthält nur Kreuzungen und Straßen mit Breite und Zwischenpunkten (`StreetPlan`). Alles
+  andere berechnet `StreetNetwork` beim Laden: wie weit eine Kreuzung in ihre Straßen reicht, die runden Ecken und die
+  Bordsteine. Straßen nutzen dieselbe Kurve wie die Canyon-Straße.
+- **Kreuzungen sind waagerecht.** So passen beliebig viele Straßen mit beliebigen Winkeln lückenlos aneinander. Preis:
+  An steilen Straßen entsteht vor jeder Kreuzung ein Absatz.
+- **Gemeinsame Ecken:** Straßen, Kreuzungen und Gehwege teilen sich die Punkte, an denen sie sich berühren, und liegen
+  in einem Kollisionsnetz. Bild und Kollision haben dieselbe Form. Der Bordstein ist schräg, damit kein Auto hängen
+  bleibt.
+- **Querschnitte nach Bedarf:** in Kurven dicht, auf Geraden alle 12 m. Das spart gegenüber 1 m rund 90 % der Dreiecke.
+- **Markierungen** entstehen im Shader aus dem Ort auf der Straße, statt als eigene Flächen im Netz. Sobald eine Linie
+  schmaler als ein Pixel wird, blendet sie aus, statt zu flimmern. Straßen unter 9 m Breite haben keine.
+- **Prüfung beim Laden:** Zu spitze Winkel und zu kurze Straßen sind Fehler mit der Nummer der Kreuzung oder Straße.
+- **Anschluss an den Canyon:** Die erste Straße beginnt genau am Ende der Canyon-Straße. Duell und Gegner kennen nur die
+  Canyon-Straße, deshalb bleiben beide getrennt.
+- **Kosten:** 129 Straßen mit 23 km brauchen beim Laden etwa 0,1 s. Ein Simulationsschritt mit einem Auto dauert im
+  Mittel 0,06 ms (Release).
+
 ### Gelände: Höhenraster
 - **Kollision:** Die Dreiecke entstehen bei jeder Abfrage direkt aus den Höhen, samt Kanteninformation wie bei den
   Netzen. Als fertiges Netz bräuchten 2 × 2 km über 100 MB, das Raster braucht 4 MB.
@@ -163,8 +181,9 @@ bewusst eng:
   einer Stufe hängen zu bleiben.
 - **Nicht möglich:** Straßen, die sich über- oder unterqueren. Das Raster kennt an jeder Stelle nur eine Höhe.
 - **Datei:** binär mit Version im Kopf, siehe `TerrainFile`. Zerstörte Dateien werden beim Laden abgelehnt.
-- **Zeichnen:** Kacheln aus 128 × 128 Zellen, ohne Aussortieren unsichtbarer Kacheln und ohne Detailstufen. Im Canyon
-  (834 × 1279 Punkte) braucht die GPU bei 1440p nur etwa 0,6 ms für die ganze Szene (RTX 2070).
+- **Zeichnen:** Kacheln aus 128 × 128 Zellen, ohne Aussortieren unsichtbarer Kacheln und ohne Detailstufen. Mit dem
+  Canyon allein (834 × 1279 Punkte) brauchte die GPU bei 1440p nur etwa 0,6 ms für die ganze Szene (RTX 2070). Mit dem Viertel sind es
+  1241 × 2332 Punkte.
 - **Höhe 0:** im Canyon das Meer, auf der Probestrecke ein endloser Boden mit Raster. Das Meer wird nur gezeichnet,
   die Kollision ist an beiden Orten dieselbe Ebene.
 

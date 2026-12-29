@@ -3,28 +3,33 @@ using RacingGame.RHI;
 
 namespace RacingGame.Rendering;
 
-/// <summary>Draws surfaces of triangles.</summary>
-internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorFormat) : IDisposable
+/// <summary>Draws surfaces of triangles that never move.</summary>
+/// <param name="device">Owns the meshes.</param>
+/// <param name="colorFormat">The format of the picture.</param>
+/// <param name="shaderName">The shader for this kind of corners.</param>
+internal sealed class MeshRenderer<TVertex>(GraphicsDevice device, PixelFormat colorFormat, string shaderName)
+    : IDisposable
+    where TVertex : unmanaged, IMeshVertex
 {
     private readonly ScenePipeline pipeline = new(
         device,
-        "Mesh",
+        shaderName,
         new GraphicsPipelineDescription { ColorFormat = colorFormat, UsesDepth = true });
 
     // The meshes of guardrails are only visible from one side, but block the light from both.
     private readonly PipelineHandle depthPipeline = ShaderLibrary.CreateGraphicsPipeline(
-        device, "Mesh", new GraphicsPipelineDescription { UsesDepth = true, IsDoubleSided = true });
+        device, shaderName, new GraphicsPipelineDescription { UsesDepth = true, IsDoubleSided = true });
 
     // Removed meshes leave an empty place, so that the numbers of the others stay valid.
     private readonly List<Mesh> meshes = [];
     private readonly Stack<int> freePlaces = [];
 
     /// <returns>The number of the mesh.</returns>
-    public int Add(ReadOnlySpan<MeshVertex> vertices, ReadOnlySpan<ushort> indices, bool hasGrid)
+    public int Add(ReadOnlySpan<TVertex> vertices, ReadOnlySpan<ushort> indices, bool hasGrid)
     {
         var mesh = new Mesh(
-            device.CreateBuffer(vertices, "Mesh vertices"),
-            device.CreateBuffer(indices, "Mesh indices"),
+            device.CreateBuffer(vertices, $"{shaderName} vertices"),
+            device.CreateBuffer(indices, $"{shaderName} indices"),
             (uint)indices.Length,
             hasGrid,
             GetBounds(vertices));
@@ -71,7 +76,7 @@ internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorForma
     }
 
     /// <returns>A sphere around all vertices, not necessarily the smallest.</returns>
-    private static Sphere GetBounds(ReadOnlySpan<MeshVertex> vertices)
+    private static Sphere GetBounds(ReadOnlySpan<TVertex> vertices)
     {
         var minimum = new Vector3(float.PositiveInfinity);
         var maximum = new Vector3(float.NegativeInfinity);
@@ -128,7 +133,7 @@ internal sealed class MeshRenderer(GraphicsDevice device, PixelFormat colorForma
         bool HasGrid,
         Sphere Bounds);
 
-    /// <remarks>Must match Mesh.hlsl.</remarks>
+    /// <remarks>Must match Mesh.hlsl and Street.hlsl.</remarks>
     private readonly record struct Constants(
         uint ViewBuffer,
         uint ViewIndex,

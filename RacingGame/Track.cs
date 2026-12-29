@@ -10,9 +10,16 @@ namespace RacingGame;
 /// <param name="HasCoast">Whether it lies at the sea, across from the city.</param>
 internal sealed record Track(TrackFiles Files, SceneObjects Objects, bool HasOpponent, bool HasCoast)
 {
-    /// <summary>The southern canyon, where the duel takes place.</summary>
+    /// <summary>Whether the player starts in the city instead of on the road.</summary>
+    public bool StartsInCity { get; init; }
+
+    /// <summary>The southern canyon, where the duel takes place, and the quarter at its foot.</summary>
     public static Track CreateCanyon() =>
-        new(GetFiles("canyon"), new SceneObjects(), HasOpponent: true, HasCoast: true);
+        new(
+            GetFiles("canyon") with { StreetsPath = DataFolder.GetPath("canyon-streets.json") },
+            new SceneObjects(),
+            HasOpponent: true,
+            HasCoast: true);
 
     /// <summary>A short road that leads to the test area.</summary>
     public static Track CreateTestTrack() =>

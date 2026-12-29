@@ -2,18 +2,21 @@ using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Streets;
 
 namespace RacingGame;
 
-/// <summary>The meshes that the renderer currently shows. Road and terrain can be replaced.</summary>
+/// <summary>The meshes that the renderer currently shows. Road, streets and terrain can be replaced.</summary>
 internal sealed class SceneMeshes(Renderer renderer)
 {
     private readonly List<Entry> fixedMeshes = [];
     private readonly List<Entry> roadMeshes = [];
     private readonly List<Entry> terrainTiles = [];
+    private readonly List<Entry> streetMeshes = [];
 
     private HeightField? terrain;
     private MeshInstance[] instances = [];
+    private MeshInstance[] streetInstances = [];
 
     /// <summary>Adds a mesh that never changes.</summary>
     public void Add(SceneMesh mesh)
@@ -32,6 +35,19 @@ internal sealed class SceneMeshes(Renderer renderer)
         roadMeshes.Clear();
         roadMeshes.AddRange(RoadMeshes.Create(road).Select(Upload));
         ResizeInstances();
+    }
+
+    public void ShowStreets(StreetNetwork streets)
+    {
+        foreach (var entry in streetMeshes)
+        {
+            renderer.RemoveStreetMesh(entry.Mesh);
+        }
+
+        streetMeshes.Clear();
+        streetMeshes.AddRange(StreetMeshes.Create(streets).Select(
+            mesh => new Entry(renderer.AddStreetMesh(mesh.Vertices, mesh.Indices), mesh.Origin)));
+        Array.Resize(ref streetInstances, streetMeshes.Count);
     }
 
     /// <summary>Uploads only the tiles that differ from the terrain shown before.</summary>
@@ -60,18 +76,32 @@ internal sealed class SceneMeshes(Renderer renderer)
     public ReadOnlySpan<MeshInstance> CreateInstances(WorldPosition cameraPosition)
     {
         var next = 0;
-        AddInstances(fixedMeshes, cameraPosition, ref next);
-        AddInstances(roadMeshes, cameraPosition, ref next);
-        AddInstances(terrainTiles, cameraPosition, ref next);
+        AddInstances(fixedMeshes, cameraPosition, instances, ref next);
+        AddInstances(roadMeshes, cameraPosition, instances, ref next);
+        AddInstances(terrainTiles, cameraPosition, instances, ref next);
 
         return instances;
     }
 
-    private void AddInstances(List<Entry> entries, WorldPosition cameraPosition, ref int next)
+    /// <param name="cameraPosition">The origin of the result.</param>
+    /// <returns>The streets relative to the camera. Only valid until the next call.</returns>
+    public ReadOnlySpan<MeshInstance> CreateStreetInstances(WorldPosition cameraPosition)
+    {
+        var next = 0;
+        AddInstances(streetMeshes, cameraPosition, streetInstances, ref next);
+
+        return streetInstances;
+    }
+
+    private static void AddInstances(
+        List<Entry> entries,
+        WorldPosition cameraPosition,
+        MeshInstance[] target,
+        ref int next)
     {
         foreach (var entry in entries)
         {
-            instances[next++] = new MeshInstance(entry.Mesh, entry.Origin - cameraPosition);
+            target[next++] = new MeshInstance(entry.Mesh, entry.Origin - cameraPosition);
         }
     }
 

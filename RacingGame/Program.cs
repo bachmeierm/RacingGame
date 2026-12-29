@@ -14,12 +14,16 @@ switch (args)
         track = Track.CreateCanyon();
         break;
 
+    case ["--city"]:
+        track = Track.CreateCanyon() with { StartsInCity = true };
+        break;
+
     case ["--test-track"]:
         track = Track.CreateTestTrack();
         break;
 
     default:
-        Console.Error.WriteLine("Usage: RacingGame [--test-track]");
+        Console.Error.WriteLine("Usage: RacingGame [--city | --test-track]");
         return 1;
 }
 
