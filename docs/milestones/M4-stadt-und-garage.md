@@ -16,7 +16,8 @@ HUD ist nicht hübsch genug und hat keine Karte.
 - geschlossene Straßenfronten, dazu Chinatown, Universität und Wahrzeichen
 - zerstörbare Dinge am Straßenrand und mehr Pflanzen
 - schönere Autos
-- Geld, eine Tuning-Werkstatt zum Hineinfahren und mehr Events, mit denen man Zonen übernimmt
+- vier Renntypen mit inszeniertem Start, mit denen man Zonen übernimmt, und Mara in zwei Teilen
+- Geld und eine Werkstatt zum Hineinfahren, mit Leistungstuning und Optik
 
 ## Nicht enthalten
 Weitere Viertel, Canyons und Bosse, Laden in Kacheln, Helikopter, ganze Bodykits und Vinyls, Autokauf, Schaden an der
@@ -32,15 +33,15 @@ Karosserie, Story, Fußgänger, Musik.
 - **Route:** Bei Rennen ist der Weg auf beiden Karten eingezeichnet. Auf der großen Karte lässt sich auch ein eigenes
   Ziel setzen **(Vorschlag)**.
 - **Zonen:** Die große Karte färbt jedes Miniviertel nach seinem Besitzer: Mara oder du. Die Minimap zeigt die Grenzen
-  schwächer **(Vorschlag)**. Wie eine Zone den Besitzer wechselt, steht unter „Zonen und Events“.
+  schwächer **(Vorschlag)**. Wie eine Zone den Besitzer wechselt, steht unter „Zonen und Rennen“.
 - **Straßennamen:** Jede Straße hat einen Namen, das HUD zeigt den aktuellen. Eine Straße behält ihren Namen über
   Kreuzungen hinweg. Die Namen sind erfunden, passen zum Miniviertel und lassen sich im Editor ändern.
 - **HUD:** eine gemeinsame Gestaltung für Tacho, Boost, Heat, Respekt, Geld, Rennen, Karte und Menüs. Sie ist sauber und
   modern, aber nicht steril, und trägt das Gefühl der Rennspiele der 90er, 2000er und 2010er: runder Tacho mit
   leuchtender Nadel, schräge Kanten, Neon-Akzente, etwas Glas und Metall, kurze und knackige Bewegungen
   **(Vorschlag)**. Der erste Schritt zeigt das am Tacho, bevor der Rest folgt.
-- **Schrift:** scharf statt der eingebauten Pixelschrift. Dafür kommt eine freie Schrift dazu, zum Beispiel unter der SIL
-  Open Font License **(Vorschlag)**. Der Fahrer gibt die konkrete Schrift frei.
+- **Schrift:** scharf statt der eingebauten Pixelschrift. Dafür kommt eine freie Schrift dazu, zum Beispiel unter der
+  SIL Open Font License **(Vorschlag)**. Der Fahrer gibt die konkrete Schrift frei.
 
 ## Pausemenü
 - **Öffnen** mit Esc oder der Menü-Taste. Das Spiel und alle Geräusche halten an.
@@ -100,13 +101,42 @@ Karosserie, Story, Fußgänger, Musik.
 Mehr Form und Details, weiterhin berechnet: sauberere Linien, Innenraum hinter Glas, Spiegel, Lampen mit Tiefe,
 Lack mit Spiegelung. Der Fahrer beurteilt zuerst ein Auto, danach folgen die übrigen.
 
-## Zonen und Events
-- **Zonen:** Jedes der sieben Miniviertel ist eine Zone und gehört am Anfang Mara. Wer die Events einer Zone gewinnt,
+## Zonen und Rennen
+- **Zonen:** Jedes der sieben Miniviertel ist eine Zone und gehört am Anfang Mara. Wer die Rennen einer Zone gewinnt,
   übernimmt sie. Das ist die Idee aus Carbon **(Vorschlag)**.
-- **Mara** nimmt das Duell an, sobald genug Zonen dir gehören. Das ersetzt die Grenze von 1000 Respekt. Respekt gibt es
-  weiterhin, er entscheidet, welche Teile die Werkstatt verkauft **(Vorschlag)**.
-- **Events:** mindestens eines je Zone, verteilt auf Sprint, Rundkurs und Drift **(Vorschlag)**.
-- **Alte Spielstände:** Wer Mara schon besiegt hat, besitzt alle Zonen.
+- **Renntypen** wie in Carbon:
+
+  | Typ | Regel |
+  |---|---|
+  | Sprint | von A nach B gegen Gegner |
+  | Rundkurs | mehrere Runden gegen Gegner |
+  | Kontrollpunkt | allein gegen die Uhr, jeder Punkt gibt Zeit dazu |
+  | Drift | Punkte für Winkel, Tempo und Dauer, eine Berührung beendet die Serie |
+
+- **Verteilung:** mindestens zwei Rennen je Zone, jeder Typ mindestens dreimal im Viertel **(Vorschlag)**.
+- **Gegner:** bis zu drei zugleich **(Vorschlag)**. Spätere Rennen haben stärkere Autos. Ihre Stufe ist fest und vor dem
+  Rennen zu sehen, niemand wächst heimlich mit.
+- **Alte Spielstände:** Wer Mara schon besiegt hat, besitzt alle Zonen und alle Freischaltungen.
+
+## Rennstart
+- **Kamerafahrt:** Sie zieht an den Autos der Gegner vorbei und endet hinter dem eigenen, dann läuft der Countdown.
+  Motoren heulen auf, Reifen drehen durch und qualmen, der Auspuff knallt.
+- **Kurz:** etwa fünf Sekunden **(Vorschlag)**, mit einem Knopf zu überspringen, bei einer Wiederholung nur der
+  Countdown.
+- **Durchdrehende Reifen** gibt es im Fahrmodell nicht, damit das Auto leicht abzustimmen bleibt. Vor dem Start stehen
+  die Autos fest, deshalb genügen dort Drehung, Qualm, Spuren und Klang ohne neue Physik.
+
+## Mara
+- **Freischalten:** genug Zonen, das ersetzt die Grenze von 1000 Respekt **(Vorschlag)**. Respekt bleibt als Beute der
+  Nacht. Wofür man ihn dann braucht, ist offen. Vorschlag: Er bestimmt, wie viel Geld ein Rennen bringt.
+- **Erster Teil in der Stadt:** ein Rennen durch mehrere Zonen. Erst wer es gewinnt, darf in den Canyon. Dieser Sieg
+  bleibt gespeichert, eine Niederlage im Canyon kostet ihn nicht **(Vorschlag)**.
+- **Zweiter Teil im Canyon:** das Duell mit zwei Runden auf der unveränderten Strecke.
+- **Auftritt vor dem Canyon:** Mara fährt dramatisch auf den Spieler zu, stellt sich quer, macht direkt vor ihm einen
+  Burnout und lässt den Auspuff knallen. Die Kamera fährt dicht mit, dazu eigene Klänge. Erst dann beginnt das Duell.
+  Auch dieser Auftritt lässt sich überspringen und kommt bei Wiederholungen nicht erneut.
+- **Ihr Auto** ist fest getunt. Mit Serienteilen ist sie kaum zu schlagen, mit guten Teilen entscheidet das Können.
+  Heute fährt sie das Serienauto des Spielers und wäre gegen ein getuntes Auto zu leicht.
 
 ## Geld, Werkstatt und Tuning
 - **Geld** gibt es für dieselben Dinge wie Respekt und für Rennen. Es gehört zur Beute der Nacht: Wer gefasst wird,
@@ -117,14 +147,29 @@ Lack mit Spiegelung. Der Fahrer beurteilt zuerst ein Auto, danach folgen die üb
 - **Kamera wie in Carbon:** Sie schwingt lässig um das Auto und fährt zu dem Teil, das man auswählt: Spoiler nach
   hinten, Motor zur Front mit offener Haube, Felgen tief ans Rad. Jede Fahrt ist kurz, beschleunigt schnell, federt
   leicht nach und lässt sich jederzeit durch die nächste Auswahl unterbrechen.
+- **Klang der Kamera:** Jede Fahrt hat einen kurzen Luftzug und ein sattes Einrasten am Ziel, passend zum Bauteil:
+  Metall am Motor, Druckluft an den Rädern, Zischen am Turbo.
 - **Befriedigend:** Jedes Teil ist sofort am Auto zu sehen, noch vor dem Kauf. Balken zeigen, was es bringt. Beim Kauf
   gibt es einen satten Klang, einen Lichtblitz und beim Motor einen Gasstoß.
-- **Leistung:** Motor, Reifen, Bremsen, Getriebe und Boost in je drei Stufen **(Vorschlag)**. Jede Stufe ändert nur
-  Werte, die es im Fahrmodell schon gibt. Das Fahrgefühl des Serienautos bleibt gleich.
+- **Leistung** ist der Kern des Tunings, wie in Carbon, mit je drei Stufen **(Vorschlag)**:
+
+  | Bauteil | Wirkung |
+  |---|---|
+  | Motor | mehr Schub bei jedem Tempo, höheres Höchsttempo |
+  | Turbo | mehr Schub bei hohem Tempo, hörbares Pfeifen und Abblasen |
+  | Getriebe | mehr Schub bei niedrigem Tempo, schnellere Gangwechsel |
+  | Reifen | mehr Grip |
+  | Bremsen | kürzerer Bremsweg |
+  | Fahrwerk | direktere Lenkung, weniger Wanken |
+  | Boost | mehr Kraft und längere Dauer |
+
+- **Freischalten durch Rennen:** Siege schalten neue Stufen frei, danach kauft man sie mit Geld. Jedes Rennen zeigt
+  vorher, was es freischaltet **(Vorschlag)**.
+- **Eingriff ins Fahrmodell:** Heute ist der Schub bei jedem Tempo gleich und das Getriebe nur Anzeige. Für Turbo und
+  Getriebe hängt der Schub künftig vom Tempo ab. Beim Serienauto bleibt er, wie er ist, also auch das Fahrgefühl.
 - **Aussehen:** Lack in freien Farben, matt oder glänzend, Felgen, Spoiler, Motorhauben, Unterbodenlicht. Jede Art hat
   mehrere Teile, alle berechnet wie die Autos.
-- **Gegner:** Mara und die Polizei bleiben, wie sie sind. Tuning soll sich wie ein Vorsprung anfühlen, deshalb wächst
-  niemand heimlich mit **(Vorschlag)**.
+- **Polizei** bleibt, wie sie ist. Tuning soll sich bei der Flucht wie ein Vorsprung anfühlen **(Vorschlag)**.
 
 ## Schritte
 Jeder Schritt wird einzeln freigegeben, geprüft und committet. Nach jedem Block entscheidet der Fahrer, ob die Richtung
@@ -156,20 +201,29 @@ stimmt.
 
 **Block D: ein Grund weiterzufahren**
 
-17. **Geld,** Speichern und Anzeige
-18. **Werkstatt:** Gebäude, Einfahrt und Innenraum
-19. **Tuning-Menü** mit Kamera, Lack, Felgen, Spoilern und Hauben
-20. **Leistungsstufen**
-21. **Events und Zonen,** mit Übernahme und Maras Freischaltung
-22. **Messungen und Abnahme**
+17. **Renntypen:** Sprint mit mehreren Gegnern, Rundkurs, Kontrollpunkt und Drift
+18. **Rennstart** mit Kamerafahrt, Burnout und Klang
+19. **Geld und Zonen:** Belohnung, Übernahme, Speichern und Anzeige
+
+**Block E: ein Auto, das deins ist**
+
+20. **Werkstatt:** Gebäude, Einfahrt und Innenraum
+21. **Leistungstuning:** alle Bauteile, Freischaltung und Menü mit Kamera und Klang
+22. **Optik:** Lack, Felgen, Spoiler, Hauben und Unterbodenlicht
+23. **Mara:** Rennen in der Stadt, Auftritt und Duell im Canyon
+24. **Messungen und Abnahme**
 
 ## Risiken
 - **Umfang:** Das ist mehr als Meilenstein 3. Allein die Rückstraße ist so lang wie der heutige Canyon.
-  Nach Block C ist ein sauberer Schnitt möglich, Block D würde dann Meilenstein 5.
+  Nach Block C ist ein sauberer Schnitt möglich, die Blöcke D und E würden dann Meilenstein 5.
 - **Leistung:** Der Monitor des Fahrers hat 4K. Dort erreicht High bei Heat 4 heute 59 FPS, es gibt also keine Reserve
   für mehr Häuser, Dinge und Pflanzen. Deshalb kommt Schritt 10 vor den neuen Inhalten.
 - **Berechnetes Straßennetz:** Ob Kurven Spaß machen, zeigt nur das Fahren. Schritt 6 kommt deshalb vor jeder Arbeit
   an der Bebauung.
+- **Balance:** Rennen, Geld, Teile und Gegner hängen voneinander ab. Simulierte Fahrer mit jeder Tuningstufe fahren
+  deshalb jedes Rennen, das findet grobe Fehler. Ob es sich fair anfühlt, zeigt nur das Spielen.
+- **Rennen im Drift:** Der KI-Fahrer kann Drifts bisher nur in Kehren. Drift-Rennen haben deshalb keine Gegner auf der
+  Strecke, sondern Punktzahlen zum Schlagen **(Vorschlag)**.
 - **Verkehr und Polizei** sind auf das heutige Netz eingestellt. Enge Kurven und kleine Plätze können sie überfordern.
 
 ## Abnahme
@@ -178,6 +232,8 @@ Automatisch getestet:
 - Höchstens ein Drittel der Straßen ist gerade **(Vorschlag)**, und keine Straße endet offen.
 - Jede Straße hat einen Namen, und die Route auf der Karte ist die, die das Rennen verlangt.
 - Keine Straßenfront hat eine Lücke, die weder geschlossen noch ein gestalteter Durchgang ist.
+- Jede Tuningstufe verbessert genau ihre Werte, und ohne Tuning fährt das Auto exakt wie am Ende von Meilenstein 3.
+- Jedes Rennen ist mit den bis dahin freigeschalteten Teilen zu gewinnen, kein Teil sperrt sich selbst.
 - Geld, gekaufte Teile, Zonen und Einstellungen überstehen einen Neustart, ungesichertes Geld geht beim
   Fassen verloren. Alte Spielstände laden weiterhin.
 - Simulation, Rendern und Ton allokieren im Spiel 0 Byte.
@@ -194,3 +250,4 @@ Vom Fahrer beurteilt:
 - HUD und Menüs sehen nach fertigem Spiel aus, sauber, aber mit dem Gefühl der alten Rennspiele.
 - Die Kamera in der Werkstatt ist schnell und befriedigend, nichts lässt einen warten.
 - Tuning ist spürbar, und man will das nächste Teil.
+- Der Rennstart macht Gänsehaut, besonders Maras Auftritt.
