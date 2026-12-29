@@ -25,10 +25,6 @@ internal sealed class PursuitDriver : IWayChooser
     // Closer than this in meters to where the player was seen last, there is nothing to find any more.
     private const float ReachedDistance = 25f;
 
-    // Turning around has to save this distance in meters, and works below this speed in m/s.
-    private const float MinTurnAroundGain = 60f;
-    private const float TurnAroundSpeed = 4f;
-
     // The distance between the centers of the cars at which the pursuer stops, and the additional speed in m/s for each
     // meter that is left.
     private const float StopDistance = 5.5f;
@@ -79,7 +75,6 @@ internal sealed class PursuitDriver : IWayChooser
     private MapPlace target;
     private int stepsToSearch;
     private bool isDirect;
-    private bool isTurningAround;
     private bool hasReachedTarget;
     private float slowTime;
     private float backOffTime;
@@ -135,7 +130,6 @@ internal sealed class PursuitDriver : IWayChooser
         target = map.Find(position, velocity);
         stepsToSearch = 0;
         isDirect = false;
-        isTurningAround = false;
         slowTime = 0f;
         backOffTime = 0f;
         route.Restart();
@@ -170,13 +164,7 @@ internal sealed class PursuitDriver : IWayChooser
             FindTarget(pursuit);
         }
 
-        if (isTurningAround && Vehicle.Body.LinearVelocity.Length() < TurnAroundSpeed)
-        {
-            isTurningAround = false;
-            route.Restart(map.GetOpposite(FindOwnPlace()));
-        }
-
-        route.Update(vehicles, isTurningAround ? 0f : settings.MaxSpeedKmh / 3.6f);
+        route.Update(vehicles, settings.MaxSpeedKmh / 3.6f);
     }
 
     private void FindTarget(Pursuit pursuit)
@@ -188,8 +176,6 @@ internal sealed class PursuitDriver : IWayChooser
 
         if (hasReachedTarget)
         {
-            isTurningAround = false;
-
             if (!hadReachedTarget)
             {
                 route.ChooseAgain();
@@ -199,51 +185,12 @@ internal sealed class PursuitDriver : IWayChooser
         }
 
         var previous = target;
-        var own = FindOwnPlace();
         target = map.Find(known, Vector3.UnitX);
-        var ahead = GetDistance(own, ref target);
-        var otherTarget = target;
-        var behind = GetDistance(map.GetOpposite(own), ref otherTarget);
 
-        if (!route.IsInTurn && behind + MinTurnAroundGain < ahead)
-        {
-            target = otherTarget;
-            isTurningAround = true;
-            return;
-        }
-
-        isTurningAround = false;
-
-        if (target.Way != previous.Way || hadReachedTarget)
+        if (!route.TurnAroundFor(ref target) && (target.Way != previous.Way || hadReachedTarget))
         {
             route.ChooseAgain();
         }
-    }
-
-    /// <returns>
-    /// The place of the car in the direction of its route. While it turns around, the car itself still faces the other
-    /// direction.
-    /// </returns>
-    private MapPlace FindOwnPlace()
-    {
-        var place = route.FindPlace();
-        return place.Way == RoadMap.GetOpposite(route.Way) ? map.GetOpposite(place) : place;
-    }
-
-    /// <param name="from">The start.</param>
-    /// <param name="to">The place to reach in any direction. Receives the direction with the shorter route.</param>
-    private float GetDistance(MapPlace from, ref MapPlace to)
-    {
-        var opposite = map.GetOpposite(to);
-        var distance = map.GetDistance(from, to);
-        var oppositeDistance = map.GetDistance(from, opposite);
-
-        if (oppositeDistance < distance)
-        {
-            to = opposite;
-        }
-
-        return MathF.Min(distance, oppositeDistance);
     }
 
     private void DriveAt(ReadOnlySpan<Vehicle> vehicles, Vehicle player, Vector3 offset, in PursuitOrder order)

@@ -34,12 +34,22 @@ public sealed class SprintRace : IWayChooser
     private const float VanishDistance = 120f;
     private const int StepsPerLook = 24;
 
+    // An opponent who does not leave this radius in meters for this time in seconds is in a traffic jam. It goes on
+    // this far ahead, where this much space is free, as long as the player cannot see it.
+    private const float JamRadius = 10f;
+    private const float MaxJamTime = 10f;
+    private const float JamSkipDistance = 30f;
+    private const float JamSpace = 12f;
+
     private readonly RoadMap map;
     private readonly GameWorld world;
     private readonly Vehicle player;
     private readonly SprintSettings settings;
     private readonly RouteDriver opponent;
     private int stepsToLook;
+    private MapPlace target;
+    private WorldPosition jamPosition;
+    private float jamTime;
 
     /// <param name="map">The streets.</param>
     /// <param name="world">The world with all cars.</param>
@@ -88,9 +98,8 @@ public sealed class SprintRace : IWayChooser
         }
 
         // Behind the finish, or after a crash threw the car into another street.
-        var target = Current is { Phase: SprintPhase.Racing } race ? Course.Gates[race.OpponentGate].Place.Way : way;
-
-        if (target != way && map.GetNext(way, target) is var back && back != RoadMap.None)
+        if (Current is { Phase: SprintPhase.Racing } && target.Way != way &&
+            map.GetNext(way, target.Way) is var back && back != RoadMap.None)
         {
             return back;
         }
@@ -134,6 +143,8 @@ public sealed class SprintRace : IWayChooser
         UsesOpponent = true;
         player.Reset(GetStartPose(side: 1f), Vector3.Zero);
         opponent.Vehicle.Reset(GetStartPose(side: -1f), Vector3.Zero);
+        target = Course.Gates[1].Place;
+        jamTime = 0f;
         opponent.Restart(Course.Gates[0].Place);
     }
 
@@ -171,21 +182,63 @@ public sealed class SprintRace : IWayChooser
         {
             // The player can get back on the road at any time, too.
             var place = opponent.FindPlace();
-            opponent.Vehicle.Reset(opponent.GetPose(place), Vector3.Zero);
-            opponent.Restart(place);
+            Place(place);
+        }
+
+        if (stepsToLook-- <= 0)
+        {
+            stepsToLook = StepsPerLook - 1;
+            Look();
         }
 
         opponent.Update(world.Vehicles, GetOpponentSpeed());
 
-        if (Current == null && stepsToLook-- <= 0)
+        return hasWon;
+    }
+
+    private void Look()
+    {
+        var position = opponent.Vehicle.Body.Pose.Position;
+
+        if (Current is { Phase: SprintPhase.Racing } race)
         {
-            stepsToLook = StepsPerLook;
-            var position = opponent.Vehicle.Body.Pose.Position;
+            // Leads an opponent who has missed a turn or a gate back to it.
+            target = Course.Gates[race.OpponentGate].Place;
+            opponent.TurnAroundFor(ref target);
+            LeaveJam(position);
+        }
+        else if (Current == null)
+        {
             UsesOpponent = (position - player.Body.Pose.Position).Length() < VanishDistance ||
                            Visibility.CanSee(world, player.Body.Pose.Position, position);
         }
+    }
 
-        return hasWon;
+    private void LeaveJam(WorldPosition position)
+    {
+        jamTime += StepsPerLook * PhysicsWorld.TimeStep;
+
+        if ((position - jamPosition).Length() > JamRadius)
+        {
+            jamPosition = position;
+            jamTime = 0f;
+        }
+
+        var playerPosition = player.Body.Pose.Position;
+
+        if (jamTime > MaxJamTime &&
+            !Visibility.CanSee(world, playerPosition, position) &&
+            opponent.TryFindFreePlace(world.Vehicles, JamSkipDistance, JamSpace, out var place) &&
+            !Visibility.CanSee(world, playerPosition, opponent.GetPose(place).Position))
+        {
+            Place(place);
+        }
+    }
+
+    private void Place(MapPlace place)
+    {
+        opponent.Vehicle.Reset(opponent.GetPose(place), Vector3.Zero);
+        opponent.Restart(place);
     }
 
     private float GetOpponentSpeed()
