@@ -1,6 +1,7 @@
 using System.Numerics;
 using ImGuiNET;
 using NUnit.Framework;
+using RacingGame.Cars;
 using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
@@ -22,6 +23,7 @@ public sealed class RendererTests : GpuFixture
     private Renderer renderer = null!;
     private SceneMeshes meshes = null!;
     private NatureView natureView = null!;
+    private CarView carView = null!;
 
     [SetUp]
     public void SetUp()
@@ -41,6 +43,7 @@ public sealed class RendererTests : GpuFixture
         meshes.ShowRoad(TestData.Road);
         meshes.ShowTerrain(TestData.Terrain);
 
+        carView = new CarView(renderer, scene.World.Vehicles.Length);
         natureView = new NatureView(renderer);
         natureView.Show(
         [
@@ -218,6 +221,7 @@ public sealed class RendererTests : GpuFixture
                 Time = i,
                 Boxes = scene.CreateInstances(camera.Position, interpolationAmount: 0f),
                 RailBeams = scene.CreateRailBeams(camera.Position, interpolationAmount: 0f),
+                Cars = carView.CreateInstances(scene, camera.Position, interpolationAmount: 0f),
                 Meshes = meshes.CreateInstances(camera.Position),
                 Nature = natureView.CreateBatches(camera.Position),
                 SkidMarks = skidMarks.CreateInstances(camera.Position, lifetime: 100f),

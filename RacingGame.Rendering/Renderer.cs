@@ -14,6 +14,7 @@ public sealed class Renderer : IDisposable
     private readonly GroundRenderer groundRenderer;
     private readonly SeaRenderer seaRenderer;
     private readonly BoxRenderer boxRenderer;
+    private readonly CarRenderer carRenderer;
     private readonly MeshRenderer meshRenderer;
     private readonly NatureRenderer natureRenderer;
     private readonly SkidMarkRenderer skidMarkRenderer;
@@ -56,12 +57,13 @@ public sealed class Renderer : IDisposable
         groundRenderer = new GroundRenderer(device, SceneFormat);
         seaRenderer = new SeaRenderer(device, SceneFormat);
         boxRenderer = new BoxRenderer(device, SceneFormat);
+        carRenderer = new CarRenderer(device, SceneFormat);
         meshRenderer = new MeshRenderer(device, SceneFormat);
         natureRenderer = new NatureRenderer(device, SceneFormat);
         skidMarkRenderer = new SkidMarkRenderer(device, SceneFormat);
         particleRenderer = new ParticleRenderer(device, SceneFormat);
         skyRenderer = new SkyRenderer(device, SceneFormat);
-        shadowRenderer = new ShadowRenderer(device, boxRenderer, meshRenderer, natureRenderer);
+        shadowRenderer = new ShadowRenderer(device, boxRenderer, carRenderer, meshRenderer, natureRenderer);
         fogRenderer = new FogRenderer(device);
         postProcessRenderer = new PostProcessRenderer(device, swapchain.Format);
         imGuiRenderer = new ImGuiRenderer(device, swapchain.Format, fonts);
@@ -122,6 +124,13 @@ public sealed class Renderer : IDisposable
     /// <param name="mesh">The number returned by <see cref="AddMesh"/>.</param>
     public void RemoveMesh(int mesh) => meshRenderer.Remove(mesh);
 
+    /// <summary>Uploads the body or the wheel of a car. Only call this while loading.</summary>
+    /// <param name="vertices">The corners.</param>
+    /// <param name="indices">Three corners for each triangle, counterclockwise when seen from the front.</param>
+    /// <returns>The number for <see cref="CarInstance"/>.</returns>
+    public int AddCarShape(ReadOnlySpan<CarVertex> vertices, ReadOnlySpan<ushort> indices) =>
+        carRenderer.AddShape(vertices, indices);
+
     /// <summary>Uploads the shape of a plant or a rock. Only call this while loading.</summary>
     /// <param name="vertices">The corners.</param>
     /// <param name="indices">Three corners for each triangle, counterclockwise when seen from the front.</param>
@@ -163,6 +172,7 @@ public sealed class Renderer : IDisposable
             View = CreateView(scene),
             Boxes = boxRenderer.Upload(scene.Boxes),
             RailBeams = boxRenderer.Upload(scene.RailBeams),
+            Cars = carRenderer.Upload(scene.Cars),
             Scene = scene,
             PostProcessing = PostProcessing,
             UserInterface = userInterface
@@ -189,6 +199,7 @@ public sealed class Renderer : IDisposable
         skidMarkRenderer.Dispose();
         natureRenderer.Dispose();
         meshRenderer.Dispose();
+        carRenderer.Dispose();
         boxRenderer.Dispose();
         cityRenderer?.Dispose();
         seaRenderer.Dispose();
@@ -205,6 +216,7 @@ public sealed class Renderer : IDisposable
         seaRenderer.CreatePipeline(sampleCount);
         cityRenderer?.CreatePipeline(sampleCount);
         boxRenderer.CreatePipeline(sampleCount);
+        carRenderer.CreatePipeline(sampleCount);
         meshRenderer.CreatePipeline(sampleCount);
         natureRenderer.CreatePipeline(sampleCount);
         skidMarkRenderer.CreatePipeline(sampleCount);
@@ -281,6 +293,7 @@ public sealed class Renderer : IDisposable
     {
         // Ground and sky come after the others, because they hide parts of them. Marks and particles
         // blend with what is behind.
+        carRenderer.Draw(commands, content.View, content);
         boxRenderer.Draw(commands, content.View, content);
         natureRenderer.Draw(commands, content.View, content.Scene.Nature);
         meshRenderer.Draw(commands, content.View, content.Scene.Meshes);

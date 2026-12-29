@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Audio;
+using RacingGame.Cars;
 using RacingGame.Editor;
 using RacingGame.Effects;
 using RacingGame.Rendering;
@@ -50,6 +51,7 @@ internal sealed class Game : IDisposable
 
     private readonly SceneMeshes meshes;
     private readonly NatureView natureView;
+    private readonly CarView carView;
     private readonly TrackEditor editor;
     private readonly EditorWindow editorWindow;
     private readonly EditorControls editorControls;
@@ -222,6 +224,7 @@ internal sealed class Game : IDisposable
         editorControls = new EditorControls(keyboard, mouse, editor);
 
         scene = CreateScene(carSettings, PlayerStartSample);
+        carView = new CarView(renderer, scene.World.Vehicles.Length);
         tireEffects = CreateTireEffects();
         bushEffects = new BushEffects(particles, editor.Nature);
 
@@ -493,6 +496,7 @@ internal sealed class Game : IDisposable
             Time = playedTime,
             Boxes = boxes,
             RailBeams = scene.CreateRailBeams(cameraPose.Position, simulationTime.InterpolationAmount),
+            Cars = carView.CreateInstances(scene, cameraPose.Position, simulationTime.InterpolationAmount),
             Meshes = meshes.CreateInstances(cameraPose.Position),
             Nature = natureView.CreateBatches(cameraPose.Position),
             SkidMarks = tireEffects.CreateSkidMarks(cameraPose.Position),

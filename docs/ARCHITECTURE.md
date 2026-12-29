@@ -195,6 +195,16 @@ bewusst eng:
   einer Textur der Straße, die bei 4,6 km viel zu groß wäre. Auf losem Untergrund gibt es keine, dort staubt es.
 - Menge und Haltbarkeit stehen in `Data/tires.json` und im Tuning-Fenster unter „Tires“.
 
+### Automodelle: berechnet aus Linien
+- Ein `CarDesign` beschreibt ein Auto durch wenige Kurven: Haube, Seite und Dach entlang der Länge. `CarBodyShape`
+  spannt daraus eine glatte Haut und setzt Lampen, Lufteinlass, Spiegel und Flügel darauf. Eine neue Form ist ein neuer
+  Datensatz statt einer Modelldatei.
+- **Lack und Scheiben** spiegeln Himmel, Mond und alle Lampen, aber nicht die Umgebung selbst. Nachts sind Kanten nur
+  an solchen Reflexen zu erkennen, deshalb sind sie heller als in Wirklichkeit.
+- **Nur Optik:** Kollisionskasten und Räder kommen weiter aus den Fahrwerten. Weicht die Größe ab, wird die Form
+  gestreckt.
+- Die Teile werden nach Form sortiert, sichtbare Nachbarn mit gleicher Form zeichnet ein Aufruf.
+
 ### Ton: berechnet auf eigenem Thread
 - **Kein Klang kommt aus Dateien.** Ein `ISynthesizer` berechnet fortlaufend Samples, OpenAL Soft mischt, legt sie in
   den Raum und verschiebt die Tonhöhe bei Bewegung.

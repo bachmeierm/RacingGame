@@ -7,6 +7,7 @@ namespace RacingGame.Rendering;
 internal sealed class ShadowRenderer(
     GraphicsDevice device,
     BoxRenderer boxRenderer,
+    CarRenderer carRenderer,
     MeshRenderer meshRenderer,
     NatureRenderer natureRenderer) : IDisposable
 {
@@ -94,6 +95,7 @@ internal sealed class ShadowRenderer(
         }
 
         boxRenderer.DrawDepth(commands, views[map], content);
+        carRenderer.DrawDepth(commands, views[map], content);
         meshRenderer.DrawDepth(commands, views[map], content.Scene.Meshes);
         natureRenderer.DrawDepth(commands, views[map], content.Scene.Nature);
     }
