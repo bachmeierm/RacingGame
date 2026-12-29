@@ -616,6 +616,10 @@ bewusst eng:
   sie in 4K scharf, ohne dass eine Änderung der Fenstergröße die Schrift neu erzeugt.
 - **Stil:** dunkles Glas mit schräger Leuchtkante, Kursive, Chrom und Neon. `HudMessage` lässt Meldungen einrasten und
   ausblenden, jede Anzeige sagt nur, was gerade gilt.
+- **Karten:** `MapImage` vereinfacht die Straßen beim Laden zu Linien, `MapPainter` zeichnet sie samt Route und Orten.
+  Die Linien werden am runden Rand abgeschnitten, denn Dear ImGui kann nur Rechtecke abschneiden.
+- **Route:** `MapRoute` folgt denselben kürzesten Wegen, die auch Gegner und Polizei nutzen. `RouteGuide` sucht sie im
+  Rennen mehrmals pro Sekunde neu, sie beginnt also immer beim Spieler.
 - **Kein eigener Renderer für Text:** Schärfere Kanten bei jeder Größe gäbe es mit Distanzfeldern. Das lohnt sich erst,
   wenn Text in der Spielwelt dazukommt.
 

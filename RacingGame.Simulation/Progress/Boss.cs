@@ -46,10 +46,10 @@ public sealed class Boss
     /// <summary>Where she waits.</summary>
     public WorldPosition Position => waitingPose.Position;
 
-    /// <summary>Whether the player stands next to her while she waits.</summary>
+    /// <summary>Whether the player stands next to her while she waits. Her car is also used in sprints.</summary>
     public bool IsPlayerClose =>
         race.Duel == null && player.Body.LinearVelocity.Length() < StopSpeed &&
-        (player.Body.Pose.Position - mara.Body.Pose.Position).Length() < MeetingDistance;
+        IsAtMeetingPlace(player) && IsAtMeetingPlace(mara);
 
     /// <summary>Must be called before every step of the world, unless she is needed somewhere else.</summary>
     public void Step()
@@ -96,6 +96,9 @@ public sealed class Boss
 
     /// <summary>Puts her back at her place.</summary>
     public void Return() => mara.Reset(waitingPose, Vector3.Zero);
+
+    private bool IsAtMeetingPlace(Vehicle vehicle) =>
+        (vehicle.Body.Pose.Position - waitingPose.Position).Length() < MeetingDistance;
 
     private void ReturnAfterDuel()
     {

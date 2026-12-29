@@ -181,6 +181,7 @@ internal sealed class GameScene
         {
             var map = new RoadMap(streets, road, CanyonName);
             Location = new PlayerLocation(map, Player);
+            Guide = new RouteGuide(Location);
             traffic = new CityTraffic(map, World, racerCount, trafficSettings, TrafficSeed);
             RiskyDriving = new RiskyDriving(map, World, Player);
 
@@ -215,6 +216,12 @@ internal sealed class GameScene
 
     /// <summary>Where the player is on the map, or null without a city.</summary>
     public PlayerLocation? Location { get; }
+
+    /// <summary>The way to the finish of a race, or null without a city.</summary>
+    public RouteGuide? Guide { get; }
+
+    /// <summary>The opponent while they are in the world, or null.</summary>
+    public Vehicle? Opponent => racerCount > OpponentIndex ? World.Vehicles[OpponentIndex] : null;
 
     /// <summary>The race against the opponent, or null if there is none.</summary>
     public Race? Race { get; }
@@ -322,7 +329,12 @@ internal sealed class GameScene
         }
 
         World.Step();
-        Location?.Step();
+
+        if (Location?.Step() == true)
+        {
+            Guide!.Update(Race, Sprint);
+        }
+
         RiskyDriving?.Step();
         Night?.Step(pursuit);
 

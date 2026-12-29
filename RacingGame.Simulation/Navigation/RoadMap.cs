@@ -75,6 +75,9 @@ public sealed class RoadMap
 
     public int JunctionCount => waysFrom.Length;
 
+    /// <summary>The way of the road that leads to the city, or null without one.</summary>
+    public int? Approach => streetWayCount < ways.Length ? streetWayCount : null;
+
     /// <returns>False for the ways of the road that leads to the city.</returns>
     public bool IsStreet(int way) => way < streetWayCount;
 

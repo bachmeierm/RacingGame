@@ -423,27 +423,35 @@ internal sealed class Game : IDisposable
 
     private TireEffects CreateTireEffects() => new(particles, tireEffectSettings, scene.World.Vehicles.Length);
 
-    private GameScene CreateScene(VehicleSettings carSettings, Pose start) => new(
-        carSettings,
-        barrierSettings,
-        editor.Road,
-        editor.Terrain,
-        objects,
-        editor.StandingObjects,
-        editor.Nature,
-        editor.Streets,
-        editor.Buildings,
-        start,
-        exhaustSettings,
-        hasOpponent ? opponentSettings : null,
-        duelSettings,
-        torchSettings,
-        trafficSettings,
-        policeSettings,
-        sprintSettings,
-        sprintPoints,
-        respect,
-        hasBoss);
+    private GameScene CreateScene(VehicleSettings carSettings, Pose start)
+    {
+        var result = new GameScene(
+            carSettings,
+            barrierSettings,
+            editor.Road,
+            editor.Terrain,
+            objects,
+            editor.StandingObjects,
+            editor.Nature,
+            editor.Streets,
+            editor.Buildings,
+            start,
+            exhaustSettings,
+            hasOpponent ? opponentSettings : null,
+            duelSettings,
+            torchSettings,
+            trafficSettings,
+            policeSettings,
+            sprintSettings,
+            sprintPoints,
+            respect,
+            hasBoss);
+
+        userInterface.ShowMap(
+            editor.Streets == null ? null : new MapImage(editor.Streets, editor.Road), result.Location?.Map);
+
+        return result;
+    }
 
     private bool ShouldClose()
     {
