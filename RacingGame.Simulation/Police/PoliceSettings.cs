@@ -15,6 +15,18 @@ public sealed record PoliceSettings
     [ValueRange(5f, 300f, "s")]
     public required float HeatTime { get; init; }
 
+    /// <summary>How many levels the heat rises when a police car is wrecked.</summary>
+    [ValueRange(0f, 3f)]
+    public required float HeatPerWreck { get; init; }
+
+    /// <summary>A crash that changes the velocity of a police car by less than this does not harm it.</summary>
+    [ValueRange(1f, 60f, "km/h")]
+    public required float MinDamageKmh { get; init; }
+
+    /// <summary>A police car is a wreck when its crashes have changed its velocity by this much in total.</summary>
+    [ValueRange(20f, 500f, "km/h")]
+    public required float WreckKmh { get; init; }
+
     /// <summary>The most police cars at the same time.</summary>
     [ValueRange(1f, 8f)]
     public required int MaxCars { get; init; }

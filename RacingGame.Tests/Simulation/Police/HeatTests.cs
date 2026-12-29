@@ -27,6 +27,24 @@ public sealed class HeatTests
     }
 
     [Test]
+    public void EveryWreckRaisesTheHeatUpToTheLastLevel()
+    {
+        var heat = new Heat(Settings with { HeatPerWreck = 0.5f });
+        heat.AddWreck();
+        Assert.That((heat.Level, heat.Progress), Is.EqualTo((1, 0.5f)));
+
+        heat.AddWreck();
+        Assert.That(heat.Level, Is.EqualTo(2));
+
+        for (var i = 0; i < 20; i++)
+        {
+            heat.AddWreck();
+        }
+
+        Assert.That(heat.Level, Is.EqualTo(Heat.MaxLevel));
+    }
+
+    [Test]
     public void HidingDoesNotRaiseTheHeat()
     {
         var heat = new Heat(Settings);

@@ -11,7 +11,7 @@ namespace RacingGame.Simulation.Police;
 /// </summary>
 public sealed class PoliceForce
 {
-    // How long the end of a pursuit is worth a message, in seconds.
+    // How long the end of a pursuit and a wreck are worth a message, in seconds.
     private const float ResultTime = 3f;
 
     // Looking for walls takes time, and nobody reacts faster. The cars take turns.
@@ -29,6 +29,7 @@ public sealed class PoliceForce
     private int step;
     private int stepsSinceRam = StepsPerLook;
     private float timeSinceResult = float.PositiveInfinity;
+    private float timeSinceWreck = float.PositiveInfinity;
 
     /// <param name="map">The streets and the canyon.</param>
     /// <param name="world">The world with all cars.</param>
@@ -83,6 +84,9 @@ public sealed class PoliceForce
     /// <summary>Whether a pursuit has just ended with a result.</summary>
     public bool HasNewResult => timeSinceResult < ResultTime;
 
+    /// <summary>Whether a police car has just been wrecked.</summary>
+    public bool HasNewWreck => timeSinceWreck < ResultTime;
+
     /// <summary>Lets the police act. Must be called before the step of the world.</summary>
     /// <param name="isOnDuty">False while the police ignores the player.</param>
     public PursuitEvent Step(bool isOnDuty)
@@ -90,6 +94,7 @@ public sealed class PoliceForce
         timeSinceResult += PhysicsWorld.TimeStep;
         stepsSinceRam = IsRamming() ? 0 : stepsSinceRam + 1;
         step = (step + 1) % StepsPerLook;
+        TakeDamage();
 
         for (var i = 0; i < cars.Length; i++)
         {
@@ -114,7 +119,7 @@ public sealed class PoliceForce
 
             foreach (var car in cars)
             {
-                if (car.Vehicle.IsActive)
+                if (IsReady(car))
                 {
                     car.StartHunting(Pursuit);
                 }
@@ -157,6 +162,38 @@ public sealed class PoliceForce
         return rank;
     }
 
+    private static bool IsReady(PoliceCar car) => car.Vehicle.IsActive && !car.IsWrecked;
+
+    private void TakeDamage()
+    {
+        timeSinceWreck += PhysicsWorld.TimeStep;
+        var isPlayerTouching = player.TryGetHardestContact(out _);
+
+        foreach (var car in cars)
+        {
+            if (!car.Vehicle.IsActive)
+            {
+                continue;
+            }
+
+            var isTouched = isPlayerTouching && car.DistanceToPlayer < TouchDistance &&
+                            car.Vehicle.TryGetHardestContact(out _);
+
+            if (!car.TakeDamage(isTouched))
+            {
+                continue;
+            }
+
+            timeSinceWreck = 0f;
+            world.BreakPartsOff(car.Vehicle);
+
+            if (Pursuit.State != PursuitState.None)
+            {
+                Heat.AddWreck();
+            }
+        }
+    }
+
     private void StopHunting()
     {
         foreach (var car in cars)
@@ -177,7 +214,7 @@ public sealed class PoliceForce
 
         foreach (var car in cars)
         {
-            if (car.Vehicle.IsActive)
+            if (IsReady(car))
             {
                 isSeen |= car.IsSeeing;
                 distance = MathF.Min(distance, car.DistanceToPlayer);
@@ -209,7 +246,7 @@ public sealed class PoliceForce
             var neededCount = !isPursuit ? 1 : Pursuit.State == PursuitState.Chase ? Heat.CarCount : 0;
             var distances = (settings.MinDistance, settings.MaxDistance);
 
-            if (isOnDuty && GetActiveCount() < neededCount &&
+            if (isOnDuty && GetReadyCount() < neededCount &&
                 places.TryFind(car.Driver, position, distances, TriesPerLook, canBeSeen: false, out var place))
             {
                 car.Appear(place);
@@ -223,21 +260,24 @@ public sealed class PoliceForce
             return;
         }
 
-        var isUseless = car.IsStranded || car.DistanceToPlayer > settings.MaxDistance || GetActiveCount() > 1;
+        var isUseless = car.IsWrecked
+            ? car.DistanceToPlayer > settings.MinDistance
+            : !isPursuit &&
+              (car.IsStranded || car.DistanceToPlayer > settings.MaxDistance || GetReadyCount() > 1);
 
-        if (!isPursuit && isUseless && !Visibility.CanSee(world, position, car.Vehicle.Body.Pose.Position))
+        if (isUseless && !Visibility.CanSee(world, position, car.Vehicle.Body.Pose.Position))
         {
             car.Vanish();
         }
     }
 
-    private int GetActiveCount()
+    private int GetReadyCount()
     {
         var count = 0;
 
         foreach (var car in cars)
         {
-            count += car.Vehicle.IsActive ? 1 : 0;
+            count += IsReady(car) ? 1 : 0;
         }
 
         return count;

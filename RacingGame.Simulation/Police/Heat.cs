@@ -2,7 +2,9 @@ using RacingGame.Simulation.Physics;
 
 namespace RacingGame.Simulation.Police;
 
-/// <summary>How seriously the police takes a pursuit. It rises with the time that the player is chased.</summary>
+/// <summary>
+/// How seriously the police takes a pursuit. It rises with the time that the player is chased, and with every wreck.
+/// </summary>
 /// <param name="settings">How fast it rises.</param>
 public sealed class Heat(PoliceSettings settings)
 {
@@ -30,12 +32,20 @@ public sealed class Heat(PoliceSettings settings)
     {
         if (state == PursuitState.Chase)
         {
-            amount = MathF.Min(amount + PhysicsWorld.TimeStep / settings.HeatTime, MaxLevel - 1);
+            Raise(PhysicsWorld.TimeStep / settings.HeatTime);
         }
     }
+
+    /// <summary>Must be called when a police car is wrecked in a pursuit.</summary>
+    public void AddWreck() => Raise(settings.HeatPerWreck);
 
     public void Reset()
     {
         amount = 0f;
+    }
+
+    private void Raise(float levels)
+    {
+        amount = MathF.Min(amount + levels, MaxLevel - 1);
     }
 }

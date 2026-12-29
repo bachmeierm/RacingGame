@@ -18,6 +18,7 @@ public sealed class PoliceCar
     private readonly PoliceSettings settings;
     private readonly Civilian calmDriver;
     private readonly PursuitDriver pursuitDriver;
+    private readonly CarDamage damage;
 
     internal PoliceCar(
         GameWorld world, Vehicle player, PoliceSettings settings, Civilian calmDriver, PursuitDriver pursuitDriver)
@@ -27,6 +28,7 @@ public sealed class PoliceCar
         this.settings = settings;
         this.calmDriver = calmDriver;
         this.pursuitDriver = pursuitDriver;
+        damage = new CarDamage(settings);
         calmDriver.Vanish();
     }
 
@@ -36,6 +38,12 @@ public sealed class PoliceCar
     public float HuntingTime { get; private set; }
 
     public bool IsHunting => HuntingTime > 0f;
+
+    /// <summary>From 0 for a new car to 1 for a wreck.</summary>
+    public float Damage => damage.Amount;
+
+    /// <summary>Whether the car is broken. It rolls to a stop and stays until nobody sees it.</summary>
+    public bool IsWrecked => damage.IsWrecked;
 
     /// <summary>Whether the officers saw the player when they looked last.</summary>
     internal bool IsSeeing { get; private set; }
@@ -49,10 +57,40 @@ public sealed class PoliceCar
 
     internal void Look(bool isOnDuty)
     {
-        IsSeeing = isOnDuty && Vehicle.IsActive && Sees();
+        IsSeeing = isOnDuty && Vehicle.IsActive && !IsWrecked && Sees();
     }
 
-    internal void Appear(MapPlace place) => calmDriver.Appear(place);
+    internal void Appear(MapPlace place)
+    {
+        calmDriver.Appear(place);
+        damage.Reset(Vehicle);
+    }
+
+    /// <summary>Must be called once in every step while the car is active.</summary>
+    /// <param name="isTouched">Whether the player touched the car in the last step.</param>
+    /// <returns>True if the car has just become a wreck.</returns>
+    internal bool TakeDamage(bool isTouched)
+    {
+        if (IsWrecked)
+        {
+            return false;
+        }
+
+        damage.Step(Vehicle, isTouched);
+
+        if (!IsWrecked)
+        {
+            return false;
+        }
+
+        calmDriver.Pause();
+        Vehicle.EnginePower = 1f;
+        Vehicle.Input = new VehicleInput(0f, 0f, 0f, Handbrake: true);
+        HuntingTime = 0f;
+        IsSeeing = false;
+
+        return true;
+    }
 
     internal void Vanish()
     {
@@ -82,6 +120,11 @@ public sealed class PoliceCar
     /// <param name="canRam">Whether the car may hit the player on purpose.</param>
     internal void Step(Pursuit pursuit, PursuitPlace place, bool canRam)
     {
+        if (IsWrecked)
+        {
+            return;
+        }
+
         if (!IsHunting)
         {
             calmDriver.Step(world.Vehicles);

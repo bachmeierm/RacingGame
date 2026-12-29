@@ -171,6 +171,63 @@ public sealed class PoliceTests
     }
 
     [Test]
+    public void HardCrashesWreckAPatrolCar()
+    {
+        var game = new Chase(seed: 1);
+        game.StartPursuit();
+        var heat = game.Police.Heat.Progress;
+        var car = game.PatrolCar;
+        var crashes = 0;
+
+        while (!car.IsWrecked && crashes < 10)
+        {
+            game.CrashIntoPolice(speed: 25f);
+            crashes++;
+        }
+
+        TestContext.Out.WriteLine($"Wrecked after {crashes} crashes");
+        Assert.That(crashes, Is.InRange(2, 4));
+        Assert.That(car.IsHunting, Is.False);
+        Assert.That(game.Police.HasNewWreck);
+        Assert.That(game.Police.Heat.Progress, Is.GreaterThan(heat + 0.4f));
+        Assert.That(game.CountCarParts(), Is.GreaterThan(3));
+
+        // The wreck rolls to a stop before others arrive, and gets cleared away as soon as nobody can see it.
+        game.Run(seconds: 5.5f, _ => 0f);
+        Assert.That(car.Vehicle.Body.LinearVelocity.Length(), Is.LessThan(1f));
+        game.HidePlayer();
+        game.Run(seconds: 5f, _ => 0f);
+        Assert.That(car.IsWrecked && car.Vehicle.IsActive, Is.False);
+    }
+
+    [Test]
+    public void ThePoliceOnlyWrecksWithTheHelpOfThePlayer()
+    {
+        var game = new Chase(seed: 1);
+        game.StartPursuit();
+        var car = game.PatrolCar;
+
+        for (var i = 0; i < 10; i++)
+        {
+            game.StopPoliceSuddenly();
+        }
+
+        Assert.That(car.Damage, Is.Zero);
+    }
+
+    [Test]
+    public void APoliceCarOnItsRoofIsAWreck()
+    {
+        var game = new Chase(seed: 1);
+        game.StartPursuit();
+        var car = game.PatrolCar;
+        game.TurnPoliceOver();
+        game.Run(seconds: 4f, _ => 0f);
+
+        Assert.That(car.IsWrecked);
+    }
+
+    [Test]
     public void ThePoliceDoesNotAllocate()
     {
         var game = new Chase(seed: 2);
@@ -236,7 +293,7 @@ public sealed class PoliceTests
         public WorldPosition PlayerPosition => Player.Body.Pose.Position;
 
         /// <summary>The first active police car, the only one until the heat rises.</summary>
-        public Vehicle Patrol
+        public PoliceCar PatrolCar
         {
             get
             {
@@ -244,13 +301,15 @@ public sealed class PoliceTests
                 {
                     if (car.Vehicle.IsActive)
                     {
-                        return car.Vehicle;
+                        return car;
                     }
                 }
 
-                return Police.Cars[0].Vehicle;
+                return Police.Cars[0];
             }
         }
+
+        public Vehicle Patrol => PatrolCar.Vehicle;
 
         private Vehicle Player => world.Vehicles[0];
 
@@ -354,6 +413,56 @@ public sealed class PoliceTests
             }
 
             return PursuitEvent.None;
+        }
+
+        /// <summary>Drives into the standing police car from behind.</summary>
+        public void CrashIntoPolice(float speed)
+        {
+            var pose = Patrol.Body.Pose;
+            var forward = Vector3.Transform(-Vector3.UnitZ, pose.Orientation);
+            Patrol.Reset(pose, Vector3.Zero);
+            Player.Reset(pose with { Position = pose.Position + forward * -6f }, forward * speed);
+            Player.Input = default;
+
+            for (var i = 0; i < StepsPerSecond / 2; i++)
+            {
+                Police.Step(isOnDuty: true);
+                world.Step();
+            }
+        }
+
+        /// <summary>Changes the velocity of the police car like a wall would, far away from the player.</summary>
+        public void StopPoliceSuddenly()
+        {
+            var forward = Vector3.Transform(-Vector3.UnitZ, Patrol.Body.Pose.Orientation);
+            Patrol.Reset(Patrol.Body.Pose, forward * 20f);
+            Police.Step(isOnDuty: true);
+            Patrol.Reset(Patrol.Body.Pose, Vector3.Zero);
+            Police.Step(isOnDuty: true);
+        }
+
+        public void TurnPoliceOver()
+        {
+            var pose = Patrol.Body.Pose;
+            Patrol.Reset(
+                pose with
+                {
+                    Position = pose.Position + Vector3.UnitY,
+                    Orientation = pose.Orientation * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI)
+                },
+                Vector3.Zero);
+        }
+
+        public int CountCarParts()
+        {
+            var count = 0;
+
+            foreach (ref readonly var fragment in world.Fragments)
+            {
+                count += fragment.Kind == FragmentKind.CarPart ? 1 : 0;
+            }
+
+            return count;
         }
 
         private bool IsHitByPolice()
