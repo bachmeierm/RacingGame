@@ -74,9 +74,9 @@ internal static class PropBoxes
     {
         AddRound(ref writer, new Vector3(0f, -0.1f, 0f), radius: 0.12f, halfHeight: 0.36f, HydrantRed);
         AddRound(ref writer, new Vector3(0f, 0.3f, 0f), radius: 0.15f, halfHeight: 0.05f, HydrantRed);
-        writer.Add(new Vector3(0f, 0.38f, 0f), new Vector3(0.05f, 0.04f, 0.05f), White);
-        writer.Add(new Vector3(0f, 0.1f, 0f), new Vector3(0.2f, 0.06f, 0.06f), White);
-        writer.Add(new Vector3(0f, 0.08f, 0.13f), new Vector3(0.075f, 0.075f, 0.05f), White);
+        writer.Add(new Vector3(0f, 0.38f, 0f), new Vector3(0.04f, 0.03f, 0.04f), White);
+        writer.Add(new Vector3(0f, 0.1f, 0f), new Vector3(0.17f, 0.045f, 0.045f), White);
+        writer.Add(new Vector3(0f, 0.08f, 0.12f), new Vector3(0.055f, 0.055f, 0.04f), White);
     }
 
     public static void AddStreetSign(ref RoadsideWriter writer)
