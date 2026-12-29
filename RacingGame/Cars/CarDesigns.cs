@@ -19,10 +19,11 @@ internal static class CarDesigns
         RoofEnd = 0.85f,
         AxleDistance = 1.3f,
         AxleHeight = -0.17f,
-        ArchRadius = 0.39f,
+        ArchRadius = 0.37f,
         FlareWidth = 0.055f,
         WingHeight = 0f,
-        HasTaillampBar = false,
+        Lamps = CarLampStyle.Round,
+        HasRearSeats = false,
         HasLightBar = false
     };
 
@@ -40,10 +41,11 @@ internal static class CarDesigns
         RoofEnd = 0.62f,
         AxleDistance = 1.3f,
         AxleHeight = -0.17f,
-        ArchRadius = 0.4f,
+        ArchRadius = 0.375f,
         FlareWidth = 0.06f,
         WingHeight = 0.24f,
-        HasTaillampBar = true,
+        Lamps = CarLampStyle.Bar,
+        HasRearSeats = false,
         HasLightBar = false
     };
 
@@ -60,10 +62,11 @@ internal static class CarDesigns
         RoofEnd = 0.88f,
         AxleDistance = 1.3f,
         AxleHeight = -0.17f,
-        ArchRadius = 0.38f,
+        ArchRadius = 0.37f,
         FlareWidth = 0.02f,
         WingHeight = 0f,
-        HasTaillampBar = false,
+        Lamps = CarLampStyle.Block,
+        HasRearSeats = true,
         HasLightBar = false
     };
 
@@ -80,10 +83,11 @@ internal static class CarDesigns
         RoofEnd = 0.93f,
         AxleDistance = 1.3f,
         AxleHeight = -0.17f,
-        ArchRadius = 0.39f,
+        ArchRadius = 0.37f,
         FlareWidth = 0.05f,
         WingHeight = 0f,
-        HasTaillampBar = false,
+        Lamps = CarLampStyle.Block,
+        HasRearSeats = true,
         HasLightBar = true
     };
 
@@ -100,10 +104,11 @@ internal static class CarDesigns
         RoofEnd = 1.6f,
         AxleDistance = 1.3f,
         AxleHeight = -0.17f,
-        ArchRadius = 0.41f,
+        ArchRadius = 0.39f,
         FlareWidth = 0.07f,
         WingHeight = 0f,
-        HasTaillampBar = false,
+        Lamps = CarLampStyle.Block,
+        HasRearSeats = true,
         HasLightBar = true
     };
 }

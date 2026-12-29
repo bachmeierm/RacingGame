@@ -44,9 +44,20 @@ internal sealed record CarDesign
     /// <summary>The height of a wing on the trunk, or 0 for none.</summary>
     public required float WingHeight { get; init; }
 
-    /// <summary>Whether a single taillamp reaches from one side to the other.</summary>
-    public required bool HasTaillampBar { get; init; }
+    public required CarLampStyle Lamps { get; init; }
+
+    /// <summary>Whether there is a bench behind the front seats.</summary>
+    public required bool HasRearSeats { get; init; }
 
     /// <summary>Whether the lamps of the police are on the roof.</summary>
     public required bool HasLightBar { get; init; }
+
+    /// <summary>The front end of the doors.</summary>
+    public float DoorStart => RoofStart - 0.46f;
+
+    /// <summary>The middle of the pillar behind the front windows.</summary>
+    public float Pillar => float.Lerp(RoofStart, RoofEnd, 0.6f);
+
+    /// <summary>The back end of the front doors.</summary>
+    public float DoorEnd => Pillar + 0.02f;
 }

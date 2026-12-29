@@ -25,7 +25,7 @@ internal sealed class CarView
     public CarView(Renderer renderer, int vehicleCapacity)
     {
         var wheel = WheelShape.Create();
-        wheelShape = renderer.AddCarShape(wheel.Vertices, wheel.Indices);
+        wheelShape = renderer.AddCarShape(wheel.Vertices, wheel.Indices, wheel.GlassIndexCount);
         bodyShapes = [.. Enum.GetValues<CarModel>().Select(GetDesign).Select(
             design => AddBody(renderer, CarBodyShape.Create(design), design))];
         patrolBeacons = AddBeacons(renderer, CarDesigns.Patrol);
@@ -49,7 +49,8 @@ internal sealed class CarView
         {
             if (vehicles[i].IsActive)
             {
-                instances[next++] = CreateBody(vehicles[i], scene.GetCarLook(i), cameraPosition, interpolationAmount);
+                instances[next++] = CreateBody(
+                    scene, vehicles[i], scene.GetCarLook(i), cameraPosition, interpolationAmount);
             }
         }
 
@@ -67,7 +68,8 @@ internal sealed class CarView
                     new Vector3(1f, radius, radius),
                     Color: Vector3.Zero,
                     HeadlampGlow: Vector3.Zero,
-                    TaillampGlow: Vector3.Zero);
+                    TaillampGlow: Vector3.Zero,
+                    Surroundings: 0f);
             }
         }
 
@@ -86,7 +88,8 @@ internal sealed class CarView
                     police.Vehicle.Settings.BodySize / design.BodySize,
                     Color: Vector3.Zero,
                     PoliceBeacons.GetGlow(i, police),
-                    TaillampGlow: Vector3.Zero);
+                    TaillampGlow: Vector3.Zero,
+                    Surroundings: 0f);
             }
         }
 
@@ -111,10 +114,12 @@ internal sealed class CarView
 
     private static BodyShape AddBody(Renderer renderer, CarShape shape, CarDesign design)
     {
-        return new BodyShape(renderer.AddCarShape(shape.Vertices, shape.Indices), design.BodySize);
+        return new BodyShape(
+            renderer.AddCarShape(shape.Vertices, shape.Indices, shape.GlassIndexCount), design.BodySize);
     }
 
     private CarInstance CreateBody(
+        GameScene scene,
         Vehicle vehicle,
         in CarLook look,
         WorldPosition cameraPosition,
@@ -122,6 +127,7 @@ internal sealed class CarView
     {
         var shape = bodyShapes[(int)look.Model];
         var pose = vehicle.GetInterpolatedPose(interpolationAmount);
+        var surroundings = scene.Surroundings.Get(pose.Position);
         var taillampGlow = TaillampGlow * CarLights.GetTaillightFactor(vehicle);
 
         return new CarInstance(
@@ -131,7 +137,8 @@ internal sealed class CarView
             vehicle.Settings.BodySize / shape.Size,
             look.Color,
             look.HasLights ? HeadlampGlow : Vector3.Zero,
-            look.HasLights ? taillampGlow : Vector3.Zero);
+            look.HasLights ? taillampGlow : Vector3.Zero,
+            surroundings);
     }
 
     private readonly record struct BodyShape(int Number, Vector3 Size);

@@ -125,6 +125,7 @@ internal sealed class GameScene
     {
         this.road = road;
         this.streets = streets;
+        Surroundings = new StreetSurroundings(streets);
         this.objects = objects;
         racerCount = opponentSettings == null ? 1 : 2;
         trafficCount = streets == null || trafficSettings == null ? 0 : trafficSettings.CarCount;
@@ -213,6 +214,9 @@ internal sealed class GameScene
     }
 
     public GameWorld World { get; }
+
+    /// <summary>What the paint of the cars mirrors.</summary>
+    public StreetSurroundings Surroundings { get; }
 
     /// <summary>Where the player is on the map, or null without a city.</summary>
     public PlayerLocation? Location { get; }
