@@ -190,10 +190,10 @@ Alle Schritte sind freigegeben und entstehen der Reihe nach. Jeder wird einzeln 
 6. **Neues Straßennetz,** zuerst nur mit den heutigen Regeln bebaut, zum Probefahren
 7. **Canyon-Anschluss** unten
 8. **Rückstraße** vom Gipfel in die Stadt
-9. **Sprint, Unterschlupf, Verkehr und Polizei** im neuen Netz prüfen und einstellen. Bekannt aus Schritt 6:
+9. **Sprint, Unterschlupf, Verkehr und Polizei** im neuen Netz prüfen und einstellen. In einer Stunde Spielzeit mit 20
+   Verfolgungen stand kein Auto länger als 77 s. Bekannte, hingenommene Schwächen:
    - Steht ein Auto in einer 10 m breiten Kurve im Weg, rempeln sich dahinter Wagen im Stau an (2 von 16 Läufen über
      fünf Minuten, vor Schritt 8 waren es 4 von 16). Zum Teil ist es Gegenverkehr an einer Kreuzung.
-   - In etwa einem von zwölf Sprints steckt der Gegner minutenlang im Stau des Verkehrs.
    - Steht der Spieler abseits der Straße hinter einer Hausecke, erreicht ihn die Polizei manchmal nicht.
    - Ein Streifenwagen, der nicht zurücksetzen kann, wendet in Gassen oft nicht (12 von 24 Stellen, im alten Netz
      21 von 30).

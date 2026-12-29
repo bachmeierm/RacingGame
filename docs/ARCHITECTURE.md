@@ -507,8 +507,8 @@ bewusst eng:
 - **Zurücksetzen:** Wer feststeckt, wartet mit dem Rangieren, bis hinter und vor ihm frei ist. Von hinten kommende
   Autos zählen 1,5 s vorher. Nach 8 s rangiert er trotzdem, sonst wartet ein Stau ewig auf sich selbst. In 16 Läufen
   zu je 5 Minuten prallten so 2 statt 4 Mal Autos aufeinander.
-- **Grenzen:** Fahrer kennen nur andere Autos, keine losen Teile. Gewendet wird nur am Ende einer Straße oder auf
-  Befehl. Höfe und Durchgänge gehören nicht zum Netz.
+- **Grenzen:** Fahrer kennen nur andere Autos, keine losen Teile. Gewendet wird nur am Ende einer Straße oder für ein
+  Ziel, das in der anderen Richtung viel näher ist. Höfe und Durchgänge gehören nicht zum Netz.
 
 ### Verkehr: wenige Autos, immer in der Nähe
 - **Wiederverwendet:** Die 14 Autos entstehen beim Laden. Wer weit weg ist oder feststeckt, verschwindet und taucht in
@@ -594,11 +594,14 @@ bewusst eng:
 
 ### Sprint-Rennen
 - **Strecke:** Tore in `Data/sprint-course.json`, vom Start bis zum Ziel. Jedes liegt auf der nächsten Straße. Zwischen
-  zwei Toren ist der Weg frei, Abkürzungen sind also erlaubt. Die erste Strecke ist 2,9 km lang und führt durch
+  zwei Toren ist der Weg frei, Abkürzungen sind also erlaubt. Die erste Strecke ist 3,2 km lang und führt durch
   Neon-Allee, Promenade und Hafen.
 - **Regeln:** `Sprint` kennt nur Tore, Reihenfolge und Zeit. `SprintRace` stellt die Autos auf und fährt den Gegner.
 - **Gegner:** nutzt das Auto, das sonst im Canyon wartet, und denselben `RouteDriver` wie Verkehr und Polizei. Liegt er
   vorne, nimmt er bis zu 35 % Tempo heraus. Nach dem Rennen verlässt er die Stadt außer Sicht.
+- **Umwege und Staus:** Verfehlt er ein Tor, wendet er. Steckt er 10 s fest und der Spieler sieht ihn nicht, geht es
+  hinter dem Stau weiter. Von 32 Testrennen mit dichtem Verkehr dauerte das langsamste so 162 s statt 343 s, ohne
+  Stau sind es 145 bis 149 s.
 - **Polizei** bleibt im Dienst, anders als im Duell. Wer gefasst wird, verliert das Rennen. Während einer Verfolgung
   beginnt keines.
 - **Passt die Strecke nicht mehr** zu den bearbeiteten Straßen, startet das Spiel ohne Sprint und meldet den Grund.

@@ -39,15 +39,34 @@ public sealed class SprintTests
     }
 
     [Test]
-    public void TheOpponentReachesTheFinishThroughTheTraffic([Values(1, 2, 3)] int seed)
+    public void TheOpponentReachesTheFinishThroughTheTraffic([Values(1, 2, 4, 30)] int seed)
     {
+        // Without a jam, it takes 150 seconds. The last two seeds contain one.
         var game = new Game(seed);
         game.Start();
-        var seconds = game.RunUntilFinished(maxSeconds: 400f);
+        var seconds = game.RunUntilFinished(maxSeconds: 200f);
         TestContext.Out.WriteLine($"{seconds:F0} s, {Course.Length / seconds * 3.6f:F0} km/h");
 
         // The player has not moved.
         Assert.That(game.Race.Current!.HasWon, Is.False);
+    }
+
+    [Test]
+    public void AnOpponentWhoMissesAGateComesBack()
+    {
+        var game = new Game(seed: 1);
+        game.Start();
+        game.Skip(SprintPhase.Countdown);
+        var gate = Course.Gates[1].Place;
+        game.Opponent.Reset(
+            Map.Ways[gate.Way].GetSample(gate.Sample + 20).GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
+
+        for (var i = 0; i < 30 * StepsPerSecond && game.Race.Current!.OpponentGate == 1; i++)
+        {
+            game.Step();
+        }
+
+        Assert.That(game.Race.Current!.OpponentGate, Is.EqualTo(2));
     }
 
     [Test]
