@@ -110,14 +110,14 @@ public sealed class PoliceTests
     [Test]
     public void ThePoliceTurnsAroundEvenIfItCannotReverse()
     {
-        var samples = Streets.Streets[90].Road.Samples;
-        var place = samples[100].GetPose(Vehicle.RecoveryHeight);
+        var samples = TestData.GetStreet(Streets, "Teehausgasse").Samples;
+        var place = samples[75].GetPose(Vehicle.RecoveryHeight);
         var wall = new StaticBox(
-            place with { Position = place.Position + samples[100].Forward * -3f }, new Vector3(1.5f, 1f, 0.3f));
+            place with { Position = place.Position + samples[75].Forward * -3f }, new Vector3(1.5f, 1f, 0.3f));
         var game = new Chase(seed: 1, wall);
         game.StartPursuit();
         game.PlacePlayer(samples[10], isBackwards: true);
-        game.PlacePolice(samples[100], isBackwards: false);
+        game.PlacePolice(samples[75], isBackwards: false);
 
         Assert.That(game.Run(seconds: 40f, _ => 0f), Is.EqualTo(PursuitEvent.Caught));
     }
@@ -486,7 +486,7 @@ public sealed class PoliceTests
                 [Streets.CreateCollision(), RoadProfile.CreateCollision(Canyon), BuildingCollision.Create(Buildings)!],
                 Terrain,
                 roadside: RoadBlock.CreateBarriers());
-            var place = Streets.Streets[60].Road.Samples[60];
+            var place = TestData.GetStreet(Streets, "Laternenstraße").Samples[60];
             Player.Reset(place.GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
             traffic = new CityTraffic(
                 Map, world, firstVehicle: 1 + PoliceForce.GetCarCount(TestData.PoliceSettings), TestData.TrafficSettings, seed);
@@ -963,7 +963,7 @@ public sealed class PoliceTests
         public void StartPursuit()
         {
             WaitForPatrol();
-            var samples = Streets.Streets[60].Road.Samples;
+            var samples = TestData.GetStreet(Streets, "Viale Magnum").Samples;
             PlacePlayer(samples[40], isBackwards: false);
             PlacePolice(samples[15], isBackwards: false);
 

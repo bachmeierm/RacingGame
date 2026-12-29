@@ -137,7 +137,8 @@ public sealed class RoadMapTests
     [Test]
     public void ADriverPassesACarThatStandsInTheWay([Values] bool isFast)
     {
-        var place = Map.Find(Streets.Streets[60].Road.Samples[20].Center, Streets.Streets[60].Road.Samples[20].Forward);
+        var start = TestData.GetStreet(Streets, "Laternenstraße").Samples[20];
+        var place = Map.Find(start.Center, start.Forward);
         var way = Map.Ways[place.Way];
         var style = isFast ? Fast : Calm;
         var obstacle = way.GetSample(way.SampleCount / 2);
@@ -161,7 +162,7 @@ public sealed class RoadMapTests
     [Test]
     public void ADriverInFrontOfAWallBacksOff()
     {
-        var sample = Streets.Streets[60].Road.Samples[30];
+        var sample = TestData.GetStreet(Streets, "Laternenstraße").Samples[30];
         var pose = sample.GetPose(Vehicle.RecoveryHeight);
         var wall = new StaticBox(
             pose with { Position = pose.Position + sample.Forward * 2.7f }, new Vector3(4f, 2f, 0.5f));
@@ -187,7 +188,7 @@ public sealed class RoadMapTests
     [Test]
     public void ADriverStopsWhereTheStreetIsBlocked()
     {
-        var road = Streets.Streets[60].Road;
+        var road = TestData.GetStreet(Streets, "Laternenstraße");
         var middle = road.Samples[road.Samples.Length / 2];
         var cars = new List<Pose> { road.Samples[20].GetPose(Vehicle.RecoveryHeight) };
 

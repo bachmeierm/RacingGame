@@ -8,6 +8,7 @@ using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Traffic;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Sound;
@@ -73,6 +74,12 @@ internal static class TestData
         new SettingsFile<SoundSettings>(DataFolder.GetPath("sound.json")).Load();
 
     public static Road Road { get; } = new(RoadFile.Load(DataFolder.GetPath("test-road.json")));
+
+    /// <returns>The longest part of a street of the city.</returns>
+    public static Road GetStreet(StreetNetwork streets, string name) =>
+        streets.Streets.ToArray()
+            .Where(street => street.Line.Name == name)
+            .MaxBy(street => street.Road.Samples.Length)!.Road;
 
     /// <summary>The terrain with the road cut into it.</summary>
     public static HeightField Terrain { get; } =

@@ -52,7 +52,9 @@ Karosserie, Story, Fußgänger, Musik.
 - **Kein Ausweg:** Wer beendet, verliert die ungesicherte Beute der Nacht, wie bisher. Das Menü warnt davor.
 
 ## Straßennetz
-- **Befund:** 91 von 129 Straßen sind völlig gerade, 42 von 73 Kreuzungen haben vier Arme.
+- **Befund im alten Netz:** 93 von 129 Straßen waren gerade, 42 von 73 Kreuzungen hatten vier Arme.
+- **Gebaut (Schritt 6):** 147 Straßen mit 25 km, davon 19 gerade, 23 von 91 Kreuzungen haben vier Arme. Der Campus und
+  zwei runde Plätze sind noch Wiese, sie bekommen ihren Inhalt in den Schritten 12 und 13.
 - **Neuer Entwurf** auf derselben Fläche, wieder berechnet und danach im Editor änderbar. Jedes Miniviertel bekommt eine
   eigene Form:
 
@@ -188,7 +190,13 @@ Alle Schritte sind freigegeben und entstehen der Reihe nach. Jeder wird einzeln 
 6. **Neues Straßennetz,** zuerst nur mit den heutigen Regeln bebaut, zum Probefahren
 7. **Canyon-Anschluss** unten
 8. **Rückstraße** vom Gipfel in die Stadt
-9. **Sprint, Unterschlupf, Verkehr und Polizei** im neuen Netz prüfen und einstellen
+9. **Sprint, Unterschlupf, Verkehr und Polizei** im neuen Netz prüfen und einstellen. Bekannt aus Schritt 6:
+   - Steht ein Auto in einer 10 m breiten Kurve im Weg, rempeln sich dahinter Wagen im Stau an (3 von 8 Läufen über
+     fünf Minuten, im alten Netz 2 von 8).
+   - Ein Streifenwagen, der nicht zurücksetzen kann, wendet in Gassen oft nicht (12 von 24 Stellen, im alten Netz
+     21 von 30).
+   - Auf Heat 4 fährt auf breiten Straßen in 44 % der Zeit ein Wagen vor dem Spieler, in engen Kurven nur in 10 bis
+     20 %.
 
 **Block C: eine Stadt mit Charakter**
 
