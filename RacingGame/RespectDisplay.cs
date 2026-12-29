@@ -26,17 +26,16 @@ internal sealed class RespectDisplay
     private const uint Yellow = 0xFF20C8FF;
     private const uint Green = 0xFF60E070;
     private const uint Red = 0xFF5060FF;
-    private const uint Shadow = 0xC0000000;
 
     private readonly float scale;
-    private readonly ImFontPtr font;
+    private readonly HudText text;
 
     /// <param name="scale">Enlarges everything on displays with a high resolution.</param>
     /// <param name="addFont">Adds the built-in font in a size in pixels.</param>
     public RespectDisplay(float scale, Func<float, ImFontPtr> addFont)
     {
         this.scale = scale;
-        font = addFont(MathF.Round(FontSize * scale));
+        text = new HudText(FontSize, scale, addFont);
     }
 
     /// <param name="windowSize">The size of the window in pixels.</param>
@@ -48,13 +47,13 @@ internal sealed class RespectDisplay
         var right = new Vector2(windowSize.X - Margin * scale, Margin * scale);
 
         Span<char> buffer = stackalloc char[48];
-        DrawRight(right, Write(buffer, "RESPEKT ", respect.Saved), White);
-        right.Y += font.FontSize * LineSpacing;
+        text.DrawRight(right, HudText.Write(buffer, "RESPEKT ", respect.Saved), White);
+        right.Y += text.Height * LineSpacing;
 
         if (respect.Tonight > 0)
         {
-            DrawRight(right, Write(buffer, "UNGESICHERT ", respect.Tonight), Yellow);
-            right.Y += font.FontSize * LineSpacing;
+            text.DrawRight(right, HudText.Write(buffer, "UNGESICHERT ", respect.Tonight), Yellow);
+            right.Y += text.Height * LineSpacing;
             DrawWay(right, night.Hideout, player, buffer);
         }
 
@@ -65,15 +64,15 @@ internal sealed class RespectDisplay
     {
         if (night.IsHideoutLocked)
         {
-            DrawCentered(center, "ERST DIE POLIZEI ABHÄNGEN", Red);
+            text.DrawCentered(center, "ERST DIE POLIZEI ABHÄNGEN", Red);
         }
         else if (night.Respect.HasJustSaved)
         {
-            DrawCentered(center, "RESPEKT GESICHERT", Green);
+            text.DrawCentered(center, "RESPEKT GESICHERT", Green);
         }
         else if (night.Respect.HasNewGain)
         {
-            DrawCentered(center, Write(buffer, "RESPEKT +", night.Respect.LastGain), Yellow);
+            text.DrawCentered(center, HudText.Write(buffer, "RESPEKT +", night.Respect.LastGain), Yellow);
         }
     }
 
@@ -81,52 +80,16 @@ internal sealed class RespectDisplay
     private void DrawWay(Vector2 right, Hideout hideout, in Pose player, Span<char> buffer)
     {
         var offset = hideout.Pose.Position - player.Position;
-        var distance = Write(buffer, "UNTERSCHLUPF ", (int)MathF.Round(offset.Length()), " m");
-        var size = font.FontSize * ArrowSize;
-        DrawRight(right - new Vector2(size * 3f, 0f), distance, Gray);
+        var distance = HudText.Write(buffer, "UNTERSCHLUPF ", (int)MathF.Round(offset.Length()), " m");
+        var size = text.Height * ArrowSize;
+        text.DrawRight(right - new Vector2(size * 3f, 0f), distance, Gray);
 
         var local = Vector3.Transform(offset, Quaternion.Conjugate(player.Orientation));
         var direction = new Vector2(local.X, local.Z);
         direction = direction.LengthSquared() > 0.01f ? Vector2.Normalize(direction) : -Vector2.UnitY;
         var side = new Vector2(-direction.Y, direction.X) * (size * 0.7f);
-        var center = right + new Vector2(-size, font.FontSize / 2f);
+        var center = right + new Vector2(-size, text.Height / 2f);
         ImGui.GetBackgroundDrawList().AddTriangleFilled(
             center + direction * size, center - direction * size + side, center - direction * size - side, Green);
-    }
-
-    // String interpolation into a span allocates until the runtime has optimized it.
-    private static ReadOnlySpan<char> Write(Span<char> buffer, string before, int number, string after = "")
-    {
-        before.CopyTo(buffer);
-        number.TryFormat(buffer[before.Length..], out var digits);
-        var length = before.Length + digits;
-        after.CopyTo(buffer[length..]);
-
-        return buffer[..(length + after.Length)];
-    }
-
-    private void DrawRight(Vector2 right, ReadOnlySpan<char> text, uint color) =>
-        Draw(right - new Vector2(GetWidth(text), 0f), text, color);
-
-    private void DrawCentered(Vector2 top, ReadOnlySpan<char> text, uint color) =>
-        Draw(top - new Vector2(GetWidth(text) / 2f, 0f), text, color);
-
-    private float GetWidth(ReadOnlySpan<char> text)
-    {
-        ImGui.PushFont(font);
-        var width = ImGui.CalcTextSize(text).X;
-        ImGui.PopFont();
-
-        return width;
-    }
-
-    private void Draw(Vector2 position, ReadOnlySpan<char> text, uint color)
-    {
-        position = new Vector2(MathF.Round(position.X), MathF.Round(position.Y));
-        var drawList = ImGui.GetBackgroundDrawList();
-        drawList.PushTextureID(font.ContainerAtlas.TexID);
-        drawList.AddText(font, font.FontSize, position + new Vector2(font.FontSize / 13f), Shadow, text);
-        drawList.AddText(font, font.FontSize, position, color, text);
-        drawList.PopTextureID();
     }
 }
