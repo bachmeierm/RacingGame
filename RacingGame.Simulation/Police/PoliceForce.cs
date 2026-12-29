@@ -1,0 +1,270 @@
+using RacingGame.Simulation.Navigation;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Traffic;
+using RacingGame.Simulation.Vehicles;
+
+namespace RacingGame.Simulation.Police;
+
+/// <summary>
+/// All police cars. One of them is on patrol. When it sees the player offend, it starts a pursuit, and more cars join
+/// with every heat level.
+/// </summary>
+public sealed class PoliceForce
+{
+    // How long the end of a pursuit is worth a message, in seconds.
+    private const float ResultTime = 3f;
+
+    // Looking for walls takes time, and nobody reacts faster. The cars take turns.
+    private const int StepsPerLook = 24;
+    private const int TriesPerLook = 60;
+
+    // The centers of two cars that touch each other are closer than this in meters.
+    private const float TouchDistance = 6f;
+
+    private readonly GameWorld world;
+    private readonly Vehicle player;
+    private readonly PoliceSettings settings;
+    private readonly HiddenPlaces places;
+    private readonly PoliceCar[] cars;
+    private int step;
+    private int stepsSinceRam = StepsPerLook;
+    private float timeSinceResult = float.PositiveInfinity;
+
+    /// <param name="map">The streets and the canyon.</param>
+    /// <param name="world">The world with all cars.</param>
+    /// <param name="player">The car to watch.</param>
+    /// <param name="firstVehicle">
+    /// The index of the first of <see cref="PoliceSettings.MaxCars"/> police cars. The others follow.
+    /// </param>
+    /// <param name="traffic">The traffic in which the police cars drive.</param>
+    /// <param name="trafficSettings">How they drive on patrol.</param>
+    /// <param name="settings">How they hunt.</param>
+    /// <param name="seed">The same number gives the same police.</param>
+    public PoliceForce(
+        RoadMap map,
+        GameWorld world,
+        Vehicle player,
+        int firstVehicle,
+        CityTraffic traffic,
+        TrafficSettings trafficSettings,
+        PoliceSettings settings,
+        int seed)
+    {
+        this.world = world;
+        this.player = player;
+        this.settings = settings;
+        var random = new Random(seed);
+        places = new HiddenPlaces(map, world, random);
+        Pursuit = new Pursuit(settings);
+        Heat = new Heat(settings);
+        cars = new PoliceCar[settings.MaxCars];
+
+        for (var i = 0; i < cars.Length; i++)
+        {
+            var vehicle = world.Vehicles[firstVehicle + i];
+            cars[i] = new PoliceCar(
+                world,
+                player,
+                settings,
+                new Civilian(trafficSettings.CarCount + i, vehicle, map, traffic.Claims, trafficSettings, random),
+                new PursuitDriver(map, vehicle, settings, random, phase: i));
+        }
+    }
+
+    public Pursuit Pursuit { get; }
+
+    public Heat Heat { get; }
+
+    public ReadOnlySpan<PoliceCar> Cars => cars;
+
+    /// <summary>How the last pursuit ended.</summary>
+    public PursuitEvent LastResult { get; private set; }
+
+    /// <summary>Whether a pursuit has just ended with a result.</summary>
+    public bool HasNewResult => timeSinceResult < ResultTime;
+
+    /// <summary>Lets the police act. Must be called before the step of the world.</summary>
+    /// <param name="isOnDuty">False while the police ignores the player.</param>
+    public PursuitEvent Step(bool isOnDuty)
+    {
+        timeSinceResult += PhysicsWorld.TimeStep;
+        stepsSinceRam = IsRamming() ? 0 : stepsSinceRam + 1;
+        step = (step + 1) % StepsPerLook;
+
+        for (var i = 0; i < cars.Length; i++)
+        {
+            if (step == i * StepsPerLook / cars.Length)
+            {
+                cars[i].Look(isOnDuty);
+                Deploy(cars[i], isOnDuty);
+            }
+        }
+
+        if (!isOnDuty && Pursuit.State != PursuitState.None)
+        {
+            Pursuit.End();
+            StopHunting();
+        }
+
+        var result = isOnDuty ? Pursuit.Step(Observe()) : PursuitEvent.None;
+
+        if (result == PursuitEvent.Started)
+        {
+            Heat.Reset();
+
+            foreach (var car in cars)
+            {
+                if (car.Vehicle.IsActive)
+                {
+                    car.StartHunting(Pursuit);
+                }
+            }
+        }
+        else if (result != PursuitEvent.None)
+        {
+            LastResult = result;
+            timeSinceResult = 0f;
+            StopHunting();
+        }
+
+        if (Pursuit.State != PursuitState.None)
+        {
+            Heat.Step(Pursuit.State);
+        }
+
+        foreach (var car in cars)
+        {
+            if (car.Vehicle.IsActive)
+            {
+                car.Step(Pursuit, GetPlace(car), Heat.CanRam);
+            }
+        }
+
+        return result;
+    }
+
+    /// <returns>How many hunting cars are closer to the player.</returns>
+    public int GetRank(PoliceCar car)
+    {
+        var distance = car.DistanceToPlayer;
+        var rank = 0;
+
+        foreach (var other in cars)
+        {
+            rank += other != car && other.IsHunting && other.DistanceToPlayer < distance ? 1 : 0;
+        }
+
+        return rank;
+    }
+
+    private void StopHunting()
+    {
+        foreach (var car in cars)
+        {
+            if (car.IsHunting)
+            {
+                car.StopHunting();
+            }
+        }
+    }
+
+    private PoliceObservation Observe()
+    {
+        var body = player.Body;
+        var speed = body.LinearVelocity.Length();
+        var isSeen = false;
+        var distance = float.PositiveInfinity;
+
+        foreach (var car in cars)
+        {
+            if (car.Vehicle.IsActive)
+            {
+                isSeen |= car.IsSeeing;
+                distance = MathF.Min(distance, car.DistanceToPlayer);
+            }
+        }
+
+        // A ram counts until everybody has looked.
+        return new PoliceObservation(
+            isSeen,
+            stepsSinceRam < StepsPerLook || speed > settings.SpeedingKmh / 3.6f,
+            distance,
+            speed,
+            body.Pose.Position);
+    }
+
+    /// <returns>The closest cars surround the player, the others stay behind them.</returns>
+    private PursuitPlace GetPlace(PoliceCar car) =>
+        (PursuitPlace)Math.Min(GetRank(car), (int)PursuitPlace.Reserve);
+
+    /// <summary>Lets a car appear where it is needed, or vanish where it is not, always out of sight.</summary>
+    private void Deploy(PoliceCar car, bool isOnDuty)
+    {
+        var position = player.Body.Pose.Position;
+        var isPursuit = Pursuit.State != PursuitState.None;
+
+        if (!car.Vehicle.IsActive)
+        {
+            // Nobody joins a search, because a car from nowhere would find the player by chance.
+            var neededCount = !isPursuit ? 1 : Pursuit.State == PursuitState.Chase ? Heat.CarCount : 0;
+            var distances = (settings.MinDistance, settings.MaxDistance);
+
+            if (isOnDuty && GetActiveCount() < neededCount &&
+                places.TryFind(car.Driver, position, distances, TriesPerLook, canBeSeen: false, out var place))
+            {
+                car.Appear(place);
+
+                if (isPursuit)
+                {
+                    car.StartHunting(Pursuit);
+                }
+            }
+
+            return;
+        }
+
+        var isUseless = car.IsStranded || car.DistanceToPlayer > settings.MaxDistance || GetActiveCount() > 1;
+
+        if (!isPursuit && isUseless && !Visibility.CanSee(world, position, car.Vehicle.Body.Pose.Position))
+        {
+            car.Vanish();
+        }
+    }
+
+    private int GetActiveCount()
+    {
+        var count = 0;
+
+        foreach (var car in cars)
+        {
+            count += car.Vehicle.IsActive ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    /// <returns>True if the player and another car next to it have been hit hard in the last step.</returns>
+    private bool IsRamming()
+    {
+        if (!IsHit(player))
+        {
+            return false;
+        }
+
+        foreach (var vehicle in world.Vehicles)
+        {
+            var offset = vehicle.Body.Pose.Position - player.Body.Pose.Position;
+
+            if (vehicle != player && vehicle.IsActive && offset.Length() < TouchDistance && IsHit(vehicle))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool IsHit(Vehicle vehicle) =>
+        vehicle.TryGetHardestContact(out var contact) &&
+        contact.Impulse / vehicle.Settings.Mass > settings.RammingKmh / 3.6f;
+}

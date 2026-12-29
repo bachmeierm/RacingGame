@@ -32,7 +32,7 @@ internal sealed class CarView
             AddBody(renderer, CarBodyShape.CreateBeacon(CarDesigns.Patrol, side: -1f), CarDesigns.Patrol).Number,
             AddBody(renderer, CarBodyShape.CreateBeacon(CarDesigns.Patrol, side: 1f), CarDesigns.Patrol).Number
         ];
-        instances = new CarInstance[vehicleCapacity * PartsPerCar + PoliceBeacons.Count];
+        instances = new CarInstance[vehicleCapacity * (PartsPerCar + PoliceBeacons.Count)];
     }
 
     /// <param name="scene">The vehicles and their looks.</param>
@@ -73,11 +73,11 @@ internal sealed class CarView
             }
         }
 
-        if (scene.Police is { Vehicle.IsActive: true } police)
+        foreach (var police in scene.PoliceCars)
         {
             var pose = police.Vehicle.GetInterpolatedPose(interpolationAmount);
 
-            for (var i = 0; i < beaconShapes.Length; i++)
+            for (var i = 0; i < beaconShapes.Length && police.Vehicle.IsActive; i++)
             {
                 instances[next++] = new CarInstance(
                     beaconShapes[i],

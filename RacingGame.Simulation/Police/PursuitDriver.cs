@@ -34,6 +34,17 @@ internal sealed class PursuitDriver : IWayChooser
     private const float StopDistance = 5.5f;
     private const float ApproachGain = 0.8f;
 
+    // Cars next to the player aim at a place this far to the side, and those in reserve stay back, in meters.
+    private const float SideDistance = 2.6f;
+    private const float ReserveDistance = 14f;
+
+    // A player who is slower than this in m/s is not rammed but surrounded.
+    private const float MinRamSpeed = 6f;
+
+    // Pursuers steer away from each other within this distance in meters, and brake behind each other.
+    private const float ColleagueDistance = 7f;
+    private const float AvoidanceSteering = 0.5f;
+
     // The pursuer aims at where the player will be after this time in seconds at most.
     private const float MaxLeadTime = 0.6f;
 
@@ -65,7 +76,8 @@ internal sealed class PursuitDriver : IWayChooser
     /// <param name="vehicle">The car to drive.</param>
     /// <param name="settings">How the police drives.</param>
     /// <param name="random">Decides where to look for the player.</param>
-    public PursuitDriver(RoadMap map, Vehicle vehicle, PoliceSettings settings, Random random)
+    /// <param name="phase">See <see cref="RouteDriver"/>.</param>
+    public PursuitDriver(RoadMap map, Vehicle vehicle, PoliceSettings settings, Random random, int phase)
     {
         this.map = map;
         this.settings = settings;
@@ -75,7 +87,8 @@ internal sealed class PursuitDriver : IWayChooser
             vehicle,
             new RouteStyle(
                 RouteStyle.MiddleOfRoad, CornerCut, LookAhead, settings.GripUse, float.PositiveInfinity),
-            this);
+            this,
+            phase);
     }
 
     private Vehicle Vehicle => route.Vehicle;
@@ -120,17 +133,17 @@ internal sealed class PursuitDriver : IWayChooser
     /// <param name="vehicles">All cars.</param>
     /// <param name="player">The car to hunt.</param>
     /// <param name="pursuit">What the police knows.</param>
-    /// <param name="isSeen">Whether this car sees the player now.</param>
-    public void Step(ReadOnlySpan<Vehicle> vehicles, Vehicle player, Pursuit pursuit, bool isSeen)
+    /// <param name="order">What to do.</param>
+    public void Step(ReadOnlySpan<Vehicle> vehicles, Vehicle player, Pursuit pursuit, in PursuitOrder order)
     {
         var offset = player.Body.Pose.Position - Vehicle.Body.Pose.Position;
         var wasDirect = isDirect;
-        isDirect = isSeen && MathF.Abs(offset.Y) < MaxHeightDifference &&
+        isDirect = order.IsSeeing && MathF.Abs(offset.Y) < MaxHeightDifference &&
                    offset.Length() < (isDirect ? MaxDirectDistance : DirectDistance);
 
         if (isDirect)
         {
-            DriveAt(player, offset);
+            DriveAt(vehicles, player, offset, order);
             return;
         }
 
@@ -221,18 +234,27 @@ internal sealed class PursuitDriver : IWayChooser
         return MathF.Min(distance, oppositeDistance);
     }
 
-    private void DriveAt(Vehicle player, Vector3 offset)
+    private void DriveAt(ReadOnlySpan<Vehicle> vehicles, Vehicle player, Vector3 offset, in PursuitOrder order)
     {
         var body = Vehicle.Body;
         var distance = offset.Length();
         var speed = Vehicle.ForwardSpeed;
         var playerVelocity = player.Body.LinearVelocity;
         var aim = offset + playerVelocity * MathF.Min(distance / MathF.Max(speed, 1f), MaxLeadTime);
+
+        if (order.Place is PursuitPlace.Left or PursuitPlace.Right)
+        {
+            var side = order.Place == PursuitPlace.Left ? -SideDistance : SideDistance;
+            aim += Vector3.Transform(Vector3.UnitX, player.Body.Pose.Orientation) * side;
+        }
+
         var local = Vector3.Transform(aim, Quaternion.Conjugate(body.Pose.Orientation));
         var angle = MathF.Atan2(local.X, -local.Z);
 
         var away = Vector3.Dot(playerVelocity, offset / MathF.Max(distance, 1f));
-        var wanted = MathF.Max(away + (distance - StopDistance) * ApproachGain, 0f);
+        var rams = order.CanRam && order.Place != PursuitPlace.Reserve && playerVelocity.Length() > MinRamSpeed;
+        var gap = distance - (order.Place == PursuitPlace.Reserve ? ReserveDistance : rams ? 0f : StopDistance);
+        var wanted = MathF.Max(away + gap * ApproachGain + (rams ? settings.RamSpeedKmh / 3.6f : 0f), 0f);
         wanted = MathF.Min(wanted, settings.MaxSpeedKmh / 3.6f);
 
         var isStuck = body.LinearVelocity.Length() < StuckSpeed && distance > settings.CaughtDistance;
@@ -253,8 +275,49 @@ internal sealed class PursuitDriver : IWayChooser
             return;
         }
 
+        var steering = angle * SteeringGain + GetAvoidance(vehicles, player, ref wanted);
         var pedals = (wanted - speed) * PedalGain;
         Vehicle.Input = new VehicleInput(
-            Math.Clamp(pedals, 0f, 1f), Math.Clamp(-pedals, 0f, 1f), Math.Clamp(angle * SteeringGain, -1f, 1f));
+            Math.Clamp(pedals, 0f, 1f), Math.Clamp(-pedals, 0f, 1f), Math.Clamp(steering, -1f, 1f));
+    }
+
+    /// <summary>Keeps the car away from everybody except the player.</summary>
+    /// <param name="vehicles">All cars.</param>
+    /// <param name="player">The car to hunt.</param>
+    /// <param name="speed">The wanted speed, which falls behind a slower car.</param>
+    /// <returns>The additional steering.</returns>
+    private float GetAvoidance(ReadOnlySpan<Vehicle> vehicles, Vehicle player, ref float speed)
+    {
+        var body = Vehicle.Body;
+        var toLocal = Quaternion.Conjugate(body.Pose.Orientation);
+        var steering = 0f;
+
+        foreach (var other in vehicles)
+        {
+            var offset = other.Body.Pose.Position - body.Pose.Position;
+
+            if (other == Vehicle || other == player || !other.IsActive || offset.Length() > ColleagueDistance)
+            {
+                continue;
+            }
+
+            var local = Vector3.Transform(offset, toLocal);
+
+            // Whoever is behind has to look out.
+            if (local.Z > 0f)
+            {
+                continue;
+            }
+
+            var closeness = 1f - offset.Length() / ColleagueDistance;
+            steering -= MathF.CopySign(AvoidanceSteering * closeness, local.X);
+
+            if (MathF.Abs(local.X) < Vehicle.Settings.BodyWidth)
+            {
+                speed = MathF.Min(speed, MathF.Max(other.ForwardSpeed, 0f));
+            }
+        }
+
+        return steering;
     }
 }

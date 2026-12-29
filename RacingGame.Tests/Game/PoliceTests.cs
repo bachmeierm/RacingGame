@@ -48,7 +48,7 @@ public sealed class PoliceTests
         var game = new Chase(seed: 1);
 
         Assert.That(game.Run(seconds: 120f, _ => 13f), Is.EqualTo(PursuitEvent.None));
-        Assert.That(game.Police.Vehicle.IsActive);
+        Assert.That(game.Patrol.IsActive);
     }
 
     [Test]
@@ -60,7 +60,7 @@ public sealed class PoliceTests
 
         Assert.That(game.Run(seconds: 120f, _ => 0f), Is.EqualTo(PursuitEvent.Escaped));
         Assert.That(game.Police.HasNewResult);
-        Assert.That(game.Police.PursuitTime, Is.Zero);
+        Assert.That(game.CountHunters(), Is.Zero);
     }
 
     [Test]
@@ -116,6 +116,61 @@ public sealed class PoliceTests
     }
 
     [Test]
+    public void MoreCarsJoinWithTheHeatAndLeaveAfterwards()
+    {
+        var game = new Chase(seed: 2);
+        game.StartPursuit();
+        var most = 0;
+
+        for (var i = 0; i < 150 * StepsPerSecond && game.Police.Pursuit.State != PursuitState.None; i++)
+        {
+            game.Step(maxSpeed: 30f);
+            var count = game.CountHunters();
+            most = Math.Max(most, count);
+            Assert.That(count, Is.LessThanOrEqualTo(game.Police.Heat.CarCount));
+        }
+
+        TestContext.Out.WriteLine($"Heat {game.Police.Heat.Level}, {most} cars");
+        Assert.That(most, Is.GreaterThan(1));
+
+        // The player stops, so the pursuit ends, and the cars leave as soon as they are out of sight.
+        game.Run(seconds: 60f, _ => 0f);
+        Assert.That(game.Police.Pursuit.State, Is.EqualTo(PursuitState.None));
+
+        for (var i = 0; i < 120 * StepsPerSecond && game.CountActive() > 1; i++)
+        {
+            game.Step(maxSpeed: 15f);
+        }
+
+        Assert.That(game.CountActive(), Is.LessThanOrEqualTo(1));
+    }
+
+    [Test]
+    public void ThePoliceRamsFromTheSecondHeatLevel()
+    {
+        Assert.That(CountRams(heatTime: 10_000f), Is.Zero);
+
+        // Several cars that do not want to ram still hit the player twice.
+        Assert.That(CountRams(heatTime: 1f), Is.GreaterThanOrEqualTo(5));
+
+        static int CountRams(float heatTime)
+        {
+            var count = 0;
+
+            for (var seed = 1; seed <= 3; seed++)
+            {
+                var game = new Chase(seed, heatTime, []);
+                game.StartPursuit();
+                var rams = game.CountRams(seconds: 40f, speed: 18f);
+                TestContext.Out.WriteLine($"Heat {game.Police.Heat.Level}, seed {seed}: {rams} rams");
+                count += rams;
+            }
+
+            return count;
+        }
+    }
+
+    [Test]
     public void ThePoliceDoesNotAllocate()
     {
         var game = new Chase(seed: 2);
@@ -140,26 +195,33 @@ public sealed class PoliceTests
 
         // Every test needs its own meshes, because their queries are not thread-safe.
         public Chase(int seed, params StaticBox[] obstacles)
+            : this(seed, heatTime: null, obstacles)
+        {
+        }
+
+        public Chase(int seed, float? heatTime, StaticBox[] obstacles)
         {
             random = new Random(seed);
             var start = new VehicleStart(TestData.CarSettings, Streets.GetStartPose(), Vector3.Zero);
             world = new GameWorld(
                 obstacles,
-                [.. Enumerable.Repeat(start, 2 + TestData.TrafficSettings.CarCount)],
+                [.. Enumerable.Repeat(
+                    start, 1 + TestData.PoliceSettings.MaxCars + TestData.TrafficSettings.CarCount)],
                 [],
                 [Streets.CreateCollision(), RoadProfile.CreateCollision(Canyon), BuildingCollision.Create(Buildings)!],
                 Terrain);
             var place = Streets.Streets[60].Road.Samples[60];
             Player.Reset(place.GetPose(Vehicle.RecoveryHeight), Vector3.Zero);
-            traffic = new CityTraffic(Map, world, firstVehicle: 2, TestData.TrafficSettings, seed);
-            Police = new PolicePatrol(
+            traffic = new CityTraffic(
+                Map, world, firstVehicle: 1 + TestData.PoliceSettings.MaxCars, TestData.TrafficSettings, seed);
+            Police = new PoliceForce(
                 Map,
                 world,
                 Player,
-                world.Vehicles[1],
+                firstVehicle: 1,
                 traffic,
                 TestData.TrafficSettings,
-                TestData.PoliceSettings,
+                TestData.PoliceSettings with { HeatTime = heatTime ?? TestData.PoliceSettings.HeatTime },
                 seed);
             driver = new RouteDriver(
                 Map,
@@ -169,9 +231,26 @@ public sealed class PoliceTests
                 this);
         }
 
-        public PolicePatrol Police { get; }
+        public PoliceForce Police { get; }
 
         public WorldPosition PlayerPosition => Player.Body.Pose.Position;
+
+        /// <summary>The first active police car, the only one until the heat rises.</summary>
+        public Vehicle Patrol
+        {
+            get
+            {
+                foreach (var car in Police.Cars)
+                {
+                    if (car.Vehicle.IsActive)
+                    {
+                        return car.Vehicle;
+                    }
+                }
+
+                return Police.Cars[0].Vehicle;
+            }
+        }
 
         private Vehicle Player => world.Vehicles[0];
 
@@ -189,10 +268,55 @@ public sealed class PoliceTests
             return next;
         }
 
+        /// <returns>How often a police car hits the player who drives at a constant speed.</returns>
+        public int CountRams(float seconds, float speed)
+        {
+            var count = 0;
+            var pause = 0;
+
+            for (var i = 0; i < seconds * StepsPerSecond; i++)
+            {
+                Step(speed);
+
+                // One crash lasts several steps.
+                if (pause-- <= 0 && IsHitByPolice())
+                {
+                    count++;
+                    pause = StepsPerSecond;
+                }
+            }
+
+            return count;
+        }
+
+        public int CountActive()
+        {
+            var count = 0;
+
+            foreach (var car in Police.Cars)
+            {
+                count += car.Vehicle.IsActive ? 1 : 0;
+            }
+
+            return count;
+        }
+
+        public int CountHunters()
+        {
+            var count = 0;
+
+            foreach (var car in Police.Cars)
+            {
+                count += car.IsHunting ? 1 : 0;
+            }
+
+            return count;
+        }
+
         /// <summary>Moves the player to the street that is the furthest away from the police.</summary>
         public void HidePlayer()
         {
-            var police = Police.Vehicle.Body.Pose.Position;
+            var police = Patrol.Body.Pose.Position;
             var street = Streets.Streets.ToArray().MaxBy(
                 street => (street.Road.Samples[street.Road.Samples.Length / 2].Center - police).Length())!;
             PlacePlayer(street.Road.Samples[street.Road.Samples.Length / 2], isBackwards: false);
@@ -205,23 +329,17 @@ public sealed class PoliceTests
         }
 
         public void PlacePolice(in RoadSample sample, bool isBackwards) =>
-            Place(Police.Vehicle, sample, isBackwards);
+            Place(Patrol, sample, isBackwards);
 
         /// <returns>What the police does after a crash at a speed that is allowed.</returns>
         public PursuitEvent RamPolice()
         {
-            // The patrol needs a moment to appear.
-            for (var i = 0; i < 10 * StepsPerSecond; i++)
-            {
-                Step(maxSpeed: 0f);
-            }
-
-            Assert.That(Police.Vehicle.IsActive);
-            var pose = Police.Vehicle.Body.Pose;
+            WaitForPatrol();
+            var pose = Patrol.Body.Pose;
             var forward = Vector3.Transform(-Vector3.UnitZ, pose.Orientation);
             Player.Reset(
                 pose with { Position = pose.Position + forward * -6f },
-                Police.Vehicle.Body.LinearVelocity + forward * 6f);
+                Patrol.Body.LinearVelocity + forward * 6f);
             Player.Input = default;
 
             for (var i = 0; i < 3 * StepsPerSecond; i++)
@@ -238,6 +356,37 @@ public sealed class PoliceTests
             return PursuitEvent.None;
         }
 
+        private bool IsHitByPolice()
+        {
+            var minImpulse = Player.Settings.Mass * TestData.PoliceSettings.RammingKmh / 3.6f;
+
+            if (!Player.TryGetHardestContact(out var contact) || contact.Impulse < minImpulse)
+            {
+                return false;
+            }
+
+            foreach (var car in Police.Cars)
+            {
+                if (car.Vehicle.TryGetHardestContact(out contact) && contact.Impulse > minImpulse &&
+                    (car.Vehicle.Body.Pose.Position - Player.Body.Pose.Position).Length() < 6f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void WaitForPatrol()
+        {
+            for (var i = 0; i < 30 * StepsPerSecond && !Patrol.IsActive; i++)
+            {
+                Step(maxSpeed: 0f);
+            }
+
+            Assert.That(Patrol.IsActive);
+        }
+
         private static void Place(Vehicle vehicle, in RoadSample sample, bool isBackwards)
         {
             var pose = sample.GetPose(Vehicle.RecoveryHeight);
@@ -245,10 +394,15 @@ public sealed class PoliceTests
             vehicle.Reset(pose with { Orientation = pose.Orientation * turn }, Vector3.Zero);
         }
 
-        /// <summary>Speeds through the city until the patrol sees it.</summary>
+        /// <summary>Speeds in front of the patrol until it sees that.</summary>
         public void StartPursuit()
         {
-            for (var i = 0; i < 300 * StepsPerSecond; i++)
+            WaitForPatrol();
+            var samples = Streets.Streets[60].Road.Samples;
+            PlacePlayer(samples[40], isBackwards: false);
+            PlacePolice(samples[15], isBackwards: false);
+
+            for (var i = 0; i < 20 * StepsPerSecond; i++)
             {
                 if (Step(maxSpeed: 35f) == PursuitEvent.Started)
                 {
@@ -283,7 +437,7 @@ public sealed class PoliceTests
                 }
             }
 
-            var distance = (Police.Vehicle.Body.Pose.Position - Player.Body.Pose.Position).Length();
+            var distance = (Patrol.Body.Pose.Position - Player.Body.Pose.Position).Length();
             TestContext.Out.WriteLine($"{Police.Pursuit.State}, {distance:F0} m away");
 
             return PursuitEvent.None;

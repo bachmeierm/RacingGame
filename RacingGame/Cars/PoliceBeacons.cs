@@ -23,7 +23,7 @@ internal static class PoliceBeacons
 
     /// <param name="beacon">The number of the lamp.</param>
     /// <param name="police">The police car.</param>
-    public static Vector3 GetGlow(int beacon, PolicePatrol police) =>
+    public static Vector3 GetGlow(int beacon, PoliceCar police) =>
         IsLit(beacon, police) ? Color * 25f : Vector3.Zero;
 
     /// <param name="police">The police car.</param>
@@ -32,11 +32,11 @@ internal static class PoliceBeacons
     /// <param name="light">The light on the surroundings, only valid if there is one.</param>
     /// <returns>False if both lamps are dark.</returns>
     public static bool TryGetLight(
-        PolicePatrol police, WorldPosition cameraPosition, float interpolationAmount, out SpotLight light)
+        PoliceCar police, WorldPosition cameraPosition, float interpolationAmount, out SpotLight light)
     {
         light = default;
 
-        if (police.PursuitTime == 0f)
+        if (!police.IsHunting)
         {
             return false;
         }
@@ -45,15 +45,15 @@ internal static class PoliceBeacons
         light = new SpotLight(
             pose.Position + Vector3.UnitY * LightHeight - cameraPosition,
             -Vector3.UnitY,
-            Color * LightBrightness * GetBrightness(police.PursuitTime),
+            Color * LightBrightness * GetBrightness(police.HuntingTime),
             LightRange,
             OuterCosine,
             InnerCosine);
         return true;
     }
 
-    private static bool IsLit(int beacon, PolicePatrol police) =>
-        police.PursuitTime > 0f && (int)(police.PursuitTime * FlashesPerSecond * Count) % Count == beacon;
+    private static bool IsLit(int beacon, PoliceCar police) =>
+        police.IsHunting && (int)(police.HuntingTime * FlashesPerSecond * Count) % Count == beacon;
 
     /// <returns>A pulse for every flash.</returns>
     private static float GetBrightness(float time) =>

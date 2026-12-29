@@ -1,0 +1,111 @@
+using System.Numerics;
+using RacingGame.Simulation.Navigation;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Traffic;
+using RacingGame.Simulation.Vehicles;
+
+namespace RacingGame.Simulation.Police;
+
+/// <summary>A police car. It drives like a civilian until it hunts the player.</summary>
+public sealed class PoliceCar
+{
+    // Officers see what is ahead of them, and hear what is closer than this in meters.
+    private const float HearingDistance = 20f;
+    private const float EyeHeight = 1.2f;
+
+    private readonly GameWorld world;
+    private readonly Vehicle player;
+    private readonly PoliceSettings settings;
+    private readonly Civilian calmDriver;
+    private readonly PursuitDriver pursuitDriver;
+
+    internal PoliceCar(
+        GameWorld world, Vehicle player, PoliceSettings settings, Civilian calmDriver, PursuitDriver pursuitDriver)
+    {
+        this.world = world;
+        this.player = player;
+        this.settings = settings;
+        this.calmDriver = calmDriver;
+        this.pursuitDriver = pursuitDriver;
+        calmDriver.Vanish();
+    }
+
+    public Vehicle Vehicle => calmDriver.Vehicle;
+
+    /// <summary>How long the car has been hunting the player in seconds, or 0 if it is not.</summary>
+    public float HuntingTime { get; private set; }
+
+    public bool IsHunting => HuntingTime > 0f;
+
+    /// <summary>Whether the officers saw the player when they looked last.</summary>
+    internal bool IsSeeing { get; private set; }
+
+    internal float DistanceToPlayer => (player.Body.Pose.Position - Vehicle.Body.Pose.Position).Length();
+
+    /// <summary>Whether the car cannot drive on, for example because it lies on its roof.</summary>
+    internal bool IsStranded => calmDriver.IsLost || calmDriver.WaitTime > CityTraffic.MaxWaitTime;
+
+    internal RouteDriver Driver => calmDriver.Driver;
+
+    internal void Look(bool isOnDuty)
+    {
+        IsSeeing = isOnDuty && Vehicle.IsActive && Sees();
+    }
+
+    internal void Appear(MapPlace place) => calmDriver.Appear(place);
+
+    internal void Vanish()
+    {
+        calmDriver.Vanish();
+        HuntingTime = 0f;
+        IsSeeing = false;
+    }
+
+    internal void StartHunting(Pursuit pursuit)
+    {
+        calmDriver.Pause();
+        pursuitDriver.Start(pursuit.LastKnownPosition, player.Body.LinearVelocity);
+        Vehicle.EnginePower = settings.EnginePower;
+        HuntingTime = PhysicsWorld.TimeStep;
+    }
+
+    internal void StopHunting()
+    {
+        calmDriver.Resume();
+        Vehicle.EnginePower = 1f;
+        HuntingTime = 0f;
+    }
+
+    /// <summary>Sets the input of the car for the next step.</summary>
+    /// <param name="pursuit">What the police knows.</param>
+    /// <param name="place">The place around the player that the car takes.</param>
+    /// <param name="canRam">Whether the car may hit the player on purpose.</param>
+    internal void Step(Pursuit pursuit, PursuitPlace place, bool canRam)
+    {
+        if (!IsHunting)
+        {
+            calmDriver.Step(world.Vehicles);
+            return;
+        }
+
+        HuntingTime += PhysicsWorld.TimeStep;
+        pursuitDriver.Step(world.Vehicles, player, pursuit, new PursuitOrder(IsSeeing, place, canRam));
+    }
+
+    private bool Sees()
+    {
+        var pose = Vehicle.Body.Pose;
+        var eye = pose.Position + Vector3.UnitY * EyeHeight;
+        var offset = player.Body.Pose.Position + Vector3.UnitY * EyeHeight - eye;
+        var distance = offset.Length();
+
+        if (distance < HearingDistance)
+        {
+            return true;
+        }
+
+        return distance < settings.SightDistance &&
+               Vector3.Dot(offset, Vector3.Transform(-Vector3.UnitZ, pose.Orientation)) > 0f &&
+               !world.TryCastRay(eye, offset / distance, distance, out _);
+    }
+}
