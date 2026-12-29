@@ -6,7 +6,7 @@ using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Input;
 
-namespace RacingGame;
+namespace RacingGame.Hud;
 
 /// <summary>
 /// Shows the speedometer, the duel, risky driving, pursuits, respect, the sprint, Mara, debug information and the
@@ -19,12 +19,13 @@ internal sealed class UserInterface : IDisposable
 
     private readonly IMouse mouse;
     private readonly TuningWindow tuningWindow;
-    private readonly DuelDisplay duelDisplay;
-    private readonly RiskDisplay riskDisplay;
-    private readonly PursuitDisplay pursuitDisplay;
-    private readonly RespectDisplay respectDisplay;
-    private readonly SprintDisplay sprintDisplay;
-    private readonly BossDisplay bossDisplay;
+    private readonly HudCanvas canvas;
+    private readonly DuelDisplay duelDisplay = new();
+    private readonly RiskDisplay riskDisplay = new();
+    private readonly PursuitDisplay pursuitDisplay = new();
+    private readonly RespectDisplay respectDisplay = new();
+    private readonly SprintDisplay sprintDisplay = new();
+    private readonly BossDisplay bossDisplay = new();
     private readonly Fade fade = new();
     private readonly Speedometer speedometer = new();
     private readonly float scale;
@@ -33,9 +34,11 @@ internal sealed class UserInterface : IDisposable
 
     /// <param name="keyboard">Opens and closes the overlay.</param>
     /// <param name="mouse">Controls the overlay.</param>
-    /// <param name="scale">Enlarges everything on displays with a high resolution.</param>
+    /// <param name="scale">Enlarges the debug windows and the editor on displays with a high resolution.</param>
+    /// <param name="displayHeight">The height of the display in pixels, up to which the other text is sharp.</param>
     /// <param name="tuningWindow">Opens together with the overlay.</param>
-    public UserInterface(IKeyboard keyboard, IMouse mouse, float scale, TuningWindow tuningWindow)
+    public UserInterface(
+        IKeyboard keyboard, IMouse mouse, float scale, float displayHeight, TuningWindow tuningWindow)
     {
         this.mouse = mouse;
         this.tuningWindow = tuningWindow;
@@ -46,12 +49,7 @@ internal sealed class UserInterface : IDisposable
         io.BackendFlags |= ImGuiBackendFlags.RendererHasVtxOffset;
         DisableSettingsFile(io);
         AddFont(io.Fonts, MathF.Round(FontSize * scale));
-        duelDisplay = new DuelDisplay(scale, size => AddFont(io.Fonts, size));
-        riskDisplay = new RiskDisplay(scale, size => AddFont(io.Fonts, size));
-        pursuitDisplay = new PursuitDisplay(scale, size => AddFont(io.Fonts, size));
-        respectDisplay = new RespectDisplay(scale, size => AddFont(io.Fonts, size));
-        sprintDisplay = new SprintDisplay(scale, size => AddFont(io.Fonts, size));
-        bossDisplay = new BossDisplay(scale, size => AddFont(io.Fonts, size));
+        canvas = new HudCanvas(io.Fonts, displayHeight);
         ImGui.GetStyle().ScaleAllSizes(scale);
 
         ImGuiKeyboard.Connect(keyboard, isActive: () => HasWindows);
@@ -104,38 +102,8 @@ internal sealed class UserInterface : IDisposable
         else
         {
             fade.Draw(windowSize, deltaTime);
-            speedometer.Draw(windowSize, scene.Player);
-
-            if (scene.RiskyDriving != null)
-            {
-                riskDisplay.Draw(windowSize, scene.RiskyDriving);
-            }
-
-            if (scene.Police != null)
-            {
-                pursuitDisplay.Draw(windowSize, scene.Police);
-            }
-
-            if (scene.Night != null && scene.Race is not { Duel: not null })
-            {
-                respectDisplay.Draw(windowSize, scene.Night, scene.Boss, scene.Player.Body.Pose);
-            }
-
-            if (scene.Sprint != null)
-            {
-                sprintDisplay.Draw(windowSize, scene.Sprint, scene.Player.Body.Pose);
-            }
-
-            if (scene.Boss != null)
-            {
-                var isHunted = scene.Police is { Pursuit.State: not PursuitState.None };
-                bossDisplay.Draw(windowSize, scene.Boss, isHunted);
-            }
-
-            if (scene.Race is { Duel: { } duel } race)
-            {
-                duelDisplay.Draw(windowSize, duel, race.RemainingDistance, isForQuarter: scene.Boss != null);
-            }
+            canvas.Begin(windowSize, deltaTime);
+            DrawDisplays(scene);
 
             if (isOpen)
             {
@@ -152,6 +120,43 @@ internal sealed class UserInterface : IDisposable
     public void Dispose()
     {
         ImGui.DestroyContext();
+    }
+
+    private void DrawDisplays(GameScene scene)
+    {
+        speedometer.Draw(canvas, scene.Player);
+
+        if (scene.RiskyDriving != null)
+        {
+            riskDisplay.Draw(canvas, scene.RiskyDriving);
+        }
+
+        if (scene.Police != null)
+        {
+            pursuitDisplay.Draw(canvas, scene.Police);
+        }
+
+        if (scene.Night != null && scene.Race is not { Duel: not null })
+        {
+            respectDisplay.Draw(canvas, scene.Night, scene.Boss, scene.Player.Body.Pose);
+        }
+
+        if (scene.Sprint != null)
+        {
+            sprintDisplay.Draw(canvas, scene.Sprint, scene.Player.Body.Pose);
+        }
+
+        if (scene.Boss != null)
+        {
+            var isHunted = scene.Police is { Pursuit.State: not PursuitState.None };
+            bossDisplay.Draw(canvas, scene.Boss, isHunted);
+        }
+
+        if (scene.Race != null)
+        {
+            duelDisplay.Draw(
+                canvas, scene.Race.Duel, scene.Race.RemainingDistance, isForQuarter: scene.Boss != null);
+        }
     }
 
     private void DrawDebugWindow(ImGuiIOPtr io, Vehicle player, in FrameStatistics statistics)

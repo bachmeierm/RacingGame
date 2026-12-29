@@ -1,32 +1,13 @@
-using System.Numerics;
 using ImGuiNET;
 using NUnit.Framework;
+using RacingGame.Hud;
 using RacingGame.Simulation.Races;
 
 namespace RacingGame.Tests.Game;
 
-public sealed class DuelDisplayTests
+public sealed class DuelDisplayTests : HudFixture
 {
-    private static readonly Vector2 WindowSize = new(1280f, 720f);
-
-    private DuelDisplay display = null!;
-
-    [SetUp]
-    public void SetUp()
-    {
-        ImGui.CreateContext();
-        var io = ImGui.GetIO();
-        io.DisplaySize = WindowSize;
-        io.DeltaTime = 1f / 60f;
-        display = new DuelDisplay(scale: 1f, _ => io.Fonts.AddFontDefault());
-        io.Fonts.GetTexDataAsRGBA32(out IntPtr _, out _, out _);
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        ImGui.DestroyContext();
-    }
+    private readonly DuelDisplay display = new();
 
     /// <summary>ImGui ends the whole process if it is used in a wrong way.</summary>
     [Test]
@@ -76,8 +57,8 @@ public sealed class DuelDisplayTests
 
     private void Draw(Duel duel)
     {
-        ImGui.NewFrame();
-        display.Draw(WindowSize, duel, remainingDistance: 1234f, isForQuarter: true);
+        Begin();
+        display.Draw(Canvas, duel, remainingDistance: 1234f, isForQuarter: true);
         ImGui.Render();
     }
 }

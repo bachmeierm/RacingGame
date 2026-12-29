@@ -1,7 +1,7 @@
 using System.Numerics;
 using ImGuiNET;
 
-namespace RacingGame;
+namespace RacingGame.Hud;
 
 /// <summary>Covers the picture in black when the player was moved to another place, and shows it again.</summary>
 internal sealed class Fade

@@ -47,12 +47,18 @@ RacingGame ──> Simulation
 |---|---|---|
 | Silk.NET.Windowing, Silk.NET.Input | Fenster und Eingabe über GLFW, direkte GLFW-Aufrufe für die Anzeigeskalierung | MIT |
 | Silk.NET.Vulkan mit den Erweiterungen KHR und EXT | Vulkan-Aufrufe, Swapchain, Debug-Meldungen | MIT |
-| ImGui.NET | Dear ImGui für Debug-Fenster, Editor, Tacho und Duell-Anzeige | MIT |
+| ImGui.NET | Dear ImGui für Debug-Fenster, Editor und alle Anzeigen | MIT |
 | Silk.NET.OpenAL | Aufrufe von OpenAL | MIT |
 | Silk.NET.OpenAL.Soft.Native | OpenAL Soft als eigene DLL `soft_oal.dll` | LGPL-2.0-or-later |
 | NUnit, NUnit3TestAdapter, Microsoft.NET.Test.Sdk | nur Tests | MIT |
 
 Wer das Spiel weitergibt, muss den Lizenztext von OpenAL Soft beilegen und die DLL austauschbar lassen.
+
+Fremde Assets:
+
+| Datei | Zweck | Quelle | Lizenz |
+|---|---|---|---|
+| `Data/fonts/ChakraPetch-BoldItalic.ttf` | Schrift aller Anzeigen | Google Fonts, `ofl/chakrapetch` | SIL OFL 1.1 |
 
 ## Entscheidungen mit Begründung
 
@@ -268,9 +274,8 @@ bewusst eng:
 - Hochgeschaltet wird immer am roten Bereich, zurück je nach Gas. Beide Grenzen liegen so weit auseinander, dass
   Antippen des Gases bei gleichem Tempo nicht ständig schaltet. Leerlauf, roter Bereich, Länge des ersten Gangs und
   Schaltzeit stehen in `Data/test-car.json`, der sechste Gang endet beim Höchsttempo mit Boost.
-- Der Tacho zeichnet mit Dear ImGui wie die Duell-Anzeige, aber alle Zahlen als Linien. Die eingebaute Schrift ist ein
-  Pixelbild und wird groß unscharf. Seine Größe folgt der Höhe des Fensters.
-- Er zeigt das Tempo der ganzen Bewegung. Das Tempo in Fahrtrichtung sinkt im Drift, obwohl das Auto gleich schnell ist.
+- Der Tacho zeigt das Tempo der ganzen Bewegung. Das Tempo in Fahrtrichtung sinkt im Drift, obwohl das Auto gleich
+  schnell ist.
 
 ### Auspuff: Flammen am Auto
 - **Flammen** entstehen in jedem Bild neu aus der interpolierten Lage des Autos. Als normale Partikel lägen sie bei
@@ -600,8 +605,17 @@ bewusst eng:
   deshalb lässt sich jede Regel einzeln testen. `Race` stellt die Autos auf, misst die Lage und sperrt die Eingabe.
 - **Abstand** ist der Weg entlang der Strecke ohne die Autolängen, nicht die Luftlinie. In Serpentinen läge der Gegner
   sonst scheinbar nah, obwohl er eine Kehre voraus ist.
-- **Anzeige:** Sie zeichnet mit Dear ImGui direkt ins Bild, das Paket ist ohnehin dabei. Für die endgültige Optik wird
-  sie neu entschieden.
+
+### Anzeigen: eine Zeichenfläche für alle
+- **`HudCanvas`** kennt Schrift, Farben und Formen, jede Anzeige zeichnet nur darüber. Der Stil lässt sich so an einer
+  Stelle ändern. Gezeichnet wird mit Dear ImGui direkt ins Bild, das Paket ist ohnehin dabei.
+- **Einheiten:** Das Bild ist immer 1080 Einheiten hoch. Alles bedeckt in jedem Fenster denselben Teil des Bilds.
+- **Schrift:** in vier Größen für die Höhe des Bildschirms gerastert, andere Größen werden daraus verkleinert. So bleibt
+  sie in 4K scharf, ohne dass eine Änderung der Fenstergröße die Schrift neu erzeugt.
+- **Stil:** dunkles Glas mit schräger Leuchtkante, Kursive, Chrom und Neon. `HudMessage` lässt Meldungen einrasten und
+  ausblenden, jede Anzeige sagt nur, was gerade gilt.
+- **Kein eigener Renderer für Text:** Schärfere Kanten bei jeder Größe gäbe es mit Distanzfeldern. Das lohnt sich erst,
+  wenn Text in der Spielwelt dazukommt.
 
 ### Einstellungen: JSON im Ordner `Data`
 - Jeder Wert trägt an seiner Definition den gültigen Bereich und die Einheit. Daraus entstehen der Schieberegler im
