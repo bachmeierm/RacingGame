@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Effects;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
@@ -32,6 +33,9 @@ internal static class TestData
 
     public static DuelSettings DuelSettings { get; } =
         new SettingsFile<DuelSettings>(DataFolder.GetPath("duel.json")).Load();
+
+    public static TorchSettings TorchSettings { get; } =
+        new SettingsFile<TorchSettings>(DataFolder.GetPath("torches.json")).Load();
 
     public static Road Road { get; } = new(RoadFile.Load(DataFolder.GetPath("test-road.json")));
 

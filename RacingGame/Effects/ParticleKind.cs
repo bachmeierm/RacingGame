@@ -6,5 +6,8 @@ internal enum ParticleKind
     Spark,
 
     /// <summary>A cloud that slows down, grows and dissolves.</summary>
-    Dust
+    Dust,
+
+    /// <summary>Like dust, but brighter, thinner and larger.</summary>
+    Smoke
 }

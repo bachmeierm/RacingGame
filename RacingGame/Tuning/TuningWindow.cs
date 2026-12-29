@@ -1,5 +1,6 @@
 using System.Numerics;
 using ImGuiNET;
+using RacingGame.Effects;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Races;
@@ -16,10 +17,11 @@ internal sealed class TuningWindow(
     TuningPanel<DuelSettings> duel,
     TuningPanel<GraphicsSettings> graphics,
     TuningPanel<AtmosphereSettings> atmosphere,
+    TuningPanel<TorchSettings> torches,
     TuningPanel<SlowMotionSettings> slowMotion)
 {
     private static readonly Vector2 Position = new(16f, 266f);
-    private static readonly Vector2 Size = new(580f, 440f);
+    private static readonly Vector2 Size = new(650f, 440f);
 
     /// <param name="scale">Enlarges the window on displays with a high resolution.</param>
     public void Draw(float scale)
@@ -36,6 +38,7 @@ internal sealed class TuningWindow(
             duel.Draw();
             graphics.Draw();
             atmosphere.Draw();
+            torches.Draw();
             slowMotion.Draw();
             ImGui.EndTabBar();
         }

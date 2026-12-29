@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Drivers;
@@ -25,6 +26,7 @@ internal sealed class GameScene
     private readonly Road road;
     private readonly SceneObjects objects;
     private readonly SpotLight[] lights;
+    private readonly int litCarCount;
     private BoxInstance[] instances = [];
 
     // The guardrails of an edited road that is not part of the world yet.
@@ -38,6 +40,7 @@ internal sealed class GameScene
     /// <param name="playerStart">Where the player starts.</param>
     /// <param name="opponentSettings">How the opponent drives, or null if there is none.</param>
     /// <param name="duelSettings">The rules of a duel, only needed with an opponent.</param>
+    /// <param name="torchSettings">The torches at start and finish of a duel, only needed with an opponent.</param>
     public GameScene(
         VehicleSettings carSettings,
         BarrierSettings barrierSettings,
@@ -46,7 +49,8 @@ internal sealed class GameScene
         SceneObjects objects,
         Pose playerStart,
         DriverSettings? opponentSettings = null,
-        DuelSettings? duelSettings = null)
+        DuelSettings? duelSettings = null,
+        TorchSettings? torchSettings = null)
     {
         this.road = road;
         this.objects = objects;
@@ -66,20 +70,27 @@ internal sealed class GameScene
             terrain,
             BreakableRails.CreateParts(road),
             barrierSettings);
-        ResizeInstances(World.RailParts.Length);
-        lights = new SpotLight[(opponentSettings == null ? 1 : 2) * CarLights.Count];
+        litCarCount = opponentSettings == null ? 1 : 2;
+        lights = new SpotLight[litCarCount * CarLights.Count + Torches.Count];
 
         if (opponentSettings != null)
         {
             ArgumentNullException.ThrowIfNull(duelSettings);
+            ArgumentNullException.ThrowIfNull(torchSettings);
             Race = new Race(road, World, Player, World.Vehicles[OpponentIndex], opponentSettings, duelSettings);
+            Torches = new Torches(road, Race, torchSettings);
         }
+
+        ResizeInstances(World.RailParts.Length);
     }
 
     public GameWorld World { get; }
 
     /// <summary>The race against the opponent, or null if there is none.</summary>
     public Race? Race { get; }
+
+    /// <summary>The torches of the race, or null if there is none.</summary>
+    public Torches? Torches { get; }
 
     public Vehicle Player => World.Vehicles[PlayerIndex];
 
@@ -162,6 +173,12 @@ internal sealed class GameScene
             instances[next++] = CreateInstance(pose, SceneObjects.PylonHalfSize, PylonColor, cameraPosition);
         }
 
+        if (Torches != null)
+        {
+            Torches.WriteInstances(cameraPosition, instances.AsSpan(next, Torches.Count));
+            next += Torches.Count;
+        }
+
         if (previewedRails != null)
         {
             foreach (ref readonly var part in previewedRails.AsSpan())
@@ -194,7 +211,10 @@ internal sealed class GameScene
             CarLights.Write(World.Vehicles[i], settings, cameraPosition, interpolationAmount, target);
         }
 
-        return lights;
+        var count = litCarCount * CarLights.Count;
+        count += Torches?.WriteLights(cameraPosition, lights.AsSpan(count)) ?? 0;
+
+        return lights.AsSpan(0, count);
     }
 
     private static VehicleStart[] GetOpponentStart(VehicleSettings settings, Road road, in Pose player) =>
@@ -206,7 +226,7 @@ internal sealed class GameScene
         ];
 
     /// <summary>Parked cars come after those that drive and are dark.</summary>
-    private bool HasLights(int carIndex) => carIndex < lights.Length / CarLights.Count;
+    private bool HasLights(int carIndex) => carIndex < litCarCount;
 
     private Vector3 GetCarColor(int index)
     {
@@ -239,7 +259,7 @@ internal sealed class GameScene
     {
         instances = new BoxInstance[
             objects.Boxes.Length + World.Vehicles.Length * TestCar.InstanceCount + World.Props.Length +
-            railPartCount + GameWorld.MaxFragmentCount];
+            (Torches == null ? 0 : Torches.Count) + railPartCount + GameWorld.MaxFragmentCount];
     }
 
     private static BoxInstance CreateInstance(in Pose pose, Vector3 halfSize, Vector3 color, WorldPosition origin) =>

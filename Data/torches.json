@@ -1,0 +1,10 @@
+{
+  "sparksPerSecond": 220,
+  "sparkSpeed": 8,
+  "spreadDegrees": 9,
+  "smokePerSecond": 5,
+  "lightBrightness": 0.5,
+  "lightRange": 28,
+  "surgeDuration": 2.5,
+  "surgeFactor": 1.7
+}

@@ -152,6 +152,11 @@ Die Regeln orientieren sich an Carbon. Die Zahlen stehen in `Data/duel.json` und
   Lichtkegeln und Schwaden.
 - **Ferne:** Tausende berechnete Lichter bilden im Norden die Küstenstadt, im Westen spiegelt sich der Mond im Meer.
   Beides liegt fest in der Welt und braucht keine fremden Assets.
+- **Fackeln:** Funkenfontänen wie Bühnenfeuerwerk, je zwei Paare bilden ein Tor an Start und Ziel. Sie brennen immer,
+  damit man beide auch bei freier Fahrt sieht. Beim Startsignal und wenn ein Auto im Duell das Ziel erreicht, schießen
+  sie kurz höher.
+- **Keine Kollision mit Fackeln:** Sie stehen außen auf dem Seitenstreifen am Fuß der Absperrung. Kein Duell soll durch
+  eine Fackel entschieden werden.
 - **Effekte:** Funken an Leitplanken und Fackeln, Bloom, HDR mit Tonemapping
 - Dafür entsteht der Render Graph, siehe `../ARCHITECTURE.md`.
 - Die Grafikstufen Low bis Ultra beginnen hier mit den ersten Effekten, die sich abstufen lassen.
@@ -178,7 +183,7 @@ Richtung stimmt.
 
 10. ✔ **Render Graph, HDR, Bloom, Tonemapping,** dazu Kantenglättung und die Grafikstufen
 11. ✔ **Licht und Nebel:** Mond, Scheinwerfer, Nebel, Stadt in der Ferne
-12. **Fackeln** an Start und Ziel, Funken mit Bloom abstimmen
+12. ✔ **Fackeln** an Start und Ziel, Funken mit Bloom abstimmen
 13. **Abstimmung und Abnahme**, dazu die Entscheidung über die Physik
 
 ## Risiken

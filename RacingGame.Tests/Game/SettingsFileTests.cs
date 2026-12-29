@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using RacingGame.Rendering;
+using RacingGame.Effects;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
@@ -66,6 +67,15 @@ public sealed class SettingsFileTests
         new SettingsFile<AtmosphereSettings>(path).Save(TestData.AtmosphereSettings);
 
         var shipped = File.ReadAllText(DataFolder.GetPath("atmosphere.json")).ReplaceLineEndings("\n");
+        Assert.That(File.ReadAllText(path), Is.EqualTo(shipped));
+    }
+
+    [Test]
+    public void SavingTheShippedTorchesKeepsTheFile()
+    {
+        new SettingsFile<TorchSettings>(path).Save(TestData.TorchSettings);
+
+        var shipped = File.ReadAllText(DataFolder.GetPath("torches.json")).ReplaceLineEndings("\n");
         Assert.That(File.ReadAllText(path), Is.EqualTo(shipped));
     }
 

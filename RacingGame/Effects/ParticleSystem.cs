@@ -10,13 +10,14 @@ namespace RacingGame.Effects;
 /// </summary>
 internal sealed class ParticleSystem
 {
-    public const int Capacity = 2048;
+    public const int Capacity = 8192;
 
-    private const float Gravity = 9.81f;
+    /// <summary>How fast sparks fall in m/s².</summary>
+    public const float Gravity = 9.81f;
 
     // Sparks are drawn as long as the way they fly in this time in seconds, like on a photo.
     private const float SparkExposure = 0.045f;
-    private const float SparkRadius = 0.018f;
+    private const float SparkRadius = 0.014f;
 
     // The share of the speed that dust loses per second, and how it rises.
     private const float DustDrag = 2.5f;
@@ -25,11 +26,18 @@ internal sealed class ParticleSystem
     private const float DustGrowth = 1.6f;
     private const float DustOpacity = 0.5f;
 
-    // Much brighter than anything the moon lights, so that sparks glow.
-    private static readonly Vector3 HotColor = new Vector3(1f, 0.6f, 0.2f) * 12f;
-    private static readonly Vector3 CoolColor = new Vector3(0.9f, 0.18f, 0.02f) * 3f;
+    private const float SmokeRise = 1.2f;
+    private const float SmokeRadius = 0.25f;
+    private const float SmokeGrowth = 2.2f;
+    private const float SmokeOpacity = 0.12f;
+
+    // Much brighter than anything the moon lights, so that sparks glow. The color only shows because the cool one is
+    // darker: tone mapping turns everything that is very bright white.
+    private static readonly Vector3 HotColor = new Vector3(1f, 0.52f, 0.14f) * 12f;
+    private static readonly Vector3 CoolColor = new Vector3(1f, 0.16f, 0.015f) * 2f;
 
     private static readonly Vector3 DustColor = new(0.3f, 0.26f, 0.21f);
+    private static readonly Vector3 SmokeColor = new(0.45f, 0.45f, 0.45f);
 
     private readonly Particle[] particles = new Particle[Capacity];
     private readonly ParticleInstance[] instances = new ParticleInstance[Capacity];
@@ -77,7 +85,7 @@ internal sealed class ParticleSystem
             else
             {
                 particle.Velocity *= drag;
-                particle.Velocity.Y += DustRise * deltaTime;
+                particle.Velocity.Y += (particle.Kind == ParticleKind.Smoke ? SmokeRise : DustRise) * deltaTime;
             }
 
             particle.Position += particle.Velocity * deltaTime;
@@ -90,7 +98,8 @@ internal sealed class ParticleSystem
     {
         var count = 0;
 
-        // Sparks glow through the dust.
+        // Sparks glow through smoke and dust.
+        AddInstances(ParticleKind.Smoke, cameraPosition, ref count);
         AddInstances(ParticleKind.Dust, cameraPosition, ref count);
         AddInstances(ParticleKind.Spark, cameraPosition, ref count);
 
@@ -104,13 +113,25 @@ internal sealed class ParticleSystem
 
         if (particle.Kind == ParticleKind.Spark)
         {
-            var color = Vector3.Lerp(HotColor, CoolColor, age);
+            // Small pieces of metal lose most of their heat at the beginning.
+            var heat = (1f - age) * (1f - age);
+            var color = Vector3.Lerp(CoolColor, HotColor, heat);
             return new ParticleInstance(
                 position,
                 SparkRadius,
                 particle.Velocity * SparkExposure,
                 new Vector4(color, 1f - age * age),
                 IsLit: 0);
+        }
+
+        if (particle.Kind == ParticleKind.Smoke)
+        {
+            return new ParticleInstance(
+                position,
+                SmokeRadius + SmokeGrowth * age,
+                Vector3.Zero,
+                new Vector4(SmokeColor, SmokeOpacity * (1f - age)),
+                IsLit: 1);
         }
 
         var radius = DustRadius + DustGrowth * age;

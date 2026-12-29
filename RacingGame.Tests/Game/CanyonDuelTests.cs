@@ -1,5 +1,6 @@
 using System.Numerics;
 using NUnit.Framework;
+using RacingGame.Effects;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roads;
@@ -11,6 +12,7 @@ public sealed class CanyonDuelTests
 {
     private const int StepsPerSecond = 240;
 
+    private Road road = null!;
     private GameScene scene = null!;
     private Race race = null!;
     private Driver player = null!;
@@ -19,7 +21,7 @@ public sealed class CanyonDuelTests
     public void SetUp()
     {
         var track = Track.CreateCanyon().Files.Load();
-        var road = new Road(track.Points);
+        road = new Road(track.Points);
         var driverSettings = TestData.DriverSettings with { MistakesPerMinute = 0f };
         scene = new GameScene(
             TestData.CarSettings,
@@ -29,7 +31,8 @@ public sealed class CanyonDuelTests
             new SceneObjects(),
             road.Samples[300].GetPose(height: 0.5f),
             driverSettings,
-            TestData.DuelSettings);
+            TestData.DuelSettings,
+            TestData.TorchSettings);
         race = scene.Race!;
         player = new Driver(scene.Player, new RacingLine(road, TestData.CarSettings, driverSettings));
     }
@@ -44,10 +47,13 @@ public sealed class CanyonDuelTests
 
         var points = race.Duel!.Points;
         Assert.That(points, Is.Positive);
+        Assert.That(race.Duel.HasReachedFinish, Is.True);
+        var surge = CountFinishParticles();
         TestContext.Out.WriteLine($"{points:F0} points in the first round.");
 
         // The cars stop between finish and end of the road.
         Run(seconds: 10f);
+        Assert.That(surge, Is.GreaterThan(CountFinishParticles() * 1.4f));
         Assert.That(scene.Player.Body.LinearVelocity.Length(), Is.LessThan(0.5f));
         Assert.That(scene.World.Vehicles[1].Body.LinearVelocity.Length(), Is.LessThan(0.5f));
         Assert.That(scene.TryRecoverPlayer(), Is.False);
@@ -59,6 +65,20 @@ public sealed class CanyonDuelTests
         TestContext.Out.WriteLine(
             $"{race.Duel.Points:F0} points left, {race.Duel.Decision}, won: {race.Duel.HasWon}, " +
             $"{race.RemainingDistance:F0} m to go.");
+    }
+
+    /// <returns>How many particles the torches at the finish create in a quarter of a second.</returns>
+    private int CountFinishParticles()
+    {
+        var finish = road.Samples[race.FinishSample].Center;
+        var particles = new ParticleSystem();
+
+        for (var i = 0; i < StepsPerSecond / 4; i++)
+        {
+            scene.Torches!.Step(particles, finish);
+        }
+
+        return particles.CreateInstances(finish).Length;
     }
 
     [Test]

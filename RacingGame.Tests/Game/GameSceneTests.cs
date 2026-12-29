@@ -169,5 +169,6 @@ public sealed class GameSceneTests
         new SceneObjects(),
         road.Samples[5].GetPose(height: 0.5f),
         opponentSettings,
-        TestData.DuelSettings);
+        TestData.DuelSettings,
+        TestData.TorchSettings);
 }
