@@ -1,6 +1,7 @@
 using System.Numerics;
 using ImGuiNET;
 using RacingGame.Editor;
+using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
@@ -27,6 +28,7 @@ internal sealed class UserInterface : IDisposable
     private readonly SprintDisplay sprintDisplay = new();
     private readonly BossDisplay bossDisplay = new();
     private readonly StreetDisplay streetDisplay = new();
+    private Minimap? minimap;
     private readonly Fade fade = new();
     private readonly Speedometer speedometer = new();
     private readonly float scale;
@@ -76,6 +78,12 @@ internal sealed class UserInterface : IDisposable
         // Keys that are released while nothing is visible would stay pressed.
         ImGui.GetIO().ClearInputKeys();
     }
+
+    /// <summary>Must be called whenever the streets have changed. Allocates memory.</summary>
+    /// <param name="image">The streets, or null without a city.</param>
+    /// <param name="map">Knows the same streets.</param>
+    public void ShowMap(MapImage? image, RoadMap? map) =>
+        minimap = image == null || map == null ? null : new Minimap(new MapPainter(image, map));
 
     /// <summary>Hides that the player was moved to another place.</summary>
     public void StartFade() => fade.Start();
@@ -129,6 +137,7 @@ internal sealed class UserInterface : IDisposable
 
         if (scene.Location != null)
         {
+            minimap?.Draw(canvas, scene);
             streetDisplay.Draw(canvas, scene.Location);
         }
 

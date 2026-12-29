@@ -30,6 +30,11 @@ internal sealed class HudCanvas
     // ImGui creates more than 100,000 points for some very short arcs if it chooses the number itself.
     private const float SegmentAngle = MathF.PI / 64f;
 
+    private const int MetalParts = 32;
+    private const float MetalLightAngle = -2.2f;
+    private const uint DarkMetal = 0xFF38302C;
+    private const uint BrightMetal = 0xFFF4ECE4;
+
     // The sizes of the font in units. Others are scaled from the next larger one.
     private static readonly float[] FontSizes = [22f, 34f, 56f, 110f];
 
@@ -195,6 +200,37 @@ internal sealed class HudCanvas
     public void DrawLine(Vector2 from, Vector2 to, float thickness, uint color) =>
         drawList.AddLine(from * unit, to * unit, color, thickness * unit);
 
+    /// <summary>Whether a line was begun and not drawn yet.</summary>
+    public bool HasPath { get; private set; }
+
+    /// <summary>Continues a line with many points, which <see cref="StrokePath"/> draws.</summary>
+    public void AddToPath(Vector2 point)
+    {
+        drawList.PathLineTo(point * unit);
+        HasPath = true;
+    }
+
+    /// <summary>Draws the line and forgets it.</summary>
+    public void StrokePath(float thickness, uint color)
+    {
+        drawList.PathStroke(color, ImDrawFlags.None, thickness * unit);
+        HasPath = false;
+    }
+
+    /// <summary>Draws the rim of a round instrument, which reflects light from two directions.</summary>
+    public void DrawMetalRing(Vector2 center, float radius, float thickness)
+    {
+        for (var i = 0; i < MetalParts; i++)
+        {
+            var from = i * MathF.Tau / MetalParts;
+            var to = (i + 1) * MathF.Tau / MetalParts;
+            FillRing(center, radius - thickness, radius, from, to, GetMetal(from), GetMetal(to));
+        }
+
+        DrawArc(center, radius - thickness, 0f, MathF.Tau, thickness: 1.2f, 0xFF000000);
+        DrawArc(center, radius, 0f, MathF.Tau, thickness: 1.2f, DarkMetal);
+    }
+
     /// <param name="center">The center of the circle.</param>
     /// <param name="radius">The radius of the middle of the line.</param>
     /// <param name="from">The angle where it starts, 0 points to the right and angles grow clockwise.</param>
@@ -258,6 +294,12 @@ internal sealed class HudCanvas
     {
         var (sin, cos) = MathF.SinCos(angle);
         return new Vector2(cos, sin);
+    }
+
+    private static uint GetMetal(float angle)
+    {
+        var light = MathF.Pow(MathF.Abs(MathF.Cos(angle - MetalLightAngle)), 5f);
+        return HudColors.Mix(DarkMetal, BrightMetal, light);
     }
 
     /// <summary>Fills a shape between two horizontal edges, the upper one of which is moved to the right.</summary>

@@ -29,17 +29,11 @@ internal sealed class Speedometer
     // How fast the needle follows the engine, so that a new gear lets it sweep instead of jump.
     private const float NeedleRate = 26f;
 
-    // The metal ring reflects light from two directions.
-    private const int MetalParts = 32;
-    private const float MetalLightAngle = -2.2f;
-
     private const int BoostParts = 24;
     private const float BoostGap = 0.012f;
 
     private const uint Face = 0xE00E0906;
     private const uint FaceLight = 0x30FFC890;
-    private const uint DarkMetal = 0xFF38302C;
-    private const uint BrightMetal = 0xFFF4ECE4;
     private const uint DimLight = 0x28FFFFFF;
 
     private HudCanvas canvas = null!;
@@ -77,22 +71,7 @@ internal sealed class Speedometer
 
         // The light behind the scale.
         canvas.FillRing(center, 84f, 126f, StartAngle, StartAngle + SweepAngle, 0x00FFC890, FaceLight);
-
-        for (var i = 0; i < MetalParts; i++)
-        {
-            var from = i * MathF.Tau / MetalParts;
-            var to = (i + 1) * MathF.Tau / MetalParts;
-            canvas.FillRing(center, Radius - 5f, Radius, from, to, GetMetal(from), GetMetal(to));
-        }
-
-        canvas.DrawArc(center, Radius - 5f, 0f, MathF.Tau, thickness: 1.2f, 0xFF000000);
-        canvas.DrawArc(center, Radius, 0f, MathF.Tau, thickness: 1.2f, DarkMetal);
-    }
-
-    private static uint GetMetal(float angle)
-    {
-        var light = MathF.Pow(MathF.Abs(MathF.Cos(angle - MetalLightAngle)), 5f);
-        return HudColors.Mix(DarkMetal, BrightMetal, light);
+        canvas.DrawMetalRing(center, Radius, thickness: 5f);
     }
 
     /// <summary>A ring of lights around the scale.</summary>

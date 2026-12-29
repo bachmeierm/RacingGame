@@ -22,6 +22,8 @@ public sealed class PlayerLocation
         Search();
     }
 
+    public RoadMap Map => map;
+
     /// <summary>The closest place on a street, in the direction in which the player looks.</summary>
     public MapPlace Place { get; private set; }
 
@@ -29,12 +31,16 @@ public sealed class PlayerLocation
     public string StreetName => map.Ways[Place.Way].Name;
 
     /// <summary>Must be called after every step of the world.</summary>
-    public void Step()
+    /// <returns>True if the place was found again, several times per second.</returns>
+    public bool Step()
     {
-        if (stepsToSearch-- == 0)
+        if (stepsToSearch-- > 0)
         {
-            Search();
+            return false;
         }
+
+        Search();
+        return true;
     }
 
     private void Search()
