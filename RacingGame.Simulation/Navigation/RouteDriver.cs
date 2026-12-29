@@ -31,6 +31,9 @@ public sealed class RouteDriver
     // It also leaves the way that both cover in this time in seconds, which is enough for one of them to stop.
     private const float RecoveryTime = 1.5f;
 
+    // After standing for this time in seconds, it recovers anyway. Otherwise, a queue could wait for itself forever.
+    private const float MaxCourtesyTime = 8f;
+
     private readonly RoadMap map;
     private readonly RouteLine line;
     private readonly RouteStyle style;
@@ -170,7 +173,7 @@ public sealed class RouteDriver
         }
         else if (recovery.TryUpdate(out var input))
         {
-            Vehicle.Input = IsFree(vehicles, isBehind: input.Brake > 0f)
+            Vehicle.Input = waitTime > MaxCourtesyTime || IsFree(vehicles, isBehind: input.Brake > 0f)
                 ? input
                 : input with { Throttle = 0f, Brake = 0f, Handbrake = true };
         }

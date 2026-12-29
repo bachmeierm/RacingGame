@@ -499,7 +499,8 @@ bewusst eng:
   innerhalb der Fahrbahn. Reichen Platz oder Zeit nicht, bremst er so, dass er dahinter zum Stehen kommt. Autos, denen
   der Stil nur folgen soll, bestimmen allein das Tempo.
 - **Zurücksetzen:** Wer feststeckt, wartet mit dem Rangieren, bis hinter und vor ihm frei ist. Von hinten kommende
-  Autos zählen 1,5 s vorher. In 16 Läufen zu je 5 Minuten prallten so 1 statt 4 Mal Autos aufeinander.
+  Autos zählen 1,5 s vorher. Nach 8 s rangiert er trotzdem, sonst wartet ein Stau ewig auf sich selbst. In 16 Läufen
+  zu je 5 Minuten prallten so 2 statt 4 Mal Autos aufeinander.
 - **Grenzen:** Fahrer kennen nur andere Autos, keine losen Teile. Gewendet wird nur am Ende einer Straße oder auf
   Befehl. Höfe und Durchgänge gehören nicht zum Netz.
 
@@ -552,7 +553,7 @@ bewusst eng:
   Federn, sonst dieselben Fahrwerte und dieselbe Größe im Physikmodell.
 - **Einkesseln:** ab Heat 4 überholt ein Wagen den Spieler auf der Seite mit mehr Straße und bremst ihn von vorne aus.
   Er behält den Auftrag, solange er den Spieler sieht. In Testfahrten fuhr in 26 % der Zeit ein Wagen vor dem Spieler,
-  ohne den Auftrag in 0 %.
+  ohne den Auftrag in 0 %. Steht der Spieler, fährt auch dieser Wagen auf ihn zu, statt den anderen im Weg zu sein.
 - **Funk:** `RadioSynthesizer` kündigt jede Sperre mit zwei Pieptönen und unverständlicher Stimme an, dazu ein Text.
 - **Lichter:** Nur die zwei nächsten Wagen mit Blaulicht haben echte Lichter, auf Low und Medium nur der nächste, denn
   jedes kostet in jedem Pixel Zeit. Die anderen leuchten nur selbst.

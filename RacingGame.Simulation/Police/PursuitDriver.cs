@@ -251,7 +251,9 @@ internal sealed class PursuitDriver : IWayChooser
         var body = Vehicle.Body;
         var distance = offset.Length();
         var speed = Vehicle.ForwardSpeed;
-        var (aim, wanted) = order.Place == PursuitPlace.Ahead
+
+        // Nobody can slow down a player who stands. Waiting in front of them would only block the way for the others.
+        var (aim, wanted) = order.Place == PursuitPlace.Ahead && player.Body.LinearVelocity.Length() > MinRamSpeed
             ? GetWayAhead(player, offset)
             : GetWayTo(player, offset, speed, order);
         wanted = MathF.Min(wanted, settings.MaxSpeedKmh / 3.6f);
@@ -310,9 +312,7 @@ internal sealed class PursuitDriver : IWayChooser
     {
         var body = player.Body;
         var speed = body.LinearVelocity.Length();
-        var direction = speed > MinRamSpeed
-            ? body.LinearVelocity / speed
-            : Vector3.Transform(-Vector3.UnitZ, body.Pose.Orientation);
+        var direction = body.LinearVelocity / speed;
         var right = Vector3.Normalize(Vector3.Cross(direction, Vector3.UnitY));
 
         // Where the car is, seen from the player.
