@@ -71,8 +71,7 @@ public sealed class StreetBlockTests
             [
                 new Vector3(0, 0, 0), new Vector3(100, 0, 0), new Vector3(100, 0, -10), new Vector3(10, 0, -10),
                 new Vector3(10, 0, -100), new Vector3(0, 0, -100)
-            ],
-            Point: null);
+            ]);
         var inner = angled.GetInnerPoint();
         Assert.That(angled.Contains(inner.X, inner.Z));
     }

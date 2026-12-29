@@ -1,5 +1,6 @@
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
@@ -26,6 +27,7 @@ internal sealed class TrackEditor
     private readonly TrackFiles files;
     private readonly SceneMeshes meshes;
     private readonly NatureView natureView;
+    private readonly BuildingSettings buildingSettings;
     private readonly EditHistory<TrackData> history;
     private readonly RoadTool roadTool;
     private readonly List<BoxInstance> markers = [];
@@ -40,8 +42,15 @@ internal sealed class TrackEditor
     /// <param name="track">The contents of the files.</param>
     /// <param name="meshes">Shows the road and the terrain.</param>
     /// <param name="natureView">Shows the plants and rocks.</param>
-    public TrackEditor(TrackFiles files, TrackData track, SceneMeshes meshes, NatureView natureView)
+    /// <param name="buildingSettings">How buildings fill the blocks of the city.</param>
+    public TrackEditor(
+        TrackFiles files,
+        TrackData track,
+        SceneMeshes meshes,
+        NatureView natureView,
+        BuildingSettings buildingSettings)
     {
+        this.buildingSettings = buildingSettings;
         this.files = files;
         this.meshes = meshes;
         this.natureView = natureView;
@@ -66,6 +75,7 @@ internal sealed class TrackEditor
         if (Streets != null)
         {
             meshes.ShowStreets(Streets);
+            ShowBuildings(Streets, track.Streets!);
         }
     }
 
@@ -76,6 +86,9 @@ internal sealed class TrackEditor
 
     /// <summary>The last valid streets of the city, or null without one.</summary>
     public StreetNetwork? Streets { get; private set; }
+
+    /// <summary>The buildings in the blocks of the city. Every change creates a new array.</summary>
+    public Building[] Buildings { get; private set; } = [];
 
     /// <summary>The terrain with road and streets cut into it.</summary>
     public HeightField Terrain { get; private set; }
@@ -334,6 +347,13 @@ internal sealed class TrackEditor
         history.Preview(history.Current.WithPoints(points));
     }
 
+    private void ShowBuildings(StreetNetwork network, StreetPlan plan)
+    {
+        var blocks = BuildingPlanner.Place(network, plan.Blocks, Terrain, buildingSettings);
+        Buildings = [.. blocks.SelectMany(buildings => buildings)];
+        meshes.ShowBuildings(blocks);
+    }
+
     private void ShowChanges()
     {
         var current = history.Current;
@@ -373,16 +393,20 @@ internal sealed class TrackEditor
             }
         }
 
-        // The style of a block does not change the ground.
         var hasNewGround = current.Points != shown.Points || current.Terrain != shown.Terrain ||
-            current.Streets?.Junctions != shown.Streets?.Junctions ||
-            current.Streets?.Streets != shown.Streets?.Streets;
+            current.Streets != shown.Streets;
 
         if (hasNewGround)
         {
             Terrain = TerrainFitting.Fit(current.Terrain, Road, Streets);
             clearance = new RoadClearance(Road, Terrain, Streets);
             meshes.ShowTerrain(Terrain);
+
+            // The blocks of an invalid plan do not fit to the visible streets.
+            if (Streets != null && streetError.Length == 0)
+            {
+                ShowBuildings(Streets, current.Streets!);
+            }
         }
 
         if (hasNewGround || current.Nature != shown.Nature)

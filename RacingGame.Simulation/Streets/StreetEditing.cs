@@ -41,7 +41,9 @@ public static class StreetEditing
         return SetStreet(plan, street, line with { Points = [.. line.Points[..bend], point, .. line.Points[bend..]] });
     }
 
-    /// <summary>Turns a bend into a junction, which becomes the last one. The rest of the street becomes the last street.</summary>
+    /// <summary>
+    /// Turns a bend into a junction, which becomes the last one. The rest of the street becomes the last street.
+    /// </summary>
     public static StreetPlan Split(StreetPlan plan, int street, int bend)
     {
         var line = plan.Streets[street];

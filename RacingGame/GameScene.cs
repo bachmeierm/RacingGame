@@ -3,6 +3,7 @@ using RacingGame.Cars;
 using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Nature;
 using RacingGame.Simulation.Races;
@@ -48,6 +49,7 @@ internal sealed class GameScene
     /// <param name="roadside">What stands beside the road.</param>
     /// <param name="nature">The plants and rocks. This class only makes them solid.</param>
     /// <param name="streets">The streets of the city, or null without one.</param>
+    /// <param name="buildings">The buildings of the city.</param>
     /// <param name="playerStart">Where the player starts.</param>
     /// <param name="exhaustSettings">The flames of the cars that drive.</param>
     /// <param name="opponentSettings">How the opponent drives, or null if there is none.</param>
@@ -62,6 +64,7 @@ internal sealed class GameScene
         ReadOnlySpan<StandingObject> roadside,
         ReadOnlySpan<PlacedNature> nature,
         StreetNetwork? streets,
+        ReadOnlySpan<Building> buildings,
         Pose playerStart,
         ExhaustSettings exhaustSettings,
         DriverSettings? opponentSettings = null,
@@ -84,7 +87,7 @@ internal sealed class GameScene
             objects.Pylons,
             [
                 RoadProfile.CreateCollision(road),
-                .. streets == null ? [] : (ReadOnlySpan<TriangleMesh>)[streets.CreateCollision()],
+                .. CreateCityCollision(streets, buildings),
                 .. objects.Collisions,
                 .. NatureCollision.Create(nature)
             ],
@@ -150,6 +153,23 @@ internal sealed class GameScene
         return index == OpponentIndex && Race != null
             ? new CarLook(CarModel.Rival, OpponentColor, HasLights(index))
             : new CarLook(CarModel.Player, ParkedCarColor, HasLights(index));
+    }
+
+    private static List<TriangleMesh> CreateCityCollision(StreetNetwork? streets, ReadOnlySpan<Building> buildings)
+    {
+        var result = new List<TriangleMesh>();
+
+        if (streets != null)
+        {
+            result.Add(streets.CreateCollision());
+        }
+
+        if (BuildingCollision.Create(buildings) is { } collision)
+        {
+            result.Add(collision);
+        }
+
+        return result;
     }
 
     /// <summary>Advances the world by one step.</summary>

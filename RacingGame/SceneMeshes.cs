@@ -1,22 +1,25 @@
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Streets;
 
 namespace RacingGame;
 
-/// <summary>The meshes that the renderer currently shows. Road, streets and terrain can be replaced.</summary>
+/// <summary>The meshes that the renderer currently shows. Road, streets, buildings and terrain can be replaced.</summary>
 internal sealed class SceneMeshes(Renderer renderer)
 {
     private readonly List<Entry> fixedMeshes = [];
     private readonly List<Entry> roadMeshes = [];
     private readonly List<Entry> terrainTiles = [];
     private readonly List<Entry> streetMeshes = [];
+    private readonly List<Entry> buildingMeshes = [];
 
     private HeightField? terrain;
     private MeshInstance[] instances = [];
     private MeshInstance[] streetInstances = [];
+    private MeshInstance[] buildingInstances = [];
 
     /// <summary>Adds a mesh that never changes.</summary>
     public void Add(SceneMesh mesh)
@@ -48,6 +51,20 @@ internal sealed class SceneMeshes(Renderer renderer)
         streetMeshes.AddRange(StreetMeshes.Create(streets).Select(
             mesh => new Entry(renderer.AddStreetMesh(mesh.Vertices, mesh.Indices), mesh.Origin)));
         Array.Resize(ref streetInstances, streetMeshes.Count);
+    }
+
+    /// <param name="blocks">The buildings of every block.</param>
+    public void ShowBuildings(Building[][] blocks)
+    {
+        foreach (var entry in buildingMeshes)
+        {
+            renderer.RemoveBuildingMesh(entry.Mesh);
+        }
+
+        buildingMeshes.Clear();
+        buildingMeshes.AddRange(blocks.SelectMany(BuildingMeshes.Create).Select(
+            mesh => new Entry(renderer.AddBuildingMesh(mesh.Vertices, mesh.Indices), mesh.Origin)));
+        Array.Resize(ref buildingInstances, buildingMeshes.Count);
     }
 
     /// <summary>Uploads only the tiles that differ from the terrain shown before.</summary>
@@ -91,6 +108,16 @@ internal sealed class SceneMeshes(Renderer renderer)
         AddInstances(streetMeshes, cameraPosition, streetInstances, ref next);
 
         return streetInstances;
+    }
+
+    /// <param name="cameraPosition">The origin of the result.</param>
+    /// <returns>The buildings relative to the camera. Only valid until the next call.</returns>
+    public ReadOnlySpan<MeshInstance> CreateBuildingInstances(WorldPosition cameraPosition)
+    {
+        var next = 0;
+        AddInstances(buildingMeshes, cameraPosition, buildingInstances, ref next);
+
+        return buildingInstances;
     }
 
     private static void AddInstances(

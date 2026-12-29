@@ -17,6 +17,8 @@ internal static class TerrainMeshes
     public static readonly Vector3 RockColor = new(0.17f, 0.13f, 0.105f);
 
     private static readonly Vector3 GroundColor = new(0.075f, 0.062f, 0.045f);
+    private static readonly Vector3 LawnColor = new(0.03f, 0.052f, 0.02f);
+    private static readonly Vector3 PavedColor = new(0.085f, 0.085f, 0.088f);
 
     /// <returns>The number of tiles that cover the terrain.</returns>
     public static int GetTileCount(HeightField terrain) =>
@@ -44,7 +46,8 @@ internal static class TerrainMeshes
             var start = i * first.Columns + firstColumn;
             var length = lastColumn - firstColumn + 1;
 
-            if (!first.Heights.Slice(start, length).SequenceEqual(second.Heights.Slice(start, length)))
+            if (!first.Heights.Slice(start, length).SequenceEqual(second.Heights.Slice(start, length)) ||
+                !first.Ground.Slice(start, length).SequenceEqual(second.Ground.Slice(start, length)))
             {
                 return false;
             }
@@ -76,12 +79,13 @@ internal static class TerrainMeshes
             for (var column = 0; column <= columns; column++)
             {
                 var normal = GetNormal(terrain, firstColumn + column, firstRow + row);
-                var ground = Math.Clamp((normal.Y - RockSlope) / (GroundSlope - RockSlope), 0f, 1f);
+                var flatness = Math.Clamp((normal.Y - RockSlope) / (GroundSlope - RockSlope), 0f, 1f);
+                var ground = terrain.Ground[(firstRow + row) * terrain.Columns + firstColumn + column];
 
                 vertices.Add(new MeshVertex(
                     terrain.GetPoint(firstColumn + column, firstRow + row) - origin,
                     normal,
-                    Vector3.Lerp(RockColor, GroundColor, ground)));
+                    Vector3.Lerp(RockColor, GetColor(ground), flatness)));
             }
         }
 
@@ -102,6 +106,13 @@ internal static class TerrainMeshes
 
         return new SceneMesh(terrain.Origin + origin, [.. vertices], [.. indices], HasGrid: false);
     }
+
+    private static Vector3 GetColor(GroundKind ground) => ground switch
+    {
+        GroundKind.Lawn => LawnColor,
+        GroundKind.Paved => PavedColor,
+        _ => GroundColor
+    };
 
     private static Vector3 GetNormal(HeightField terrain, int column, int row)
     {

@@ -57,7 +57,7 @@ public sealed class StreetToolTests : GpuFixture
             TestData.GraphicsSettings.GetPostProcessing(),
             TestData.AtmosphereSettings.GetAtmosphere(),
             ImGui.GetIO().Fonts);
-        editor = new TrackEditor(files, files.Load(), new SceneMeshes(renderer), new NatureView(renderer))
+        editor = new TrackEditor(files, files.Load(), new SceneMeshes(renderer), new NatureView(renderer), TestData.BuildingSettings)
         {
             Mode = EditorMode.Streets
         };
@@ -137,12 +137,11 @@ public sealed class StreetToolTests : GpuFixture
         Click(new WorldPosition(60, 0, -120));
         Assert.That(editor.StreetTool.Selection.Part, Is.EqualTo(StreetPart.Block));
 
-        var terrain = editor.Terrain;
         editor.StreetTool.SetBlockStyle(editor.Streets!, BlockStyle.Villas);
         Update();
         editor.StreetTool.SetBlockStyle(editor.Streets!, BlockStyle.Harbor);
         Update();
-        Assert.That(editor.Terrain, Is.SameAs(terrain));
+        Assert.That(editor.Buildings, Is.Not.Empty);
 
         editor.Save();
         var saved = files.Load().Streets!;

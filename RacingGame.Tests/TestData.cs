@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Effects;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Races;
@@ -19,6 +20,9 @@ internal static class TestData
 
     public static ChaseCameraSettings CameraSettings { get; } =
         new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json")).Load();
+
+    public static BuildingSettings BuildingSettings { get; } =
+        JsonFile.Load<BuildingSettings>(DataFolder.GetPath("buildings.json"));
 
     public static BarrierSettings BarrierSettings { get; } =
         new SettingsFile<BarrierSettings>(DataFolder.GetPath("barriers.json")).Load();
@@ -63,6 +67,7 @@ internal static class TestData
         roadside: [],
         nature: [],
         streets: null,
+        buildings: [],
         new Pose(new WorldPosition(0, 0.5, 0), Quaternion.Identity),
         ExhaustSettings);
 }

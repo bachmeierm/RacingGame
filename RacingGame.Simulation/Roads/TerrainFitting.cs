@@ -32,7 +32,13 @@ public static class TerrainFitting
             FitRows(terrain, parts, firstRow, heights.AsSpan(firstRow * terrain.Columns, rowCount * terrain.Columns));
         });
 
-        return new HeightField(terrain.Origin.X, terrain.Origin.Z, terrain.Columns, terrain.Rows, heights);
+        return new HeightField(
+            terrain.Origin.X,
+            terrain.Origin.Z,
+            terrain.Columns,
+            terrain.Rows,
+            heights,
+            streets == null ? null : BlockGround.Create(terrain, streets));
     }
 
     /// <param name="terrain">The terrain without roads.</param>
@@ -105,7 +111,9 @@ public static class TerrainFitting
         var firstColumn = Math.Max(0, (int)MathF.Ceiling((center.X - reach) / HeightField.Spacing));
         var lastColumn = Math.Min(terrain.Columns - 1, (int)MathF.Floor((center.X + reach) / HeightField.Spacing));
         var firstRow = Math.Max(bandRow, (int)MathF.Ceiling((center.Z - reach) / HeightField.Spacing));
-        var lastRow = Math.Min(bandRow + influences.Length / terrain.Columns - 1, (int)MathF.Floor((center.Z + reach) / HeightField.Spacing));
+        var lastRow = Math.Min(
+            bandRow + influences.Length / terrain.Columns - 1,
+            (int)MathF.Floor((center.Z + reach) / HeightField.Spacing));
 
         for (var row = firstRow; row <= lastRow; row++)
         {

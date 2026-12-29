@@ -25,7 +25,7 @@ internal static class BlockFinder
                 // The outer edge of the whole network goes around in the other direction.
                 if (GetArea(outline) > 0f)
                 {
-                    blocks.Add(new StreetBlock(outline, Point: null));
+                    blocks.Add(new StreetBlock(outline));
                 }
             }
         }
@@ -37,7 +37,7 @@ internal static class BlockFinder
 
             if (block >= 0 && blocks[block].Point == null)
             {
-                blocks[block] = blocks[block] with { Point = i };
+                blocks[block] = blocks[block] with { Point = i, Style = points[i].Style };
             }
         }
 

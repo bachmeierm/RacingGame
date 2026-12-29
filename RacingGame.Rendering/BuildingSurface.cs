@@ -1,0 +1,30 @@
+namespace RacingGame.Rendering;
+
+/// <summary>What a part of a building consists of.</summary>
+/// <remarks>Must match Building.hlsl.</remarks>
+public enum BuildingSurface : uint
+{
+    /// <summary>Concrete, plaster or metal without windows.</summary>
+    Plain,
+
+    /// <summary>A glass facade with shops in the ground floor.</summary>
+    TowerFacade,
+
+    /// <summary>Single windows with shutters.</summary>
+    HouseFacade,
+
+    /// <summary>Wide windows behind balconies.</summary>
+    HotelFacade,
+
+    /// <summary>Corrugated metal with large gates.</summary>
+    HallFacade,
+
+    /// <summary>Corrugated metal in single boxes.</summary>
+    Container,
+
+    /// <summary>Few large windows.</summary>
+    VillaFacade,
+
+    /// <summary>A tiled roof.</summary>
+    Tiles
+}

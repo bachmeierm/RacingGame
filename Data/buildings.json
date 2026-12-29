@@ -1,0 +1,62 @@
+{
+  "neon": {
+    "minWidth": 18,
+    "maxWidth": 34,
+    "minDepth": 18,
+    "maxDepth": 26,
+    "minHeight": 22,
+    "maxHeight": 78,
+    "setback": 0.3,
+    "minGap": 0,
+    "maxGap": 0,
+    "passageShare": 0.15
+  },
+  "oldTown": {
+    "minWidth": 8,
+    "maxWidth": 14,
+    "minDepth": 9,
+    "maxDepth": 13,
+    "minHeight": 7,
+    "maxHeight": 14,
+    "setback": 0.1,
+    "minGap": 0,
+    "maxGap": 0,
+    "passageShare": 0.12
+  },
+  "promenade": {
+    "minWidth": 24,
+    "maxWidth": 42,
+    "minDepth": 15,
+    "maxDepth": 20,
+    "minHeight": 15,
+    "maxHeight": 38,
+    "setback": 7,
+    "minGap": 8,
+    "maxGap": 16,
+    "passageShare": 0
+  },
+  "harbor": {
+    "minWidth": 30,
+    "maxWidth": 56,
+    "minDepth": 24,
+    "maxDepth": 38,
+    "minHeight": 9,
+    "maxHeight": 15,
+    "setback": 8,
+    "minGap": 14,
+    "maxGap": 26,
+    "passageShare": 0
+  },
+  "villas": {
+    "minWidth": 12,
+    "maxWidth": 19,
+    "minDepth": 10,
+    "maxDepth": 14,
+    "minHeight": 5.5,
+    "maxHeight": 8.5,
+    "setback": 8,
+    "minGap": 10,
+    "maxGap": 22,
+    "passageShare": 0
+  }
+}
