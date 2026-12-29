@@ -64,11 +64,8 @@ internal sealed class TerrainPaint(EditHistory<TrackData> history)
             if (visibleTerrain.TryGetHeight(position.X, position.Z, out var height))
             {
                 var offset = position with { Y = height } - cameraPosition;
-                var size = new Vector3(MathF.Max(0.2f, offset.Length() * MarkerSizePerMeter));
-                markers.Add(new BoxInstance(offset, Quaternion.Identity, size, MarkerColor) with
-                {
-                    Emission = MarkerColor * RoadTool.MarkerGlow
-                });
+                var size = MathF.Max(0.2f, offset.Length() * MarkerSizePerMeter);
+                markers.Add(EditorHandles.CreateMarker(offset, size, MarkerColor));
             }
         }
     }

@@ -224,9 +224,10 @@ bewusst eng:
 
 ### Editor: unveränderliche Zustände
 - Ein Zustand besteht aus Kontrollpunkten, unberührtem Gelände und den Objekten am Straßenrand und ändert sich nie.
-  Rückgängig heißt deshalb nur, den vorherigen Zustand wieder anzuzeigen, Bearbeitungen brauchen keine Umkehrung. Preis: Jeder Schritt am Gelände
-  behält ein ganzes Raster, bei 2 × 2 km 4 MB. Der Verlauf ist auf 100 Schritte begrenzt.
-- Jede Änderung baut Straße und Anpassung des Geländes komplett neu. Hochgeladen werden nur geänderte Kacheln.
+  Rückgängig heißt deshalb nur, den vorherigen Zustand wieder anzuzeigen, Bearbeitungen brauchen keine Umkehrung.
+  Preis: Jeder Schritt am Gelände behält ein ganzes Raster, bei 2 × 2 km 4 MB. Der Verlauf ist auf 100 Schritte
+  begrenzt.
+- Jede Änderung an Straße oder Gelände baut beides komplett neu, Objekte am Straßenrand nicht. Hochgeladen werden nur geänderte Kacheln.
   Gemessen im Release-Build: etwa 28 ms pro Änderung auf der Probestrecke und 56 ms im Canyon.
 - Die Simulation steht, solange der Editor offen ist. Eine Testfahrt erzeugt die Szene neu, weil Kollisionsnetze
   unveränderlich sind.

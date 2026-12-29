@@ -74,6 +74,8 @@ Modelle brauchen erst eine Entscheidung über Herkunft und Format.
 - **Punkte einfügen und löschen:** Einfg setzt einen Punkt in die Mitte bis zum nächsten, am Ende verlängert es die
   Straße um 40 m. Entf löscht.
 - **Gelände:** ein runder Pinsel mit weichem Rand hebt an, senkt oder glättet. Ein Strich ist ein Schritt.
+- **Straßenrand:** Einfg setzt ein Objekt unter die Maus und dreht es passend zur Straße. Ziehen verschiebt,
+  Umschalt+Ziehen dreht, Entf löscht. Die Höhe folgt immer dem Boden.
 - **Strg+Z, Strg+Y, Strg+S:** rückgängig, wiederholen, speichern. Schließen mit ungespeicherten Änderungen warnt einmal.
 - **Ungültige Straße:** Zu enge oder zu steile Stellen meldet das Fenster. Zu sehen bleibt die letzte gültige Straße,
   Speichern und Testfahrt sind gesperrt. In engen Haarnadeln kann schon ein eingefügter Punkt dazu führen.

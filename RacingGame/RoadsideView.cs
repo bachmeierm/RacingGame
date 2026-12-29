@@ -5,7 +5,7 @@ using RacingGame.Simulation.Roadside;
 
 namespace RacingGame;
 
-/// <summary>Shows the objects beside the road, both standing and flying around, and the light of the lanterns.</summary>
+/// <summary>Shows the objects beside the road, standing or flying around, and the light of the lanterns.</summary>
 internal sealed class RoadsideView(GameWorld world)
 {
     /// <summary>The most lights that <see cref="WriteLights"/> writes. Every light costs time in all pixels.</summary>

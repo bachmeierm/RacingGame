@@ -42,7 +42,7 @@ internal sealed class EditorControls(IKeyboard keyboard, IMouse mouse, TrackEdit
                     break;
             }
         }
-        else if (editor.Mode == EditorMode.Road)
+        else
         {
             switch (key)
             {

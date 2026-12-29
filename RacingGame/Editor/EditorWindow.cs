@@ -1,10 +1,11 @@
 using System.Numerics;
 using ImGuiNET;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 
 namespace RacingGame.Editor;
 
-/// <summary>Shows the tools of the editor and the values of the selected points.</summary>
+/// <summary>Shows the tools of the editor and the values of what is selected.</summary>
 internal sealed class EditorWindow(TrackEditor editor)
 {
     private const float MaxCoordinate = 100_000f;
@@ -14,6 +15,7 @@ internal sealed class EditorWindow(TrackEditor editor)
     private static readonly Vector4 ErrorColor = new(1f, 0.4f, 0.3f, 1f);
     private static readonly string[] ShoulderNames = Enum.GetNames<RoadShoulder>();
     private static readonly string[] BarrierNames = Enum.GetNames<RoadBarrier>();
+    private static readonly string[] KindNames = ["Curve sign, left", "Curve sign, right", "Warning board", "Lantern"];
 
     /// <param name="scale">Enlarges the window on displays with a high resolution.</param>
     public void Draw(float scale)
@@ -78,6 +80,13 @@ internal sealed class EditorWindow(TrackEditor editor)
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("Roadside"))
+        {
+            editor.Mode = EditorMode.Roadside;
+            DrawRoadside();
+            ImGui.EndTabItem();
+        }
+
         ImGui.EndTabBar();
     }
 
@@ -99,6 +108,53 @@ internal sealed class EditorWindow(TrackEditor editor)
         ImGui.NewLine();
         paint.Radius = DrawSlider("Radius", paint.Radius, 3f, 80f, "%.0f m", out _);
         paint.Strength = DrawSlider("Strength", paint.Strength, 0.5f, 30f, "%.1f m/s", out _);
+    }
+
+    private void DrawRoadside()
+    {
+        var tool = editor.RoadsideTool;
+        ImGui.TextWrapped("Ins: place an object below the mouse. Drag: move. Shift+drag: turn.");
+        ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X * 0.55f);
+
+        var newKind = (int)tool.NewKind;
+
+        if (ImGui.Combo("New object", ref newKind, KindNames, KindNames.Length))
+        {
+            tool.NewKind = (RoadsideKind)newKind;
+        }
+
+        ImGui.Separator();
+        DrawButton("Remove (Del)", tool.Selection != null, editor.RemoveSelection);
+
+        // The button may have removed the object.
+        if (tool.Selection is { } index)
+        {
+            DrawObject(tool, editor.Objects[index]);
+        }
+        else
+        {
+            ImGui.TextWrapped("Click the cube above an object to change it.");
+        }
+
+        ImGui.PopItemWidth();
+    }
+
+    private static void DrawObject(RoadsideTool tool, RoadsideObject item)
+    {
+        var kind = (int)item.Kind;
+
+        if (ImGui.Combo("Kind", ref kind, KindNames, KindNames.Length))
+        {
+            tool.ChangeSelection(old => old with { Kind = (RoadsideKind)kind });
+        }
+
+        var yaw = DrawSlider(
+            "Direction", RoadsideTool.NormalizeDegrees(item.YawDegrees), 0f, 360f, "%.0f°", out var hasChanged);
+
+        if (hasChanged)
+        {
+            tool.ChangeSelection(old => old with { YawDegrees = yaw });
+        }
     }
 
     private void DrawRoad()
