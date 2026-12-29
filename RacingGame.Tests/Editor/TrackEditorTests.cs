@@ -47,7 +47,12 @@ public sealed class TrackEditorTests : GpuFixture
             TestData.GraphicsSettings.GetPostProcessing(),
             TestData.AtmosphereSettings.GetAtmosphere(),
             ImGui.GetIO().Fonts);
-        editor = new TrackEditor(files, files.Load(), new SceneMeshes(renderer), new NatureView(renderer), TestData.BuildingSettings);
+        editor = new TrackEditor(
+            files,
+            files.Load(),
+            new SceneMeshes(renderer),
+            new NatureView(renderer),
+            TestData.BuildingSettings);
     }
 
     [TearDown]

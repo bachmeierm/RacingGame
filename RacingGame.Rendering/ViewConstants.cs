@@ -14,7 +14,7 @@ namespace RacingGame.Rendering;
 /// <param name="SkyColor">The light from everywhere else.</param>
 /// <param name="LightBuffer">The buffer with <see cref="SpotLight"/>.</param>
 /// <param name="FirstLight">The first element in the buffer.</param>
-/// <param name="LightCount">The number of lamps.</param>
+/// <param name="LightCount">The number of lamps that move.</param>
 /// <param name="ShadowBuffer">The buffer with <see cref="ShadowMap"/>.</param>
 /// <param name="FirstShadow">The first element in the buffer.</param>
 /// <param name="ShadowSampler">The sampler that compares depth.</param>
@@ -25,6 +25,7 @@ namespace RacingGame.Rendering;
 /// <param name="FogSampler">The sampler for the volume.</param>
 /// <param name="CityPosition">The middle of the city, relative to the camera.</param>
 /// <param name="CityBrightness">The brightness of the city, 0 if there is none.</param>
+/// <param name="Lamps">The lamps that never move.</param>
 /// <remarks>Must match View.hlsli.</remarks>
 internal readonly record struct ViewConstants(
     Matrix4x4 ViewProjection,
@@ -48,4 +49,5 @@ internal readonly record struct ViewConstants(
     uint FogVolume,
     uint FogSampler,
     Vector3 CityPosition,
-    float CityBrightness);
+    float CityBrightness,
+    LampConstants Lamps);

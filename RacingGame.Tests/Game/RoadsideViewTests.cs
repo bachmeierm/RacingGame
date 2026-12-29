@@ -10,57 +10,36 @@ namespace RacingGame.Tests.Game;
 
 public sealed class RoadsideViewTests
 {
-    private readonly SpotLight[] lights = new SpotLight[RoadsideView.MaxLights];
-
-    [Test]
-    public void OnlyTheClosestLanternsShineAndNoneAppearsSuddenly()
-    {
-        var view = new RoadsideView(CreateWorld(
-            [.. Enumerable.Range(0, 12).Select(i => CreateObject(RoadsideKind.Lantern, z: -40 * i))]));
-        var previous = new Dictionary<int, float>();
-
-        for (var z = 100f; z > -500f; z -= 0.5f)
-        {
-            var camera = new WorldPosition(3, 2, z);
-            var current = new Dictionary<int, float>();
-            var count = view.WriteLights(TestData.AtmosphereSettings, camera, lights);
-
-            foreach (var light in lights.AsSpan(0, count))
-            {
-                current.Add((int)Math.Round((camera + light.Position).Z / -40), light.Color.X);
-            }
-
-            for (var i = 0; previous.Count > 0 && i < 12; i++)
-            {
-                var change = current.GetValueOrDefault(i) - previous.GetValueOrDefault(i);
-                Assert.That(MathF.Abs(change), Is.LessThan(0.1f * TestData.AtmosphereSettings.LanternBrightness));
-            }
-
-            previous = current;
-        }
-
-        Assert.That(previous, Is.Not.Empty);
-    }
-
     [Test]
     public void AKnockedOverLanternGoesOut()
     {
-        var world = CreateWorld([CreateObject(RoadsideKind.Lantern, z: -10)]);
+        StandingObject[] objects =
+        [
+            CreateObject(RoadsideKind.Lantern, z: -200),
+            CreateObject(RoadsideKind.WarningBoard, z: -220),
+            CreateObject(RoadsideKind.StreetLamp, z: -10)
+        ];
+        var world = CreateWorld(objects);
+        var lampObjects = new List<int>();
+        var lamps = LampLights.Create(default, objects, [], TestData.AtmosphereSettings, lampObjects);
+        Assert.That(lamps, Has.Length.EqualTo(2));
+        Assert.That(lampObjects, Is.EqualTo(new[] { 0, 2 }));
+
         var view = new RoadsideView(world);
         var boxes = new BoxInstance[view.InstanceCapacity];
         var count = view.WriteInstances(default, 1f, boxes);
-        Assert.That(boxes.Take(count).Any(box => box.Emission != Vector3.Zero));
-        Assert.That(view.WriteLights(TestData.AtmosphereSettings, default, lights), Is.EqualTo(1));
+        Assert.That(boxes.Take(count).Count(box => box.Emission != Vector3.Zero), Is.EqualTo(2));
+        Assert.That(FindBroken(world, lampObjects), Is.Zero);
 
         for (var i = 0; i < 240; i++)
         {
             world.Step();
         }
 
-        Assert.That(world.IsKnockedOver(0));
+        Assert.That(world.IsKnockedOver(2));
         Assert.That(view.WriteInstances(default, 1f, boxes), Is.EqualTo(count));
-        Assert.That(boxes.Take(count).All(box => box.Emission == Vector3.Zero));
-        Assert.That(view.WriteLights(TestData.AtmosphereSettings, default, lights), Is.Zero);
+        Assert.That(boxes.Take(count).Count(box => box.Emission != Vector3.Zero), Is.EqualTo(1));
+        Assert.That(FindBroken(world, lampObjects), Is.EqualTo(0b10));
     }
 
     [Test]
@@ -72,6 +51,25 @@ public sealed class RoadsideViewTests
 
         Assert.That(view.InstanceCapacity, Is.GreaterThanOrEqualTo(count));
         Assert.That(boxes.Take(count).Min(GetLowest), Is.InRange(-0.3f, 0f));
+    }
+
+    [Test]
+    public void OnlyTheLightOfADistantLampIsDrawn()
+    {
+        var view = new RoadsideView(CreateWorld(
+            [CreateObject(RoadsideKind.StreetLamp, z: -10), CreateObject(RoadsideKind.WarningBoard, z: -10)]));
+        var boxes = new BoxInstance[view.InstanceCapacity];
+
+        Assert.That(view.WriteInstances(new WorldPosition(0, 0, 1000), 1f, boxes), Is.EqualTo(1));
+        Assert.That(boxes[0].Emission, Is.Not.EqualTo(Vector3.Zero));
+    }
+
+    private static uint FindBroken(GameWorld world, List<int> lampObjects)
+    {
+        var brokenLamps = new uint[1];
+        LampLights.FindBroken(world, lampObjects, brokenLamps);
+
+        return brokenLamps[0];
     }
 
     private static float GetLowest(BoxInstance box) => Enumerable.Range(0, 8).Min(corner => (box.Position +

@@ -8,6 +8,7 @@
   "taillightBrightness": 0.6,
   "lanternBrightness": 5,
   "lanternRange": 30,
+  "cityLampBrightness": 2,
   "cityBrightness": 1.5,
   "fogDensityPerKm": 5,
   "fogHeight": 160,

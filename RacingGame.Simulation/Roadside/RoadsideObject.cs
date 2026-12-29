@@ -8,7 +8,7 @@ namespace RacingGame.Simulation.Roadside;
 /// <param name="Z">The position in meters.</param>
 /// <param name="YawDegrees">
 /// The direction of the front, counterclockwise from +Z when seen from above. Signs face drivers with their front, the
-/// arm of a lantern points there.
+/// arm of a lamp points there.
 /// </param>
 // Without the attribute, a struct is created empty and missing values in a file go unnoticed.
 [method: JsonConstructor]

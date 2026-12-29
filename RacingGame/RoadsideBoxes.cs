@@ -24,6 +24,8 @@ internal static class RoadsideBoxes
     private static readonly Vector3 Rubber = new(0.02f, 0.02f, 0.022f);
     private static readonly Vector3 LampGlow = new Vector3(1f, 0.6f, 0.25f) * 14f;
 
+    private static readonly Vector3 StreetLampGlow = new Vector3(1f, 0.9f, 0.75f) * 14f;
+
     private static readonly Quaternion RisingArm = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 4f);
     private static readonly Quaternion FallingArm = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 4f);
 
@@ -34,7 +36,7 @@ internal static class RoadsideBoxes
 
     /// <param name="kind">What to draw.</param>
     /// <param name="pose">The center and orientation of its collision box.</param>
-    /// <param name="isLit">Whether a lantern is on.</param>
+    /// <param name="isLit">Whether a lamp is on.</param>
     /// <param name="cameraPosition">The origin of the result.</param>
     /// <param name="instances">Receives up to <see cref="MaxCount"/> boxes.</param>
     /// <returns>The number of boxes.</returns>
@@ -65,8 +67,38 @@ internal static class RoadsideBoxes
                 AddLantern(ref writer, isLit);
                 break;
 
+            case RoadsideKind.StreetLamp:
+                AddStreetLamp(ref writer, isLit);
+                break;
+
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null);
+        }
+
+        return writer.Count;
+    }
+
+    /// <summary>Draws only the shining part of a lamp, and nothing of all other objects.</summary>
+    /// <param name="kind">What to draw.</param>
+    /// <param name="pose">The center and orientation of its collision box.</param>
+    /// <param name="cameraPosition">The origin of the result.</param>
+    /// <param name="instances">Receives up to one box.</param>
+    /// <returns>The number of boxes.</returns>
+    public static int WriteLamp(
+        RoadsideKind kind,
+        in Pose pose,
+        WorldPosition cameraPosition,
+        Span<BoxInstance> instances)
+    {
+        var writer = new Writer(pose, cameraPosition, instances);
+
+        if (kind == RoadsideKind.Lantern)
+        {
+            AddLanternLight(ref writer, isLit: true);
+        }
+        else if (kind == RoadsideKind.StreetLamp)
+        {
+            AddStreetLampLight(ref writer, isLit: true);
         }
 
         return writer.Count;
@@ -110,13 +142,29 @@ internal static class RoadsideBoxes
     {
         writer.Add(new Vector3(0f, -0.1f, 0f), new Vector3(0.06f, 2.85f, 0.06f), Steel);
         writer.Add(new Vector3(0f, 2.7f, 0.65f), new Vector3(0.04f, 0.04f, 0.7f), Steel);
-        writer.Add(new Vector3(0f, 2.7f, RoadsideView.LampOffset.Z), new Vector3(0.14f, 0.06f, 0.3f), Steel);
-        writer.Add(
-            new Vector3(0f, 2.63f, RoadsideView.LampOffset.Z),
-            new Vector3(0.11f, 0.02f, 0.26f),
-            White,
-            emission: isLit ? LampGlow : Vector3.Zero);
+        writer.Add(new Vector3(0f, 2.7f, LampLights.LanternOffset.Z), new Vector3(0.14f, 0.06f, 0.3f), Steel);
+        AddLanternLight(ref writer, isLit);
     }
+
+    private static void AddLanternLight(ref Writer writer, bool isLit) => writer.Add(
+        new Vector3(0f, 2.63f, LampLights.LanternOffset.Z),
+        new Vector3(0.11f, 0.02f, 0.26f),
+        White,
+        emission: isLit ? LampGlow : Vector3.Zero);
+
+    private static void AddStreetLamp(ref Writer writer, bool isLit)
+    {
+        writer.Add(new Vector3(0f, -0.1f, 0f), new Vector3(0.08f, 4.1f, 0.08f), Steel);
+        writer.Add(new Vector3(0f, 4f, 1.05f), new Vector3(0.05f, 0.05f, 1.1f), Steel);
+        writer.Add(new Vector3(0f, 4f, LampLights.StreetLampOffset.Z), new Vector3(0.18f, 0.07f, 0.45f), Steel);
+        AddStreetLampLight(ref writer, isLit);
+    }
+
+    private static void AddStreetLampLight(ref Writer writer, bool isLit) => writer.Add(
+        new Vector3(0f, 3.92f, LampLights.StreetLampOffset.Z),
+        new Vector3(0.15f, 0.02f, 0.4f),
+        White,
+        emission: isLit ? StreetLampGlow : Vector3.Zero);
 
     /// <summary>Places boxes relative to an object.</summary>
     private ref struct Writer(in Pose pose, WorldPosition cameraPosition, Span<BoxInstance> instances)

@@ -51,6 +51,10 @@ internal static class BuildingMeshes
         new(0.3f, 0.3f, 0.3f)
     ];
 
+    // Keeps the glyphs in front of the box behind them.
+    private const float SignGap = 0.02f;
+
+    private static readonly Vector3 SignColor = new(0.015f, 0.015f, 0.018f);
     private static readonly Vector3 GardenWallColor = new(0.36f, 0.33f, 0.28f);
 
     /// <param name="buildings">The buildings of one block.</param>
@@ -117,6 +121,18 @@ internal static class BuildingMeshes
 
             default:
                 throw new ArgumentException($"{building.Kind} is not a kind of building.");
+        }
+
+        AddSigns(builder, building);
+    }
+
+    private static void AddSigns(Builder builder, in Building building)
+    {
+        Span<BuildingSign> signs = stackalloc BuildingSign[BuildingSign.MaxCount];
+
+        foreach (ref readonly var sign in signs[..BuildingSign.Create(building, signs)])
+        {
+            builder.AddSign(sign);
         }
     }
 
@@ -321,6 +337,31 @@ internal static class BuildingMeshes
             AddFlat(corners[0], corners[1], corners[5], corners[4], color);
         }
 
+        /// <summary>Adds a dark box with glyphs on both of its large sides.</summary>
+        public void AddSign(in BuildingSign sign)
+        {
+            AddBox(sign.Center, sign.HalfSize, SignColor);
+
+            // The large sides are either those of X or those of Z.
+            var isBlade = sign.HalfSize.X < sign.HalfSize.Z;
+            var up = new Vector3(0f, sign.HalfSize.Y, 0f);
+
+            foreach (var side in (ReadOnlySpan<float>)[-1f, 1f])
+            {
+                var normal = (isBlade ? Vector3.UnitX : Vector3.UnitZ) * side;
+                var right = Vector3.Cross(Vector3.UnitY, normal) * (isBlade ? sign.HalfSize.Z : sign.HalfSize.X);
+                var middle = sign.Center + normal * ((isBlade ? sign.HalfSize.X : sign.HalfSize.Z) + SignGap);
+                var size = new Vector2(right.Length(), sign.HalfSize.Y) * 2f;
+                var first = vertices.Count;
+
+                Add(middle - right - up, normal, sign.Color, Vector2.Zero, size, BuildingSurface.Sign);
+                Add(middle + right - up, normal, sign.Color, size with { Y = 0f }, size, BuildingSurface.Sign);
+                Add(middle + right + up, normal, sign.Color, size, size, BuildingSurface.Sign);
+                Add(middle - right + up, normal, sign.Color, size with { X = 0f }, size, BuildingSurface.Sign);
+                AddIndices(first, 4);
+            }
+        }
+
         /// <summary>Adds a surface without a pattern.</summary>
         public void AddFlat(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 color) =>
             AddSurface([a, b, c, d], color, BuildingSurface.Plain);
@@ -341,13 +382,14 @@ internal static class BuildingMeshes
             var bottom = new Vector3(0f, -current.Foundation, 0f);
             var top = new Vector3(0f, current.Height, 0f);
             var width = Vector3.Distance(left, right);
+            var size = new Vector2(width, current.Height);
             var normal = Vector3.Normalize(Vector3.Cross(right - left, Vector3.UnitY));
             var first = vertices.Count;
 
-            Add(left + bottom, normal, color, new Vector2(0f, bottom.Y), width, surface);
-            Add(right + bottom, normal, color, new Vector2(width, bottom.Y), width, surface);
-            Add(right + top, normal, color, new Vector2(width, top.Y), width, surface);
-            Add(left + top, normal, color, new Vector2(0f, top.Y), width, surface);
+            Add(left + bottom, normal, color, new Vector2(0f, bottom.Y), size, surface);
+            Add(right + bottom, normal, color, new Vector2(width, bottom.Y), size, surface);
+            Add(right + top, normal, color, new Vector2(width, top.Y), size, surface);
+            Add(left + top, normal, color, new Vector2(0f, top.Y), size, surface);
             AddIndices(first, 4);
         }
 
@@ -364,7 +406,13 @@ internal static class BuildingMeshes
                 var place = new Vector2(Vector3.Dot(offset, along), Vector3.Dot(offset, up));
 
                 // Dirt begins at the ground, which is far below.
-                Add(corner, normal, color, place + new Vector2(0f, current.Height), width: 0f, surface);
+                Add(
+                    corner,
+                    normal,
+                    color,
+                    place + new Vector2(0f, current.Height),
+                    new Vector2(0f, current.Height),
+                    surface);
             }
 
             AddIndices(first, corners.Length);
@@ -375,14 +423,14 @@ internal static class BuildingMeshes
             Vector3 normal,
             Vector3 color,
             Vector2 place,
-            float width,
+            Vector2 size,
             BuildingSurface surface) =>
             vertices.Add(new BuildingVertex(
                 current.Position - origin + Rotate(position),
                 Rotate(normal),
                 color,
                 place,
-                new Vector2(width, current.Height),
+                size,
                 surface,
                 current.Seed));
 

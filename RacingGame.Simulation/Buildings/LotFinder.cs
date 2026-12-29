@@ -186,7 +186,8 @@ internal sealed class LotFinder
             NextSeed());
         var gap = MathF.Max(rules.MinGap - Seam, 0f);
 
-        if (!IsInside(lot, MathF.Min(rules.Setback, rules.MinGap)) || lots.Exists(other => other.IsCloserThan(lot, gap)))
+        if (!IsInside(lot, MathF.Min(rules.Setback, rules.MinGap)) ||
+            lots.Exists(other => other.IsCloserThan(lot, gap)))
         {
             return false;
         }

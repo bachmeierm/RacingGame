@@ -97,7 +97,7 @@ internal sealed class GameScene
             roadside);
         roadsideView = new RoadsideView(World);
         litCarCount = opponentSettings == null ? 1 : 2;
-        lights = new SpotLight[litCarCount * (CarLights.Count + 1) + Torches.Count + RoadsideView.MaxLights];
+        lights = new SpotLight[litCarCount * (CarLights.Count + 1) + Torches.Count];
         exhausts = new Exhaust[litCarCount];
         flames = new ParticleInstance[litCarCount * Exhaust.MaxFlameCount];
 
@@ -295,7 +295,7 @@ internal sealed class GameScene
     /// <param name="cameraPosition">The origin of the result.</param>
     /// <param name="interpolationAmount">The time between the last two steps of the simulation, from 0 to 1.</param>
     /// <returns>
-    /// The lights relative to the camera, those of the player first. Only valid until the next call.
+    /// The lights that move, relative to the camera, those of the player first. Only valid until the next call.
     /// </returns>
     public ReadOnlySpan<SpotLight> CreateLights(
         AtmosphereSettings settings,
@@ -319,7 +319,6 @@ internal sealed class GameScene
         }
 
         count += Torches?.WriteLights(cameraPosition, lights.AsSpan(count)) ?? 0;
-        count += roadsideView.WriteLights(settings, cameraPosition, lights.AsSpan(count));
 
         return lights.AsSpan(0, count);
     }

@@ -12,6 +12,20 @@ struct FogSettings
     float LampBrightness;
 };
 
+// Must match LampConstants.cs, which describes the fields.
+struct LampConstants
+{
+    float3 Origin;
+    float2 GridOffset;
+    uint Columns;
+    uint Rows;
+    uint LampBuffer;
+    uint CellBuffer;
+    uint IndexBuffer;
+    uint BrokenBuffer;
+    uint FirstBroken;
+};
+
 // Must match ViewConstants.cs, which describes the fields. Positions are relative to the camera.
 struct ViewConstants
 {
@@ -37,6 +51,7 @@ struct ViewConstants
     uint FogSampler;
     float3 CityPosition;
     float CityBrightness;
+    LampConstants Lamps;
 };
 
 // Must match SpotLight.cs.

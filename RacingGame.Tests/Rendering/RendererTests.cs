@@ -5,8 +5,11 @@ using RacingGame.Cars;
 using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Nature;
+using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
@@ -21,10 +24,26 @@ public sealed class RendererTests : GpuFixture
     private readonly SkidMarks skidMarks = new(vehicleCount: 1);
     private readonly FreeCamera camera = new(new WorldPosition(0, 3, 0));
 
+    private readonly uint[] brokenLamps = [0];
+
+    private readonly StandingObject lantern = new(
+        RoadsideKind.Lantern, new Pose(new WorldPosition(3, 2.75, -10), Quaternion.Identity));
+
+    private readonly Building building = new(
+        BuildingKind.Tower,
+        new WorldPosition(0, 0, -30),
+        Front: Vector3.UnitZ,
+        HalfWidth: 10f,
+        HalfDepth: 5f,
+        Height: 30f,
+        Foundation: 1f,
+        Seed: 7);
+
     private Renderer renderer = null!;
     private SceneMeshes meshes = null!;
     private NatureView natureView = null!;
     private CarView carView = null!;
+    private LampView lampView = null!;
 
     [SetUp]
     public void SetUp()
@@ -55,6 +74,10 @@ public sealed class RendererTests : GpuFixture
             .. Enum.GetValues<NatureKind>().Select((kind, index) => new PlacedNature(
                 kind, Variant: 0, new WorldPosition(index * 3 - 5, 0, -12), Yaw: index, Scale: 1f))
         ]);
+
+        meshes.ShowBuildings([[building]]);
+        lampView = new LampView(renderer);
+        lampView.Show([lantern], [building], TestData.AtmosphereSettings);
 
         // One of them is exactly at the camera and must not harm the others.
         particles.Add(ParticleKind.Spark, new WorldPosition(0, 2, -5), Vector3.UnitX, lifetime: 100f);
@@ -234,7 +257,9 @@ public sealed class RendererTests : GpuFixture
                 SkidMarks = skidMarks.CreateInstances(camera.Position, lifetime: 100f),
                 Particles = particles.CreateInstances(camera.Position),
                 Flames = scene.CreateFlames(camera.Position, interpolationAmount: 0f),
-                Lights = scene.CreateLights(TestData.AtmosphereSettings, camera.Position, interpolationAmount: 0f)
+                Lights = scene.CreateLights(TestData.AtmosphereSettings, camera.Position, interpolationAmount: 0f),
+                LampOrigin = lampView.GetOrigin(camera.Position),
+                BrokenLamps = brokenLamps
             };
 
             if (renderer.Render((uint)size.X, (uint)size.Y, content, userInterface))

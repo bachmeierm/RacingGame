@@ -286,9 +286,7 @@ bewusst eng:
   schwebt, wenn sich darunter etwas ändert.
 - **Schilder** werfen das Licht einer Lampe zu ihr zurück wie echte Folie. Der Anteil ist begrenzt, sonst überstrahlt
   das Weiß den Pfeil.
-- **Laternen:** Nur die vier nächsten leuchten, weil jede Lampe in jedem Pixel Zeit kostet. Sie blenden aus, bevor
-  eine andere ihren Platz einnimmt. Schatten werfen sie nicht. Helligkeit und Reichweite stehen in
-  `Data/atmosphere.json`.
+- **Laternen** werfen keine Schatten. Weiter als 350 m entfernt wird nur ihr Licht gezeichnet, nicht der Mast.
 - **Kosten** im Canyon mit 100 Objekten: im Mittel 0,1 bis 0,3 ms GPU-Zeit, höchstens 8,9 ms für das ganze Bild auf
   Ultra (Release, RTX 2070, 2548 × 1414, 60 Stellen).
 
@@ -354,9 +352,18 @@ bewusst eng:
 - **Rauschen** von einer Farbstufe verdeckt die Streifen, die dunkle Verläufe mit 8 Bit sonst zeigen.
 - Die Bedienoberfläche kommt danach, sie behält ihre Farben. Die Werte stehen in `Data/graphics.json`.
 
-### Licht: eine kurze Liste für alle Flächen
-- Jeder Pixel rechnet mit Mond, Himmel und allen Lampen der Szene. Zwei Autos sind vier Lampen, dafür lohnt keine
-  Aufteilung des Bildes in Kacheln. Die Stadt braucht sie später.
+### Licht: eine kurze Liste und ein Raster
+- **Bewegliche Lampen** stehen in einer kurzen Liste, mit der jeder Pixel rechnet: Autos, Fackeln, Flammen.
+- **Feste Lampen** liegen in einem flachen Raster mit Zellen von 16 m: Laternen, Läden, Schilder. Jede Zelle kennt die
+  Lampen, die sie erreichen, und ein Pixel rechnet nur mit denen seiner Zelle. Das Raster entsteht beim Laden und
+  bleibt auf der GPU. Fläche, Nebel und Rauch schlagen darin mit ihrem Ort nach, egal von wo man schaut.
+- **Warum keine Kacheln im Bild:** Die müsste die GPU in jedem Bild neu füllen, obwohl fast alle Lampen stillstehen.
+  Der Preis ist, dass viele *bewegliche* Lampen teuer bleiben.
+- **Umgefahrene Laternen** gehen über ein Bit je Lampe aus, das Raster bleibt unverändert.
+- **Straßenlaternen** folgen aus den Straßen und stehen nicht in den Daten. Leuchtreklame folgt aus den Gebäuden. Ihre
+  Zeichen sind zufällige Buchstaben, damit keine echten Namen entstehen.
+- **Kosten** in der Stadt bei 2560 × 1440: im Mittel 3,7 ms auf Low, 4,1 auf Medium, 4,9 auf High und 7,4 auf Ultra,
+  höchstens 5,6, 6,1, 6,8 und 10,7 ms (Release, RTX 2070, 60 Stellen, ohne Spiegelung).
 - **Ein Lampenpaar ist ein Licht** in der Mitte. Bei 1,2 m Abstand sieht man keinen Unterschied, es spart die Hälfte.
 - **Bewusst unrealistisch:** Lampen verlieren mit der Entfernung viel weniger Helligkeit als echte, und flach
   getroffener Asphalt wirft einen Teil des Lichts zurück. Physikalisch richtig wäre alles direkt vor dem Auto weiß und
@@ -469,5 +476,5 @@ bewusst eng:
 ## Später zu klären
 | Frage | Spätestens |
 |---|---|
-| Licht in der Stadt: viele Lichter, Verfahren für Spiegelungen | Meilenstein 3, Schritte 7 und 8 |
+| Verfahren für Spiegelungen auf nasser Straße | Meilenstein 3, Schritt 8 |
 | Kachelgröße und Streaming | Meilenstein 4 |
