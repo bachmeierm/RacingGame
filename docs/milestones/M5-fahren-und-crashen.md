@@ -1,7 +1,7 @@
 # Meilenstein 5: Eine Straße, die Spaß macht, und Crashs, die wehtun
 
-Status: Der Fahrer hat die Themen vorgegeben und den Bau der Prototyp-Karte freigegeben. Die übrigen Blöcke brauchen
-noch seine Freigabe. **(Vorschlag)** = noch nicht entschieden.
+Status: Prototyp-Karte, Bordsteine, umfahrbare Laternen und kleine Bäume sind gebaut, das Urteil des
+Fahrers steht aus. NativeAOT wartet auf die Visual Studio Build Tools. Alles ab Schritt 3 braucht noch seine Freigabe. **(Vorschlag)** = noch nicht entschieden.
 
 ## Ziel
 Man fährt freiwillig weiter, weil die Straßen Spaß machen. Fehler tun weh, sehen aber großartig aus.

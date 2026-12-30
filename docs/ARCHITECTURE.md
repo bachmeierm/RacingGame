@@ -361,9 +361,8 @@ bewusst eng:
   jedes kommt also etwa alle 30 s an die Reihe.
 - **Boost:** Jedes umgefahrene Ding füllt den Boost um `boostFromKnockOver` in `Data/test-car.json`.
 - **Umfahren:** Das Objekt fliegt etwas schneller weg, als das Auto folgt, sonst geriete es unter die Räder. Das Auto
-  gibt dafür Schwung ab, aber keine Drehung. Ein Schild kostet etwa 1 % des Tempos, eine Laterne oder ein
-  kleiner Baum bis zu 7 %.
-  Haltestellen und Stände fliegen höher, damit sie die Sicht freigeben.
+  gibt dafür Schwung ab, aber keine Drehung. Ein Schild kostet etwa 1 % des Tempos, eine Laterne oder ein kleiner
+  Baum bis zu 7 %. Haltestellen und Stände fliegen höher, damit sie die Sicht freigeben.
 - **Bruchstücke** von Planken und umgefahrene Objekte teilen sich einen Vorrat von 64 Körpern.
 - **Höhe:** Gespeichert sind nur Art, Ort und Richtung. Die Höhe folgt beim Laden aus Straße und Gelände, damit nichts
   schwebt, wenn sich darunter etwas ändert.
