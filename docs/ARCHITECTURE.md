@@ -653,7 +653,7 @@ bewusst eng:
 - **Alle Beträge sind vorläufig** und stehen in `Data/progress.json`, die Preisgelder bei den Rennen.
 - **Start:** Das Spiel beginnt in der Werkstatt, `--canyon` startet oben im Canyon.
 - **Spielstand:** `%LOCALAPPDATA%\Nightshift\save.json`, außerhalb des Repositorys. Er enthält gesicherten Respekt
-  und gesichertes Geld, gewonnene Rennen, eingebaute Teile und den Sieg gegen Mara. Ältere Dateien laden weiter.
+  und gesichertes Geld, gewonnene Rennen, alle Teile, das Aussehen und den Sieg gegen Mara. Ältere Dateien laden weiter.
   Wer das Spiel beendet, verliert die Beute der Nacht. Geschrieben wird beim Sichern, nach jedem Kauf und nach einem Sieg.
   Das sind neben dem Laden und dem Start eines Rennens die einzigen Stellen im Spiel, die Speicher anfordern dürfen.
 - **Beschädigte Datei:** Das Spiel startet nicht und nennt die Datei, statt sie stillschweigend zu überschreiben.
@@ -695,10 +695,25 @@ bewusst eng:
   | 2 | 2,9 s | 3,4 s | 267 km/h | 29 m |
   | 3 | 2,4 s | 2,6 s | 278 km/h | 27 m |
 
-- **Menü:** `WorkshopVisit` verbindet Menü, Kamera, Klang und Kauf. Eine Auswahl genügt für alles: Kamera, Vorschau und
+- **Menü:** Der Anfang führt zu Leistung, Lack und Optik.
+  `WorkshopVisit` verbindet Menü, Kamera, Klang und Kauf. Eine Auswahl genügt für alles: Kamera, Vorschau und
   Preis folgen ihr. Nach dem Kauf probiert der Fahrer das Teil im Stand aus, neue Reifen qualmen. Beim Einfahren zählt
   eine Taste erst, wenn einmal alle losgelassen waren, sonst würde die Handbremse etwas kaufen.
 - **Nur der Spieler** fährt ein getuntes Auto. Gegner, Verkehr und Polizei bleiben beim Serienauto.
+
+### Optik
+- **Regeln:** `CarStyling` trennt, was zu sehen ist, von dem, was bezahlt ist. Alles steht sofort am Auto, wer die Seite
+  ohne Kauf verlässt, bekommt den alten Stand zurück. Gekaufte Teile bleiben im Besitz und lassen sich kostenlos
+  tauschen. Preise stehen in `Data/styles.json`, alle Teile zusammen kosten 13.200 $, ein neuer Lack 300 $. Vorläufig.
+- **Lack:** Farbton, Sättigung und Helligkeit sind frei. Matter Lack ist derselbe Lack fast ohne Klarlack, dafür hat
+  `CarInstance` einen Wert für den Glanz.
+- **Teile:** Felgen, Spoiler und Hauben sind eigene Formen, die beim Laden entstehen und mit Lage und Farbe der
+  Karosserie gezeichnet werden. So kostet ein Wechsel nichts, und nicht jede Kombination braucht eine eigene Form.
+- **Haube:** Sie besteht aus genau den Flächen, die der Karosserie des Spielers fehlen. Ein Test vergleicht beide
+  zusammen mit dem ganzen Auto. Bei Motor und Turbo klappt sie auf. Der Motor darunter zeigt, ob er getunt ist, und
+  wird nur bei offener Haube gezeichnet. Alle anderen Autos haben weiter eine Form aus einem Stück.
+- **Neon:** zwei leuchtende Leisten und ein Scheinwerfer nach unten. Er zählt zu den Lichtern der Szene und kostet
+  nur Zeit, wenn er eingebaut ist.
 
 ### Rennen in der Stadt
 - **Daten:** `Data/street-race-events.json` enthält alle Rennen mit Typ, Zone, Toren, Runden, Gegnern und Zeit.

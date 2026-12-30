@@ -173,7 +173,7 @@ Lack mit Spiegelung. Alle Autos entstehen aus demselben Generator und wurden des
 - **Eingriff ins Fahrmodell:** Für Turbo und Getriebe hängt der Schub vom Tempo ab. Beim Serienauto bleibt er bei jedem
   Tempo gleich, also auch das Fahrgefühl.
 - **Aussehen:** Lack in freien Farben, matt oder glänzend, Felgen, Spoiler, Motorhauben, Unterbodenlicht. Jede Art hat
-  mehrere Teile, alle berechnet wie die Autos.
+  mehrere Teile, alle berechnet wie die Autos. Einmal gekaufte Teile lassen sich kostenlos tauschen.
 - **Polizei** bleibt, wie sie ist. Tuning soll sich bei der Flucht wie ein Vorsprung anfühlen **(Vorschlag)**.
 
 ## Schritte

@@ -203,11 +203,19 @@ public sealed class Career
         ChangeCount++;
     }
 
-    /// <summary>Spends saved money.</summary>
-    internal void Pay(int price)
+    /// <summary>Spends saved money. Also something that costs nothing has to be stored.</summary>
+    /// <returns>False if there is not enough.</returns>
+    internal bool TryPay(int price)
     {
+        if (price > Money.Saved)
+        {
+            return false;
+        }
+
         Money.Spend(price);
         ChangeCount++;
+
+        return true;
     }
 
     private void AddDeed(int respect)

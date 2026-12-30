@@ -106,6 +106,7 @@ public sealed class WorkshopTests
             car.Orientation * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -0.15f));
         var camera = new WorkshopCamera();
         var random = new Random(1);
+        var views = Enum.GetValues<WorkshopView>();
 
         for (var i = 0; i < 6000; i++)
         {
@@ -114,7 +115,7 @@ public sealed class WorkshopTests
             // Often before the camera has arrived.
             if (i > 600 && i % 23 == 0)
             {
-                camera.Part = random.Next(8) == 0 ? null : TuningCatalog.Parts[random.Next(TuningCatalog.Parts.Length)];
+                camera.View = views[random.Next(views.Length)];
             }
 
             camera.Update(isOccupied: true, car, look, chase, chaseFieldOfView: 1f, frameTime);
@@ -147,10 +148,10 @@ public sealed class WorkshopTests
     {
         const float frameTime = 1f / 60f;
         var car = Workshop.Find(Buildings)!.Floor;
-        var camera = new WorkshopCamera { Part = TuningPart.Engine };
+        var camera = new WorkshopCamera { View = WorkshopView.Engine };
         Run(seconds: 2f);
         var front = camera.Pose.Position;
-        camera.Part = TuningPart.Boost;
+        camera.View = WorkshopView.Boost;
         Run(seconds: 0.45f);
         var early = camera.Pose.Position;
         Run(seconds: 1f);

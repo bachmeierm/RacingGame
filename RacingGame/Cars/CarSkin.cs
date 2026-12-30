@@ -55,12 +55,24 @@ internal sealed class CarSkin(int sectionCount, int pointCount)
     /// <param name="lining">
     /// What the inner side is made of, or null if nobody can see it. Glass has no inner side.
     /// </param>
-    public void AddTo(CarShapeBuilder builder, Func<int, int, CarMaterial> getMaterial, CarMaterial? lining = null)
+    /// <param name="isIncluded">
+    /// Whether the side between a section and a step and their next ones belongs to the shape, or null for all of them.
+    /// </param>
+    public void AddTo(
+        CarShapeBuilder builder,
+        Func<int, int, CarMaterial> getMaterial,
+        CarMaterial? lining = null,
+        Func<int, int, bool>? isIncluded = null)
     {
         for (var section = 0; section < sectionCount - 1; section++)
         {
             for (var step = 0; step < pointCount - 1; step++)
             {
+                if (isIncluded?.Invoke(section, step) == false)
+                {
+                    continue;
+                }
+
                 var material = getMaterial(section, step);
                 var (a, b) = (GetPoint(section, step), GetPoint(section, step + 1));
                 var (c, d) = (GetPoint(section + 1, step + 1), GetPoint(section + 1, step));

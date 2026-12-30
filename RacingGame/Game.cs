@@ -77,6 +77,7 @@ internal sealed class Game : IDisposable
     private readonly SaveFile saveFile = new(SaveFile.DefaultPath);
     private readonly Career career;
     private readonly CarTuning tuning;
+    private readonly CarStyling styling;
     private readonly WorkshopVisit workshopVisit;
     private int savedChangeCount;
 
@@ -151,6 +152,9 @@ internal sealed class Game : IDisposable
             career,
             carSettings,
             storedGame.Parts);
+        var styles = JsonFile.Load<StyleCatalog>(DataFolder.GetPath("styles.json"));
+        styles.Validate();
+        styling = new CarStyling(styles, career, storedGame.Style ?? CarStyle.Stock, storedGame.StyleParts);
         chaseCamera = new ChaseCamera(cameraSettings);
         crashEffects = new CrashEffects(particles);
         wreckEffects = new WreckEffects(particles, crashEffects, PoliceForce.GetCarCount(policeSettings));
@@ -242,15 +246,16 @@ internal sealed class Game : IDisposable
                 soundSettings,
                 copy: values => values with { },
                 ApplySoundSettings));
+        var workshopScreen = new WorkshopScreen(tuning, styling, career);
         userInterface = new UserInterface(
             keyboard,
             mouse,
             WindowScale.Get(window),
             displayHeight: window.Monitor?.Bounds.Size.Y ?? window.FramebufferSize.Y,
             tuningWindow,
-            tuning);
+            workshopScreen);
         menuControls = new MenuControls(keyboard, mouse);
-        workshopVisit = new WorkshopVisit(tuning, career, userInterface.Workshop, workshopCamera);
+        workshopVisit = new WorkshopVisit(tuning, styling, workshopScreen, workshopCamera);
         pauseScreens = new PauseScreens(userInterface, new MapControls(keyboard, mouse), menuControls);
         keyboard.KeyDown += OnKeyDown;
 
@@ -631,6 +636,8 @@ internal sealed class Game : IDisposable
             boxes = UpdateEditor(new Vector2(size.X, size.Y), deltaTime, boxes);
         }
 
+        scene.PlayerLook = workshopVisit.UpdateLook(deltaTime);
+
         var content = new SceneContent
         {
             Camera = SceneCamera.CreateView(cameraPose, cameraFieldOfView),
@@ -814,6 +821,8 @@ internal sealed class Game : IDisposable
                 Money = career.Money.Saved,
                 WonRaces = [.. career.WonRaces],
                 Parts = tuning.GetMounted(),
+                Style = styling.Mounted,
+                StyleParts = styling.GetOwned(),
                 HasBeatenMara = career.HasBeatenMara
             });
         }

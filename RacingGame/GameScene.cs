@@ -47,12 +47,16 @@ internal sealed class GameScene
 
     private const int BossMarkerCount = 1;
 
+    // The light below the car of the player and how far it reaches in meters.
+    private const int UnderglowCount = 1;
+    private const float UnderglowRange = 4f;
+    private const float UnderglowBrightness = 60f;
+
     // The same traffic after every start makes problems repeatable.
     private const int TrafficSeed = 1;
 
     private static readonly Vector3 BossGlow = new(2f, 0.3f, 3f);
     private static readonly Vector3 PylonColor = new(0.9f, 0.08f, 0.25f);
-    private static readonly Vector3 PlayerColor = new(0.02f, 0.13f, 0.5f);
     private static readonly Vector3 OpponentColor = new(0.38f, 0.015f, 0.02f);
     private static readonly CarLook[] StreetRacerLooks =
     [
@@ -179,7 +183,8 @@ internal sealed class GameScene
             barrierSettings,
             policeCount == 0 ? roadside : [.. roadside, .. RoadBlock.CreateBarriers()]);
         roadsideView = new RoadsideView(World);
-        lights = new SpotLight[(racerCount + MaxLitPoliceCars) * (CarLights.Count + 1) + Torches.Count];
+        lights = new SpotLight[
+            (racerCount + MaxLitPoliceCars) * (CarLights.Count + 1) + Torches.Count + UnderglowCount];
         exhausts = new Exhaust[racerCount];
         flames = new ParticleInstance[racerCount * Exhaust.MaxFlameCount];
 
@@ -304,12 +309,19 @@ internal sealed class GameScene
 
     public Vehicle Player => World.Vehicles[PlayerIndex];
 
+    /// <summary>Can change at any time.</summary>
+    public PlayerCarLook PlayerLook { get; set; } = PlayerCarLook.Stock;
+
     /// <param name="index">The index in the vehicles of the world.</param>
     public CarLook GetCarLook(int index)
     {
         if (index == PlayerIndex)
         {
-            return new CarLook(CarModel.Player, PlayerColor, HasLights: true);
+            return new CarLook(
+                CarModel.Player,
+                PaintColor.GetColor(PlayerLook.Style),
+                HasLights: true,
+                PaintColor.GetGloss(PlayerLook.Style));
         }
 
         if (index < racerCount)
@@ -705,6 +717,18 @@ internal sealed class GameScene
             {
                 lights[count++] = light;
             }
+        }
+
+        if (PlayerLook.Style.Underglow > 0)
+        {
+            // From the middle of the car, where it reaches the street on all sides but not the seats or the walls.
+            lights[count++] = new SpotLight(
+                Player.GetInterpolatedPose(interpolationAmount).Position - cameraPosition,
+                -Vector3.UnitY,
+                PlayerCarParts.UnderglowColors[PlayerLook.Style.Underglow] * UnderglowBrightness,
+                UnderglowRange,
+                OuterCosine: 0.1f,
+                InnerCosine: 0.55f);
         }
 
         count += Torches?.WriteLights(cameraPosition, lights.AsSpan(count)) ?? 0;

@@ -76,12 +76,11 @@ public sealed class CarTuning
     /// <returns>False if that is not possible now.</returns>
     public bool TryBuy(TuningPart part)
     {
-        if (GetOffer(part) != TuningOffer.Available)
+        if (GetOffer(part) != TuningOffer.Available || !career.TryPay(GetPrice(part)))
         {
             return false;
         }
 
-        career.Pay(GetPrice(part));
         stages[(int)part]++;
         Update();
 

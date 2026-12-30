@@ -28,6 +28,7 @@ struct Instance
     float4 Rotation;
     float3 Scale;
     float3 Color;
+    float Gloss;
     float3 HeadlampGlow;
     float3 TaillampGlow;
     float Surroundings;

@@ -10,11 +10,24 @@ internal sealed class CarView
 {
     private const int PartsPerCar = 1 + Vehicle.WheelCount;
 
+    // Hood, spoiler, engine, turbo and light strips.
+    private const int MaxExtraPartsOfPlayer = 5;
+
+    private const float MaxHoodAngle = 58f * MathF.PI / 180f;
+    private const float UnderglowStripGlow = 5f;
+
     private static readonly Vector3 HeadlampGlow = new Vector3(1f, 0.92f, 0.78f) * 12f;
     private static readonly Vector3 TaillampGlow = new Vector3(1f, 0.03f, 0.02f) * 1.2f;
 
     private readonly int wheelShape;
     private readonly BodyShape[] bodyShapes;
+    private readonly int playerBody;
+    private readonly int[] playerRims;
+    private readonly int[] spoilers;
+    private readonly int[] hoods;
+    private readonly int[] engines;
+    private readonly int turbo;
+    private readonly int underglow;
     private readonly int[] patrolBeacons;
     private readonly int[] suvBeacons;
     private readonly CarInstance[] instances;
@@ -24,13 +37,23 @@ internal sealed class CarView
     /// <param name="vehicleCapacity">The most vehicles that can be shown.</param>
     public CarView(Renderer renderer, int vehicleCapacity)
     {
-        var wheel = WheelShape.Create();
-        wheelShape = renderer.AddCarShape(wheel.Vertices, wheel.Indices, wheel.GlassIndexCount);
+        wheelShape = Add(renderer, WheelShape.Create(RimDesign.Stock));
         bodyShapes = [.. Enum.GetValues<CarModel>().Select(GetDesign).Select(
             design => AddBody(renderer, CarBodyShape.Create(design), design))];
         patrolBeacons = AddBeacons(renderer, CarDesigns.Patrol);
         suvBeacons = AddBeacons(renderer, CarDesigns.Suv);
-        instances = new CarInstance[vehicleCapacity * (PartsPerCar + PoliceBeacons.Count)];
+        playerBody = Add(renderer, PlayerCarParts.CreateBody());
+        playerRims = [.. PlayerCarParts.Rims.Select(rim => Add(renderer, WheelShape.Create(rim)))];
+        spoilers = [.. Enumerable.Range(0, PlayerCarParts.SpoilerCount).Skip(1).Select(
+            index => Add(renderer, PlayerCarParts.CreateSpoiler(index)))];
+        hoods = [.. Enumerable.Range(0, PlayerCarParts.HoodCount).Select(
+            index => Add(renderer, PlayerCarParts.CreateHood(index)))];
+        engines = [Add(renderer, EngineShape.CreateEngine(isTuned: false)),
+            Add(renderer, EngineShape.CreateEngine(isTuned: true))];
+        turbo = Add(renderer, EngineShape.CreateTurbo());
+        underglow = Add(renderer, PlayerCarParts.CreateUnderglow());
+        instances = new CarInstance[
+            vehicleCapacity * (PartsPerCar + PoliceBeacons.Count) + MaxExtraPartsOfPlayer];
     }
 
     /// <param name="scene">The vehicles and their looks.</param>
@@ -54,19 +77,30 @@ internal sealed class CarView
             }
         }
 
-        foreach (var vehicle in vehicles)
+        if (scene.Player.IsActive)
         {
+            // The whole car above only gave its place and its paint.
+            var body = instances[0] with { Shape = playerBody };
+            instances[0] = body;
+            next += WriteParts(scene.PlayerLook, body, instances.AsSpan(next));
+        }
+
+        for (var i = 0; i < vehicles.Length; i++)
+        {
+            var vehicle = vehicles[i];
+            var shape = i == GameScene.PlayerIndex ? playerRims[scene.PlayerLook.Style.Rims] : wheelShape;
             var radius = vehicle.Settings.WheelRadius / WheelShape.Radius;
 
             for (var wheel = 0; wheel < Vehicle.WheelCount && vehicle.IsActive; wheel++)
             {
                 var pose = vehicle.GetInterpolatedWheelPose(wheel, interpolationAmount);
                 instances[next++] = new CarInstance(
-                    wheelShape,
+                    shape,
                     pose.Position - cameraPosition,
                     pose.Orientation,
                     new Vector3(1f, radius, radius),
                     Color: Vector3.Zero,
+                    Gloss: 1f,
                     HeadlampGlow: Vector3.Zero,
                     TaillampGlow: Vector3.Zero,
                     Surroundings: 0f);
@@ -87,6 +121,7 @@ internal sealed class CarView
                     pose.Orientation,
                     police.Vehicle.Settings.BodySize / design.BodySize,
                     Color: Vector3.Zero,
+                    Gloss: 1f,
                     PoliceBeacons.GetGlow(i, police),
                     TaillampGlow: Vector3.Zero,
                     Surroundings: 0f);
@@ -95,6 +130,9 @@ internal sealed class CarView
 
         return instances.AsSpan(0, next);
     }
+
+    private static int Add(Renderer renderer, CarShape shape) =>
+        renderer.AddCarShape(shape.Vertices, shape.Indices, shape.GlassIndexCount);
 
     private static CarDesign GetDesign(CarModel model) => model switch
     {
@@ -114,8 +152,58 @@ internal sealed class CarView
 
     private static BodyShape AddBody(Renderer renderer, CarShape shape, CarDesign design)
     {
-        return new BodyShape(
-            renderer.AddCarShape(shape.Vertices, shape.Indices, shape.GlassIndexCount), design.BodySize);
+        return new BodyShape(Add(renderer, shape), design.BodySize);
+    }
+
+    /// <summary>Adds everything that the player can choose.</summary>
+    /// <param name="look">What is mounted.</param>
+    /// <param name="body">The body, whose place and paint the parts share.</param>
+    /// <param name="parts">Receives them.</param>
+    /// <returns>Their number.</returns>
+    private int WriteParts(in PlayerCarLook look, in CarInstance body, Span<CarInstance> parts)
+    {
+        var count = 0;
+        parts[count++] = OpenHood(body with { Shape = hoods[look.Style.Hood] }, look.HoodOpening);
+
+        if (look.Style.Spoiler > 0)
+        {
+            parts[count++] = body with { Shape = spoilers[look.Style.Spoiler - 1] };
+        }
+
+        // Nobody can see them below a closed hood.
+        if (look.HoodOpening > 0f)
+        {
+            parts[count++] = body with { Shape = engines[look.HasTunedEngine ? 1 : 0] };
+
+            if (look.HasTurbo)
+            {
+                parts[count++] = body with { Shape = turbo };
+            }
+        }
+
+        if (look.Style.Underglow > 0)
+        {
+            parts[count++] = body with
+            {
+                Shape = underglow,
+                HeadlampGlow = PlayerCarParts.UnderglowColors[look.Style.Underglow] * UnderglowStripGlow
+            };
+        }
+
+        return count;
+    }
+
+    /// <summary>Turns the hood around the line below the windshield.</summary>
+    private static CarInstance OpenHood(in CarInstance hood, float opening)
+    {
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitX, opening * MaxHoodAngle);
+        var hinge = CarBodyShape.GetHinge(CarDesigns.Player) * hood.Scale;
+
+        return hood with
+        {
+            Position = hood.Position + Vector3.Transform(hinge - Vector3.Transform(hinge, turn), hood.Rotation),
+            Rotation = hood.Rotation * turn
+        };
     }
 
     private CarInstance CreateBody(
@@ -136,6 +224,7 @@ internal sealed class CarView
             pose.Orientation,
             vehicle.Settings.BodySize / shape.Size,
             look.Color,
+            look.Gloss,
             look.HasLights ? HeadlampGlow : Vector3.Zero,
             look.HasLights ? taillampGlow : Vector3.Zero,
             surroundings);

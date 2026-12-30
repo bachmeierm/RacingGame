@@ -1,7 +1,6 @@
 using System.Numerics;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
-using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
 
@@ -27,22 +26,30 @@ internal sealed class WorkshopCamera
     private const float ClearanceAcross = 1.7f;
     private const float ClearanceAlong = 3f;
 
+    // The lowest place relative to the middle of the car, so that it never touches the floor while it swings.
+    private const float MinHeight = -0.2f;
+
     // The way back behind the car in seconds.
     private const float LeaveTime = 0.75f;
 
     private static readonly Orbit EntryOrbit = Orbit.FromDegrees(new Vector3(0f, 0.3f, 0f), 235f, -4f, 6.6f, 58f);
-    private static readonly Orbit Overview = Orbit.FromDegrees(new Vector3(0f, 0.05f, 0f), 152f, -9f, 5.7f, 44f);
 
-    // What the camera shows of each part, in the order of the parts.
-    private static readonly Orbit[] PartOrbits =
+    // Where the camera is, in the order of the views.
+    private static readonly Orbit[] Orbits =
     [
-        Orbit.FromDegrees(new Vector3(0f, 0.1f, -1.4f), 158f, -24f, 3.1f, 42f),
-        Orbit.FromDegrees(new Vector3(0.35f, -0.05f, -1.7f), 212f, -7f, 2.7f, 38f),
+        Orbit.FromDegrees(new Vector3(0f, 0.1f, -1.4f), 158f, -27f, 3.1f, 42f),
+        Orbit.FromDegrees(new Vector3(0.3f, 0.1f, -1.4f), 204f, -31f, 2.7f, 38f),
         Orbit.FromDegrees(new Vector3(0f, 0.1f, 0.1f), 97f, -9f, 3.7f, 40f),
         Orbit.FromDegrees(new Vector3(0.8f, -0.18f, 1.3f), 52f, -3f, 2.2f, 36f),
         Orbit.FromDegrees(new Vector3(-0.8f, -0.18f, -1.3f), 246f, -3f, 1.9f, 34f),
         Orbit.FromDegrees(new Vector3(0f, -0.1f, -0.5f), 142f, -2f, 4.3f, 38f),
-        Orbit.FromDegrees(new Vector3(0f, -0.1f, 1.9f), 24f, -6f, 2.9f, 38f)
+        Orbit.FromDegrees(new Vector3(0f, -0.1f, 1.9f), 24f, -6f, 2.9f, 38f),
+        Orbit.FromDegrees(new Vector3(0f, 0.05f, 0f), 152f, -9f, 5.7f, 44f),
+        Orbit.FromDegrees(new Vector3(0.43f, 0f, 0.55f), 128f, -11f, 5.2f, 42f),
+        Orbit.FromDegrees(new Vector3(0.85f, -0.15f, -0.9f), 106f, -6f, 2.7f, 36f),
+        Orbit.FromDegrees(new Vector3(-0.45f, 0.25f, 2.05f), 32f, -13f, 3.1f, 40f),
+        Orbit.FromDegrees(new Vector3(0.36f, 0.1f, -1.05f), 156f, -26f, 3.2f, 42f),
+        Orbit.FromDegrees(new Vector3(0.43f, -0.2f, 0.55f), 126f, -7f, 4.9f, 42f)
     ];
 
     private Orbit orbit;
@@ -52,8 +59,8 @@ internal sealed class WorkshopCamera
     private float leavingTime = LeaveTime;
     private bool isInside;
 
-    /// <summary>The part to show, or null for the whole car. Can change at any time.</summary>
-    public TuningPart? Part { get; set; }
+    /// <summary>What to show. Can change at any time.</summary>
+    public WorkshopView View { get; set; } = WorkshopView.Overview;
 
     /// <summary>Whether the picture comes from this camera.</summary>
     public bool IsActive => isInside || leavingTime < LeaveTime;
@@ -98,7 +105,7 @@ internal sealed class WorkshopCamera
         if (isInside)
         {
             driftTime += deltaTime;
-            var target = Part is { } part ? PartOrbits[(int)part] : Overview;
+            var target = Orbits[(int)View];
 
             // Around the car on the shorter way.
             var yaw = orbit.Yaw + MathF.IEEERemainder(target.Yaw - orbit.Yaw, MathF.Tau);
@@ -194,6 +201,8 @@ internal sealed class WorkshopCamera
             {
                 place = new Vector3(place.X / nearness, place.Y, place.Z / nearness);
             }
+
+            place.Y = MathF.Max(place.Y, MinHeight);
 
             return new Pose(
                 car + Vector3.Transform(place, Quaternion.CreateFromAxisAngle(Vector3.UnitY, carYaw)), orientation);

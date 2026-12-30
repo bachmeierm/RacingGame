@@ -27,6 +27,12 @@ internal sealed class MenuList(Vector2 position, float width)
 
     public int Selected { get; private set; }
 
+    /// <summary>
+    /// Whether the last update used the line itself, with the button or a click beside its arrows, and not only
+    /// changed its value.
+    /// </summary>
+    public bool IsConfirmed { get; private set; }
+
     /// <summary>Shows another page.</summary>
     /// <param name="selected">The line that is selected at first.</param>
     public void Open(int selected = 0)
@@ -42,13 +48,18 @@ internal sealed class MenuList(Vector2 position, float width)
     /// <returns>1 if the selected line is used or should get more, -1 if it should get less, 0 for nothing.</returns>
     public int Update(in MenuInput input, ReadOnlySpan<MenuEntry> entries, float unit)
     {
+        IsConfirmed = input.Confirms;
+
         if (input.Pointer is { } pointer && TryFind(pointer / unit, entries, out var line))
         {
             Selected = line;
 
             if (input.Clicks)
             {
-                return GetClickedDirection(pointer.X / unit - GetLine(line).X, entries[line]);
+                var x = pointer.X / unit - GetLine(line).X;
+                IsConfirmed |= !entries[line].HasValue || x < width - ValueWidth;
+
+                return GetClickedDirection(x, entries[line]);
             }
         }
 
