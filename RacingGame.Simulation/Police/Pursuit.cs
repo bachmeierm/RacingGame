@@ -24,7 +24,9 @@ public sealed class Pursuit(PoliceSettings settings)
     public bool IsHidden { get; private set; }
 
     /// <summary>Must be called once in every step.</summary>
-    public PursuitEvent Step(in PoliceObservation observation)
+    /// <param name="observation">What the police knows.</param>
+    /// <param name="heatLevel">The more it wants the player, the longer it searches.</param>
+    public PursuitEvent Step(in PoliceObservation observation, int heatLevel)
     {
         if (State == PursuitState.None)
         {
@@ -50,7 +52,7 @@ public sealed class Pursuit(PoliceSettings settings)
                      observation.Speed < settings.CaughtSpeedKmh / 3.6f;
         caughtTime = isHeld ? caughtTime + PhysicsWorld.TimeStep : 0f;
         IsHidden = observation.IsHidden && State == PursuitState.Search;
-        UpdateEscape(observation.Distance > settings.EscapeDistance);
+        UpdateEscape(observation.Distance > settings.EscapeDistance, heatLevel);
 
         if (caughtTime >= settings.CaughtTime)
         {
@@ -77,13 +79,18 @@ public sealed class Pursuit(PoliceSettings settings)
         IsHidden = false;
     }
 
-    private void UpdateEscape(bool isAway)
+    private void UpdateEscape(bool isAway, int heatLevel)
     {
-        // Whoever is hidden and far away takes the shorter time.
-        var time = IsHidden && isAway ? Math.Min(settings.HiddenEscapeTime, settings.EscapeTime)
-            : IsHidden ? settings.HiddenEscapeTime
-            : settings.EscapeTime;
-
-        EscapeProgress = IsHidden || isAway ? Math.Min(EscapeProgress + PhysicsWorld.TimeStep / time, 1f) : 0f;
+        if (IsHidden || isAway)
+        {
+            var time = settings.EscapeTime + settings.EscapeTimePerHeatLevel * (heatLevel - 1);
+            var speed = IsHidden ? settings.HidingFactor : 1f;
+            EscapeProgress = Math.Min(EscapeProgress + speed * PhysicsWorld.TimeStep / time, 1f);
+        }
+        else if (State == PursuitState.Chase)
+        {
+            // Somebody who only comes close unseen keeps the progress. Otherwise, a long search would hardly ever end.
+            EscapeProgress = 0f;
+        }
     }
 }

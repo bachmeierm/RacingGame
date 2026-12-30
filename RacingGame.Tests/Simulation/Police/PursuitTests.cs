@@ -30,7 +30,8 @@ public sealed class PursuitTests
         CaughtDistance = 7f,
         CaughtSpeedKmh = 5f,
         EscapeTime = 10f,
-        HiddenEscapeTime = 5f,
+        EscapeTimePerHeatLevel = 8f,
+        HidingFactor = 4f,
         EscapeDistance = 200f
     };
 
@@ -47,7 +48,7 @@ public sealed class PursuitTests
     {
         var pursuit = new Pursuit(Settings);
 
-        Assert.That(pursuit.Step(Chased with { IsSeen = isSeen, HasOffended = hasOffended }), Is.EqualTo(expected));
+        Assert.That(pursuit.Step(Chased with { IsSeen = isSeen, HasOffended = hasOffended }, heatLevel: 1), Is.EqualTo(expected));
         Assert.That(pursuit.State == PursuitState.Chase, Is.EqualTo(expected == PursuitEvent.Started));
     }
 
@@ -56,7 +57,7 @@ public sealed class PursuitTests
     {
         var hidden = Chased with { IsSeen = false, IsHidden = true };
         var pursuit = Start();
-        var seconds = Settings.MemoryTime + Settings.HiddenEscapeTime;
+        var seconds = Settings.MemoryTime + Settings.EscapeTime / Settings.HidingFactor;
 
         Assert.That(Step(pursuit, hidden, seconds - 0.1f), Is.EqualTo(PursuitEvent.None));
         Assert.That(pursuit.IsHidden);
@@ -98,14 +99,40 @@ public sealed class PursuitTests
         Assert.That(pursuit.State, Is.EqualTo(PursuitState.None));
     }
 
+    [TestCase(2, 18f)]
+    [TestCase(4, 34f)]
+    public void TheEscapeTakesLongerWithMoreHeatAndIsAlwaysShorterInAHidingPlace(int heatLevel, float seconds)
+    {
+        var pursuit = Start();
+        Assert.That(Step(pursuit, Away, seconds - 0.1f, heatLevel), Is.EqualTo(PursuitEvent.None));
+        Assert.That(Step(pursuit, Away, 0.2f, heatLevel), Is.EqualTo(PursuitEvent.Escaped));
+
+        // The hiding place only counts once the police has lost sight.
+        var hidden = Away with { IsHidden = true, Distance = 30f };
+        var hiddenSeconds = Settings.MemoryTime + seconds / Settings.HidingFactor;
+        pursuit = Start();
+        Assert.That(Step(pursuit, hidden, hiddenSeconds - 0.1f, heatLevel), Is.EqualTo(PursuitEvent.None));
+        Assert.That(Step(pursuit, hidden, 0.2f, heatLevel), Is.EqualTo(PursuitEvent.Escaped));
+    }
+
     [Test]
-    public void ComingCloseAgainStartsTheEscapeFromTheBeginning()
+    public void BeingSeenAgainStartsTheEscapeFromTheBeginning()
     {
         var pursuit = Start();
 
         Step(pursuit, Away, 9.9f);
-        Step(pursuit, Away with { Distance = 199f }, 0.1f);
+        Step(pursuit, Chased, 0.1f);
         Assert.That(Step(pursuit, Away, 9.9f), Is.EqualTo(PursuitEvent.None));
+    }
+
+    [Test]
+    public void ComingCloseUnseenOnlyPausesTheEscape()
+    {
+        var pursuit = Start();
+
+        Step(pursuit, Away, 9.9f);
+        Assert.That(Step(pursuit, Away with { Distance = 199f }, 5f), Is.EqualTo(PursuitEvent.None));
+        Assert.That(Step(pursuit, Away, 0.2f), Is.EqualTo(PursuitEvent.Escaped));
     }
 
     [Test]
@@ -130,18 +157,18 @@ public sealed class PursuitTests
     private static Pursuit Start()
     {
         var pursuit = new Pursuit(Settings);
-        pursuit.Step(Chased with { HasOffended = true });
+        pursuit.Step(Chased with { HasOffended = true }, heatLevel: 1);
         return pursuit;
     }
 
     /// <returns>The last event other than <see cref="PursuitEvent.None"/>.</returns>
-    private static PursuitEvent Step(Pursuit pursuit, PoliceObservation observation, float seconds)
+    private static PursuitEvent Step(Pursuit pursuit, PoliceObservation observation, float seconds, int heatLevel = 1)
     {
         var result = PursuitEvent.None;
 
         for (var i = 0; i < (int)MathF.Round(seconds / PhysicsWorld.TimeStep); i++)
         {
-            var change = pursuit.Step(observation);
+            var change = pursuit.Step(observation, heatLevel);
             result = change == PursuitEvent.None ? result : change;
         }
 

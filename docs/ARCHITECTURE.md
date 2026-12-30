@@ -647,8 +647,11 @@ bewusst eng:
 - **Einkesseln:** ab Heat 4 überholt ein Wagen den Spieler auf der Seite mit mehr Straße und bremst ihn von vorne aus.
   Er behält den Auftrag, solange er den Spieler sieht. In Testfahrten fuhr in 26 % der Zeit ein Wagen vor dem Spieler,
   ohne den Auftrag in 0 %. Steht der Spieler, fährt auch dieser Wagen auf ihn zu, statt den anderen im Weg zu sein.
-- **Verstecke:** `HidingPlace` ist ein Schuppen mit offener Front. Wer darin steht und nicht mehr gesehen wird, ist
-  nach 5 s entkommen, egal wie nah die Polizei ist (`hiddenEscapeTime`). Näher als 20 m hört sie ihn trotzdem.
+- **Verstecke:** `HidingPlace` ist ein Schuppen mit offener Front. Wer darin steht und nicht mehr gesehen wird,
+  entkommt, egal wie nah die Polizei ist. Näher als 20 m hört sie ihn trotzdem.
+- **Entkommen** dauert ohne Versteck 20, 35, 50 oder 65 s bei Heat 1 bis 4, im Versteck ein Viertel davon
+  (`escapeTime`, `escapeTimePerHeatLevel`, `hidingFactor`). Wer gesehen wird, beginnt von vorn. Wer einem Wagen nur
+  ungesehen zu nahe kommt, hält den Fortschritt an. Sonst ginge eine lange Suche kaum je zu Ende.
 - **Pursuit Breaker:** Ein Gestell mit Rohren neben der Straße, zusammengesetzt aus Straßenobjekten. Rammt ein Auto eine
   Stütze, lässt `PursuitBreakers` alle Teile fallen. 4 s lang ist jeder Streifenwagen im Umkreis von 13 m ein Wrack.
   Das legt die Regel fest, nicht der Aufprall der Rohre: So ist das Ergebnis verlässlich. Den Spieler treffen die Rohre

@@ -163,7 +163,7 @@ public sealed class PoliceForce
             EndPursuit();
         }
 
-        var result = isOnDuty ? Pursuit.Step(Observe()) : PursuitEvent.None;
+        var result = isOnDuty ? Pursuit.Step(Observe(), Heat.Level) : PursuitEvent.None;
 
         if (result == PursuitEvent.Started)
         {
