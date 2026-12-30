@@ -114,7 +114,7 @@ public sealed class PlayerCrash
 
         if (hasContact && IsRammingRival(contact))
         {
-            // Whoever takes others down does not crash with them.
+            // Whoever takes others down does not crash with them, except head-on.
             impact.Reset(velocity);
             return false;
         }
@@ -175,17 +175,14 @@ public sealed class PlayerCrash
         }
     }
 
-    /// <returns>True if the player hits a car with their front that they can take down.</returns>
+    /// <returns>True if the player attacks a car that they can take down.</returns>
     private bool IsRammingRival(in SurfaceContact contact) =>
-        Takedowns != null && IsVehicle(contact.OtherBody) && !Takedowns.IsCivilian(contact.OtherBody) &&
-        Vector3.Dot(-contact.Normal, GetForward(player.Body.Pose.Orientation)) > MinFrontAlignment;
-
-    private bool IsVehicle(int body) => body >= 0 && body < world.Vehicles.Length;
+        Takedowns != null && IsAttacking(contact) && !Takedowns.IsCivilian(contact.OtherBody);
 
     /// <returns>True if the player hits another car with their front, but not its front.</returns>
     private bool IsAttacking(in SurfaceContact contact)
     {
-        if (!IsVehicle(contact.OtherBody))
+        if (contact.OtherBody < 0 || contact.OtherBody >= world.Vehicles.Length)
         {
             return false;
         }

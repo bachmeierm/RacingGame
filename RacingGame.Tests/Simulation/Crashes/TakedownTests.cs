@@ -21,7 +21,6 @@ public sealed class TakedownTests
     [TestCase(0f, 130f, ExpectedResult = TakedownKind.Rear)]
     [TestCase(RightAngle, 130f, ExpectedResult = TakedownKind.TBone)]
     [TestCase(-RightAngle, 130f, ExpectedResult = TakedownKind.TBone)]
-    [TestCase(MathF.PI, 130f, ExpectedResult = TakedownKind.Simple)]
     [TestCase(RightAngle, 30f, ExpectedResult = null)]
     public TakedownKind? TheDirectionOfAHitDecides(float victimYaw, float speedKmh) => Run(
         [], CreateCar(0f, 0f, 0f, speedKmh), CreateCar(0f, -12f, victimYaw, speedKmh: 0f));
@@ -63,7 +62,6 @@ public sealed class TakedownTests
 
     [TestCase(0f)]
     [TestCase(RightAngle)]
-    [TestCase(MathF.PI)]
     public void ThePlayerDoesNotCrashWhileTheVictimTumbles(float victimYaw)
     {
         var world = new GameWorld(
@@ -95,6 +93,36 @@ public sealed class TakedownTests
         Assert.That(crash.Count, Is.Zero);
         Assert.That(highest, Is.GreaterThan(1.2));
         Assert.That(smallestUp, Is.LessThan(0.75f), "The wreck tilts by more than 40°.");
+    }
+
+    [TestCase(0f, 0f, 130f, 0f)]
+    [TestCase(0f, 0f, 80f, 80f)]
+    [TestCase(0.9f, 0f, 130f, 60f)]
+    [TestCase(-1f, 0.4f, 130f, 60f)]
+    public void AHeadOnCrashIsNoTakedownButWrecksBoth(float offset, float turn, float speedKmh, float victimSpeedKmh)
+    {
+        var world = new GameWorld(
+            [], [CreateCar(0f, 0f, 0f, speedKmh), CreateCar(offset, -12f, MathF.PI + turn, victimSpeedKmh)], []);
+        var takedowns = new Takedowns(world, world.Vehicles[Player], Civilian, civilianCount: 0);
+        var crash = new PlayerCrash(world, world.Vehicles[Player], TestData.CrashSettings) { Takedowns = takedowns };
+        var damage = CreateDamage(world);
+
+        for (var i = 0; i < StepsPerSecond; i++)
+        {
+            crash.Control();
+            world.Step();
+            crash.Step();
+            takedowns.Step();
+
+            if (!damage.IsWrecked)
+            {
+                damage.Step(takedowns);
+                Assert.That(!damage.IsWrecked || !damage.IsBlamed);
+            }
+        }
+
+        Assert.That(damage.IsWrecked);
+        Assert.That(crash.Count, Is.EqualTo(1));
     }
 
     [Test]
