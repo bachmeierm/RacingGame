@@ -1,5 +1,6 @@
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Roadside;
 
 namespace RacingGame;
@@ -14,13 +15,23 @@ internal sealed class RoadsideView(GameWorld world)
     private const float LowDistance = 180f;
     private const float MaxLowHalfHeight = 0.7f;
 
+    // Traffic lights are on for half of this time in seconds.
+    private const float BlinkPeriod = 1.1f;
+
     private StandingObject[]? preview;
+    private float blinkTime;
 
     /// <summary>The largest number of boxes that <see cref="WriteInstances"/> writes.</summary>
     public int InstanceCapacity =>
         CountBoxes(Standing) + GameWorld.MaxFragmentCount * RoadsideBoxes.MaxCount;
 
     private ReadOnlySpan<StandingObject> Standing => preview ?? world.Roadside;
+
+    /// <summary>Must be called once for each step of the simulation.</summary>
+    public void Step()
+    {
+        blinkTime = (blinkTime + PhysicsWorld.TimeStep) % BlinkPeriod;
+    }
 
     /// <summary>Shows other objects instead of those in the world.</summary>
     public void Preview(StandingObject[] objects)
@@ -45,9 +56,16 @@ internal sealed class RoadsideView(GameWorld world)
             {
                 var maxDistance = item.HalfSize.Y < MaxLowHalfHeight ? LowDistance : PoleDistance;
                 var isFar = (item.Pose.Position - cameraPosition).LengthSquared() > maxDistance * maxDistance;
-                count += isFar
-                    ? RoadsideBoxes.WriteLamp(item.Kind, item.Pose, cameraPosition, instances[count..])
-                    : RoadsideBoxes.Write(item.Kind, item.Pose, isLit: true, cameraPosition, instances[count..]);
+                var isLit = item.Kind != RoadsideKind.TrafficLight || blinkTime < BlinkPeriod / 2f;
+
+                if (!isFar)
+                {
+                    count += RoadsideBoxes.Write(item.Kind, item.Pose, isLit, cameraPosition, instances[count..]);
+                }
+                else if (isLit)
+                {
+                    count += RoadsideBoxes.WriteLamp(item.Kind, item.Pose, cameraPosition, instances[count..]);
+                }
             }
             else if ((item.Pose.Position - cameraPosition).LengthSquared() < LowDistance * LowDistance)
             {

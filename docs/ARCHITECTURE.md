@@ -183,6 +183,9 @@ bewusst eng:
 - **Flicken, Risse, Schachtdeckel und Pfeile** entstehen wie die Markierungen im Shader (`Asphalt.hlsli`). Die Pfeile
   zeigen dorthin, wo die Kreuzung wirklich Straßen hat. Der Verkehr wählt seine Spur unabhängig davon.
   Alles zusammen kostet in der Stadt 0,2 ms pro Bild (2560 × 1440, Low und High, Release, RTX 2070).
+- **Ampeln** blinken gelb, wie nachts üblich. Das passt zur Regel des Verkehrs, einzeln über die Kreuzung zu fahren,
+  und niemand fährt sichtbar bei Rot. `TrafficLightPlanner` stellt sie an Kreuzungen, an denen sich mindestens zwei
+  Straßen ab 14 m Breite treffen. Sie werfen kein Licht und brechen beim Anfahren wie Laternen.
 - **Blöcke** sind die Flächen zwischen den Straßen und werden aus dem Netz gesucht. Ihr Stil hängt in der Datei an
   einem Punkt im Block. So behält ein Block seinen Stil, wenn sich die Straßen um ihn ändern, und beim Teilen behält
   ihn die Seite mit dem Punkt.
@@ -625,7 +628,7 @@ bewusst eng:
   einer anderen Straße wieder auf. Inaktive Autos kosten weder Physik noch Zeichnen.
 - **Nie im Blick:** Ein Strahl vom Spieler zum Auto entscheidet, ob es verdeckt ist. Die Blickrichtung zählt nicht, weil
   man sich jederzeit umsehen kann. Lange Strahlen suchen in Stücken von 16 m, sonst kostete einer über 4 ms.
-- **Kreuzungen:** Immer nur ein Zivilist überquert eine Kreuzung, Ampeln und Vorfahrt entfallen. Ohne diese Regel gab es
+- **Kreuzungen:** Immer nur ein Zivilist überquert eine Kreuzung, Vorfahrt entfällt. Ohne diese Regel gab es
   in 8 Läufen zu je 5 Minuten 10 statt 5 Rempler. Preis: Der Verkehr ist im Schnitt 3 bis 4 km/h langsamer.
 - **Aufprall:** Wer hart getroffen wird, bremst, steht einige Sekunden und fährt dann weiter.
 - **Risiko:** `RiskyDriving` lädt den Boost im Gegenverkehr und beim knappen Vorbeifahren. Eine Berührung zählt nicht.

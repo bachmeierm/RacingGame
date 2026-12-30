@@ -376,7 +376,9 @@ internal sealed class TrackEditor
         var blocks = BuildingPlanner.Place(network, plan.Blocks, Terrain, buildingSettings);
         Buildings = [.. blocks.SelectMany(buildings => buildings)];
         var workshop = Workshop.Find(Buildings);
-        var lamps = Array.FindAll(StreetLampPlanner.Place(network), item => !IsInDriveway(item.Pose.Position));
+        var lamps = Array.FindAll(
+            [.. StreetLampPlanner.Place(network), .. TrafficLightPlanner.Place(network)],
+            item => !IsInDriveway(item.Pose.Position));
         cityPlants = Array.FindAll(
             PlantingPlanner.Place(network, plan.Blocks, blocks, Terrain, lamps),
             plant => !IsInDriveway(plant.Position));

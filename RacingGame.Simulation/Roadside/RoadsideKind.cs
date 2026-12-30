@@ -71,5 +71,10 @@ public enum RoadsideKind
     BreakerPipe,
 
     /// <summary>The trunk of a small tree. It follows from the plants, so tracks never contain it.</summary>
-    SmallTree
+    SmallTree,
+
+    /// <summary>
+    /// A traffic light with an arm above the lanes. It follows from the streets, so tracks never contain it.
+    /// </summary>
+    TrafficLight
 }

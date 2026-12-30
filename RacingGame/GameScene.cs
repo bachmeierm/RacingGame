@@ -450,6 +450,7 @@ internal sealed class GameScene
         }
 
         World.Step();
+        roadsideView.Step();
         BodyDamage.Step(World.Vehicles);
         var isCrashOver = Crash?.Step() == true;
 
