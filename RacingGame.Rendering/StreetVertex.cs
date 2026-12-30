@@ -9,6 +9,8 @@ namespace RacingGame.Rendering;
 /// <param name="Width">The width of all lanes in meters.</param>
 /// <param name="Length">The length of the street in meters.</param>
 /// <param name="Material">What the surface consists of.</param>
+/// <param name="Asphalt">The kind of asphalt, for lanes and junctions.</param>
+/// <param name="Arrows">The arrows on the lanes.</param>
 /// <remarks>Must match Street.hlsl.</remarks>
 public readonly record struct StreetVertex(
     Vector3 Position,
@@ -17,4 +19,6 @@ public readonly record struct StreetVertex(
     float Along,
     float Width,
     float Length,
-    StreetMaterial Material) : IMeshVertex;
+    StreetMaterial Material,
+    StreetAsphalt Asphalt,
+    StreetArrows Arrows) : IMeshVertex;
