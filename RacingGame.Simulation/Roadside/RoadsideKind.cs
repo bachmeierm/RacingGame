@@ -53,5 +53,8 @@ public enum RoadsideKind
     StallTable,
 
     /// <summary>A light trestle with stripes. The police puts it on the road, so tracks never contain it.</summary>
-    PoliceBarrier
+    PoliceBarrier,
+
+    /// <summary>A lamp below the ceiling of a tunnel. It follows from the road, so tracks never contain it.</summary>
+    TunnelLamp
 }

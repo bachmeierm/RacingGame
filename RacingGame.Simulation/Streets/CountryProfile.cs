@@ -9,4 +9,9 @@ namespace RacingGame.Simulation.Streets;
 /// <param name="Right">What lies on the right of the lanes.</param>
 // Without the attribute, a struct is created empty and missing values in a file go unnoticed.
 [method: JsonConstructor]
-public readonly record struct CountryProfile(float BankDegrees, RoadSide Left, RoadSide Right);
+public readonly record struct CountryProfile(float BankDegrees, RoadSide Left, RoadSide Right)
+{
+    /// <summary>What carries the road up to the next point.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public RoadStructure Structure { get; init; }
+}

@@ -79,6 +79,11 @@ public static class TerrainFitting
     {
         for (var i = 0; i < samples.Length; i++)
         {
+            if (samples[i].Structure == RoadStructure.Bridge)
+            {
+                continue;
+            }
+
             // The flat part continues beyond both ends of the road, like it does at the sides.
             var flatBehind = i == 0 ? FlatMargin : GetDistance(samples[i - 1], samples[i]);
             var flatAhead = i == samples.Length - 1 ? FlatMargin : GetDistance(samples[i], samples[i + 1]);
@@ -130,7 +135,11 @@ public static class TerrainFitting
 
                 var outside = new Vector2(along, across - flatAcross).Length();
                 var isOnRoad = across == flatAcross && along == flatAlong;
-                var slopeWidth = sample.GetSide(isLeft: across < 0f).SlopeWidth;
+
+                // The walls of a tunnel hold back the ground.
+                var slopeWidth = sample.Structure == RoadStructure.Tunnel
+                    ? Road.MinSlopeWidth
+                    : sample.GetSide(isLeft: across < 0f).SlopeWidth;
 
                 influences[(row - bandRow) * terrain.Columns + column].Add(
                     height, isOnRoad ? MathF.Abs(along) - FlatMargin : outside, slopeWidth);

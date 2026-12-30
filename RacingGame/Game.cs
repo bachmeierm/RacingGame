@@ -487,7 +487,7 @@ internal sealed class Game : IDisposable
             barrierSettings,
             editor.Road,
             editor.Terrain,
-            objects,
+            objects.With(editor.Structures),
             editor.StandingObjects,
             editor.Nature,
             editor.Streets,

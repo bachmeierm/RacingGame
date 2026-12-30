@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 
 namespace RacingGame;
 
@@ -23,4 +24,12 @@ internal sealed record SceneObjects
 
     /// <summary>What the <see cref="Collisions"/> look like.</summary>
     public SceneMesh[] Meshes { get; init; } = [];
+
+    /// <returns>These objects together with the solid parts of bridges and tunnels.</returns>
+    public SceneObjects With(RoadStructures structures) => this with
+    {
+        Boxes = [.. Boxes, .. structures.Pillars],
+        BoxColors = [.. BoxColors, .. Enumerable.Repeat(RoadMeshes.ConcreteColor, structures.Pillars.Length)],
+        Collisions = structures.TunnelCover == null ? Collisions : [.. Collisions, structures.TunnelCover]
+    };
 }

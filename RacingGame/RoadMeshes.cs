@@ -34,6 +34,7 @@ internal static class RoadMeshes
     private static readonly Vector3 LineColor = new(0.7f, 0.7f, 0.65f);
     private static readonly Vector3 GravelColor = new(0.2f, 0.19f, 0.17f);
     private static readonly Vector3 DirtColor = new(0.1f, 0.068f, 0.04f);
+    public static readonly Vector3 ConcreteColor = new(0.2f, 0.2f, 0.195f);
     private static readonly Vector3 GuardrailColor = new(0.38f, 0.4f, 0.44f);
     private static readonly Vector3 PostColor = new(0.2f, 0.21f, 0.23f);
 
@@ -268,7 +269,12 @@ internal static class RoadMeshes
                 return;
             }
 
-            var color = body.Shape == RoadShape.Slab ? AsphaltColor : TerrainMeshes.RockColor;
+            var color = body.Shape switch
+            {
+                RoadShape.Slab => AsphaltColor,
+                RoadShape.Rock => TerrainMeshes.RockColor,
+                _ => ConcreteColor
+            };
             Span<Vector3> near = stackalloc Vector3[RoadProfile.MaxCornerCount];
             Span<Vector3> far = stackalloc Vector3[RoadProfile.MaxCornerCount];
             var count = RoadProfile.GetCorners(body, samples, index, origin, near);

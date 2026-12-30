@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Rendering;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 
 namespace RacingGame;
 
@@ -9,6 +10,9 @@ internal static class TerrainMeshes
 {
     // Small enough for 16 bit indices.
     private const int CellsPerMesh = 128;
+
+    // Four corners for each cell need 16 bit indices too.
+    private const int MaxCoverCells = 4096;
 
     // The distance between the points of the coarse triangles in cells.
     private const int CoarseStep = 2;
@@ -59,6 +63,36 @@ internal static class TerrainMeshes
         return true;
     }
 
+    /// <returns>The hill above the tunnels, with the look of the terrain around it.</returns>
+    /// <param name="cover">Its cells.</param>
+    /// <param name="terrain">The terrain without roads.</param>
+    public static IEnumerable<SceneMesh> CreateCover(TunnelCover cover, HeightField terrain)
+    {
+        foreach (var cells in Enumerable.Range(0, cover.Columns.Length).Chunk(MaxCoverCells))
+        {
+            var origin = new Vector3(cover.Columns[cells[0]], 0f, cover.Rows[cells[0]]) * HeightField.Spacing;
+            var vertices = new List<MeshVertex>(cells.Length * 4);
+            var indices = new List<ushort>(cells.Length * 6);
+
+            foreach (var cell in cells)
+            {
+                var first = vertices.Count;
+
+                foreach (var (x, z) in (ReadOnlySpan<(int, int)>)[(0, 0), (0, 1), (1, 1), (1, 0)])
+                {
+                    vertices.Add(CreateVertex(terrain, cover.Columns[cell] + x, cover.Rows[cell] + z, origin));
+                }
+
+                foreach (var corner in (ReadOnlySpan<int>)[0, 1, 2, 0, 2, 3])
+                {
+                    indices.Add((ushort)(first + corner));
+                }
+            }
+
+            yield return new SceneMesh(terrain.Origin + origin, [.. vertices], [.. indices], HasGrid: false);
+        }
+    }
+
     private static int GetTilesPerRow(HeightField terrain) => CountTiles(terrain.Columns);
 
     private static int CountTiles(int points) => (points - 1 + CellsPerMesh - 1) / CellsPerMesh;
@@ -80,14 +114,7 @@ internal static class TerrainMeshes
         {
             for (var column = 0; column <= columns; column++)
             {
-                var normal = GetNormal(terrain, firstColumn + column, firstRow + row);
-                var flatness = Math.Clamp((normal.Y - RockSlope) / (GroundSlope - RockSlope), 0f, 1f);
-                var ground = terrain.Ground[(firstRow + row) * terrain.Columns + firstColumn + column];
-
-                vertices.Add(new MeshVertex(
-                    terrain.GetPoint(firstColumn + column, firstRow + row) - origin,
-                    normal,
-                    Vector3.Lerp(RockColor, GetColor(ground), flatness)));
+                vertices.Add(CreateVertex(terrain, firstColumn + column, firstRow + row, origin));
             }
         }
 
@@ -122,6 +149,16 @@ internal static class TerrainMeshes
         }
 
         return [.. indices];
+    }
+
+    private static MeshVertex CreateVertex(HeightField terrain, int column, int row, Vector3 origin)
+    {
+        var normal = GetNormal(terrain, column, row);
+        var flatness = Math.Clamp((normal.Y - RockSlope) / (GroundSlope - RockSlope), 0f, 1f);
+        var ground = terrain.Ground[row * terrain.Columns + column];
+
+        return new MeshVertex(
+            terrain.GetPoint(column, row) - origin, normal, Vector3.Lerp(RockColor, GetColor(ground), flatness));
     }
 
     private static Vector3 GetColor(GroundKind ground) => ground switch
