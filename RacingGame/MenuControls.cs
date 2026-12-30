@@ -17,6 +17,7 @@ internal sealed class MenuControls(IKeyboard keyboard, IMouse mouse)
     private ButtonPress escapeKey;
     private ButtonPress mouseButton;
     private Vector2 lastPointer;
+    private bool waitsForRelease;
 
     /// <summary>True for one update after a button that opens the menu was pressed.</summary>
     public bool WantsOpening { get; private set; }
@@ -25,6 +26,11 @@ internal sealed class MenuControls(IKeyboard keyboard, IMouse mouse)
     public bool WantsToggle { get; private set; }
 
     public MenuInput Input { get; private set; }
+
+    /// <summary>
+    /// Ignores everything until nothing is pressed anymore, because the player was still driving with the same buttons.
+    /// </summary>
+    public void WaitForRelease() => waitsForRelease = true;
 
     /// <summary>Must be called in every frame, also while no menu is open.</summary>
     /// <param name="deltaTime">The time since the last frame in seconds.</param>
@@ -72,6 +78,13 @@ internal sealed class MenuControls(IKeyboard keyboard, IMouse mouse)
             backButton.Update(isBackDown) || hasPressedEscape,
             hasMoved || clicks ? pointer : null,
             clicks);
+
+        waitsForRelease &= direction != Vector2.Zero || isConfirmDown || isBackDown;
+
+        if (waitsForRelease)
+        {
+            Input = default;
+        }
     }
 
     private static int GetStep(float axis) => MathF.Abs(axis) > StickThreshold ? Math.Sign(axis) : 0;

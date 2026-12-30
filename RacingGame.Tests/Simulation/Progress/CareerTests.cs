@@ -2,6 +2,7 @@ using NUnit.Framework;
 using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Streets;
+using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Tests.Simulation.Progress;
 
@@ -121,12 +122,14 @@ public sealed class CareerTests
         Assert.That(new Career(Settings, Races, hasBeatenMara: true).Owns(BlockStyle.Villas));
     }
 
-    private static StreetRacePlan CreateRace(string name, BlockStyle zone) => new()
+    private static StreetRacePlan CreateRace(
+        string name, BlockStyle zone, TuningPart unlocks = TuningPart.Engine) => new()
     {
         Name = name,
         Kind = StreetRaceKind.Sprint,
         Zone = zone,
         Prize = 1000,
+        Unlocks = unlocks,
         Points = []
     };
 }

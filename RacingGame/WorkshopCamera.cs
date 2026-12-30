@@ -1,17 +1,19 @@
 using System.Numerics;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
 
 /// <summary>
-/// Swings around the car in the workshop like on a spring. A new target can be set at any time, also while it moves.
+/// Swings around the car in the workshop like on a spring, from one part to the next. A new target can be set at any
+/// time, also while it moves.
 /// </summary>
 internal sealed class WorkshopCamera
 {
     // A little less damping than needed to stop without swinging, so that it arrives with some life.
-    private const float Stiffness = 70f;
-    private const float Damping = 13.5f;
+    private const float Stiffness = 105f;
+    private const float Damping = 16f;
     private const float MaxStep = 1f / 120f;
 
     // While nothing happens, the camera drifts slowly from side to side.
@@ -21,11 +23,27 @@ internal sealed class WorkshopCamera
     private const float LookYaw = 70f * MathF.PI / 180f;
     private const float LookPitch = 14f * MathF.PI / 180f;
 
+    // The camera never comes closer to the car than this ellipse around its middle, in meters.
+    private const float ClearanceAcross = 1.7f;
+    private const float ClearanceAlong = 3f;
+
     // The way back behind the car in seconds.
     private const float LeaveTime = 0.75f;
 
     private static readonly Orbit EntryOrbit = Orbit.FromDegrees(new Vector3(0f, 0.3f, 0f), 235f, -4f, 6.6f, 58f);
     private static readonly Orbit Overview = Orbit.FromDegrees(new Vector3(0f, 0.05f, 0f), 152f, -9f, 5.7f, 44f);
+
+    // What the camera shows of each part, in the order of the parts.
+    private static readonly Orbit[] PartOrbits =
+    [
+        Orbit.FromDegrees(new Vector3(0f, 0.1f, -1.4f), 158f, -24f, 3.1f, 42f),
+        Orbit.FromDegrees(new Vector3(0.35f, -0.05f, -1.7f), 212f, -7f, 2.7f, 38f),
+        Orbit.FromDegrees(new Vector3(0f, 0.1f, 0.1f), 97f, -9f, 3.7f, 40f),
+        Orbit.FromDegrees(new Vector3(0.8f, -0.18f, 1.3f), 52f, -3f, 2.2f, 36f),
+        Orbit.FromDegrees(new Vector3(-0.8f, -0.18f, -1.3f), 246f, -3f, 1.9f, 34f),
+        Orbit.FromDegrees(new Vector3(0f, -0.1f, -0.5f), 142f, -2f, 4.3f, 38f),
+        Orbit.FromDegrees(new Vector3(0f, -0.1f, 1.9f), 24f, -6f, 2.9f, 38f)
+    ];
 
     private Orbit orbit;
     private Orbit speed;
@@ -33,6 +51,9 @@ internal sealed class WorkshopCamera
     private float driftTime;
     private float leavingTime = LeaveTime;
     private bool isInside;
+
+    /// <summary>The part to show, or null for the whole car. Can change at any time.</summary>
+    public TuningPart? Part { get; set; }
 
     /// <summary>Whether the picture comes from this camera.</summary>
     public bool IsActive => isInside || leavingTime < LeaveTime;
@@ -77,11 +98,15 @@ internal sealed class WorkshopCamera
         if (isInside)
         {
             driftTime += deltaTime;
+            var target = Part is { } part ? PartOrbits[(int)part] : Overview;
+
+            // Around the car on the shorter way.
+            var yaw = orbit.Yaw + MathF.IEEERemainder(target.Yaw - orbit.Yaw, MathF.Tau);
             Move(
-                Overview with
+                target with
                 {
-                    Yaw = Overview.Yaw + MathF.Sin(driftTime * DriftRate) * DriftYaw - look.X * LookYaw,
-                    Pitch = Overview.Pitch + look.Y * LookPitch
+                    Yaw = yaw + MathF.Sin(driftTime * DriftRate) * DriftYaw - look.X * LookYaw,
+                    Pitch = target.Pitch + look.Y * LookPitch
                 },
                 deltaTime);
         }
@@ -158,9 +183,20 @@ internal sealed class WorkshopCamera
         public Pose GetPose(WorldPosition car, float carYaw)
         {
             var orientation = Quaternion.CreateFromYawPitchRoll(carYaw + Yaw, Pitch, roll: 0f);
-            var target = Vector3.Transform(Target, Quaternion.CreateFromAxisAngle(Vector3.UnitY, carYaw));
+            var back = Quaternion.CreateFromYawPitchRoll(Yaw, Pitch, roll: 0f);
+            var place = Target + Vector3.Transform(Vector3.UnitZ, back) * Distance;
+            var across = place.X / ClearanceAcross;
+            var along = place.Z / ClearanceAlong;
+            var nearness = MathF.Sqrt(across * across + along * along);
 
-            return new Pose(car + target + Vector3.Transform(Vector3.UnitZ, orientation) * Distance, orientation);
+            // On its way from one side to the other, it swings around the car instead of through it.
+            if (nearness < 1f)
+            {
+                place = new Vector3(place.X / nearness, place.Y, place.Z / nearness);
+            }
+
+            return new Pose(
+                car + Vector3.Transform(place, Quaternion.CreateFromAxisAngle(Vector3.UnitY, carYaw)), orientation);
         }
     }
 }

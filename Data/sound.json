@@ -5,6 +5,8 @@
   "windVolume": 0.5,
   "exhaustVolume": 0.8,
   "impactVolume": 1,
+  "turboVolume": 0.7,
+  "workshopVolume": 0.8,
   "exhaustLength": 2.4,
   "opponentExhaustLength": 1.7,
   "trafficVolume": 0.4,

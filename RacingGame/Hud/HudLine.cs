@@ -30,7 +30,7 @@ internal ref struct HudLine(Span<char> buffer)
         }
 
         var scaled = (int)MathF.Round(MathF.Abs(number) * scale);
-        var line = Add(number < 0f ? "-" : "").Add(scaled / scale).Add(",");
+        var line = Add(number < 0f ? "-" : "").Add(scaled / scale).Add(decimals > 0 ? "," : "");
 
         for (var digit = scale / 10; digit > 0; digit /= 10)
         {

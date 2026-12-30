@@ -170,8 +170,8 @@ Lack mit Spiegelung. Alle Autos entstehen aus demselben Generator und wurden des
 
 - **Freischalten durch Rennen:** Siege schalten neue Stufen frei, danach kauft man sie mit Geld. Jedes Rennen zeigt
   vorher, was es freischaltet **(Vorschlag)**.
-- **Eingriff ins Fahrmodell:** Heute ist der Schub bei jedem Tempo gleich und das Getriebe nur Anzeige. Für Turbo und
-  Getriebe hängt der Schub künftig vom Tempo ab. Beim Serienauto bleibt er, wie er ist, also auch das Fahrgefühl.
+- **Eingriff ins Fahrmodell:** Für Turbo und Getriebe hängt der Schub vom Tempo ab. Beim Serienauto bleibt er bei jedem
+  Tempo gleich, also auch das Fahrgefühl.
 - **Aussehen:** Lack in freien Farben, matt oder glänzend, Felgen, Spoiler, Motorhauben, Unterbodenlicht. Jede Art hat
   mehrere Teile, alle berechnet wie die Autos.
 - **Polizei** bleibt, wie sie ist. Tuning soll sich bei der Flucht wie ein Vorsprung anfühlen **(Vorschlag)**.
@@ -223,7 +223,8 @@ Alle Schritte sind freigegeben und entstehen der Reihe nach. Jeder wird einzeln 
 
 20. **Werkstatt:** Gebäude, Einfahrt und Innenraum
 21. **Leistungstuning:** alle Bauteile, Freischaltung und Menü mit Kamera und Klang
-22. **Optik:** Lack, Felgen, Spoiler, Hauben und Unterbodenlicht
+22. **Optik:** Lack, Felgen, Spoiler, Hauben und Unterbodenlicht. Die offene Haube beim Motor gehört auch dazu, weil
+    die Haube erst hier ein eigenes Teil wird
 23. **Mara:** Rennen in der Stadt, Auftritt und Duell im Canyon
 24. **Messungen und Abnahme**
 

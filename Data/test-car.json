@@ -13,6 +13,8 @@
   "springDamping": 4900,
   "accelerationTime": 4,
   "topSpeedKmh": 250,
+  "lowSpeedThrust": 0,
+  "highSpeedThrust": 0,
   "reverseTopSpeedKmh": 50,
   "brakingDistance": 35,
   "coastingDeceleration": 1,

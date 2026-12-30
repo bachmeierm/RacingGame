@@ -295,6 +295,10 @@ bewusst eng:
 - **Übrige Klänge:** Reifen, Karosserie und Auspuff entstehen aus gefiltertem Rauschen und schwingenden Resonatoren,
   je Auto eine eigene Quelle an seinem Ort. Der Fahrtwind gehört zur Kamera. Auslöser sind dieselben Zustände wie
   bei Funken, Rauch und Flammen, damit Bild und Ton nicht auseinanderlaufen.
+- **Turbo:** Er pfeift, sobald ein Auto `HighSpeedThrust` hat, und bläst ab, wenn das Gas schließt, also auch bei jedem
+  Gangwechsel. Er läuft träge der Drehzahl nach, das wirkt nur auf den Klang.
+- **Werkstatt:** `WorkshopSynthesizer` begleitet jede Kamerafahrt mit einem Luftzug und rastet am Ziel ein, mit Metall,
+  Druckluft oder Zischen je nach Bauteil. Eine neue Auswahl ersetzt die alte sofort. `GateSynthesizer` ist das Rolltor.
 - **Ereignisse** wie Aufprall und Fehlzündung gehen nach jedem Simulationsschritt an den Thread. Mehrere innerhalb
   eines Puffers zählen als das stärkste.
 - **Kamera als Ursprung:** Alle Orte sind relativ zur Kamera, wie beim Rendern. Zeitlupe macht alle Klänge tiefer.
@@ -381,6 +385,9 @@ bewusst eng:
 ### Fahrmodell: Zielwerte statt Motordaten
 - Eingestellt werden Zeit auf 100 km/h, Höchsttempo und Bremsweg. Daraus folgen eine konstante Antriebskraft, der
   Luftwiderstand und die Bremskraft. So lässt sich das Auto direkt nach Gefühl abstimmen, ohne Drehmomentkurve.
+- **Getriebe und Turbo** ergänzen die konstante Kraft: `LowSpeedThrust` wirkt im Stand und nimmt mit dem Tempo ab,
+  `HighSpeedThrust` wirkt bei zwei Dritteln des Höchsttempos am stärksten. Beide sind bei Höchsttempo 0, damit es
+  dort bleibt, wo es eingestellt ist. Beim Serienauto sind beide Werte 0, es fährt also exakt wie vor dem Tuning.
 - **Reifen:** Die Seitenkraft steigt mit dem Schräglaufwinkel bis zu einem Höchstwert und fällt danach langsam ab.
   Längs- und Seitenkraft teilen sich denselben Grip.
 - **Räder drehen nicht durch und blockieren nicht.** Ihre Drehung ist nur sichtbar. Das spart eine steife, schwer
@@ -646,8 +653,8 @@ bewusst eng:
 - **Alle Beträge sind vorläufig** und stehen in `Data/progress.json`, die Preisgelder bei den Rennen.
 - **Start:** Das Spiel beginnt in der Werkstatt, `--canyon` startet oben im Canyon.
 - **Spielstand:** `%LOCALAPPDATA%\Nightshift\save.json`, außerhalb des Repositorys. Er enthält gesicherten Respekt
-  und gesichertes Geld, gewonnene Rennen und den Sieg gegen Mara. Ältere Dateien laden weiter. Wer das Spiel beendet,
-  verliert die Beute der Nacht. Geschrieben wird beim Sichern im Stand und nach einem gewonnenen Rennen oder Duell.
+  und gesichertes Geld, gewonnene Rennen, eingebaute Teile und den Sieg gegen Mara. Ältere Dateien laden weiter.
+  Wer das Spiel beendet, verliert die Beute der Nacht. Geschrieben wird beim Sichern, nach jedem Kauf und nach einem Sieg.
   Das sind neben dem Laden und dem Start eines Rennens die einzigen Stellen im Spiel, die Speicher anfordern dürfen.
 - **Beschädigte Datei:** Das Spiel startet nicht und nennt die Datei, statt sie stillschweigend zu überschreiben.
 
@@ -664,8 +671,34 @@ bewusst eng:
   kurze Blende verdeckt das. So muss man nicht rangieren, und jede Kamerafahrt beginnt gleich.
 - **Die Simulation läuft weiter**, das Auto ist nur festgehalten. Dadurch gibt es keinen Ladebildschirm und keinen
   zweiten Zustand der Welt.
-- **Kamera:** `WorkshopCamera` hängt an einer leicht schwingenden Feder und nimmt jederzeit ein neues Ziel an. Beim
-  Verlassen schwenkt sie hinter das Auto.
+- **Kamera:** `WorkshopCamera` hängt an einer leicht schwingenden Feder und nimmt jederzeit ein neues Ziel an. Jedes
+  Bauteil hat eine Einstellung. Auf dem Weg weicht sie dem Auto aus, statt hindurchzufliegen. Beim Verlassen schwenkt
+  sie hinter das Auto.
+
+### Leistungstuning
+- **Bauteile:** Motor, Turbo, Getriebe, Reifen, Bremsen, Fahrwerk und Boost mit je drei Stufen. `Data/tuning.json`
+  legt Preise und Wirkung fest, meist als Faktor zum Serienauto. `TuningCatalog.Apply` macht daraus neue
+  `VehicleSettings`. Der Rest des Spiels kennt kein Tuning, auch die KI könnte mit solchen Autos fahren.
+- **Freischalten:** Jedes Rennen hält eine Stufe seines Bauteils zurück, bis es gewonnen ist. Verfügbar ist also immer
+  „drei minus offene Rennen“. Dadurch ist die Reihenfolge der Siege egal, und kein Teil kann sich selbst sperren. Von
+  den 21 Stufen sind sechs von Anfang an zu kaufen, 15 gehören zu den 15 Rennen.
+- **Kosten:** alles zusammen 32.200 $, die ersten Siege bringen 17.200 $ ohne den Zuschlag für Respekt. Der Rest kommt
+  aus Fluchten und Wiederholungen. Vorläufig, bis Schritt 24 die Balance prüft.
+- **Anzeige:** `CarPerformance` rechnet die Zeiten mit derselben Kraftkurve aus, mit der das Auto fährt. Ein Test fährt
+  jede Stufe und vergleicht. Die Vorschau aller Teile entsteht beim Kauf, damit das Menü keinen Speicher anfordert.
+- **Wirkung laut Test:**
+
+  | Alle Teile auf Stufe | 0–100 km/h | 100–200 km/h | Höchsttempo | Bremsweg |
+  |---|---|---|---|---|
+  | Serie | 4,0 s | 6,4 s | 250 km/h | 33 m |
+  | 1 | 3,3 s | 4,5 s | 258 km/h | 31 m |
+  | 2 | 2,9 s | 3,4 s | 267 km/h | 29 m |
+  | 3 | 2,4 s | 2,6 s | 278 km/h | 27 m |
+
+- **Menü:** `WorkshopVisit` verbindet Menü, Kamera, Klang und Kauf. Eine Auswahl genügt für alles: Kamera, Vorschau und
+  Preis folgen ihr. Nach dem Kauf probiert der Fahrer das Teil im Stand aus, neue Reifen qualmen. Beim Einfahren zählt
+  eine Taste erst, wenn einmal alle losgelassen waren, sonst würde die Handbremse etwas kaufen.
+- **Nur der Spieler** fährt ein getuntes Auto. Gegner, Verkehr und Polizei bleiben beim Serienauto.
 
 ### Rennen in der Stadt
 - **Daten:** `Data/street-race-events.json` enthält alle Rennen mit Typ, Zone, Toren, Runden, Gegnern und Zeit.

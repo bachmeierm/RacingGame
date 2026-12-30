@@ -1,3 +1,5 @@
+using RacingGame.Simulation.Vehicles;
+
 namespace RacingGame;
 
 /// <summary>What the player keeps after the game was closed. Older files do not contain everything.</summary>
@@ -11,6 +13,9 @@ internal sealed record SaveGame
 
     /// <summary>The names of all races that the player has won.</summary>
     public string[] WonRaces { get; init; } = [];
+
+    /// <summary>The stages of all parts in the car that are not stock.</summary>
+    public Dictionary<TuningPart, int> Parts { get; init; } = [];
 
     /// <summary>Whether the quarter belongs to the player.</summary>
     public bool HasBeatenMara { get; init; }
