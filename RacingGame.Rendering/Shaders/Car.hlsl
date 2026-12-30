@@ -29,7 +29,7 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_Instan
         ? instance.HeadlampGlow
         : vertex.Lamp == Taillamp ? instance.TaillampGlow
         : vertex.Lamp == Display ? vertex.Color * instance.HeadlampGlow.r * displayGlow : 0;
-    output.Gloss = vertex.Gloss;
+    output.Gloss = vertex.Gloss * lerp(1, instance.Gloss, vertex.Paint);
     output.Surroundings = instance.Surroundings;
 
     return output;

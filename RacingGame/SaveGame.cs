@@ -1,3 +1,4 @@
+using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame;
@@ -16,6 +17,12 @@ internal sealed record SaveGame
 
     /// <summary>The stages of all parts in the car that are not stock.</summary>
     public Dictionary<TuningPart, int> Parts { get; init; } = [];
+
+    /// <summary>How the car looks, or null for the one from the factory.</summary>
+    public CarStyle? Style { get; init; }
+
+    /// <summary>All parts for the look that the player owns.</summary>
+    public Dictionary<StylePart, int[]> StyleParts { get; init; } = [];
 
     /// <summary>Whether the quarter belongs to the player.</summary>
     public bool HasBeatenMara { get; init; }

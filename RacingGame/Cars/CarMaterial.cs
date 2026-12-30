@@ -24,11 +24,18 @@ internal readonly record struct CarMaterial(
     public static readonly CarMaterial Smoked = new(new Vector3(0.008f, 0.008f, 0.01f), Gloss: 0.8f);
 
     public static readonly CarMaterial Plastic = new(new Vector3(0.018f, 0.018f, 0.02f), Gloss: 0.25f);
+    public static readonly CarMaterial Carbon = new(new Vector3(0.011f, 0.011f, 0.013f), Gloss: 0.9f);
     public static readonly CarMaterial Shadow = new(new Vector3(0.004f, 0.004f, 0.005f));
     public static readonly CarMaterial Rubber = new(new Vector3(0.022f, 0.022f, 0.024f));
     public static readonly CarMaterial Metal = new(new Vector3(0.3f, 0.31f, 0.33f), Gloss: 0.8f);
     public static readonly CarMaterial Disc = new(new Vector3(0.09f, 0.09f, 0.1f), Gloss: 0.4f);
     public static readonly CarMaterial Chrome = new(new Vector3(0.24f, 0.245f, 0.26f), Gloss: 1f);
+    public static readonly CarMaterial Gold = new(new Vector3(0.42f, 0.24f, 0.05f), Gloss: 0.8f);
+    public static readonly CarMaterial White = new(new Vector3(0.6f, 0.6f, 0.62f), Gloss: 0.4f);
+
+    /// <summary>The covers and struts of a tuned engine.</summary>
+    public static readonly CarMaterial Red = new(new Vector3(0.42f, 0.015f, 0.012f), Gloss: 0.8f);
+
     public static readonly CarMaterial Interior = new(new Vector3(0.02f, 0.02f, 0.023f));
     public static readonly CarMaterial Seat = new(new Vector3(0.05f, 0.047f, 0.048f));
     public static readonly CarMaterial Driver = new(new Vector3(0.09f, 0.07f, 0.06f));

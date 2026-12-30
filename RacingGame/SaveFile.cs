@@ -29,6 +29,12 @@ internal sealed class SaveFile
             throw new InvalidDataException($"{path}: Respect and money must not be negative.");
         }
 
+        if (game.Style is { } style &&
+            (style.Hue is < 0f or > 1f || style.Saturation is < 0f or > 1f || style.Brightness is < 0f or > 1f))
+        {
+            throw new InvalidDataException($"{path}: The paint consists of numbers from 0 to 1.");
+        }
+
         return game.Parts.Values.All(stage => stage is >= 0 and <= TuningCatalog.StageCount)
             ? game
             : throw new InvalidDataException($"{path}: A part has at most {TuningCatalog.StageCount} stages.");

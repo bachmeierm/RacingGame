@@ -17,7 +17,7 @@ internal static class CarRearShape
 
         if (design.WingHeight > 0f)
         {
-            AddWing(builder, design, end.Top);
+            AddWing(builder, design, design.WingHeight, halfWidth: 0.78f, CarMaterial.Plastic, CarMaterial.Painted);
         }
     }
 
@@ -104,17 +104,31 @@ internal static class CarRearShape
         builder.AddTurned(center with { X = -center.X }, Quaternion.Identity, profile);
     }
 
-    private static void AddWing(CarShapeBuilder builder, CarDesign design, float top)
+    /// <summary>Adds a wing on two supports.</summary>
+    /// <param name="builder">Receives it.</param>
+    /// <param name="design">The car below it.</param>
+    /// <param name="height">Its height above the trunk.</param>
+    /// <param name="halfWidth">Half of its width.</param>
+    /// <param name="blade">What the wing is made of.</param>
+    /// <param name="plate">What the plates at its ends are made of.</param>
+    public static void AddWing(
+        CarShapeBuilder builder,
+        CarDesign design,
+        float height,
+        float halfWidth,
+        CarMaterial blade,
+        CarMaterial plate)
     {
-        var center = new Vector3(0f, top + design.WingHeight, design.BodySize.Z / 2f - 0.12f);
+        var top = design.Top.Get(design.BodySize.Z / 2f);
+        var center = new Vector3(0f, top + height, design.BodySize.Z / 2f - 0.12f);
         var tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, 0.12f);
 
-        builder.AddBox(center, new Vector3(0.78f, 0.014f, 0.15f), tilt, CarMaterial.Plastic);
+        builder.AddBox(center, new Vector3(halfWidth, 0.014f, 0.15f), tilt, blade);
         builder.AddMirroredBox(
-            center + new Vector3(0.78f, -0.03f, 0f), new Vector3(0.01f, 0.05f, 0.15f), yaw: 0f, CarMaterial.Painted);
+            center + new Vector3(halfWidth, -0.03f, 0f), new Vector3(0.01f, 0.05f, 0.15f), yaw: 0f, plate);
         builder.AddMirroredBox(
-            center + new Vector3(0.45f, -design.WingHeight / 2f, 0f),
-            new Vector3(0.012f, design.WingHeight / 2f, 0.07f),
+            center + new Vector3(0.45f, -height / 2f, 0f),
+            new Vector3(0.012f, height / 2f, 0.07f),
             yaw: 0f,
             CarMaterial.Plastic);
     }

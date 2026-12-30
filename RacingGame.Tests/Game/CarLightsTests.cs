@@ -1,6 +1,8 @@
 using System.Numerics;
 using NUnit.Framework;
+using RacingGame.Cars;
 using RacingGame.Rendering;
+using RacingGame.Simulation.Progress;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Vehicles;
@@ -64,6 +66,19 @@ public sealed class CarLightsTests
         Assert.That(direction.X, Is.EqualTo(x * horizontal).Within(1e-5f));
         Assert.That(direction.Y, Is.EqualTo(0.5f).Within(1e-5f));
         Assert.That(direction.Z, Is.EqualTo(z * horizontal).Within(1e-5f));
+    }
+
+    [Test]
+    public void TheUnderglowShinesOnTheStreetBelowTheCar()
+    {
+        var scene = TestData.CreateScene();
+        var count = CreateLights(scene, default).Length;
+        scene.PlayerLook = PlayerCarLook.Stock with { Style = CarStyle.Stock with { Underglow = 2 } };
+        var lights = CreateLights(scene, default);
+
+        Assert.That(lights, Has.Length.EqualTo(count + 1));
+        Assert.That(
+            lights.Count(light => light.Direction == -Vector3.UnitY && light.Color.X > light.Color.Y), Is.EqualTo(1));
     }
 
     private static SpotLight[] CreateLights(GameScene scene, WorldPosition origin) =>

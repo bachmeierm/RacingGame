@@ -1,7 +1,9 @@
 using System.Numerics;
 using NUnit.Framework;
 using RacingGame.Cars;
+using RacingGame.Hud;
 using RacingGame.Rendering;
+using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Streets;
 
 namespace RacingGame.Tests.Game;
@@ -62,7 +64,7 @@ public sealed class CarShapeTests
     {
         CarShape[] bodies = [.. Designs.Select(CarBodyShape.Create)];
 
-        foreach (var vertex in bodies.Append(WheelShape.Create()).SelectMany(shape => shape.Vertices))
+        foreach (var vertex in bodies.Append(WheelShape.Create(RimDesign.Stock)).SelectMany(shape => shape.Vertices))
         {
             Assert.That(vertex.Normal.Length(), Is.EqualTo(1f).Within(0.001f));
         }
@@ -76,6 +78,96 @@ public sealed class CarShapeTests
                 body.Vertices.Where(vertex => vertex.Lamp == CarLamp.Taillamp).Select(vertex => vertex.Position.Z),
                 Is.Not.Empty.And.All.GreaterThan(1.5f));
         }
+    }
+
+    [Test]
+    public void AClosedHoodFillsTheOpeningOfTheBody()
+    {
+        var whole = GetPaintedTopArea(CarBodyShape.Create(CarDesigns.Player));
+        var body = GetPaintedTopArea(PlayerCarParts.CreateBody());
+        var hood = GetPaintedTopArea(PlayerCarParts.CreateHood(0));
+
+        Assert.That(hood, Is.GreaterThan(1f));
+        Assert.That(body + hood, Is.EqualTo(whole).Within(0.001f));
+
+        // The parts below it end below it.
+        CarShape[] parts = [EngineShape.CreateEngine(isTuned: true), EngineShape.CreateTurbo()];
+
+        foreach (var position in parts.SelectMany(part => part.Vertices).Select(vertex => vertex.Position))
+        {
+            Assert.That(
+                position.Y,
+                Is.LessThan(CarBodyShape.GetHoodHeight(CarDesigns.Player, position.X, position.Z) - 0.012f),
+                position.ToString());
+        }
+
+        static float GetPaintedTopArea(CarShape shape) => GetTriangles(shape)
+            .Where(corners => corners.A.Paint == 1f && corners.A.Position.Z < CarDesigns.Player.Roof.Start)
+            .Sum(corners => Vector3.Cross(
+                corners.B.Position - corners.A.Position, corners.C.Position - corners.A.Position).Y / 2f);
+    }
+
+    [Test]
+    public void EveryPriceBelongsToAPartOfTheCar()
+    {
+        var catalog = TestData.StyleCatalog;
+        catalog.Validate();
+
+        Assert.That(catalog.GetVariantCount(StylePart.Rims), Is.EqualTo(PlayerCarParts.Rims.Length));
+        Assert.That(catalog.GetVariantCount(StylePart.Spoiler), Is.EqualTo(PlayerCarParts.SpoilerCount));
+        Assert.That(catalog.GetVariantCount(StylePart.Hood), Is.EqualTo(PlayerCarParts.HoodCount));
+        Assert.That(catalog.GetVariantCount(StylePart.Underglow), Is.EqualTo(PlayerCarParts.UnderglowColors.Length));
+
+        foreach (var part in Enum.GetValues<StylePart>())
+        {
+            var names = Enumerable.Range(0, catalog.GetVariantCount(part)).Select(index => StyleNames.Get(part, index));
+            Assert.That(names, Is.Unique);
+        }
+    }
+
+    [Test]
+    public void ThePartsOfThePlayerFaceOutwards()
+    {
+        CarShape[] shapes =
+        [
+            PlayerCarParts.CreateBody(),
+            .. Enumerable.Range(0, PlayerCarParts.HoodCount).Select(PlayerCarParts.CreateHood),
+            .. Enumerable.Range(1, PlayerCarParts.SpoilerCount - 1).Select(PlayerCarParts.CreateSpoiler),
+            .. PlayerCarParts.Rims.Select(WheelShape.Create),
+            EngineShape.CreateEngine(isTuned: false), EngineShape.CreateEngine(isTuned: true),
+            EngineShape.CreateTurbo(), PlayerCarParts.CreateUnderglow()
+        ];
+
+        for (var i = 0; i < shapes.Length; i++)
+        {
+            var (area, turnedArea) = (0f, 0f);
+
+            foreach (var (a, b, c) in GetTriangles(shapes[i]))
+            {
+                var front = Vector3.Cross(b.Position - a.Position, c.Position - a.Position);
+                area += front.Length();
+                turnedArea += Vector3.Dot(front, a.Normal + b.Normal + c.Normal) < 0f ? front.Length() : 0f;
+                Assert.That(a.Normal.Length(), Is.EqualTo(1f).Within(0.001f));
+            }
+
+            Assert.That(turnedArea, Is.LessThan(0.01f * area), $"Shape {i}");
+        }
+    }
+
+    [Test]
+    public void ThePaintCoversAllColors()
+    {
+        var red = PaintColor.GetColor(new CarStyle(0f, 1f, 1f, IsMatte: false, 0, 0, 0, 0));
+        var green = PaintColor.GetColor(new CarStyle(1f / 3f, 1f, 1f, IsMatte: false, 0, 0, 0, 0));
+        var white = PaintColor.GetColor(new CarStyle(0.5f, 0f, 1f, IsMatte: false, 0, 0, 0, 0));
+        var black = PaintColor.GetColor(new CarStyle(0.5f, 1f, 0f, IsMatte: false, 0, 0, 0, 0));
+
+        Assert.That(red.X, Is.GreaterThan(0.5f));
+        Assert.That(red.Y + red.Z, Is.LessThan(0.001f));
+        Assert.That(green.Y, Is.GreaterThan(0.5f));
+        Assert.That(green.X + green.Z, Is.LessThan(0.001f));
+        Assert.That(white.X, Is.EqualTo(white.Z).And.GreaterThan(0.5f));
+        Assert.That(black, Is.EqualTo(Vector3.Zero));
     }
 
     [Test]

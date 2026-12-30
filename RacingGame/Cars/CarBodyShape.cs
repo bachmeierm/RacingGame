@@ -31,6 +31,9 @@ internal static class CarBodyShape
     // Close to both ends, the skin follows the shape of the bumpers.
     private const float BumperDepth = 0.28f;
 
+    // Just above the box that hides the hollow body.
+    private const float BayFloor = 0.062f;
+
     // The distance of the inner walls behind the wheels to the middle of the car.
     private const float WheelHouseDepth = 0.6f;
 
@@ -45,14 +48,55 @@ internal static class CarBodyShape
     // The narrow step is the gap beside hood and trunk.
     private static readonly float[] TopShares = [0.9f, 0.888f, 0.6f, 0.3f, 0f];
 
+    // The first strip of the top that belongs to the hood, behind the gap.
+    private static int HoodStep => TopStep + 2;
+
+    // The strip between the rounded edge and the top.
+    private static int TopStep => SidePointCount + EdgeSteps;
+
     private static int SidePointCount => SideShares.Length;
 
     private static int SectionPointCount => 1 + SidePointCount + EdgeSteps + TopShares.Length;
 
-    public static CarShape Create(CarDesign design)
+    /// <summary>The whole car.</summary>
+    public static CarShape Create(CarDesign design) => Create(design, hasHood: true);
+
+    /// <summary>The car with an open engine bay, for a hood that is drawn on its own.</summary>
+    public static CarShape CreateWithoutHood(CarDesign design) => Create(design, hasHood: false);
+
+    /// <summary>The hood of the same car, in its closed position.</summary>
+    /// <param name="design">The car.</param>
+    /// <param name="material">What it is made of.</param>
+    /// <param name="addDetails">Adds what is on it, or null for a smooth one.</param>
+    public static CarShape CreateHood(
+        CarDesign design, CarMaterial material, Action<CarShapeBuilder, CarDesign>? addDetails = null)
     {
         var builder = new CarShapeBuilder();
-        AddLowerBody(builder, design);
+        var sections = GetSections(design);
+        CreateSkin(design, sections).AddTo(
+            builder,
+            (_, _) => material,
+            lining: CarMaterial.Plastic,
+            isIncluded: (section, step) => IsHood(design, sections, section, step));
+        addDetails?.Invoke(builder, design);
+
+        return builder.Build();
+    }
+
+    /// <returns>The line around which the hood turns: height and place along the car.</returns>
+    public static Vector3 GetHinge(CarDesign design) => new(0f, design.Top.Get(design.Roof.Start), design.Roof.Start);
+
+    /// <returns>The height of the closed hood.</returns>
+    public static float GetHoodHeight(CarDesign design, float x, float z)
+    {
+        var share = x / (design.Side.Get(z) - EdgeRadius);
+        return design.Top.Get(z) - Crown * share * share;
+    }
+
+    private static CarShape Create(CarDesign design, bool hasHood)
+    {
+        var builder = new CarShapeBuilder();
+        AddLowerBody(builder, design, hasHood);
         CarCabinShape.Add(builder, design);
         CarFrontShape.Add(builder, design);
         CarRearShape.Add(builder, design);
@@ -79,9 +123,8 @@ internal static class CarBodyShape
     private static Vector3 GetLightBarCenter(CarDesign design) =>
         new(0f, design.Roof.Maximum + 0.04f, design.RoofStart + 0.4f);
 
-    private static void AddLowerBody(CarShapeBuilder builder, CarDesign design)
+    private static CarSkin CreateSkin(CarDesign design, float[] sections)
     {
-        var sections = GetSections(design);
         var skin = new CarSkin(sections.Length, SectionPointCount);
         var (front, back) = (CarEnd.CreateFront(design), CarEnd.CreateBack(design));
 
@@ -91,8 +134,38 @@ internal static class CarBodyShape
             BendEnd(sections[i] < 0f ? front : back, design, sections[i], skin, i);
         }
 
-        skin.AddTo(builder, (section, step) => GetMaterial(
-            design, (sections[section] + sections[section + 1]) / 2f, sections[section + 1] - sections[section], step));
+        return skin;
+    }
+
+    /// <returns>Whether the side between a section and a step and their next ones can be opened.</returns>
+    private static bool IsHood(CarDesign design, float[] sections, int section, int step)
+    {
+        var start = -design.BodySize.Z / 2f + HoodFrontDistance + GapWidth;
+
+        return step >= HoodStep &&
+               sections[section] > start - 1e-4f &&
+               GetMiddle(sections, section) < design.Roof.Start;
+    }
+
+    private static float GetMiddle(float[] sections, int section) => (sections[section] + sections[section + 1]) / 2f;
+
+    private static void AddLowerBody(CarShapeBuilder builder, CarDesign design, bool hasHood)
+    {
+        var sections = GetSections(design);
+        var skin = CreateSkin(design, sections);
+        var (front, back) = (CarEnd.CreateFront(design), CarEnd.CreateBack(design));
+
+        skin.AddTo(
+            builder,
+            (section, step) => GetMaterial(
+                design, GetMiddle(sections, section), sections[section + 1] - sections[section], step),
+            isIncluded: (section, step) => hasHood || !IsHood(design, sections, section, step));
+
+        if (!hasHood)
+        {
+            AddEngineBay(builder, design, sections, skin);
+        }
+
         front.AddSurface(
             builder, skin.GetOuterPoints(0), step => step <= 1 ? CarMaterial.Plastic : CarMaterial.Painted);
         back.AddSurface(
@@ -109,20 +182,62 @@ internal static class CarBodyShape
             CarMaterial.Shadow);
     }
 
+    /// <summary>Adds the walls and the floor that are visible below an open hood.</summary>
+    private static void AddEngineBay(CarShapeBuilder builder, CarDesign design, float[] sections, CarSkin skin)
+    {
+        var (first, last) = (0, sections.Length - 1);
+
+        while (!IsHood(design, sections, first, HoodStep))
+        {
+            first++;
+        }
+
+        while (!IsHood(design, sections, last - 1, HoodStep))
+        {
+            last--;
+        }
+
+        for (var i = first; i < last; i++)
+        {
+            var (start, end) = (skin[i, HoodStep], skin[i + 1, HoodStep]);
+            AddWall(start, end, -Vector3.UnitX);
+            builder.AddMirroredQuad(
+                GetFloor(start),
+                GetFloor(end),
+                GetFloor(end with { X = 0f }),
+                GetFloor(start with { X = 0f }),
+                CarMaterial.Shadow);
+        }
+
+        for (var step = HoodStep; step < SectionPointCount - 1; step++)
+        {
+            AddWall(skin[first, step], skin[first, step + 1], Vector3.UnitZ);
+            AddWall(skin[last, step], skin[last, step + 1], -Vector3.UnitZ);
+        }
+
+        void AddWall(Vector3 start, Vector3 end, Vector3 normal) => builder.AddMirroredQuad(
+            new SurfacePoint(start, normal),
+            new SurfacePoint(end, normal),
+            new SurfacePoint(end with { Y = BayFloor }, normal),
+            new SurfacePoint(start with { Y = BayFloor }, normal),
+            CarMaterial.Interior);
+
+        static SurfacePoint GetFloor(Vector3 point) => new(point with { Y = BayFloor }, Vector3.UnitY);
+    }
+
     private static CarMaterial GetMaterial(CarDesign design, float z, float length, int step)
     {
         var halfLength = design.BodySize.Z / 2f;
-        var topStep = 1 + SidePointCount + EdgeSteps - 1;
         var isAcrossGap = length < GapWidth * 1.01f && length > GapWidth * 0.99f;
         var isDoor = z > design.DoorStart && z < design.DoorEnd + GapWidth;
         var isHood = z > -halfLength + HoodFrontDistance && z < design.Roof.Start;
         var isTrunk = z > design.Roof.End && z < halfLength - TrunkEndDistance;
 
-        if (step >= topStep)
+        if (step >= TopStep)
         {
             // The cabin has its own roof, and the floor below it belongs to the interior.
             var isCabin = z > design.Roof.Start + 0.06f && z < design.Roof.End - 0.06f;
-            var isPanelGap = (isHood || isTrunk) && (step == topStep + 1 || (isAcrossGap && step > topStep));
+            var isPanelGap = (isHood || isTrunk) && (step == TopStep + 1 || (isAcrossGap && step > TopStep));
 
             return isCabin ? CarMaterial.Interior : isPanelGap ? CarMaterial.Shadow : CarMaterial.Painted;
         }

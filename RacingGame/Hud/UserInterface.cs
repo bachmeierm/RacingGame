@@ -4,7 +4,6 @@ using RacingGame.Editor;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Police;
-using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 using Silk.NET.Input;
@@ -22,6 +21,7 @@ internal sealed class UserInterface : IDisposable
 
     private readonly IMouse mouse;
     private readonly TuningWindow tuningWindow;
+    private readonly WorkshopScreen? workshop;
     private readonly HudCanvas canvas;
     private readonly DuelDisplay duelDisplay = new();
     private readonly RiskDisplay riskDisplay = new();
@@ -38,7 +38,6 @@ internal sealed class UserInterface : IDisposable
     private readonly Fade fade = new();
     private readonly Speedometer speedometer = new();
     private readonly float scale;
-    private readonly CarTuning? tuning;
     private bool isOpen = true;
     private EditorWindow? editorWindow;
 
@@ -47,18 +46,18 @@ internal sealed class UserInterface : IDisposable
     /// <param name="scale">Enlarges the debug windows and the editor on displays with a high resolution.</param>
     /// <param name="displayHeight">The height of the display in pixels, up to which the other text is sharp.</param>
     /// <param name="tuningWindow">Opens together with the overlay.</param>
-    /// <param name="tuning">The parts that the workshop shows, or null without a workshop.</param>
+    /// <param name="workshop">Is visible while the car stands in the workshop, or null without one.</param>
     public UserInterface(
         IKeyboard keyboard,
         IMouse mouse,
         float scale,
         float displayHeight,
         TuningWindow tuningWindow,
-        CarTuning? tuning)
+        WorkshopScreen? workshop)
     {
         this.mouse = mouse;
         this.tuningWindow = tuningWindow;
-        this.tuning = tuning;
+        this.workshop = workshop;
         this.scale = scale;
 
         ImGui.CreateContext();
@@ -83,9 +82,6 @@ internal sealed class UserInterface : IDisposable
     public bool UsesMouse => HasWindows && ImGui.GetIO().WantCaptureMouse;
 
     private bool HasWindows => isOpen || editorWindow != null;
-
-    /// <summary>Is visible while the car stands in the workshop.</summary>
-    public WorkshopScreen Workshop { get; } = new();
 
     /// <param name="window">The window of the editor, or null to hide it.</param>
     public void ShowEditor(EditorWindow? window)
@@ -195,7 +191,7 @@ internal sealed class UserInterface : IDisposable
     {
         if (scene.IsInWorkshop)
         {
-            Workshop.Draw(canvas, tuning!, scene.Night!.Career);
+            workshop!.Draw(canvas);
             return;
         }
 
