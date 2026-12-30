@@ -82,7 +82,7 @@ public sealed class CarNoiseTests
     }
 
     [Test]
-    public void ABackfireIsShortAndTheBoostLastsUntilItStops()
+    public void ABackfireIsShort()
     {
         var exhaust = new ExhaustSynthesizer();
         Assert.That(GetLoudness(Render(exhaust, seconds: 0.2f)), Is.Zero);
@@ -91,14 +91,59 @@ public sealed class CarNoiseTests
         Assert.That(GetLoudness(Render(exhaust, seconds: 0.05f)), Is.GreaterThan(0.1f));
         Render(exhaust, seconds: 0.5f);
         Assert.That(GetLoudness(Render(exhaust, seconds: 0.2f)), Is.LessThan(Silence));
+    }
 
-        exhaust.Boost = 1f;
+    [Test]
+    public void TheBoostRisesAsAToneAndEndsWithAHiss()
+    {
+        var exhaust = new ExhaustSynthesizer { Boost = 1f };
+        var early = GetPeak(Render(exhaust, seconds: 0.15f));
         Render(exhaust, seconds: 1f);
-        Assert.That(GetLoudness(Render(exhaust, seconds: 0.2f)), Is.GreaterThan(0.1f));
+        var sound = Render(exhaust, seconds: 0.3f);
+        var late = GetPeak(sound);
+        Assert.That(GetLoudness(sound), Is.GreaterThan(0.1f));
+        Assert.That(late.Frequency, Is.GreaterThan(1.5f * early.Frequency));
+        Assert.That(late.Strength, Is.GreaterThan(0.6f * GetLoudness(sound)), "It is a tone, not noise.");
 
         exhaust.Boost = 0f;
-        Render(exhaust, seconds: 0.1f);
+        Render(exhaust, seconds: 0.05f);
+        var hiss = Render(exhaust, seconds: 0.2f);
+        Assert.That(GetLoudness(hiss), Is.GreaterThan(0.05f));
+        Assert.That(GetPeak(hiss).Strength, Is.LessThan(0.4f * GetLoudness(hiss)), "It is noise, not a tone.");
+        Assert.That(GetBrightness(hiss), Is.GreaterThan(2f * GetBrightness(sound)));
+
+        Render(exhaust, seconds: 2f);
         Assert.That(GetLoudness(Render(exhaust, seconds: 0.2f)), Is.LessThan(Silence));
+    }
+
+    [Test]
+    public void ScrapingIsRoughAndDoesNotRing()
+    {
+        var body = new BodySynthesizer { Scrape = 1f };
+        Render(body, seconds: 0.5f);
+        var sound = Render(body, seconds: 0.4f);
+        Assert.That(GetLoudness(sound), Is.GreaterThan(0.1f));
+        Assert.That(GetPeak(sound).Strength, Is.LessThan(0.2f * GetLoudness(sound)));
+
+        // The loudness changes all the time, unlike that of a constant noise.
+        var parts = sound.Chunk(480).Select(part => GetLoudness(part)).Order().ToArray();
+        Assert.That(parts[parts.Length * 9 / 10], Is.GreaterThan(1.8f * parts[parts.Length / 10]));
+
+        // A bell goes on.
+        body.Scrape = 0f;
+        Render(body, seconds: 0.15f);
+        Assert.That(GetLoudness(Render(body, seconds: 0.1f)), Is.LessThan(0.01f * GetLoudness(sound)));
+    }
+
+    [Test]
+    public void AnImpactDoesNotRing()
+    {
+        // Weak, because the parts that fall after a hard impact cover everything else.
+        var body = new BodySynthesizer();
+        body.Strike(0.2f);
+        var start = GetLoudness(Render(body, seconds: 0.05f));
+        Render(body, seconds: 0.2f);
+        Assert.That(GetPeak(Render(body, seconds: 0.1f), lowest: 700f).Strength, Is.LessThan(0.01f * start));
     }
 
     [Test]

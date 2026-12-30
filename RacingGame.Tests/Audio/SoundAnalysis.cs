@@ -39,6 +39,24 @@ internal static class SoundAnalysis
         return GetLoudness(changes) / GetLoudness(samples);
     }
 
+    /// <param name="samples">The sound.</param>
+    /// <param name="lowest">The lowest frequency to look at in Hz.</param>
+    /// <returns>The strongest frequency up to 6 kHz in Hz, and its amplitude.</returns>
+    public static (float Frequency, float Strength) GetPeak(float[] samples, float lowest = 200f)
+    {
+        // Finer steps than the window can tell apart.
+        var step = 1.5f * AudioDevice.SampleRate / samples.Length;
+        var result = (Frequency: 0f, Strength: 0f);
+
+        for (var frequency = lowest; frequency < 6000f; frequency += step)
+        {
+            var strength = GetStrength(samples, frequency);
+            result = strength > result.Strength ? (frequency, strength) : result;
+        }
+
+        return result;
+    }
+
     /// <returns>The amplitude of a single frequency in Hz.</returns>
     public static float GetStrength(float[] samples, float frequency)
     {
