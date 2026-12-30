@@ -16,6 +16,7 @@ internal sealed class SceneMeshes(Renderer renderer)
     private readonly List<Entry> terrainTiles = [];
     private readonly List<Entry> tunnelCovers = [];
     private readonly List<Entry> streetMeshes = [];
+    private readonly List<Entry> laneMeshes = [];
     private readonly List<Entry> buildingMeshes = [];
 
     private HeightField? terrain;
@@ -41,6 +42,15 @@ internal sealed class SceneMeshes(Renderer renderer)
         roadMeshes.Clear();
         roadMeshes.AddRange(RoadMeshes.Create(road).Select(Upload));
         ResizeInstances();
+
+        foreach (var entry in laneMeshes)
+        {
+            renderer.RemoveStreetMesh(entry.Mesh);
+        }
+
+        laneMeshes.Clear();
+        laneMeshes.AddRange(CountryLaneMeshes.Create(road).Select(Upload));
+        ResizeStreetInstances();
     }
 
     public void ShowStreets(StreetNetwork streets)
@@ -51,9 +61,7 @@ internal sealed class SceneMeshes(Renderer renderer)
         }
 
         streetMeshes.Clear();
-        streetMeshes.AddRange(StreetMeshes.Create(streets).Select(
-            mesh => new Entry(renderer.AddStreetMesh(mesh.Vertices, mesh.Indices), mesh.Origin)));
-        Array.Resize(ref streetInstances, streetMeshes.Count);
+        streetMeshes.AddRange(StreetMeshes.Create(streets).Select(Upload));
 
         foreach (var entry in countryRoadMeshes)
         {
@@ -67,10 +75,12 @@ internal sealed class SceneMeshes(Renderer renderer)
             if (street.IsCountryRoad)
             {
                 countryRoadMeshes.AddRange(RoadMeshes.Create(street.Road).Select(Upload));
+                streetMeshes.AddRange(CountryLaneMeshes.Create(street.Road).Select(Upload));
             }
         }
 
         ResizeInstances();
+        ResizeStreetInstances();
     }
 
     /// <param name="blocks">The buildings of every block.</param>
@@ -143,6 +153,7 @@ internal sealed class SceneMeshes(Renderer renderer)
     {
         var next = 0;
         AddInstances(streetMeshes, cameraPosition, streetInstances, ref next);
+        AddInstances(laneMeshes, cameraPosition, streetInstances, ref next);
 
         return streetInstances;
     }
@@ -181,6 +192,14 @@ internal sealed class SceneMeshes(Renderer renderer)
 
     private Entry Upload(SceneMesh mesh) =>
         new(renderer.AddMesh(mesh.Vertices, mesh.Indices, mesh.HasGrid, mesh.CoarseIndices), mesh.Origin);
+
+    private Entry Upload(StreetMesh mesh) =>
+        new(renderer.AddStreetMesh(mesh.Vertices, mesh.Indices), mesh.Origin);
+
+    private void ResizeStreetInstances()
+    {
+        Array.Resize(ref streetInstances, streetMeshes.Count + laneMeshes.Count);
+    }
 
     private void ResizeInstances()
     {

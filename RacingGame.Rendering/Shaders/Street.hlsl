@@ -10,6 +10,9 @@ static const uint Lanes = 0;
 static const uint Junction = 1;
 static const uint Curb = 2;
 static const uint Sidewalk = 3;
+static const uint CountryLanes = 4;
+static const uint CountryCurve = 5;
+static const uint CountryHatching = 6;
 
 // Must match StreetArrows.cs. The ones for the end of a street follow those for its start.
 static const uint ArrowLeft = 1;
@@ -52,6 +55,9 @@ struct VertexOutput
     float2 PatternPosition : TEXCOORD1;
     float2 Place : TEXCOORD2;
     nointerpolation float2 Size : TEXCOORD3;
+
+    // The width of country roads changes along the way. In the city, only the exact value decides about the lanes.
+    float CountryWidth : TEXCOORD4;
     nointerpolation uint Material : MATERIAL;
     nointerpolation uint Asphalt : ASPHALT;
     nointerpolation uint Arrows : ARROWS;
@@ -70,6 +76,7 @@ VertexOutput VertexMain(uint vertexId : SV_VertexID)
     output.PatternPosition = position.xz + view.GroundPosition.xz;
     output.Place = float2(vertex.Across, vertex.Along);
     output.Size = float2(vertex.Width, vertex.Length);
+    output.CountryWidth = vertex.Width;
     output.Material = vertex.Material;
     output.Asphalt = vertex.Asphalt;
     output.Arrows = vertex.Arrows;
@@ -185,6 +192,28 @@ float GetMarkings(float2 place, float width, float streetLength, uint arrows)
     return max(markings * GetBand(abs(across), 0, width / 2, footprint.x), crosswalk * isInside);
 }
 
+float GetCountryMarkings(float2 place, float width, uint material)
+{
+    static const float lineWidth = 0.15;
+    static const float edgeDistance = 0.4;
+
+    float2 footprint = max(fwidth(place), 1e-4);
+
+    if (material == CountryHatching)
+    {
+        // The lines lead back to the lanes with an angle of 45 degrees.
+        float diagonal = abs(place.x) + place.y;
+        return GetBands(diagonal, 0, 0.8, 2.5, max(fwidth(diagonal), 1e-4));
+    }
+
+    float edges = GetBand(width / 2 - abs(place.x), edgeDistance, edgeDistance + lineWidth, footprint.x);
+    float middle = material == CountryCurve
+        ? GetBand(abs(place.x), 0.09, 0.09 + lineWidth, footprint.x)
+        : GetBand(place.x, -lineWidth / 2, lineWidth / 2, footprint.x) * GetBands(place.y, 0, 3, 9, footprint.y);
+
+    return max(edges, middle);
+}
+
 float3 GetColor(VertexOutput input)
 {
     static const float3 curbColor = float3(0.2, 0.2, 0.2);
@@ -219,8 +248,17 @@ float3 GetColor(VertexOutput input)
 
         // No two streets have the same length, so it makes each of them look different.
         color = AddRepairs(color, input.Asphalt, input.Place, asuint(input.Size.y), laneWidth);
+        color = AddCover(color, input.Place, asuint(input.Size.y), laneWidth);
         color *= 1 - 0.12 * GetTireTracks(input.Place.x, laneWidth);
         float markings = GetMarkings(input.Place, input.Size.x, input.Size.y, input.Arrows);
+        color = lerp(color, markingColor, markings * GetPaint(input.Asphalt, input.PatternPosition));
+    }
+    else if (input.Material >= CountryLanes)
+    {
+        float laneWidth = input.Size.x / 2;
+        color = AddRepairs(color, input.Asphalt, input.Place, asuint(input.Size.y), laneWidth);
+        color *= 1 - 0.12 * GetTireTracks(input.Place.x, laneWidth);
+        float markings = GetCountryMarkings(input.Place, input.CountryWidth, input.Material);
         color = lerp(color, markingColor, markings * GetPaint(input.Asphalt, input.PatternPosition));
     }
 
@@ -236,7 +274,11 @@ float4 FragmentMain(VertexOutput input) : SV_Target
     float3 normal = normalize(input.Normal);
     float wetness = input.Material == Curb || input.Material == Sidewalk ? sidewalkWetness : 1;
     float3 color = ShadeSurface(view, GetColor(input), normal, input.CameraOffset);
-    color = AddWater(view, color, normal, input.CameraOffset, input.PatternPosition, wetness);
+
+    if (input.Material < CountryLanes)
+    {
+        color = AddWater(view, color, normal, input.CameraOffset, input.PatternPosition, wetness);
+    }
 
     return float4(ApplyFog(view, color, input.CameraOffset, input.Position.xy), 1);
 }

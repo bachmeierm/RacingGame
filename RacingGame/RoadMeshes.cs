@@ -6,32 +6,18 @@ using RacingGame.Simulation.Roads;
 
 namespace RacingGame;
 
-/// <summary>Creates the visible surface of a road with its markings, shoulders and barriers.</summary>
+/// <summary>Creates the visible parts of a road without its asphalt: shoulders and barriers.</summary>
 internal static class RoadMeshes
 {
-    // A multiple of the marking pattern. Short enough for 16 bit indices and precise positions.
+    // Short enough for 16 bit indices and precise positions.
     private const int SamplesPerMesh = 126;
-
-    private const int DashSamples = 3;
-    private const int DashPatternSamples = 9;
-
-    private const int StripCount = 7;
-    private const float LineWidth = 0.15f;
-    private const float LineEdgeDistance = 0.4f;
-
-    // The hatching repeats along the road and rises by 45 degrees.
-    private const float HatchDistance = 2.5f;
-    private const float HatchWidth = 0.8f;
 
     // Divides loose ground across the road, so that its brightness can vary.
     private const int LooseColumns = 4;
 
-    // Two cuts add at most one corner each.
-    private const int MaxDiagonalCorners = 6;
     private const float MinArea = 1e-5f;
 
     private static readonly Vector3 AsphaltColor = new(0.05f, 0.052f, 0.06f);
-    private static readonly Vector3 LineColor = new(0.7f, 0.7f, 0.65f);
     private static readonly Vector3 GravelColor = new(0.2f, 0.19f, 0.17f);
     private static readonly Vector3 DirtColor = new(0.1f, 0.068f, 0.04f);
     public static readonly Vector3 ConcreteColor = new(0.2f, 0.2f, 0.195f);
@@ -56,7 +42,6 @@ internal static class RoadMeshes
         {
             for (var i = start; i < end; i++)
             {
-                AddLanes(samples[i], samples[i + 1], hasDash: i % DashPatternSamples < DashSamples);
                 AddShoulder(samples, i, isLeft: true);
                 AddShoulder(samples, i, isLeft: false);
             }
@@ -72,23 +57,14 @@ internal static class RoadMeshes
             return new SceneMesh(origin, [.. vertices], [.. indices], HasGrid: false);
         }
 
-        /// <summary>Adds the surface between the lanes and the edge of the slab.</summary>
+        /// <summary>Adds loose ground between the lanes and the edge of the slab.</summary>
         private void AddShoulder(ReadOnlySpan<RoadSample> samples, int index, bool isLeft)
         {
             ref readonly var near = ref samples[index];
             ref readonly var far = ref samples[index + 1];
             var side = near.GetSide(isLeft);
 
-            // Without a shoulder, the asphalt continues below the barrier.
-            if (!RoadProfile.HasShoulder(near, far, isLeft))
-            {
-                AddStrip(near, far, isLeft, 0f, 1f, [AsphaltColor, AsphaltColor, AsphaltColor, AsphaltColor]);
-            }
-            else if (side.Shoulder == RoadShoulder.Hatched)
-            {
-                AddHatching(near, far, isLeft);
-            }
-            else
+            if (RoadProfile.HasShoulder(near, far, isLeft) && side.Shoulder != RoadShoulder.Hatched)
             {
                 var color = side.Shoulder == RoadShoulder.Gravel ? GravelColor : DirtColor;
                 AddLooseGround(near, far, index, isLeft, color);
@@ -145,100 +121,6 @@ internal static class RoadMeshes
                 ],
                 colors,
                 isReversed: isLeft);
-        }
-
-        /// <summary>
-        /// Adds diagonal lines that lead back to the lanes and the asphalt between them. Lines on top of the surface
-        /// would flicker, so they are cut out of it.
-        /// </summary>
-        private void AddHatching(in RoadSample near, in RoadSample far, bool isLeft)
-        {
-            var (nearInside, nearOutside) = GetShoulder(near, isLeft);
-            var (farInside, farOutside) = GetShoulder(far, isLeft);
-            var first = (int)MathF.Floor((MathF.Min(nearInside, farInside) + near.Distance) / HatchDistance);
-            var last = (int)MathF.Floor((MathF.Max(nearOutside, farOutside) + far.Distance) / HatchDistance);
-
-            for (var i = first; i <= last; i++)
-            {
-                var start = i * HatchDistance;
-                var middle = start + HatchWidth;
-                AddDiagonal(near, far, isLeft, start, middle, LineColor);
-                AddDiagonal(near, far, isLeft, middle, start + HatchDistance, AsphaltColor);
-            }
-        }
-
-        /// <summary>Adds the part of the shoulder where the sum of both distances is in a range.</summary>
-        private void AddDiagonal(
-            in RoadSample near,
-            in RoadSample far,
-            bool isLeft,
-            float from,
-            float to,
-            Vector3 color)
-        {
-            var (nearInside, nearOutside) = GetShoulder(near, isLeft);
-            var (farInside, farOutside) = GetShoulder(far, isLeft);
-
-            // X is the distance from the center line, Y goes from 0 at the near sample to 1 at the far one.
-            Span<Vector2> corners = stackalloc Vector2[MaxDiagonalCorners];
-            Span<Vector2> clipped = stackalloc Vector2[MaxDiagonalCorners];
-            corners[0] = new Vector2(from - near.Distance, 0f);
-            corners[1] = new Vector2(to - near.Distance, 0f);
-            corners[2] = new Vector2(to - far.Distance, 1f);
-            corners[3] = new Vector2(from - far.Distance, 1f);
-
-            var count = Clip(corners[..4], nearInside, farInside, keepsOutside: true, clipped);
-            count = Clip(clipped[..count], nearOutside, farOutside, keepsOutside: false, corners);
-
-            Span<Vector3> points = stackalloc Vector3[count];
-            Span<Vector3> colors = stackalloc Vector3[count];
-            colors.Fill(color);
-
-            for (var i = 0; i < count; i++)
-            {
-                var across = isLeft ? -corners[i].X : corners[i].X;
-                points[i] = Vector3.Lerp(GetPoint(near, across), GetPoint(far, across), corners[i].Y);
-            }
-
-            AddPolygon(points, colors, isReversed: isLeft);
-        }
-
-        /// <summary>Cuts a polygon at a line between the two samples.</summary>
-        private static int Clip(
-            ReadOnlySpan<Vector2> polygon,
-            float near,
-            float far,
-            bool keepsOutside,
-            Span<Vector2> output)
-        {
-            var count = 0;
-
-            for (var i = 0; i < polygon.Length; i++)
-            {
-                var current = polygon[i];
-                var next = polygon[(i + 1) % polygon.Length];
-                var currentDistance = GetInnerDistance(current);
-                var nextDistance = GetInnerDistance(next);
-
-                if (currentDistance >= 0f)
-                {
-                    output[count++] = current;
-                }
-
-                if (currentDistance >= 0f != nextDistance >= 0f)
-                {
-                    var amount = currentDistance / (currentDistance - nextDistance);
-                    output[count++] = Vector2.Lerp(current, next, amount);
-                }
-            }
-
-            return count;
-
-            float GetInnerDistance(Vector2 corner)
-            {
-                var beyond = corner.X - float.Lerp(near, far, corner.Y);
-                return keepsOutside ? beyond : -beyond;
-            }
         }
 
         /// <returns>The distances of the shoulder from the center line.</returns>
@@ -398,40 +280,6 @@ internal static class RoadMeshes
                     center - normal + right + up,
                     center - normal + right - up,
                     color);
-            }
-        }
-
-        /// <summary>Divides the lanes into strips, so that the markings need no texture.</summary>
-        private void AddLanes(in RoadSample near, in RoadSample far, bool hasDash)
-        {
-            Span<Vector3> nearEdges = stackalloc Vector3[StripCount + 1];
-            Span<Vector3> farEdges = stackalloc Vector3[StripCount + 1];
-            GetStripEdges(near, nearEdges);
-            GetStripEdges(far, farEdges);
-
-            for (var i = 0; i < StripCount; i++)
-            {
-                var isLine = i is 1 or 5 || (i == 3 && hasDash);
-
-                AddQuad(
-                    nearEdges[i], nearEdges[i + 1], farEdges[i + 1], farEdges[i], isLine ? LineColor : AsphaltColor);
-            }
-        }
-
-        /// <summary>Gets the edges of the strips from left to right.</summary>
-        private void GetStripEdges(in RoadSample sample, Span<Vector3> edges)
-        {
-            var side = sample.Width / 2f;
-            var lineOutside = side - LineEdgeDistance;
-            var lineInside = lineOutside - LineWidth;
-            ReadOnlySpan<float> positions =
-            [
-                -side, -lineOutside, -lineInside, -LineWidth / 2f, LineWidth / 2f, lineInside, lineOutside, side
-            ];
-
-            for (var i = 0; i < edges.Length; i++)
-            {
-                edges[i] = GetPoint(sample, positions[i]);
             }
         }
 

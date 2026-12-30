@@ -10,6 +10,7 @@ static const uint OldAsphalt = 2;
 static const uint ConcreteSlabs = 3;
 
 static const uint RandomRange = 1 << 20;
+static const float3 Bitumen = float3(0.012, 0.012, 0.014);
 
 float3 GetAsphaltColor(uint asphalt)
 {
@@ -119,13 +120,11 @@ float3 GetPatch(float2 place, uint seed, float2 cellSize, float2 minHalfSize, fl
     return float3(inside, outside - inside, GetRandom(key + uint3(0, 0, 5), RandomRange));
 }
 
-// Patches, trenches, covers and joints. The place is the one across and along the street.
+// Patches, trenches and joints. The place is the one across and along the street.
 float3 AddRepairs(float3 color, uint asphalt, float2 place, uint seed, float laneWidth)
 {
     static const float patches[] = { 0, 0.12, 0.4, 0 };
     static const float trenches[] = { 0, 0.25, 0.5, 0 };
-    static const float3 bitumen = float3(0.012, 0.012, 0.014);
-    static const float3 iron = float3(0.035, 0.034, 0.034);
     static const float slabLength = 6;
 
     float2 footprint = max(fwidth(place), 1e-4);
@@ -138,22 +137,30 @@ float3 AddRepairs(float3 color, uint asphalt, float2 place, uint seed, float lan
         uint3 slab = uint3(floor(place / float2(laneWidth, slabLength)) + 512, seed % RandomRange);
         color *= 0.85 + 0.3 * GetRandom(slab, RandomRange);
 
-        return lerp(color, bitumen, joints * 0.8);
+        return lerp(color, Bitumen, joints * 0.8);
     }
 
     // Somebody has laid a cable along the street.
     float3 trench = GetPatch(
         place, seed + 11, float2(laneWidth, 70), float2(0.25, 12), float2(0.4, 33), trenches[asphalt]);
     color = lerp(color, color * lerp(0.6, 1.25, trench.z), trench.x);
-    color = lerp(color, bitumen, trench.y * 0.7);
+    color = lerp(color, Bitumen, trench.y * 0.7);
 
     float3 patch = GetPatch(
         place, seed, float2(laneWidth, 7), float2(0.4, 0.5), float2(laneWidth * 0.45, 2.8), patches[asphalt]);
     color = lerp(color, color * lerp(0.5, 1.2, patch.z), patch.x);
-    color = lerp(color, bitumen, patch.y * 0.7);
+    color = lerp(color, Bitumen, patch.y * 0.7);
 
-    // The iron cover of a shaft in the middle of a lane.
+    return color;
+}
+
+// The iron cover of a shaft in the middle of a lane.
+float3 AddCover(float3 color, float2 place, uint seed, float laneWidth)
+{
+    static const float3 iron = float3(0.035, 0.034, 0.034);
     static const float coverDistance = 45;
+
+    float2 footprint = max(fwidth(place), 1e-4);
     float2 nearest = float2(
         (frac(place.x / laneWidth) - 0.5) * laneWidth, (frac(place.y / coverDistance) - 0.5) * coverDistance);
     uint3 key = uint3(floor(place / float2(laneWidth, coverDistance)) + 512, (seed + 23) % RandomRange);
@@ -162,7 +169,7 @@ float3 AddRepairs(float3 color, uint asphalt, float2 place, uint seed, float lan
     {
         float size = max(footprint.x, footprint.y);
         float radius = length(nearest);
-        color = lerp(color, bitumen, GetBand(radius, -1, 0.37, size));
+        color = lerp(color, Bitumen, GetBand(radius, -1, 0.37, size));
         float ribs = 1 - 0.5 * GetBands(nearest.x, 0, 0.03, 0.07, size);
         color = lerp(color, iron, GetBand(radius, -1, 0.33, size) * ribs);
     }
