@@ -190,7 +190,8 @@ bewusst eng:
 - **Abkürzungen** sind Straßen mit `isShortcut`. Polizei und Gegner dürfen sie nehmen, der Verkehr nicht. Die Karten
   zeichnen sie gestrichelt. `ShortcutGatePlanner` verschließt beide Enden mit Holztoren aus einzelnen Planken.
 - **Prototyp-Karte:** `--prototype` lädt ein Netz nur aus Landstraßen, mit grauen Quadern statt Gebäuden. Es gibt dort
-  Verkehr und Polizei, aber keine Garage und damit keinen Spielstand. Die Quader stehen in `prototype-places.json`.
+  Verkehr und Polizei, aber keine Garage und damit keinen Spielstand. Quader, Verstecke und Pursuit Breaker stehen in
+  `prototype-places.json`.
 - **Kosten:** 147 Straßen mit 25 km brauchen beim Laden etwa 25 ms (Ryzen 7 3700X). Ein Simulationsschritt mit einem
   Auto dauert im Mittel 0,06 ms (beides Release).
 
@@ -641,6 +642,13 @@ bewusst eng:
 - **Einkesseln:** ab Heat 4 überholt ein Wagen den Spieler auf der Seite mit mehr Straße und bremst ihn von vorne aus.
   Er behält den Auftrag, solange er den Spieler sieht. In Testfahrten fuhr in 26 % der Zeit ein Wagen vor dem Spieler,
   ohne den Auftrag in 0 %. Steht der Spieler, fährt auch dieser Wagen auf ihn zu, statt den anderen im Weg zu sein.
+- **Verstecke:** `HidingPlace` ist ein Schuppen mit offener Front. Wer darin steht und nicht mehr gesehen wird, ist
+  nach 5 s entkommen, egal wie nah die Polizei ist (`hiddenEscapeTime`). Näher als 20 m hört sie ihn trotzdem.
+- **Pursuit Breaker:** Ein Gestell mit Rohren neben der Straße, zusammengesetzt aus Straßenobjekten. Rammt ein Auto eine
+  Stütze, lässt `PursuitBreakers` alle Teile fallen. 4 s lang ist jeder Streifenwagen im Umkreis von 13 m ein Wrack.
+  Das legt die Regel fest, nicht der Aufprall der Rohre: So ist das Ergebnis verlässlich. Den Spieler treffen die Rohre
+  nur als lose Teile. Ein Gestell steht wieder, sobald der Spieler weit genug weg ist.
+- **Orte** beider stehen in `prototype-places.json` und auf der Karte als „V“ und „!“. Ein zerstörtes Gestell ist grau.
 - **Funk:** `RadioSynthesizer` kündigt jede Sperre mit zwei Pieptönen und unverständlicher Stimme an, dazu ein Text.
 - **Lichter:** Nur die zwei nächsten Wagen mit Blaulicht haben echte Lichter, auf Low und Medium nur der nächste, denn
   jedes kostet in jedem Pixel Zeit. Die anderen leuchten nur selbst.

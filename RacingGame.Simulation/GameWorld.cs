@@ -120,6 +120,11 @@ public sealed class GameWorld
     /// <param name="index">The index in <see cref="Roadside"/>.</param>
     public void RemoveRoadside(int index) => roadside.Remove(index);
 
+    /// <summary>Lets an object beside the road fall that was not knocked over.</summary>
+    /// <param name="index">The index in <see cref="Roadside"/>.</param>
+    /// <param name="velocity">How it starts to move in m/s.</param>
+    public void DropRoadside(int index, Vector3 velocity) => roadside.Drop(index, velocity);
+
     /// <summary>
     /// Puts up what was knocked over far away from the player, one object at a time. Must be called in every step.
     /// </summary>

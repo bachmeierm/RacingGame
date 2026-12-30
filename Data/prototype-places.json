@@ -90,5 +90,13 @@
     { "x": -38.43, "z": 541.3, "yawDegrees": -126.79, "width": 17.81, "depth": 20.47, "height": 24 },
     { "x": -34.06, "z": 316.61, "yawDegrees": 103.1, "width": 15.69, "depth": 17.68, "height": 24 },
     { "x": -338.32, "z": 187.08, "yawDegrees": 147.72, "width": 19.56, "depth": 13.46, "height": 20 }
+  ],
+  "hidingPlaces": [
+    { "x": 334.41, "z": 614.2, "yawDegrees": 48.24 },
+    { "x": -298.99, "z": -66.35, "yawDegrees": 118.22 }
+  ],
+  "breakers": [
+    { "x": 21.69, "z": 386.01, "yawDegrees": 89.89 },
+    { "x": -235.46, "z": -716.57, "yawDegrees": 34.06 }
   ]
 }

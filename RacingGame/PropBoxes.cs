@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Simulation.Roadside;
 
 namespace RacingGame;
 
@@ -201,6 +202,57 @@ internal static class PropBoxes
             new Vector3(0.07f, 0.05f, 0.05f),
             Orange,
             emission: isLit ? WarningGlow : Vector3.Zero);
+    }
+
+    /// <summary>A thin post with stripes, which shows that it breaks.</summary>
+    public static void AddBreakerPost(ref RoadsideWriter writer)
+    {
+        const int stripeCount = 6;
+        var size = StandingObject.GetHalfSize(RoadsideKind.BreakerPost);
+        var stripe = size with { Y = size.Y / stripeCount };
+
+        for (var i = 0; i < stripeCount; i++)
+        {
+            var color = i % 2 == 0 ? White : AwningRed;
+            writer.Add(new Vector3(0f, -size.Y + stripe.Y * (2 * i + 1), 0f), stripe, color);
+        }
+
+        // Continues into the ground, which may be slanted.
+        writer.Add(new Vector3(0f, -size.Y - 0.14f, 0f), size with { Y = 0.14f }, Concrete);
+    }
+
+    /// <summary>Two beams along the road, three across, and a warning light at each end.</summary>
+    public static void AddBreakerRack(ref RoadsideWriter writer, bool isLit)
+    {
+        var size = StandingObject.GetHalfSize(RoadsideKind.BreakerRack);
+
+        for (var i = -1; i <= 1; i++)
+        {
+            writer.Add(new Vector3(i * (size.X - 0.7f), 0.05f, 0f), new Vector3(0.07f, 0.05f, size.Z), Metal);
+
+            if (i != 0)
+            {
+                writer.Add(new Vector3(0f, -0.05f, i * 0.12f), new Vector3(size.X, 0.05f, 0.06f), Metal);
+                writer.Add(
+                    new Vector3(i * size.X, 0f, 0f),
+                    new Vector3(0.05f, 0.09f, 0.09f),
+                    Orange,
+                    emission: isLit ? WarningGlow : Vector3.Zero);
+            }
+        }
+    }
+
+    public static void AddBreakerPipe(ref RoadsideWriter writer)
+    {
+        var size = StandingObject.GetHalfSize(RoadsideKind.BreakerPipe);
+        var side = size.Y * MathF.Sqrt(0.5f);
+        var halfSize = new Vector3(size.X, side, side);
+        writer.Add(Vector3.Zero, halfSize, Concrete * 1.4f);
+        writer.Add(
+            Vector3.Zero,
+            halfSize,
+            Concrete * 1.4f,
+            rotation: Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 4f));
     }
 
     // The posts continue into the ground, which may be slanted.

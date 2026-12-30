@@ -117,6 +117,18 @@ internal sealed class RoadsideObjects
         areKnockedOver[index] = true;
     }
 
+    /// <summary>Turns an object into a fragment without a vehicle that touches it.</summary>
+    /// <param name="index">An object that was not knocked over.</param>
+    /// <param name="velocity">How it starts to move in m/s.</param>
+    public void Drop(int index, Vector3 velocity)
+    {
+        ref readonly var target = ref objects[index];
+        areKnockedOver[index] = true;
+        fragments.Add(
+            new Fragment(FragmentKind.RoadsideObject, index),
+            new RigidBody(target.Pose, target.HalfSize, GetMass(target.Kind), Friction) { LinearVelocity = velocity });
+    }
+
     /// <summary>Knocks over everything that a vehicle touches. Must be called before the step of the physics.</summary>
     /// <param name="vehicleCount">The number of vehicles, which are the first bodies of the world.</param>
     public void Step(int vehicleCount)
@@ -163,6 +175,8 @@ internal sealed class RoadsideObjects
             RoadsideKind.Planter => 25f,
         RoadsideKind.Bench or RoadsideKind.Hydrant or RoadsideKind.TrashCan => 20f,
         RoadsideKind.GatePlank => 4f,
+        RoadsideKind.BreakerPost => 40f,
+        RoadsideKind.BreakerRack or RoadsideKind.BreakerPipe => 60f,
         _ => 12f
     };
 

@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Streets;
@@ -16,6 +17,8 @@ internal static class MapMarkers
     public const uint TargetColor = HudColors.Cyan;
     public const uint OpponentColor = HudColors.Red;
     public const uint PoliceColor = HudColors.Blue;
+    public const uint HidingPlaceColor = HudColors.LightBlue;
+    public const uint BreakerColor = HudColors.Yellow;
 
     // How often the lights of the hunters change between red and blue in a second.
     private const float FlashRate = 3f;
@@ -43,7 +46,7 @@ internal static class MapMarkers
     /// <returns>The color of a race on displays.</returns>
     public static uint GetColor(StreetRacePlan plan) => plan.IsBossRace ? MaraColor : GetColor(plan.Kind);
 
-    /// <summary>Draws the hideout, the starts or gates of the races, Mara and the target of the player.</summary>
+    /// <summary>Draws the hideout, what helps against the police, the starts or gates of the races, Mara and the target of the player.</summary>
     public static void DrawPlaces(HudCanvas canvas, MapPainter painter, GameScene scene)
     {
         if (scene.StreetRaces is { } races)
@@ -71,6 +74,11 @@ internal static class MapMarkers
                     DrawPlace(canvas, painter, offered.Start, GetLetter(kind), color, staysAtEdge: false);
                 }
             }
+        }
+
+        if (scene.Police is { } police)
+        {
+            DrawEscapes(canvas, painter, police);
         }
 
         if (scene.Night is { } night)
@@ -168,6 +176,21 @@ internal static class MapMarkers
         career != null && career.Owns(zone) ? HideoutColor : MaraColor;
 
     public static uint GetRouteColor(RouteGuide guide) => guide.IsInRace ? HudColors.Amber : TargetColor;
+
+    /// <summary>Draws what helps against the police.</summary>
+    private static void DrawEscapes(HudCanvas canvas, MapPainter painter, PoliceForce police)
+    {
+        foreach (var place in police.HidingPlaces)
+        {
+            DrawPlace(canvas, painter, place.Pose.Position, "V", HidingPlaceColor, staysAtEdge: false);
+        }
+
+        for (var i = 0; i < police.Breakers?.Count; i++)
+        {
+            var color = police.Breakers.IsReady(i) ? BreakerColor : HudColors.Gray;
+            DrawPlace(canvas, painter, police.Breakers.GetPosition(i), "!", color, staysAtEdge: false);
+        }
+    }
 
     private static void DrawGates(HudCanvas canvas, MapPainter painter, ReadOnlySpan<RaceGate> gates)
     {

@@ -36,6 +36,9 @@ internal sealed class CarDamage(PoliceSettings settings)
         rolledOverTime = 0f;
     }
 
+    /// <summary>Makes the car a wreck at once.</summary>
+    public void Destroy() => Amount = 1f;
+
     /// <summary>Must be called once in every step.</summary>
     /// <param name="vehicle">The car.</param>
     /// <param name="isTouched">Whether the player touched it in the last step.</param>

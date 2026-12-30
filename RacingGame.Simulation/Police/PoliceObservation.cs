@@ -6,5 +6,6 @@ namespace RacingGame.Simulation.Police;
 /// <param name="Distance">The distance to the nearest police car in meters.</param>
 /// <param name="Speed">The speed of the player in m/s.</param>
 /// <param name="Position">Where the player is.</param>
+/// <param name="IsHidden">Whether the player is in a hiding place.</param>
 public readonly record struct PoliceObservation(
-    bool IsSeen, bool HasOffended, float Distance, float Speed, WorldPosition Position);
+    bool IsSeen, bool HasOffended, float Distance, float Speed, WorldPosition Position, bool IsHidden = false);

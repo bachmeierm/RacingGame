@@ -32,6 +32,7 @@ public sealed class PursuitTests
         CaughtDistance = 7f,
         CaughtSpeedKmh = 5f,
         EscapeTime = 10f,
+        HiddenEscapeTime = 5f,
         EscapeDistance = 200f
     };
 
@@ -50,6 +51,22 @@ public sealed class PursuitTests
 
         Assert.That(pursuit.Step(Chased with { IsSeen = isSeen, HasOffended = hasOffended }), Is.EqualTo(expected));
         Assert.That(pursuit.State == PursuitState.Chase, Is.EqualTo(expected == PursuitEvent.Started));
+    }
+
+    [Test]
+    public void WhoIsHiddenEscapesSoonerEvenCloseToThePolice()
+    {
+        var hidden = Chased with { IsSeen = false, IsHidden = true };
+        var pursuit = Start();
+        var seconds = Settings.MemoryTime + Settings.HiddenEscapeTime;
+
+        Assert.That(Step(pursuit, hidden, seconds - 0.1f), Is.EqualTo(PursuitEvent.None));
+        Assert.That(pursuit.IsHidden);
+        Assert.That(Step(pursuit, hidden, 0.2f), Is.EqualTo(PursuitEvent.Escaped));
+        Assert.That(pursuit.IsHidden, Is.False);
+
+        Assert.That(Step(Start(), hidden with { IsSeen = true }, 60f), Is.EqualTo(PursuitEvent.None));
+        Assert.That(Step(Start(), hidden with { IsHidden = false }, 60f), Is.EqualTo(PursuitEvent.None));
     }
 
     [Test]
