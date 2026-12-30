@@ -1,3 +1,4 @@
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Traffic;
 
@@ -9,16 +10,19 @@ public sealed class Night
     private readonly RiskyDriving risk;
     private readonly PoliceForce police;
     private int nearMissCount;
-    private int wreckCount;
+    private readonly Takedowns takedowns;
+    private int takedownCount;
 
     /// <param name="risk">What the player risks in the traffic.</param>
     /// <param name="police">Who hunts the player.</param>
+    /// <param name="takedowns">Whom the player has wrecked.</param>
     /// <param name="hideout">Where both become safe.</param>
     /// <param name="career">Receives both.</param>
-    public Night(RiskyDriving risk, PoliceForce police, Hideout hideout, Career career)
+    public Night(RiskyDriving risk, PoliceForce police, Takedowns takedowns, Hideout hideout, Career career)
     {
         this.risk = risk;
         this.police = police;
+        this.takedowns = takedowns;
         Hideout = hideout;
         Career = career;
     }
@@ -47,9 +51,9 @@ public sealed class Night
             Career.AddNearMiss();
         }
 
-        for (; wreckCount < police.WreckCount; wreckCount++)
+        for (; takedownCount < takedowns.Count; takedownCount++)
         {
-            Career.AddWreck();
+            Career.AddTakedown(takedowns.Last.Kind);
         }
 
         if (pursuit == PursuitEvent.Escaped)

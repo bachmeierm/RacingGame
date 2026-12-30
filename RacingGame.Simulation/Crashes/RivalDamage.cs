@@ -1,0 +1,145 @@
+using System.Numerics;
+using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Vehicles;
+
+namespace RacingGame.Simulation.Crashes;
+
+/// <summary>
+/// What a car has suffered that the player can wreck. Only crashes that the player has a part in count, because
+/// otherwise the others would wreck their cars without any help.
+/// </summary>
+/// <param name="vehicle">The car.</param>
+/// <param name="player">The car of the player.</param>
+/// <param name="settings">What the car withstands.</param>
+internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings settings)
+{
+    // For this time in seconds after a touch, the player is to blame for what the car hits.
+    private const float BlameTime = 3f;
+
+    // Whoever touches the side of the car and pushes it against a wall faster than this in m/s grinds it. That wrecks
+    // it within this time in seconds.
+    private const float MinGrindSpeed = 12f;
+    private const float GrindTime = 1.6f;
+
+    // The cars bounce a little while they push each other, in seconds.
+    private const float MaxPushPause = 0.1f;
+
+    // The body can also touch the ground.
+    private const float MaxWallSlope = 0.5f;
+
+    // One side of a car is everything within about 45° around its direction.
+    private const float MinAlignment = 0.7f;
+
+    private ImpactMeter impact;
+    private Rollover rollover;
+    private float timeSinceTouch = float.PositiveInfinity;
+
+    /// <summary>From 0 for a new car to 1 for a wreck.</summary>
+    public float Amount { get; private set; }
+
+    public bool IsWrecked => Amount >= 1f;
+
+    /// <summary>Whether the player is to blame for what happens to the car.</summary>
+    public bool IsBlamed => timeSinceTouch < BlameTime;
+
+    /// <summary>How the player has hit the car last.</summary>
+    public TakedownKind Kind { get; private set; }
+
+    /// <summary>Repairs the car.</summary>
+    public void Reset()
+    {
+        Amount = 0f;
+        impact.Reset(vehicle.Body.LinearVelocity);
+        rollover = default;
+        timeSinceTouch = float.PositiveInfinity;
+        Kind = TakedownKind.Simple;
+    }
+
+    /// <summary>Makes the car a wreck at once.</summary>
+    public void Bury()
+    {
+        Amount = 1f;
+        timeSinceTouch = 0f;
+        Kind = TakedownKind.PursuitBreaker;
+    }
+
+    /// <summary>Must be called once in every step.</summary>
+    /// <param name="takedowns">Knows the traffic that the player has pushed, or null without traffic.</param>
+    public void Step(Takedowns? takedowns)
+    {
+        var body = vehicle.Body;
+        var hasContact = vehicle.TryGetHardestContact(out _);
+        var step = impact.Step(body.LinearVelocity, hasContact, verticalShare: 1f);
+        timeSinceTouch += PhysicsWorld.TimeStep;
+
+        if (vehicle.TryGetContact(player, out var contact))
+        {
+            timeSinceTouch = 0f;
+            Kind = GetKind(contact.Normal);
+        }
+        else if (hasContact && takedowns?.IsHitByPushedTraffic(vehicle, BlameTime) == true)
+        {
+            timeSinceTouch = 0f;
+            Kind = TakedownKind.TrafficCheck;
+        }
+
+        if (IsBlamed && step > settings.MinDamageKmh / 3.6f)
+        {
+            Damage(step / (settings.WreckKmh / 3.6f));
+        }
+
+        // A roof does not carry a car.
+        var limit = Kind == TakedownKind.Vertical ? settings.MinDamageKmh : settings.TakedownKmh;
+
+        if (IsBlamed && impact.Strength > limit / 3.6f)
+        {
+            Damage(1f);
+        }
+
+        if (timeSinceTouch < MaxPushPause && IsAtWall() &&
+            body.LinearVelocity.Length() > MinGrindSpeed)
+        {
+            Damage(PhysicsWorld.TimeStep / GrindTime);
+        }
+
+        if (rollover.Step(body))
+        {
+            Amount = 1f;
+        }
+    }
+
+    private void Damage(float amount)
+    {
+        Amount = MathF.Min(Amount + amount, 1f);
+
+        if (IsAtWall())
+        {
+            Kind = TakedownKind.Grinding;
+        }
+    }
+
+    private bool IsAtWall() =>
+        vehicle.TryGetWorldContact(out var contact) && MathF.Abs(contact.Normal.Y) < MaxWallSlope;
+
+    /// <param name="normal">Points from the player to the car.</param>
+    private TakedownKind GetKind(Vector3 normal)
+    {
+        if (normal.Y < -MinAlignment)
+        {
+            return TakedownKind.Vertical;
+        }
+
+        // Only an attack with the front of the player is a special one.
+        if (Vector3.Dot(normal, Transform(-Vector3.UnitZ, player)) < MinAlignment)
+        {
+            return TakedownKind.Simple;
+        }
+
+        return MathF.Abs(Vector3.Dot(normal, Transform(Vector3.UnitX, vehicle))) > MinAlignment ? TakedownKind.TBone
+            : Vector3.Dot(normal, Transform(-Vector3.UnitZ, vehicle)) > MinAlignment ? TakedownKind.Rear
+            : TakedownKind.Simple;
+    }
+
+    private static Vector3 Transform(Vector3 direction, Vehicle car) =>
+        Vector3.Transform(direction, car.Body.Pose.Orientation);
+}

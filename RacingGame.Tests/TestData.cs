@@ -64,6 +64,9 @@ internal static class TestData
     public static CrashSettings CrashSettings { get; } =
         new SettingsFile<CrashSettings>(DataFolder.GetPath("crash.json")).Load();
 
+    public static RivalSettings RivalSettings { get; } =
+        new SettingsFile<RivalSettings>(DataFolder.GetPath("rivals.json")).Load();
+
     public static TrafficSettings TrafficSettings { get; } =
         new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();
 

@@ -38,10 +38,6 @@ internal sealed class PursuitDisplay
         {
             report.Show("FUNK: STRASSENSPERRE VORAUS", HudColors.Amber);
         }
-        else if (pursuit.State != PursuitState.None && police.HasNewWreck)
-        {
-            report.Show("STREIFENWAGEN ZERSTÖRT", HudColors.Green);
-        }
         else if (pursuit.State != PursuitState.None && police.HasFlatTires)
         {
             report.Show("REIFEN PLATT", HudColors.Red);

@@ -36,6 +36,9 @@ internal sealed class Game : IDisposable
     private const int PlayerStartSample = 10;
     private const int StartMargin = 5;
 
+    // In seconds of the game.
+    private const float MinTakedownPause = 5f;
+
     private readonly SceneObjects objects;
     private readonly TrackPlaces places;
     private readonly string roadName;
@@ -94,6 +97,10 @@ internal sealed class Game : IDisposable
     private DriverSettings opponentSettings;
     private DuelSettings duelSettings;
     private CrashSettings crashSettings;
+    private readonly RivalSettings rivalSettings;
+    private readonly SlowMotionSettings takedownSlowMotion;
+    private Vehicle? watchedCar;
+    private float timeSinceTakedown = float.PositiveInfinity;
     private SlowMotionSettings crashSlowMotion;
     private AtmosphereSettings atmosphereSettings;
     private TorchSettings torchSettings;
@@ -135,6 +142,9 @@ internal sealed class Game : IDisposable
         opponentSettings = opponentFile.Load();
         crashSettings = crashFile.Load();
         crashSlowMotion = crashSlowMotionFile.Load();
+        rivalSettings = new SettingsFile<RivalSettings>(DataFolder.GetPath("rivals.json")).Load();
+        takedownSlowMotion = new SettingsFile<SlowMotionSettings>(
+            DataFolder.GetPath("takedown-slow-motion.json")).Load();
         duelSettings = duelFile.Load();
         var graphicsSettings = graphicsFile.Load();
         atmosphereSettings = atmosphereFile.Load();
@@ -176,7 +186,7 @@ internal sealed class Game : IDisposable
         styling = new CarStyling(styles, career, storedGame.Style ?? CarStyle.Stock, storedGame.StyleParts);
         chaseCamera = new ChaseCamera(cameraSettings);
         crashEffects = new CrashEffects(particles);
-        wreckEffects = new WreckEffects(particles, crashEffects, PoliceForce.GetCarCount(policeSettings));
+        wreckEffects = new WreckEffects(particles);
         slowMotion = new SlowMotion(slowMotionFile.Load());
 
         window = Window.Create(WindowOptions.DefaultVulkan with
@@ -539,7 +549,8 @@ internal sealed class Game : IDisposable
             hasBoss,
             roadName,
             places.CreateHidingPlaces(editor.Terrain),
-            crashSettings);
+            crashSettings,
+            rivalSettings);
 
         // All others drive the stock car.
         result.Player.ApplySettings(tuning.Car);
@@ -645,6 +656,12 @@ internal sealed class Game : IDisposable
             playedTime += gameTime;
             Simulate(gameTime);
             particles.Update(gameTime);
+        }
+
+        // After a takedown, the player needs their own view again as soon as time passes normally.
+        if (!slowMotion.IsActive && scene.Crash is not { IsActive: true })
+        {
+            actionCamera.Stop();
         }
 
         UpdateCamera(deltaTime, gameTime);
@@ -830,6 +847,8 @@ internal sealed class Game : IDisposable
         for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
         {
             var crashCount = scene.Crash!.Count;
+            var takedownCount = scene.Takedowns?.Count ?? 0;
+            timeSinceTakedown += PhysicsWorld.TimeStep;
 
             if (scene.Step())
             {
@@ -841,10 +860,19 @@ internal sealed class Game : IDisposable
             {
                 WatchCrash(scene.Crash);
             }
+            else if (scene.Takedowns is { } takedowns && takedowns.Count > takedownCount)
+            {
+                WatchTakedown(takedowns.Last);
+            }
 
             crashEffects.Update(scene.World);
             wreckEffects.Update(scene.PoliceCars);
             wreckEffects.Update(scene.Player, scene.Crash.Damage);
+
+            for (var i = 0; i < scene.StreetRaces?.Opponents.Length; i++)
+            {
+                wreckEffects.Update(scene.StreetRaces.Opponents[i], scene.StreetRaces.GetDamage(i));
+            }
             tireEffects.Update(scene.World);
             bushEffects.Update(scene.World);
             scene.StepExhausts(particles);
@@ -901,8 +929,29 @@ internal sealed class Game : IDisposable
 
     private void WatchCrash(PlayerCrash crash)
     {
+        watchedCar = scene.Player;
         slowMotion.Start(crashSlowMotion);
         actionCamera.Start(scene.World, crash.Position, crash.Direction);
+    }
+
+    /// <summary>
+    /// Cuts to the wrecked car for a moment. Several takedowns in a row only show the first one, because the player
+    /// still has to drive.
+    /// </summary>
+    private void WatchTakedown(in Takedown takedown)
+    {
+        var body = takedown.Victim.Body;
+        crashEffects.AddBurst(body.Pose.Position, body.LinearVelocity);
+
+        if (scene.Crash!.IsActive || timeSinceTakedown < MinTakedownPause)
+        {
+            return;
+        }
+
+        timeSinceTakedown = 0f;
+        watchedCar = takedown.Victim;
+        slowMotion.Start(takedownSlowMotion);
+        actionCamera.Start(scene.World, body.Pose.Position, body.LinearVelocity);
     }
 
     /// <param name="realTime">The time since the last frame, which moves the free camera.</param>
@@ -939,7 +988,8 @@ internal sealed class Game : IDisposable
             }
             else if (actionCamera.IsActive)
             {
-                actionCamera.Update(scene.World, playerPose.Position, realTime, gameTime);
+                var watched = watchedCar!.GetInterpolatedPose(simulationTime.InterpolationAmount).Position;
+                actionCamera.Update(scene.World, watched, realTime, gameTime);
                 (cameraPose, cameraFieldOfView) = actionCamera.View;
             }
             else if (scene.Boss?.Entrance is { } entrance)

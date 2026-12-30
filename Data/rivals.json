@@ -1,0 +1,6 @@
+{
+  "minDamageKmh": 10,
+  "wreckKmh": 100,
+  "takedownKmh": 45,
+  "raceWreckTime": 4
+}

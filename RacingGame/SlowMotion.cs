@@ -5,16 +5,18 @@ namespace RacingGame;
 internal sealed class SlowMotion(SlowMotionSettings settings)
 {
     private SlowMotionSettings current = settings;
-    private bool isActive;
     private float elapsed;
 
     /// <summary>Can be replaced at any time.</summary>
     public SlowMotionSettings Settings { get; set; } = settings;
 
+    /// <summary>Whether time is slowed down.</summary>
+    public bool IsActive { get; private set; }
+
     /// <summary>Has no effect while time is already slowed down, so that several impacts count as one.</summary>
     public void Start()
     {
-        if (!isActive)
+        if (!IsActive)
         {
             Start(Settings);
         }
@@ -24,20 +26,20 @@ internal sealed class SlowMotion(SlowMotionSettings settings)
     public void Start(SlowMotionSettings other)
     {
         current = other;
-        isActive = true;
+        IsActive = true;
         elapsed = 0f;
     }
 
     public void Stop()
     {
-        isActive = false;
+        IsActive = false;
     }
 
     /// <param name="deltaTime">The real time since the last call in seconds.</param>
     /// <returns>The time that passes in the game.</returns>
     public float Advance(float deltaTime)
     {
-        if (!isActive)
+        if (!IsActive)
         {
             return deltaTime;
         }
@@ -46,7 +48,7 @@ internal sealed class SlowMotion(SlowMotionSettings settings)
 
         if (elapsed >= current.Duration + current.FadeDuration)
         {
-            isActive = false;
+            IsActive = false;
             return deltaTime;
         }
 

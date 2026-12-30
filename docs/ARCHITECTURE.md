@@ -628,9 +628,6 @@ bewusst eng:
 - **Mehrere Wagen:** `PoliceForce` hält alle Wagen von Anfang an bereit. Verstärkung erscheint außer Sicht und nur bei
   Sichtkontakt, damit bei der Suche niemand zufällig neben dem Spieler auftaucht. Der nächste Wagen fährt hinter dem
   Spieler, zwei neben ihm, der Rest wartet dahinter. Gefasst und entkommen gelten für den nächsten Wagen.
-- **Wracks:** `CarDamage` zählt jede plötzliche Änderung der Geschwindigkeit ab 10 km/h zusammen, bei 100 km/h ist der
-  Wagen ein Wrack. Das gilt nur bis 3 s nach einer Berührung mit dem Spieler. So zählt auch Abdrängen gegen eine Wand,
-  aber kein eigener Fahrfehler der Polizei. Wer 2 s auf dem Dach liegt, ist immer ein Wrack.
 - **Folgen:** Ein Wrack erhöht den Heat um eine halbe Stufe, rollt aus und bleibt als Hindernis liegen, bis es außer
   Sicht und 120 m entfernt ist. Erst dann wird sein Platz für neue Wagen frei. Abgefallene Teile nutzen denselben
   begrenzten Vorrat wie die Trümmer der Leitplanken.
@@ -687,6 +684,16 @@ bewusst eng:
   Etwa fünf harte Crashs ergeben einen Totalschaden. Er wird nicht gespeichert, denn das Spiel beginnt in der Werkstatt.
 - **Totalschaden:** Rennen, Duell und Beute der Nacht sind verloren, die Verfolgung endet, und das Auto steht repariert
   in der Werkstatt. Ohne Werkstatt, also auf dem Prototyp, beginnt es am Startplatz.
+- **Takedowns:** `RivalDamage` zählt bei Streifenwagen und Gegnern im Straßenrennen jede Änderung des Tempos ab 10 km/h
+  zusammen, bei 100 km/h ist das Auto ein Wrack. Ein einzelner Treffer mit 45 km/h reicht ebenfalls, ebenso eine Landung
+  auf dem Dach oder 1,6 s Schieben an einer Wand. Alle Werte stehen in `Data/rivals.json`.
+- **Schuld:** Es zählt nur, was bis 3 s nach einer Berührung mit dem Spieler geschieht, auch über ein Zivilauto, das er
+  angeschoben hat. Sonst zerlegen sich die anderen ohne sein Zutun. Wer 2 s auf dem Dach liegt, ist immer ein Wrack.
+- **Art:** Die Richtung der Berührung entscheidet zwischen T-Bone, Heck und Vertical, eine Wand macht daraus Grinding.
+  Besondere Arten bringen mehr Respekt. Jeder Takedown füllt den Boost.
+- **Im Rennen** steht der Gegner 4 s und fährt dann an einem freien Platz weiter. Mara im Canyon ist ausgenommen.
+- **Kamera:** höchstens ein Schnitt alle 5 s. Er dauert 1,45 s, in denen im Spiel nur etwa 0,4 s vergehen. Der Spieler
+  lenkt dabei weiter, bei 200 km/h sind es gut 20 m.
 - **Neu gesetzt statt gefahren** erkennt `PlayerCrash` selbst am Sprung der Position. So kann keine Stelle vergessen, ihn
   zu benachrichtigen.
 

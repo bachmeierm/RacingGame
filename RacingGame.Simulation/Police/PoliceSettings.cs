@@ -19,14 +19,6 @@ public sealed record PoliceSettings
     [ValueRange(0f, 3f)]
     public required float HeatPerWreck { get; init; }
 
-    /// <summary>A crash that changes the velocity of a police car by less than this does not harm it.</summary>
-    [ValueRange(1f, 60f, "km/h")]
-    public required float MinDamageKmh { get; init; }
-
-    /// <summary>A police car is a wreck when its crashes have changed its velocity by this much in total.</summary>
-    [ValueRange(20f, 500f, "km/h")]
-    public required float WreckKmh { get; init; }
-
     /// <summary>The time from one road block to the next.</summary>
     [ValueRange(5f, 300f, "s")]
     public required float RoadBlockInterval { get; init; }

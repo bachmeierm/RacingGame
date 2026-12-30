@@ -5,8 +5,8 @@ using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Effects;
 
-/// <summary>Lets damaged cars smoke, and sparks fly when a police car is wrecked.</summary>
-internal sealed class WreckEffects(ParticleSystem particles, CrashEffects crashEffects, int carCount)
+/// <summary>Lets damaged cars smoke.</summary>
+internal sealed class WreckEffects(ParticleSystem particles)
 {
     // From this damage on, the engine smokes.
     private const float MinSmokingDamage = 0.4f;
@@ -18,23 +18,12 @@ internal sealed class WreckEffects(ParticleSystem particles, CrashEffects crashE
     private const float Spread = 0.4f;
 
     private readonly Random random = new();
-    private readonly bool[] wereWrecked = new bool[carCount];
 
     /// <summary>Must be called after every step.</summary>
     public void Update(ReadOnlySpan<PoliceCar> cars)
     {
-        for (var i = 0; i < cars.Length; i++)
+        foreach (var car in cars)
         {
-            var car = cars[i];
-            var isWrecked = car.Vehicle.IsActive && car.IsWrecked;
-
-            if (isWrecked && !wereWrecked[i])
-            {
-                crashEffects.AddBurst(car.Vehicle.Body.Pose.Position, car.Vehicle.Body.LinearVelocity);
-            }
-
-            wereWrecked[i] = isWrecked;
-
             if (car.Vehicle.IsActive)
             {
                 Update(car.Vehicle, car.Damage);

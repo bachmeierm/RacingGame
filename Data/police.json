@@ -3,8 +3,6 @@
   "rammingKmh": 3,
   "heatTime": 40,
   "heatPerWreck": 0.5,
-  "minDamageKmh": 10,
-  "wreckKmh": 100,
   "roadBlockInterval": 25,
   "suvMass": 1.7,
   "flatTireGrip": 0.65,

@@ -1,3 +1,4 @@
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Streets;
@@ -150,7 +151,9 @@ public sealed class Career
     /// <param name="heatLevel">The level at the end of the pursuit.</param>
     public void AddEscape(int heatLevel) => AddDeed(Settings.EscapePerHeatLevel * heatLevel);
 
-    public void AddWreck() => AddDeed(Settings.Wreck);
+    /// <summary>The player has wrecked a police car or an opponent.</summary>
+    public void AddTakedown(TakedownKind kind) =>
+        AddDeed(Settings.Takedown + (kind == TakedownKind.Simple ? 0 : Settings.TakedownStyle));
 
     public void AddNearMiss() => AddDeed(Settings.NearMiss);
 

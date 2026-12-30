@@ -15,6 +15,11 @@ internal sealed class ContactSolver(int capacity)
     /// <summary>Stands for the static world in place of the index of a body.</summary>
     public const int StaticWorld = -1;
 
+    /// <summary>Stands for the static world and all bodies.</summary>
+    public const int Anything = -2;
+
+    private const int Nothing = -3;
+
     // The share of the penetration that is resolved per step, and the speed limit for it in m/s.
     private const float PushOutRate = 0.2f;
     private const float MaxPushOutSpeed = 3f;
@@ -109,7 +114,12 @@ internal sealed class ContactSolver(int capacity)
     }
 
     /// <summary>Finds the contact that pushed hardest against a body in the last step.</summary>
-    public bool TryGetHardestContact(ReadOnlySpan<RigidBody> bodies, int bodyIndex, out SurfaceContact contact)
+    /// <param name="bodies">All bodies.</param>
+    /// <param name="bodyIndex">The body.</param>
+    /// <param name="otherIndex">What it has to touch, <see cref="StaticWorld"/> or <see cref="Anything"/>.</param>
+    /// <param name="contact">Receives the contact.</param>
+    public bool TryGetHardestContact(
+        ReadOnlySpan<RigidBody> bodies, int bodyIndex, int otherIndex, out SurfaceContact contact)
     {
         var hardest = -1;
         var impulse = 0f;
@@ -118,7 +128,11 @@ internal sealed class ContactSolver(int capacity)
         {
             ref readonly var candidate = ref constraints[i];
 
-            if ((candidate.BodyIndex == bodyIndex || candidate.ObstacleIndex == bodyIndex) &&
+            var other = candidate.BodyIndex == bodyIndex ? candidate.ObstacleIndex
+                : candidate.ObstacleIndex == bodyIndex ? candidate.BodyIndex
+                : Nothing;
+
+            if (other != Nothing && (other == otherIndex || otherIndex == Anything) &&
                 candidate.NormalImpulse > impulse)
             {
                 hardest = i;

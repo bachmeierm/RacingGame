@@ -202,7 +202,18 @@ public sealed class Vehicle
     /// <summary>Finds the hardest contact of the body with the world or another body in the last step.</summary>
     /// <returns>False if at most the wheels touched something.</returns>
     public bool TryGetHardestContact(out SurfaceContact contact) =>
-        physics.TryGetHardestContact(bodyIndex, out contact);
+        physics.TryGetHardestContact(bodyIndex, ContactSolver.Anything, out contact);
+
+    /// <summary>Finds the hardest contact with another vehicle in the last step.</summary>
+    public bool TryGetContact(Vehicle other, out SurfaceContact contact) =>
+        physics.TryGetHardestContact(bodyIndex, other.bodyIndex, out contact);
+
+    /// <summary>Finds the hardest contact of the body with the static world in the last step.</summary>
+    public bool TryGetWorldContact(out SurfaceContact contact) =>
+        physics.TryGetHardestContact(bodyIndex, ContactSolver.StaticWorld, out contact);
+
+    /// <returns>True if the bodies of both vehicles touched each other in the last step.</returns>
+    public bool IsTouching(Vehicle other) => TryGetContact(other, out _);
 
     /// <param name="wheel">Front left, front right, rear left, rear right.</param>
     /// <returns>How far the spring is compressed in meters, 0 while the wheel is in the air.</returns>

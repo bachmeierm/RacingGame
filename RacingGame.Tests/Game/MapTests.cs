@@ -150,7 +150,8 @@ public sealed class MapTests : HudFixture
         Streets.GetStartPose(),
         TestData.ExhaustSettings,
         trafficSettings: TestData.TrafficSettings,
-        policeSettings: TestData.PoliceSettings);
+        policeSettings: TestData.PoliceSettings,
+            rivalSettings: TestData.RivalSettings);
 
     private void Draw(Minimap minimap, GameScene scene)
     {

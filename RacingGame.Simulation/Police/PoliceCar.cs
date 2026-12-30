@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Traffic;
@@ -20,12 +21,13 @@ public sealed class PoliceCar
     private readonly PoliceSettings settings;
     private readonly Civilian calmDriver;
     private readonly PursuitDriver pursuitDriver;
-    private readonly CarDamage damage;
+    private readonly RivalDamage damage;
 
     internal PoliceCar(
         GameWorld world,
         Vehicle player,
         PoliceSettings settings,
+        RivalSettings rivalSettings,
         Civilian calmDriver,
         PursuitDriver pursuitDriver,
         bool isSuv)
@@ -35,7 +37,7 @@ public sealed class PoliceCar
         this.settings = settings;
         this.calmDriver = calmDriver;
         this.pursuitDriver = pursuitDriver;
-        damage = new CarDamage(settings);
+        damage = new RivalDamage(calmDriver.Vehicle, player, rivalSettings);
         IsSuv = isSuv;
         calmDriver.Vanish();
     }
@@ -80,7 +82,7 @@ public sealed class PoliceCar
     internal void Appear(MapPlace place)
     {
         calmDriver.Appear(place);
-        damage.Reset(Vehicle);
+        damage.Reset();
     }
 
     /// <summary>Stands still at a place until <see cref="Vanish"/>.</summary>
@@ -88,26 +90,26 @@ public sealed class PoliceCar
     {
         Vehicle.Reset(pose, Vector3.Zero);
         Vehicle.Input = Parked;
-        damage.Reset(Vehicle);
+        damage.Reset();
         IsBlocking = true;
     }
 
     /// <summary>Must be called once in every step while the car is active.</summary>
-    /// <param name="isTouched">Whether the player touched the car in the last step.</param>
+    /// <param name="takedowns">Receives a wreck that is the fault of the player, or null if nobody counts.</param>
     /// <param name="isBuried">Whether a pursuit breaker falls on the car.</param>
     /// <returns>True if the car has just become a wreck.</returns>
-    internal bool TakeDamage(bool isTouched, bool isBuried)
+    internal bool TakeDamage(Takedowns? takedowns, bool isBuried)
     {
         if (IsWrecked)
         {
             return false;
         }
 
-        damage.Step(Vehicle, isTouched);
+        damage.Step(takedowns);
 
         if (isBuried)
         {
-            damage.Destroy();
+            damage.Bury();
         }
 
         if (!IsWrecked)
@@ -121,6 +123,11 @@ public sealed class PoliceCar
         HuntingTime = 0f;
         IsBlocking = false;
         IsSeeing = false;
+
+        if (damage.IsBlamed)
+        {
+            takedowns?.Add(damage.Kind, Vehicle);
+        }
 
         return true;
     }

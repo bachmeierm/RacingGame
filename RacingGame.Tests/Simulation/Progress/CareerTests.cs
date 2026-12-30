@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Streets;
@@ -11,7 +12,8 @@ public sealed class CareerTests
     private static readonly ProgressSettings Settings = TestData.ProgressSettings with
     {
         EscapePerHeatLevel = 100,
-        Wreck = 50,
+        Takedown = 50,
+        TakedownStyle = 25,
         NearMiss = 5,
         Race = 300,
         MoneyPerRespect = 2f,
@@ -31,7 +33,7 @@ public sealed class CareerTests
     {
         var career = new Career(Settings, Races);
         career.AddNearMiss();
-        career.AddWreck();
+        career.AddTakedown(TakedownKind.Simple);
         career.AddEscape(heatLevel: 3);
 
         Assert.That(career.Respect.Tonight, Is.EqualTo(355));
@@ -63,7 +65,7 @@ public sealed class CareerTests
         Assert.That(career.HasJustSaved, Is.False, "There was nothing to save.");
         Assert.That(career.ChangeCount, Is.Zero);
 
-        career.AddWreck();
+        career.AddTakedown(TakedownKind.Simple);
         career.Save();
         career.LoseTonight();
 

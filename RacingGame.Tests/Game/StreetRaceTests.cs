@@ -3,6 +3,7 @@ using NUnit.Framework;
 using RacingGame.Editor;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Races;
@@ -151,11 +152,19 @@ public sealed class StreetRaceTests
             game.Start();
             game.Skip(StreetRacePhase.Countdown);
             var player = new StreetRacer(
-                Map, game.World, game.Player, game.Player, game.Race, racer: 0, level: 1, driving);
+                Map,
+                game.World,
+                game.Player,
+                game.Player,
+                game.Race,
+                racer: 0,
+                level: 1,
+                driving,
+                TestData.RivalSettings);
 
             while (game.Race.Phase != StreetRacePhase.Finished)
             {
-                player.Step();
+                player.Step(takedowns: null);
                 game.Step(game.Player.Input);
             }
 
@@ -179,6 +188,56 @@ public sealed class StreetRaceTests
         }
 
         Assert.That(game.Race.GetNextGate(1), Is.EqualTo(2));
+    }
+
+    [Test]
+    public void AnOpponentWhoIsTakenDownLosesTimeAndComesBack()
+    {
+        var game = new Game(seed: 1, GetEvent(StreetRaceKind.Sprint));
+        game.Start();
+        game.Skip(StreetRacePhase.Countdown);
+
+        for (var i = 0; i < 3 * StepsPerSecond; i++)
+        {
+            game.Step();
+        }
+
+        var before = Allocations.StartMeasuring();
+        var opponent = game.Races.Opponents[0];
+        var pose = opponent.Body.Pose;
+        var forward = Vector3.Transform(-Vector3.UnitZ, pose.Orientation);
+        game.Player.Reset(
+            pose with { Position = pose.Position + forward * -7f }, opponent.Body.LinearVelocity + forward * 35f);
+
+        for (var i = 0; i < StepsPerSecond && game.Takedowns.Count == 0; i++)
+        {
+            game.Step();
+        }
+
+        var count = game.Takedowns.Count;
+        var victim = game.Takedowns.Last.Victim;
+        var damage = game.Races.GetDamage(0);
+        game.Player.Reset(pose with { Position = pose.Position + forward * -40f }, Vector3.Zero);
+        var steps = 0;
+
+        for (; steps < 20 * StepsPerSecond && game.Races.GetDamage(0) >= 1f; steps++)
+        {
+            game.Step();
+        }
+
+        for (var i = 0; i < 3 * StepsPerSecond; i++)
+        {
+            game.Step();
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.That(count, Is.EqualTo(1));
+        Assert.That(victim, Is.SameAs(opponent));
+        Assert.That(damage, Is.EqualTo(1f));
+        Assert.That(
+            steps / (float)StepsPerSecond, Is.EqualTo(TestData.RivalSettings.RaceWreckTime).Within(0.1f));
+        Assert.That(opponent.ForwardSpeed, Is.GreaterThan(5f));
+        Assert.That(allocated, Is.Zero);
     }
 
     [Test]
@@ -495,6 +554,7 @@ public sealed class StreetRaceTests
                 [],
                 [Streets.CreateCollision(), RoadProfile.CreateCollision(Canyon), BuildingCollision.Create(buildings)!],
                 terrain);
+            Takedowns = new Takedowns(World, Player, FirstTrafficCar, TestData.TrafficSettings.CarCount);
             Races = new StreetRaces(
                 Map,
                 World,
@@ -502,13 +562,20 @@ public sealed class StreetRaceTests
                 World.Vehicles[1..FirstTrafficCar],
                 [offered],
                 TestData.StreetRaceSettings,
-                boss: World.Vehicles[^1]) { OffersBossRace = true };
+                TestData.RivalSettings,
+                boss: World.Vehicles[^1])
+            {
+                Takedowns = Takedowns,
+                OffersBossRace = true
+            };
             World.Vehicles[^1].Deactivate();
             JumpTo(offered.Course.Gates[0]);
             traffic = new CityTraffic(Map, World, FirstTrafficCar, TestData.TrafficSettings, seed);
         }
 
         public GameWorld World { get; }
+
+        public Takedowns Takedowns { get; }
 
         public StreetRaces Races { get; }
 
@@ -524,6 +591,7 @@ public sealed class StreetRaceTests
             Player.Input = input;
             Races.Step();
             World.Step();
+            Takedowns.Step();
         }
 
         public void Start(bool hasIntro = false)

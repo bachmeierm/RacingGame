@@ -3,6 +3,7 @@ using NUnit.Framework;
 using RacingGame.Editor;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Police;
@@ -40,7 +41,7 @@ public sealed class PoliceTests
     {
         var game = new Chase(seed);
         game.StartPursuit();
-        game.Night.Career.AddWreck();
+        game.Night.Career.AddTakedown(TakedownKind.Simple);
 
         // Flees for a while and gives up then.
         var result = game.Run(seconds: 120f, time => time < 15f ? 25f : 0f);
@@ -77,7 +78,7 @@ public sealed class PoliceTests
     public void RespectOnlyGetsSavedInTheHideoutWithoutPursuers()
     {
         var game = new Chase(seed: 1);
-        game.Night.Career.AddWreck();
+        game.Night.Career.AddTakedown(TakedownKind.Simple);
         game.StartPursuit();
         var tonight = game.Night.Career.Respect.Tonight;
         game.EnterHideout();
@@ -227,12 +228,13 @@ public sealed class PoliceTests
         }
 
         TestContext.Out.WriteLine($"Wrecked after {crashes} crashes");
-        Assert.That(crashes, Is.InRange(2, 4));
+        Assert.That(crashes, Is.InRange(1, 3));
         Assert.That(car.IsHunting, Is.False);
-        Assert.That(game.Police.HasNewWreck);
+        Assert.That(game.TakedownCount, Is.EqualTo(1));
+        Assert.That(game.LastTakedown, Is.EqualTo(TakedownKind.Rear));
         Assert.That(game.Police.Heat.Progress, Is.GreaterThan(heat + 0.4f));
         Assert.That(game.CountCarParts(), Is.GreaterThan(3));
-        Assert.That(game.Night.Career.Respect.Tonight, Is.GreaterThanOrEqualTo(TestData.ProgressSettings.Wreck));
+        Assert.That(game.Night.Career.Respect.Tonight, Is.GreaterThanOrEqualTo(TestData.ProgressSettings.Takedown));
 
         // The wreck rolls to a stop before others arrive, and gets cleared away as soon as nobody can see it.
         game.Run(seconds: 5.5f, _ => 0f);
@@ -240,21 +242,6 @@ public sealed class PoliceTests
         game.HidePlayer();
         game.Run(seconds: 5f, _ => 0f);
         Assert.That(car.IsWrecked && car.Vehicle.IsActive, Is.False);
-    }
-
-    [Test]
-    public void ThePoliceOnlyWrecksWithTheHelpOfThePlayer()
-    {
-        var game = new Chase(seed: 1);
-        game.StartPursuit();
-        var car = game.PatrolCar;
-
-        for (var i = 0; i < 10; i++)
-        {
-            game.StopPoliceSuddenly();
-        }
-
-        Assert.That(car.Damage, Is.Zero);
     }
 
     [Test]
@@ -453,12 +440,12 @@ public sealed class PoliceTests
         game.StartPursuit();
         game.PlacePolice(place, isBackwards: false);
         var patrol = game.PatrolCar;
-        var wrecks = game.Police.WreckCount;
 
         game.RamRoadside(0);
 
         Assert.That(patrol.IsWrecked);
-        Assert.That(game.Police.WreckCount, Is.EqualTo(wrecks + 1));
+        Assert.That(game.TakedownCount, Is.EqualTo(1));
+        Assert.That(game.LastTakedown, Is.EqualTo(TakedownKind.PursuitBreaker));
     }
 
     [Test]
@@ -501,6 +488,7 @@ public sealed class PoliceTests
         private readonly RouteDriver driver;
         private readonly Random random;
         private readonly RiskyDriving risk;
+        private readonly Takedowns takedowns;
 
         // Every test needs its own meshes, because their queries are not thread-safe.
         public Chase(int seed, params StaticBox[] obstacles)
@@ -531,6 +519,11 @@ public sealed class PoliceTests
             PutPlayerOnStreet();
             traffic = new CityTraffic(
                 Map, world, firstVehicle: 1 + PoliceForce.GetCarCount(TestData.PoliceSettings), TestData.TrafficSettings, seed);
+            takedowns = new Takedowns(
+                world,
+                Player,
+                firstCivilian: 1 + PoliceForce.GetCarCount(TestData.PoliceSettings),
+                TestData.TrafficSettings.CarCount);
             Police = new PoliceForce(
                 Map,
                 world,
@@ -539,8 +532,10 @@ public sealed class PoliceTests
                 traffic,
                 TestData.TrafficSettings,
                 TestData.PoliceSettings with { HeatTime = heatTime ?? TestData.PoliceSettings.HeatTime },
+                TestData.RivalSettings,
                 seed)
             {
+                Takedowns = takedowns,
                 Breakers = new PursuitBreakers(world),
                 HidingPlaces = hidingPlaces ?? []
             };
@@ -549,6 +544,7 @@ public sealed class PoliceTests
             Night = new Night(
                 risk,
                 Police,
+                takedowns,
                 new Hideout(workshop, workshop.CreateGate(), Player),
                 new Career(TestData.ProgressSettings, []));
             driver = new RouteDriver(
@@ -562,6 +558,10 @@ public sealed class PoliceTests
         public PoliceForce Police { get; }
 
         public Night Night { get; }
+
+        public int TakedownCount => takedowns.Count;
+
+        public TakedownKind LastTakedown => takedowns.Last.Kind;
 
         public WorldPosition PlayerPosition => Player.Body.Pose.Position;
 
@@ -816,16 +816,6 @@ public sealed class PoliceTests
             }
 
             Assert.That(isHit, "The police missed the player.");
-        }
-
-        /// <summary>Changes the velocity of the police car like a wall would, far away from the player.</summary>
-        public void StopPoliceSuddenly()
-        {
-            var forward = Vector3.Transform(-Vector3.UnitZ, Patrol.Body.Pose.Orientation);
-            Patrol.Reset(Patrol.Body.Pose, forward * 20f);
-            Police.Step(isOnDuty: true);
-            Patrol.Reset(Patrol.Body.Pose, Vector3.Zero);
-            Police.Step(isOnDuty: true);
         }
 
         public void TurnPoliceOver()
