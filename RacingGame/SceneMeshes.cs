@@ -14,6 +14,7 @@ internal sealed class SceneMeshes(Renderer renderer)
     private readonly List<Entry> roadMeshes = [];
     private readonly List<Entry> countryRoadMeshes = [];
     private readonly List<Entry> terrainTiles = [];
+    private readonly List<Entry> tunnelCovers = [];
     private readonly List<Entry> streetMeshes = [];
     private readonly List<Entry> buildingMeshes = [];
 
@@ -108,6 +109,20 @@ internal sealed class SceneMeshes(Renderer renderer)
         ResizeInstances();
     }
 
+    /// <param name="cover">The hill above all tunnels, or null without one.</param>
+    /// <param name="ground">The terrain without roads.</param>
+    public void ShowTunnelCover(TunnelCover? cover, HeightField ground)
+    {
+        foreach (var entry in tunnelCovers)
+        {
+            renderer.RemoveMesh(entry.Mesh);
+        }
+
+        tunnelCovers.Clear();
+        tunnelCovers.AddRange(cover == null ? [] : TerrainMeshes.CreateCover(cover, ground).Select(Upload));
+        ResizeInstances();
+    }
+
     /// <param name="cameraPosition">The origin of the result.</param>
     /// <returns>The meshes relative to the camera. Only valid until the next call.</returns>
     public ReadOnlySpan<MeshInstance> CreateInstances(WorldPosition cameraPosition)
@@ -117,6 +132,7 @@ internal sealed class SceneMeshes(Renderer renderer)
         AddInstances(roadMeshes, cameraPosition, instances, ref next);
         AddInstances(countryRoadMeshes, cameraPosition, instances, ref next);
         AddInstances(terrainTiles, cameraPosition, instances, ref next);
+        AddInstances(tunnelCovers, cameraPosition, instances, ref next);
 
         return instances;
     }
@@ -169,7 +185,8 @@ internal sealed class SceneMeshes(Renderer renderer)
     private void ResizeInstances()
     {
         Array.Resize(
-            ref instances, fixedMeshes.Count + roadMeshes.Count + countryRoadMeshes.Count + terrainTiles.Count);
+            ref instances,
+            fixedMeshes.Count + roadMeshes.Count + countryRoadMeshes.Count + terrainTiles.Count + tunnelCovers.Count);
     }
 
     private readonly record struct Entry(int Mesh, WorldPosition Origin);

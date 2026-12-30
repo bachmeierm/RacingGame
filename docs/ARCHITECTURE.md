@@ -224,6 +224,17 @@ bewusst eng:
 - **Zeichnen:** ein Netz je Block. Mit allen Gebäuden braucht die GPU in der Stadt bei 2560 × 1440 im Mittel 2,7 ms auf
   Low und 6,1 ms auf Ultra, höchstens 3,8 und 7,9 ms (Release, RTX 2070, 60 Stellen, ohne Straßenlampen und Spiegelung).
 
+### Brücken und Tunnel: Merkmal eines Straßenpunkts
+- **Daten:** Jeder Punkt einer Landstraße sagt, was die Straße bis zum nächsten Punkt trägt: Boden, Brücke oder Tunnel
+  (`RoadStructure`). Alles andere folgt daraus. Der Editor zeigt beides, setzen lässt es sich nur in der Datei.
+- **Brücke:** Das Gelände darunter bleibt, wie es ist. `BridgePillars` stellt Pfeiler auf, aber nie auf eine andere
+  Straße.
+- **Tunnel:** Die Straße schneidet einen Graben mit steilen Wänden in das Gelände. Wände und Decke sind Teile der
+  Straße wie Leitplanken. Darüber schließt `TunnelCover` den Hügel mit der Form des Geländes ohne Straßen.
+- **Portal:** Die ersten 4 m sind breiter und 11 m hoch und verdecken den Rand der Böschung. Der Hügel muss dort 7 bis
+  10 m über der Straße liegen, sonst ragt die Decke heraus oder über dem Portal bleibt ein Loch.
+- **Grenze:** Über einem Tunnel darf keine andere Straße in den Boden schneiden. Eine Brücke darüber geht.
+
 ### Gelände: Höhenraster
 - **Kollision:** Die Dreiecke entstehen bei jeder Abfrage direkt aus den Höhen, samt Kanteninformation wie bei den
   Netzen. Als fertiges Netz bräuchten 2 × 2 km über 100 MB, das Raster braucht 4 MB.
@@ -232,7 +243,8 @@ bewusst eng:
   nach Abstand, damit keine Stufe entsteht.
 - **Straßenrand:** Die Seiten der Fahrbahn sind abgeschrägt. So kommt ein Auto vom Gelände wieder hinauf, statt an
   einer Stufe hängen zu bleiben.
-- **Nicht möglich:** Straßen, die sich über- oder unterqueren. Das Raster kennt an jeder Stelle nur eine Höhe.
+- **Nur eine Höhe je Stelle:** Das Raster ist immer die unterste Ebene. Was darüber liegt, ist ein eigenes Netz, siehe
+  Brücken und Tunnel. Löcher im Raster bräuchten dagegen Sonderfälle in jeder Abfrage.
 - **Datei:** binär mit Version im Kopf, siehe `TerrainFile`. Zerstörte Dateien werden beim Laden abgelehnt.
 - **Zeichnen:** Kacheln aus 128 × 128 Zellen, ohne Aussortieren unsichtbarer Kacheln und ohne Detailstufen. Mit dem
   Canyon allein (834 × 1279 Punkte) brauchte die GPU bei 1440p nur etwa 0,6 ms für die ganze Szene (RTX 2070). Mit dem Viertel sind es

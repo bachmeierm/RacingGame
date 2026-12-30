@@ -21,6 +21,10 @@ public readonly record struct RoadPoint(
     RoadSide Left,
     RoadSide Right)
 {
+    /// <summary>What carries the road up to the next point.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public RoadStructure Structure { get; init; }
+
     // A method, because a property would be stored in the file.
     public WorldPosition GetPosition() => new(X, Y, Z);
 }

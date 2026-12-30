@@ -43,14 +43,18 @@ public sealed class RoadsideViewTests
     }
 
     [Test]
-    public void EveryKindFitsIntoItsBoxesAndStandsOnTheGround([Values] RoadsideKind kind)
+    public void EveryKindFitsIntoItsBoxesAndStandsOnItsPlace([Values] RoadsideKind kind)
     {
         var view = new RoadsideView(CreateWorld([CreateObject(kind, z: -10)]));
         var boxes = new BoxInstance[RoadsideBoxes.MaxCount];
         var count = RoadsideBoxes.Write(kind, CreateObject(kind, z: 0).Pose, isLit: true, default, boxes);
 
         Assert.That(view.InstanceCapacity, Is.GreaterThanOrEqualTo(count));
-        Assert.That(boxes.Take(count).Min(GetLowest), Is.InRange(-0.3f, 0f));
+
+        if (!TestData.IsAboveCars(kind))
+        {
+            Assert.That(boxes.Take(count).Min(GetLowest), Is.InRange(-0.3f, 0f));
+        }
     }
 
     [Test]

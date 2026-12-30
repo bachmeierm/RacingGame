@@ -21,7 +21,7 @@ public sealed class RoadsideObjectsTests
         [Values(40f, 120f, 300f)] float speedKmh,
         [Values(0f, 0.8f)] float side)
     {
-        Assume.That(StandingObject.IsSolid(kind), Is.False);
+        Assume.That(StandingObject.IsSolid(kind) || TestData.IsAboveCars(kind), Is.False);
         var world = CreateWorld(speedKmh, new RoadsideObject(kind, side, -Distance, YawDegrees: 0f));
         var free = CreateWorld(speedKmh);
         var seconds = Distance / (speedKmh / 3.6f) + 1.5f;

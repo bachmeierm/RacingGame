@@ -81,6 +81,11 @@ internal static class RoadsideBoxes
                 AddHarborLamp(ref writer, isLit);
                 break;
 
+            case RoadsideKind.TunnelLamp:
+                writer.Add(new Vector3(0f, 0.03f, 0f), new Vector3(0.22f, 0.05f, 0.9f), Steel);
+                AddTunnelLampLight(ref writer, isLit);
+                break;
+
             case RoadsideKind.PoliceBarrier:
                 AddPoliceBarrier(ref writer);
                 break;
@@ -166,9 +171,19 @@ internal static class RoadsideBoxes
         {
             AddHarborLampLight(ref writer, isLit: true);
         }
+        else if (kind == RoadsideKind.TunnelLamp)
+        {
+            AddTunnelLampLight(ref writer, isLit: true);
+        }
 
         return writer.Count;
     }
+
+    private static void AddTunnelLampLight(ref RoadsideWriter writer, bool isLit) => writer.Add(
+        new Vector3(0f, -0.04f, 0f),
+        new Vector3(0.16f, 0.03f, 0.85f),
+        White,
+        emission: isLit ? LampGlow : Vector3.Zero);
 
     /// <param name="writer">Receives the boxes.</param>
     /// <param name="side">1 for an arrow to the right as the driver sees it, -1 for one to the left.</param>

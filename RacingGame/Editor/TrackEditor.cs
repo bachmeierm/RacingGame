@@ -71,6 +71,7 @@ internal sealed class TrackEditor
         clearance = new RoadClearance(Road, Terrain, Streets);
         meshes.ShowRoad(Road);
         meshes.ShowTerrain(Terrain);
+        ShowStructures(track.Terrain);
 
         if (Streets != null)
         {
@@ -96,6 +97,9 @@ internal sealed class TrackEditor
 
     /// <summary>The terrain with road and streets cut into it.</summary>
     public HeightField Terrain { get; private set; }
+
+    /// <summary>The solid parts of bridges and tunnels that do not belong to a road.</summary>
+    public RoadStructures Structures { get; private set; } = RoadStructures.None;
 
     /// <summary>What stands beside the visible road.</summary>
     public StandingObject[] Roadside { get; private set; }
@@ -357,6 +361,15 @@ internal sealed class TrackEditor
         history.Preview(history.Current.WithPoints(points));
     }
 
+    /// <param name="ground">The terrain without roads.</param>
+    private void ShowStructures(HeightField ground)
+    {
+        Road[] roads = [Road, .. Streets?.Roads ?? []];
+        var cover = TunnelCover.Create(ground, Terrain, roads);
+        Structures = new RoadStructures(cover?.CreateCollision(ground), BridgePillars.Create(roads, Terrain));
+        meshes.ShowTunnelCover(cover, ground);
+    }
+
     /// <summary>Shows the buildings and creates the plants and all other things between them.</summary>
     private void ShowBuildings(StreetNetwork network, StreetPlan plan)
     {
@@ -368,7 +381,12 @@ internal sealed class TrackEditor
             PlantingPlanner.Place(network, plan.Blocks, blocks, Terrain, lamps),
             plant => !IsInDriveway(plant.Position));
         var props = StreetPropPlanner.Place(network, plan.Blocks, lamps, cityPlants, blocks[^1]);
-        streetObjects = [.. lamps, .. props.Where(item => !IsInDriveway(item.Pose.Position))];
+        streetObjects =
+        [
+            .. lamps,
+            .. props.Where(item => !IsInDriveway(item.Pose.Position)),
+            .. TunnelLampPlanner.Place([Road, .. network.Roads])
+        ];
         meshes.ShowBuildings(blocks);
 
         bool IsInDriveway(WorldPosition position) => workshop?.IsInDriveway(position) == true;
@@ -421,6 +439,7 @@ internal sealed class TrackEditor
             Terrain = TerrainFitting.Fit(current.Terrain, Road, Streets);
             clearance = new RoadClearance(Road, Terrain, Streets);
             meshes.ShowTerrain(Terrain);
+            ShowStructures(current.Terrain);
 
             // The blocks of an invalid plan do not fit to the visible streets.
             if (Streets != null && streetError.Length == 0)

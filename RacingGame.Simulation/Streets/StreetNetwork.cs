@@ -68,6 +68,9 @@ public sealed class StreetNetwork
     /// <summary>In the order of the plan.</summary>
     public ReadOnlySpan<Street> Streets => streets;
 
+    /// <summary>The curves of all streets.</summary>
+    public IEnumerable<Road> Roads => streets.Select(street => street.Road);
+
     /// <summary>In the order of the plan.</summary>
     public ReadOnlySpan<StreetJunction> Junctions => junctions;
 
@@ -391,7 +394,10 @@ public sealed class StreetNetwork
                 line.Width,
                 isBend ? country?.BankDegrees ?? 0f : 0f,
                 country?.Left ?? side,
-                country?.Right ?? side);
+                country?.Right ?? side)
+            {
+                Structure = isBend ? country?.Structure ?? RoadStructure.None : RoadStructure.None
+            };
         }
 
         try

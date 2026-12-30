@@ -8,6 +8,7 @@ using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Traffic;
 using RacingGame.Simulation.Vehicles;
@@ -21,6 +22,9 @@ internal static class TestData
 {
     public static VehicleSettings CarSettings { get; } =
         new SettingsFile<VehicleSettings>(DataFolder.GetPath("test-car.json")).Load();
+
+    /// <returns>True for roadside objects that hang or lie higher than any car.</returns>
+    public static bool IsAboveCars(RoadsideKind kind) => kind is RoadsideKind.TunnelLamp;
 
     public static ChaseCameraSettings CameraSettings { get; } =
         new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json")).Load();

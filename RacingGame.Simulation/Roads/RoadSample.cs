@@ -23,6 +23,9 @@ public readonly record struct RoadSample(
     // Higher than the center of any car.
     private const float MaxHeightAboveSurface = 2f;
 
+    /// <summary>What carries the road up to the next cross-section.</summary>
+    public RoadStructure Structure { get; init; }
+
     public Vector3 Up => Vector3.Cross(Right, Forward);
 
     public RoadSide GetSide(bool isLeft) => isLeft ? LeftSide : RightSide;

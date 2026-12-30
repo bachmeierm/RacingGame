@@ -43,7 +43,9 @@ public static class RoadProfile
 
     /// <returns>The distance from the center line within which all corners on one side lie.</returns>
     public static float GetReach(in RoadSample sample, bool isLeft) =>
-        sample.GetSide(isLeft).Barrier == RoadBarrier.Rock
+        sample.Structure == RoadStructure.Tunnel
+            ? GetBarrierDistance(sample, isLeft) + TunnelProfile.WallThickness
+            : sample.GetSide(isLeft).Barrier == RoadBarrier.Rock
             ? GetBarrierDistance(sample, isLeft) + RockFace.MaxDepth
             : GetSurfaceEdge(sample, isLeft) + SideWidth;
 
@@ -101,19 +103,51 @@ public static class RoadProfile
             }
         }
 
+        AddCeilings(samples, result);
+
         return result;
+    }
+
+    private static void AddCeilings(ReadOnlySpan<RoadSample> samples, List<RoadBody> result)
+    {
+        for (var first = 0; first < samples.Length - 1; first++)
+        {
+            if (samples[first].Structure != RoadStructure.Tunnel)
+            {
+                continue;
+            }
+
+            var last = first + 1;
+
+            while (last < samples.Length - 1 && samples[last].Structure == RoadStructure.Tunnel)
+            {
+                last++;
+            }
+
+            result.Add(new RoadBody(RoadShape.TunnelCeiling, IsLeft: false, first, last));
+            first = last;
+        }
     }
 
     private static float GetBarrierDistance(in RoadSample sample, bool isLeft) =>
         sample.Width / 2f + sample.GetSide(isLeft).ShoulderWidth;
 
     /// <returns>The same shape for all guardrails, because a joint between two bodies would catch cars.</returns>
-    private static RoadShape? GetShape(in RoadSample sample, bool isLeft) => sample.GetSide(isLeft).Barrier switch
-    {
-        RoadBarrier.None => null,
-        RoadBarrier.Rock => RoadShape.Rock,
-        _ => RoadShape.Guardrail
-    };
+    private static RoadShape? GetShape(in RoadSample sample, bool isLeft) =>
+        sample.Structure == RoadStructure.Tunnel
+            ? RoadShape.TunnelWall
+            : sample.GetSide(isLeft).Barrier switch
+            {
+                RoadBarrier.None => null,
+                RoadBarrier.Rock => RoadShape.Rock,
+                _ => RoadShape.Guardrail
+            };
+
+    /// <returns>True if one of the shapes is a guardrail that leads into the other one.</returns>
+    private static bool Overlaps(RoadShape shape, RoadShape? neighbor) =>
+        shape == RoadShape.Guardrail
+            ? neighbor is RoadShape.Rock or RoadShape.TunnelWall
+            : neighbor == RoadShape.Guardrail;
 
     private static RoadBody CreateBarrier(
         ReadOnlySpan<RoadSample> samples,
@@ -122,13 +156,11 @@ public static class RoadProfile
         int first,
         int last)
     {
-        var isRock = shape == RoadShape.Rock;
-        var neighbor = isRock ? RoadShape.Guardrail : RoadShape.Rock;
-        var overlap = isRock ? RockOverlap : GuardrailOverlap;
+        var overlap = shape == RoadShape.Guardrail ? GuardrailOverlap : RockOverlap;
         var end = samples.Length - 1;
 
-        var hasFirstOverlap = first > 0 && GetShape(samples[first - 1], isLeft) == neighbor;
-        var hasLastOverlap = last < end && GetShape(samples[last], isLeft) == neighbor;
+        var hasFirstOverlap = first > 0 && Overlaps(shape, GetShape(samples[first - 1], isLeft));
+        var hasLastOverlap = last < end && Overlaps(shape, GetShape(samples[last], isLeft));
         var firstOverlap = hasFirstOverlap ? Math.Min(overlap, first) : 0;
         var lastOverlap = hasLastOverlap ? Math.Min(overlap, end - last) : 0;
         var freeLength = Math.Min(GuardrailOverlap, (last - first) / 2);
@@ -192,6 +224,20 @@ public static class RoadProfile
                 count = RockFace.CornerCount;
                 RockFace.GetCorners(sample.Distance, body.GetDistanceToEnd(index), outline);
                 PlaceRock(outline[..count], side, body.IsLeft);
+                break;
+
+            case RoadShape.TunnelWall:
+                count = 4;
+                TunnelProfile.GetWall(side, body.IsLeft, body.GetDistanceToEnd(index), outline);
+                break;
+
+            case RoadShape.TunnelCeiling:
+                count = 4;
+                TunnelProfile.GetCeiling(
+                    GetBarrierDistance(sample, isLeft: true),
+                    GetBarrierDistance(sample, isLeft: false),
+                    body.GetDistanceToEnd(index),
+                    outline);
                 break;
 
             default:

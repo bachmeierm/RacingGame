@@ -169,7 +169,8 @@ public sealed class Road
                 Width = float.Lerp(start.Width, end.Width, blend),
                 Distance = startDistance + distance,
                 LeftSide = RoadSide.Blend(start.Left, end.Left, blend),
-                RightSide = RoadSide.Blend(start.Right, end.Right, blend)
+                RightSide = RoadSide.Blend(start.Right, end.Right, blend),
+                Structure = start.Structure
             };
 
             if (result.Count > 0)
