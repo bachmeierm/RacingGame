@@ -28,8 +28,9 @@ public sealed class Driver
     private const float DriftSteering = 0.8f;
     private const float DriftSteeringGain = 0.1f;
 
-    // The throttle that holds the speed in a drift, and its change for each m/s that the car is too slow or too fast.
-    private const float DriftThrottle = 0.9f;
+    // The acceleration that holds the speed in a drift as a share of the grip, and the change of the pedals for each
+    // m/s that the car is too slow or too fast.
+    private const float DriftAcceleration = 0.435f;
     private const float DriftPedalGain = 0.25f;
 
     private const float MinSpeed = 1f;
@@ -158,7 +159,11 @@ public sealed class Driver
         var steering = Math.Clamp(DriftSteering + missing * DriftSteeringGain, 0f, 1f);
 
         var speed = Vehicle.Body.LinearVelocity.Length();
-        var pedals = DriftThrottle + (plannedSpeed - speed) * DriftPedalGain;
+
+        // A strong engine needs less throttle. Too much of it pushes the car off the road.
+        var throttle = DriftAcceleration * Vehicle.Settings.RearGrip * -PhysicsWorld.Gravity.Y /
+                       Vehicle.GetFullAcceleration(speed);
+        var pedals = MathF.Min(throttle, 1f) + (plannedSpeed - speed) * DriftPedalGain;
 
         // The handbrake costs speed, so a car that already drifts only uses it as long as it is too fast.
         var needsHandbrake = !Vehicle.IsDrifting || speed > plannedSpeed;

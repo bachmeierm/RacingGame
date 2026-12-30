@@ -240,6 +240,11 @@ public sealed class Vehicle
         return new Pose(body.Position + Vector3.Transform(offset, body.Orientation), orientation);
     }
 
+    /// <returns>The acceleration in m/s² that the engine alone gives with full throttle at a speed in m/s.</returns>
+    internal float GetFullAcceleration(float speed) =>
+        drivetrain.GetDemand(new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f), speed).Drive * EnginePower /
+        Settings.Mass;
+
     internal static RigidBody CreateBody(in VehicleStart start)
     {
         var settings = start.Settings;

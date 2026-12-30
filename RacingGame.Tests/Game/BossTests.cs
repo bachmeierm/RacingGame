@@ -138,7 +138,7 @@ public sealed class BossTests
         var game = new Game(TestData.ProgressSettings.MaraUnlockZones);
         game.DriveToMara();
         game.Boss.TryContinue();
-        var settings = TestData.DriverSettings with { GripUse = 0.98f };
+        var settings = TestData.DriverSettings with { GripUse = 0.96f };
         var driver = new Driver(game.Player, new RacingLine(Canyon, TestData.CarSettings, settings));
         var closeSteps = 0;
 

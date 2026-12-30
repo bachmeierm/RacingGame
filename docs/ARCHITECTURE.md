@@ -540,7 +540,8 @@ bewusst eng:
 - **Lenken:** Er zielt auf einen Punkt der Linie voraus, bestimmt die nötige Seitenkraft und stellt die Vorderräder
   passend zur Bewegung statt zur Karosserie. So hält er auch ein rutschendes Auto auf Kurs.
 - **Drift:** Enge Kurven ab einem einstellbaren Winkel markiert die Linie. Dort leitet er mit der Handbremse ein, hält
-  das Tempo mit dem Gas und die Linie mit der Lenkung.
+  das Tempo mit dem Gas und die Linie mit der Lenkung. Wie viel Gas er gibt, folgt aus Grip und Schub des Autos, sonst
+  schiebt ein getunter Motor es aus den Haarnadeln.
 - **Taktik getrennt vom Fahren:** `Opponent` entscheidet, `Driver` fährt. Dazwischen steht nur ein Auftrag aus
   seitlichem Versatz, Höchsttempo und einem Faktor für das geplante Tempo. Blocken, Drängen, Überholen und Fehler sind
   so dieselbe Fahrweise mit anderen Zahlen. Vor engen Kurven geht der Versatz auf null zurück, weil die Linie dort
