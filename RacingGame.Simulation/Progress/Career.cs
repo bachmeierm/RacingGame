@@ -1,6 +1,7 @@
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Streets;
+using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Progress;
 
@@ -15,7 +16,9 @@ public sealed class Career
     private readonly bool[] ownedZones = new bool[Enum.GetValues<BlockStyle>().Length];
     private float timeSinceSaving = float.PositiveInfinity;
     private float timeSinceTakeover = float.PositiveInfinity;
+    private float timeSinceUnlock = float.PositiveInfinity;
     private BlockStyle takenZone;
+    private TuningPart unlockedPart;
 
     /// <param name="settings">What brings how much.</param>
     /// <param name="races">All races of the quarter.</param>
@@ -61,6 +64,9 @@ public sealed class Career
     /// <summary>The zone that the player has just taken over, or null.</summary>
     public BlockStyle? TakenZone => timeSinceTakeover < MessageTime ? takenZone : null;
 
+    /// <summary>The part whose next stage has just become available, or null.</summary>
+    public TuningPart? UnlockedPart => timeSinceUnlock < MessageTime ? unlockedPart : null;
+
     /// <summary>Whether the loot of the night has just been saved.</summary>
     public bool HasJustSaved => timeSinceSaving < MessageTime;
 
@@ -74,6 +80,7 @@ public sealed class Career
         Money.Step();
         timeSinceSaving += PhysicsWorld.TimeStep;
         timeSinceTakeover += PhysicsWorld.TimeStep;
+        timeSinceUnlock += PhysicsWorld.TimeStep;
     }
 
     /// <summary>A zone belongs to whoever has won all of its races.</summary>
@@ -92,6 +99,36 @@ public sealed class Career
         }
 
         return count;
+    }
+
+    /// <summary>
+    /// Every race holds back one stage of its part until it is won. So the order of the victories does not matter.
+    /// </summary>
+    /// <returns>The highest stage of the part that the player can buy.</returns>
+    public int GetUnlockedStage(TuningPart part)
+    {
+        var stage = TuningCatalog.StageCount;
+
+        foreach (var race in races)
+        {
+            stage -= race.Unlocks == part && !HasWon(race) ? 1 : 0;
+        }
+
+        return stage;
+    }
+
+    /// <returns>A race that makes the next stage of the part available, or null if there is none.</returns>
+    public StreetRacePlan? FindUnlockingRace(TuningPart part)
+    {
+        foreach (var race in races)
+        {
+            if (race.Unlocks == part && !HasWon(race))
+            {
+                return race;
+            }
+        }
+
+        return null;
     }
 
     /// <returns>The money for winning the race now.</returns>
@@ -122,6 +159,8 @@ public sealed class Career
         }
 
         ChangeCount++;
+        unlockedPart = race.Unlocks;
+        timeSinceUnlock = 0f;
         var ownedBefore = Owns(race.Zone);
         UpdateZones();
 
@@ -161,6 +200,13 @@ public sealed class Career
         Respect.Save();
         Money.Save();
         timeSinceSaving = 0f;
+        ChangeCount++;
+    }
+
+    /// <summary>Spends saved money.</summary>
+    internal void Pay(int price)
+    {
+        Money.Spend(price);
         ChangeCount++;
     }
 

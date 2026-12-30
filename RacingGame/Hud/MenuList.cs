@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Hud;
 
@@ -104,10 +105,33 @@ internal sealed class MenuList(Vector2 position, float width)
                 right + new Vector2(44f, 16f), new Vector2(ValueWidth - 88f, 16f), share, HudColors.Cyan, opacity);
         }
 
+        if (entry.Stage is { } stage)
+        {
+            DrawStages(canvas, right + new Vector2(ValueWidth - 134f, 15f), stage, entry.UnlockedStage, opacity);
+        }
+
         if (entry.HasValue)
         {
             DrawArrow(canvas, right + new Vector2(16f, 24f), direction: -1f, color);
             DrawArrow(canvas, right + new Vector2(ValueWidth - 16f, 24f), direction: 1f, color);
+        }
+    }
+
+    /// <summary>
+    /// Draws a plate for each stage: bright in the car, dark if it can be bought, only a hint if locked.
+    /// </summary>
+    private static void DrawStages(HudCanvas canvas, Vector2 left, int stage, int unlocked, float opacity)
+    {
+        const float width = 30f;
+
+        for (var i = 0; i < TuningCatalog.StageCount; i++)
+        {
+            canvas.DrawBar(
+                left + new Vector2(i * (width + 9f), 0f),
+                new Vector2(width, 18f),
+                share: i < unlocked ? 1f : 0f,
+                i < stage ? HudColors.Cyan : HudColors.WithOpacity(HudColors.White, 0.28f),
+                i < unlocked ? opacity : opacity * 0.6f);
         }
     }
 

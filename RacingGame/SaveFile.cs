@@ -1,3 +1,4 @@
+using RacingGame.Simulation.Vehicles;
 using RacingGame.Tuning;
 
 namespace RacingGame;
@@ -23,9 +24,14 @@ internal sealed class SaveFile
 
         var game = JsonFile.Load<SaveGame>(path);
 
-        return game.Respect >= 0 && game.Money >= 0
+        if (game.Respect < 0 || game.Money < 0)
+        {
+            throw new InvalidDataException($"{path}: Respect and money must not be negative.");
+        }
+
+        return game.Parts.Values.All(stage => stage is >= 0 and <= TuningCatalog.StageCount)
             ? game
-            : throw new InvalidDataException($"{path}: Respect and money must not be negative.");
+            : throw new InvalidDataException($"{path}: A part has at most {TuningCatalog.StageCount} stages.");
     }
 
     /// <summary>Allocates memory and waits for the disk.</summary>

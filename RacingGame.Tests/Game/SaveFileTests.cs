@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Tests.Game;
 
@@ -23,12 +24,15 @@ public sealed class SaveFileTests
             Respect = 750,
             Money = 1200,
             WonRaces = ["Auftakt", "Küstendrift"],
+            Parts = new Dictionary<TuningPart, int> { [TuningPart.Engine] = 2, [TuningPart.Brakes] = 1 },
             HasBeatenMara = true
         };
         Assert.That(new SaveFile(path).TrySave(game));
         var loaded = new SaveFile(path).Load();
         Assert.That(loaded.WonRaces, Is.EqualTo(game.WonRaces));
-        Assert.That(loaded with { WonRaces = game.WonRaces }, Is.EqualTo(game));
+        Assert.That(loaded.Parts, Is.EqualTo(game.Parts));
+        Assert.That(loaded with { WonRaces = game.WonRaces, Parts = game.Parts }, Is.EqualTo(game));
+        Assert.That(File.ReadAllText(path), Does.Contain("\"engine\": 2"));
     }
 
     [Test]
@@ -45,10 +49,13 @@ public sealed class SaveFileTests
         Assert.That(game.HasBeatenMara);
         Assert.That(game.Money, Is.Zero);
         Assert.That(game.WonRaces, Is.Empty);
+        Assert.That(game.Parts, Is.Empty);
     }
 
     [TestCase("{ \"respect\": -1 }")]
     [TestCase("{ \"respect\": 1, \"money\": -1 }")]
+    [TestCase("{ \"respect\": 1, \"parts\": { \"engine\": 4 } }")]
+    [TestCase("{ \"respect\": 1, \"parts\": { \"wings\": 1 } }")]
     [TestCase("{ \"respect\": 12")]
     [TestCase("{ }")]
     public void ADamagedFileIsReportedAndKept(string content)

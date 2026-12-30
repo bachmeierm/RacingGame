@@ -2,7 +2,9 @@ using System.Numerics;
 using RacingGame.Audio;
 using RacingGame.Effects;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Progress;
 
 namespace RacingGame.Sound;
 
@@ -20,6 +22,10 @@ internal sealed class GameSounds : IDisposable
     // A knocked over object belongs to the car within this distance in meters.
     private const float KnockOverReach = 4f;
 
+    // The gate is heard at full volume up to this distance in meters. It opens and closes at this speed in 1/s.
+    private const float GateDistance = 8f;
+    private const float FullGateSpeed = 1f;
+
     // A camera that moves faster in m/s has jumped to another place, which must not shift the pitch.
     private const float MaxCameraSpeed = 200f;
 
@@ -32,6 +38,10 @@ internal sealed class GameSounds : IDisposable
     private readonly PoliceSound[] police;
     private readonly RadioSynthesizer radio = new();
     private readonly Voice radioVoice;
+    private readonly Voice workshopVoice;
+    private readonly GateSynthesizer gate = new();
+    private readonly Voice gateVoice;
+    private float previousGateOpening;
     private bool wasRoadBlockAnnounced;
     private bool hadFlatTires;
     private readonly WindSynthesizer wind = new();
@@ -50,6 +60,8 @@ internal sealed class GameSounds : IDisposable
         device.Volume = settings.Volume;
         windVoice = device.AddVoice(wind, WindDistance);
         radioVoice = device.AddVoice(radio, WindDistance);
+        workshopVoice = device.AddVoice(WorkshopMenu, WindDistance);
+        gateVoice = device.AddVoice(gate, GateDistance);
         cars = new CarSound[scene.Exhausts.Length];
 
         for (var i = 0; i < cars.Length; i++)
@@ -72,6 +84,9 @@ internal sealed class GameSounds : IDisposable
                 device, settings.GetOpponentTone(), scene.PoliceCars[i].Vehicle.EngineSpeed);
         }
     }
+
+    /// <summary>The sounds of the menu in the workshop.</summary>
+    public WorkshopSynthesizer WorkshopMenu { get; } = new();
 
     /// <summary>Can be replaced at any time.</summary>
     public SoundSettings Settings
@@ -214,6 +229,12 @@ internal sealed class GameSounds : IDisposable
         wind.Speed = cameraVelocity.Length();
         windVoice.Place(Vector3.Zero, Vector3.Zero, settings.WindVolume, pitch);
         radioVoice.Place(Vector3.Zero, Vector3.Zero, settings.RadioVolume, pitch);
+        workshopVoice.Place(Vector3.Zero, Vector3.Zero, settings.WorkshopVolume, pitch);
+
+        if (scene.Night != null)
+        {
+            UpdateGate(scene.Night.Hideout, camera.Position, toCamera, gameTime, pitch);
+        }
     }
 
     /// <summary>Silences the game while it stands still.</summary>
@@ -221,6 +242,8 @@ internal sealed class GameSounds : IDisposable
     {
         windVoice.Mute();
         radioVoice.Mute();
+        workshopVoice.Mute();
+        gateVoice.Mute();
 
         foreach (var car in police)
         {
@@ -239,6 +262,20 @@ internal sealed class GameSounds : IDisposable
     }
 
     public void Dispose() => device.Dispose();
+
+    private void UpdateGate(
+        Hideout hideout, WorldPosition camera, Quaternion toCamera, float gameTime, float pitch)
+    {
+        var change = MathF.Abs(hideout.GateOpening - previousGateOpening);
+        previousGateOpening = hideout.GateOpening;
+        gate.Movement = gameTime > 0f ? MathF.Min(change / gameTime / FullGateSpeed, 1f) : 0f;
+
+        var pose = hideout.Pose;
+        var place = pose.Position + Vector3.Transform(
+            new Vector3(0f, Workshop.GateHeight, -Workshop.HalfDepth), pose.Orientation);
+        gateVoice.Place(
+            Vector3.Transform(place - camera, toCamera), Vector3.Zero, settings.WorkshopVolume, pitch);
+    }
 
     private void UpdateVolume() => device.Volume = settings.Volume * playerVolume;
 

@@ -68,6 +68,19 @@ public sealed record VehicleSettings
     [ValueRange(120f, 450f, "km/h")]
     public required float TopSpeedKmh { get; init; }
 
+    /// <summary>
+    /// The share of the engine force that a better gearbox adds at a standstill, less the faster the car is. Shortens
+    /// the <see cref="AccelerationTime"/>.
+    /// </summary>
+    [ValueRange(0f, 2f)]
+    public required float LowSpeedThrust { get; init; }
+
+    /// <summary>
+    /// The share of the engine force that a turbo adds at two thirds of the top speed, less at other speeds.
+    /// </summary>
+    [ValueRange(0f, 2f)]
+    public required float HighSpeedThrust { get; init; }
+
     [ValueRange(10f, 100f, "km/h")]
     public required float ReverseTopSpeedKmh { get; init; }
 

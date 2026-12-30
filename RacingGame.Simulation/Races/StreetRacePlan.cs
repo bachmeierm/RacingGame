@@ -1,4 +1,5 @@
 using RacingGame.Simulation.Streets;
+using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Races;
 
@@ -32,6 +33,9 @@ public sealed record StreetRacePlan
 
     /// <summary>The points that a drift needs.</summary>
     public int TargetScore { get; init; }
+
+    /// <summary>The first victory makes the next stage of this part available.</summary>
+    public required TuningPart Unlocks { get; init; }
 
     /// <summary>Whether the player races alone against the clock.</summary>
     public bool IsAlone => Kind is StreetRaceKind.Checkpoint or StreetRaceKind.Drift;

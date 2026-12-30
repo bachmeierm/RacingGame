@@ -23,6 +23,15 @@ internal sealed class CarSound
     private const float MinScrapeSpeed = 2f;
     private const float FullScrapeSpeed = 40f;
 
+    // The turbo needs a moment to follow the engine, in 1/s. It blows off if it was at least this fast.
+    private const float SpoolUpRate = 2.6f;
+    private const float SpoolDownRate = 6f;
+    private const float MinBlowOffSpool = 0.4f;
+
+    // The strongest turbo is as loud as the settings say, even the weakest one has this share.
+    private const float FullTurboThrust = 0.5f;
+    private const float WeakestTurboVolume = 0.45f;
+
     // Keeps scraping audible between two short contacts, in 1/s.
     private const float ScrapeFadeRate = 25f;
 
@@ -30,11 +39,15 @@ internal sealed class CarSound
     private readonly TireSynthesizer tires = new();
     private readonly ExhaustSynthesizer exhaust = new();
     private readonly BodySynthesizer body = new();
+    private readonly TurboSynthesizer turbo = new();
     private readonly Voice engineVoice;
     private readonly Voice tireVoice;
     private readonly Voice exhaustVoice;
     private readonly Voice bodyVoice;
+    private readonly Voice turboVoice;
     private float scrape;
+    private float spool;
+    private bool isBlowingOff;
 
     public CarSound(AudioDevice device, EngineTone tone, float engineSpeed)
     {
@@ -43,6 +56,7 @@ internal sealed class CarSound
         tireVoice = device.AddVoice(tires, TireDistance);
         exhaustVoice = device.AddVoice(exhaust, ExhaustDistance);
         bodyVoice = device.AddVoice(body, BodyDistance);
+        turboVoice = device.AddVoice(turbo, EngineDistance);
     }
 
     public EngineTone EngineTone
@@ -54,6 +68,7 @@ internal sealed class CarSound
     public void Step(Vehicle vehicle, Exhaust flames)
     {
         scrape *= 1f - ScrapeFadeRate * PhysicsWorld.TimeStep;
+        StepTurbo(vehicle);
 
         if (vehicle.TryGetHardestContact(out var contact))
         {
@@ -99,6 +114,7 @@ internal sealed class CarSound
         engine.Load = vehicle.EngineLoad;
         exhaust.Boost = flames.BoostStrength;
         body.Scrape = scrape;
+        turbo.Spool = spool;
         UpdateTires(vehicle, tireSettings);
 
         // Cars that are not in the world are silent.
@@ -107,6 +123,7 @@ internal sealed class CarSound
         tireVoice.Place(position, velocity, settings.TireVolume * volume, pitch);
         exhaustVoice.Place(position, velocity, settings.ExhaustVolume * volume, pitch);
         bodyVoice.Place(position, velocity, settings.ImpactVolume * volume, pitch);
+        turboVoice.Place(position, velocity, settings.TurboVolume * volume * GetTurboVolume(vehicle), pitch);
     }
 
     public void Mute()
@@ -115,6 +132,31 @@ internal sealed class CarSound
         tireVoice.Mute();
         exhaustVoice.Mute();
         bodyVoice.Mute();
+        turboVoice.Mute();
+    }
+
+    /// <returns>The share of the full loudness, 0 for an engine without a turbo.</returns>
+    private static float GetTurboVolume(Vehicle vehicle)
+    {
+        var thrust = vehicle.Settings.HighSpeedThrust;
+        return thrust > 0f ? float.Lerp(WeakestTurboVolume, 1f, MathF.Min(thrust / FullTurboThrust, 1f)) : 0f;
+    }
+
+    private void StepTurbo(Vehicle vehicle)
+    {
+        var redline = vehicle.Settings.RedlineRpm * MathF.Tau / 60f;
+        var target = vehicle.EngineLoad * MathF.Min(vehicle.EngineSpeed / redline, 1f);
+
+        // The throttle closes while the pressure is still there, also for a moment in every gear change.
+        var isClosed = vehicle.EngineLoad == 0f;
+
+        if (isClosed && !isBlowingOff && spool > MinBlowOffSpool)
+        {
+            turbo.BlowOff(spool);
+        }
+
+        isBlowingOff = isClosed;
+        spool += (target - spool) * (target > spool ? SpoolUpRate : SpoolDownRate) * PhysicsWorld.TimeStep;
     }
 
     private void UpdateTires(Vehicle vehicle, TireEffectSettings settings)

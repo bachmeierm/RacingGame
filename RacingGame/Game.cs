@@ -35,8 +35,6 @@ internal sealed class Game : IDisposable
     private const int PlayerStartSample = 10;
     private const int StartMargin = 5;
 
-    private static readonly VehicleInput ParkedInput = new(Throttle: 0f, Brake: 0f, Steering: 0f, Handbrake: true);
-
     private readonly SceneObjects objects;
     private readonly bool hasOpponent;
     private readonly bool hasBoss;
@@ -78,6 +76,8 @@ internal sealed class Game : IDisposable
 
     private readonly SaveFile saveFile = new(SaveFile.DefaultPath);
     private readonly Career career;
+    private readonly CarTuning tuning;
+    private readonly WorkshopVisit workshopVisit;
     private int savedChangeCount;
 
     private GameScene scene;
@@ -145,6 +145,12 @@ internal sealed class Game : IDisposable
             storedGame.Money,
             storedGame.WonRaces,
             storedGame.HasBeatenMara);
+        tuning = new CarTuning(
+            new TuningCatalog(
+                JsonFile.Load<Dictionary<TuningPart, TuningStage[]>>(DataFolder.GetPath("tuning.json"))),
+            career,
+            carSettings,
+            storedGame.Parts);
         chaseCamera = new ChaseCamera(cameraSettings);
         crashEffects = new CrashEffects(particles);
         wreckEffects = new WreckEffects(particles, crashEffects, PoliceForce.GetCarCount(policeSettings));
@@ -169,8 +175,7 @@ internal sealed class Game : IDisposable
                 carFile,
                 carSettings,
                 copy: values => values with { },
-                // The scene is created below, long before the window can be used.
-                values => scene!.Player.ApplySettings(values)),
+                ApplyCarSettings),
             new TuningPanel<ChaseCameraSettings>(
                 "Camera",
                 cameraFile,
@@ -242,8 +247,10 @@ internal sealed class Game : IDisposable
             mouse,
             WindowScale.Get(window),
             displayHeight: window.Monitor?.Bounds.Size.Y ?? window.FramebufferSize.Y,
-            tuningWindow);
+            tuningWindow,
+            tuning);
         menuControls = new MenuControls(keyboard, mouse);
+        workshopVisit = new WorkshopVisit(tuning, career, userInterface.Workshop, workshopCamera);
         pauseScreens = new PauseScreens(userInterface, new MapControls(keyboard, mouse), menuControls);
         keyboard.KeyDown += OnKeyDown;
 
@@ -280,8 +287,7 @@ internal sealed class Game : IDisposable
         editorWindow = new EditorWindow(editor);
         editorControls = new EditorControls(keyboard, mouse, editor);
 
-        scene = CreateScene(
-            carSettings, editor.Road.Samples[PlayerStartSample].GetPose(Vehicle.RecoveryHeight));
+        scene = CreateScene(editor.Road.Samples[PlayerStartSample].GetPose(Vehicle.RecoveryHeight));
 
         if (track.StartsInCity && scene.Night != null)
         {
@@ -397,6 +403,12 @@ internal sealed class Game : IDisposable
         }
     }
 
+    private void ApplyCarSettings(VehicleSettings values)
+    {
+        tuning.StockCar = values;
+        scene.Player.ApplySettings(tuning.Car);
+    }
+
     private void ApplyBarrierSettings(BarrierSettings values)
     {
         barrierSettings = values;
@@ -459,10 +471,10 @@ internal sealed class Game : IDisposable
 
     private TireEffects CreateTireEffects() => new(particles, tireEffectSettings, scene.World.Vehicles.Length);
 
-    private GameScene CreateScene(VehicleSettings carSettings, Pose start)
+    private GameScene CreateScene(Pose start)
     {
         var result = new GameScene(
-            carSettings,
+            tuning.StockCar,
             barrierSettings,
             editor.Road,
             editor.Terrain,
@@ -483,6 +495,8 @@ internal sealed class Game : IDisposable
             career,
             hasBoss);
 
+        // All others drive the stock car.
+        result.Player.ApplySettings(tuning.Car);
         pauseScreens.Close();
         userInterface.SetMap(
             editor.Streets == null ? null : new MapImage(editor.Streets, editor.Road, GameScene.CanyonName),
@@ -533,7 +547,7 @@ internal sealed class Game : IDisposable
             var last = road.Samples.Length - 1;
             var margin = Math.Min(StartMargin, last / 2);
             var closest = Math.Clamp(road.FindClosestSample(cameraPose.Position), margin, last - margin);
-            scene = CreateScene(scene.Player.Settings, road.Samples[closest].GetPose(Vehicle.RecoveryHeight));
+            scene = CreateScene(road.Samples[closest].GetPose(Vehicle.RecoveryHeight));
             tireEffects = CreateTireEffects();
             bushEffects = new BushEffects(particles, editor.Nature);
         }
@@ -569,7 +583,7 @@ internal sealed class Game : IDisposable
 
             if (scene.IsInWorkshop)
             {
-                UpdateWorkshop();
+                UpdateWorkshop(deltaTime);
             }
             else
             {
@@ -677,12 +691,32 @@ internal sealed class Game : IDisposable
         return [.. boxes, .. editor.CreateMarkers(cameraPose.Position)];
     }
 
-    private void UpdateWorkshop()
+    private void UpdateWorkshop(float deltaTime)
     {
-        if (menuControls.Input is { Confirms: true } or { GoesBack: true })
+        var size = window.FramebufferSize;
+
+        if (size.X == 0 || size.Y == 0)
         {
-            scene.Night!.Hideout.Leave();
+            return;
         }
+
+        var menuInput = menuControls.Input;
+
+        if (!workshopVisit.IsOpen)
+        {
+            // The player has just been driving with the same buttons.
+            menuControls.WaitForRelease();
+            menuInput = default;
+            workshopVisit.Open();
+        }
+
+        workshopVisit.Update(
+            menuInput,
+            scene.Night!.Hideout,
+            scene.Player,
+            sounds?.WorkshopMenu,
+            new Vector2(size.X, size.Y),
+            deltaTime);
     }
 
     /// <summary>Opens, uses and closes the big map and the menu.</summary>
@@ -731,7 +765,7 @@ internal sealed class Game : IDisposable
 
     private void Simulate(float deltaTime)
     {
-        scene.Player.Input = scene.IsInWorkshop ? ParkedInput : vehicleControls.Input;
+        scene.Player.Input = scene.IsInWorkshop ? workshopVisit.CarInput : vehicleControls.Input;
 
         if (vehicleControls.WantsRecovery)
         {
@@ -779,6 +813,7 @@ internal sealed class Game : IDisposable
                 Respect = career.Respect.Saved,
                 Money = career.Money.Saved,
                 WonRaces = [.. career.WonRaces],
+                Parts = tuning.GetMounted(),
                 HasBeatenMara = career.HasBeatenMara
             });
         }

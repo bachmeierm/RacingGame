@@ -99,24 +99,36 @@ public sealed class WorkshopTests
     public void TheCameraStaysInsideAndEndsBehindTheCar()
     {
         const float frameTime = 1f / 60f;
-        var car = Workshop.Find(Buildings)!.Floor;
+        var floor = Workshop.Find(Buildings)!.Floor;
+        var car = floor with { Position = floor.Position + Vector3.UnitY * Vehicle.RecoveryHeight };
         var chase = new Pose(
             car.Position + Vector3.Transform(new Vector3(0f, 1.6f, 5.5f), car.Orientation),
             car.Orientation * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -0.15f));
         var camera = new WorkshopCamera();
         var random = new Random(1);
 
-        for (var i = 0; i < 1200; i++)
+        for (var i = 0; i < 6000; i++)
         {
             var look = i < 300 ? Vector2.Zero : new Vector2(random.NextSingle(), random.NextSingle()) * 2f - Vector2.One;
+
+            // Often before the camera has arrived.
+            if (i > 600 && i % 23 == 0)
+            {
+                camera.Part = random.Next(8) == 0 ? null : TuningCatalog.Parts[random.Next(TuningCatalog.Parts.Length)];
+            }
+
             camera.Update(isOccupied: true, car, look, chase, chaseFieldOfView: 1f, frameTime);
             var place = Vector3.Transform(
-                camera.Pose.Position - car.Position, Quaternion.Conjugate(car.Orientation));
+                camera.Pose.Position - floor.Position, Quaternion.Conjugate(floor.Orientation));
 
             Assert.That(camera.IsActive);
             Assert.That(MathF.Abs(place.X), Is.LessThan(Workshop.HalfWidth - Workshop.WallThickness - 0.3f));
             Assert.That(MathF.Abs(place.Z), Is.LessThan(Workshop.HalfDepth - Workshop.WallThickness - 0.3f));
-            Assert.That(place.Y, Is.InRange(0.2f, Workshop.CeilingHeight - 0.5f));
+            Assert.That(place.Y, Is.InRange(0.25f, Workshop.CeilingHeight - 0.5f));
+            Assert.That(
+                MathF.Abs(place.X) > TestData.CarSettings.BodyWidth / 2f + 0.15f ||
+                MathF.Abs(place.Z) > TestData.CarSettings.BodyLength / 2f + 0.15f,
+                "The camera must not get into the car.");
         }
 
         var last = camera.Pose;
@@ -128,6 +140,32 @@ public sealed class WorkshopTests
         }
 
         Assert.That((last.Position - chase.Position).Length(), Is.LessThan(0.3f));
+    }
+
+    [Test]
+    public void TheCameraArrivesQuickly()
+    {
+        const float frameTime = 1f / 60f;
+        var car = Workshop.Find(Buildings)!.Floor;
+        var camera = new WorkshopCamera { Part = TuningPart.Engine };
+        Run(seconds: 2f);
+        var front = camera.Pose.Position;
+        camera.Part = TuningPart.Boost;
+        Run(seconds: 0.45f);
+        var early = camera.Pose.Position;
+        Run(seconds: 1f);
+        var rear = camera.Pose.Position;
+
+        Assert.That((rear - front).Length(), Is.GreaterThan(5f));
+        Assert.That((early - rear).Length(), Is.LessThan(0.7f));
+
+        void Run(float seconds)
+        {
+            for (var i = 0; i < seconds / frameTime; i++)
+            {
+                camera.Update(isOccupied: true, car, Vector2.Zero, car, chaseFieldOfView: 1f, frameTime);
+            }
+        }
     }
 
     /// <summary>A car in front of the workshop or in it.</summary>

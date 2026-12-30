@@ -24,6 +24,7 @@ internal sealed class StreetRaceDisplay
 
     private readonly HudMessage signal = new(y: 310f, size: 100f);
     private readonly HudMessage reason = new(y: 450f, size: 34f);
+    private readonly HudMessage unlock = new(y: 520f, size: 40f);
     private readonly HudMessage series = new(y: 200f, size: 48f);
 
     /// <param name="canvas">Where to draw.</param>
@@ -60,6 +61,15 @@ internal sealed class StreetRaceDisplay
             DrawResult(races.CurrentEvent!.Plan, race, buffer);
         }
 
+        if (career?.UnlockedPart is { } part)
+        {
+            unlock.Show(
+                new HudLine(buffer).Add(TuningNames.Get(part))
+                    .Add(" STUFE ").Add(career.GetUnlockedStage(part)).Add(" FREI").Text,
+                HudColors.Cyan);
+        }
+
+        unlock.Draw(canvas);
         series.Draw(canvas);
         signal.Draw(canvas);
         reason.Draw(canvas);
@@ -96,7 +106,9 @@ internal sealed class StreetRaceDisplay
         var plan = offered.Plan;
         var color = MapMarkers.GetColor(plan.Kind);
         var corner = new Vector2((canvas.Width - OfferWidth) / 2f, 306f);
-        canvas.DrawPanel(corner, new Vector2(OfferWidth, career == null ? 176f : 212f), color);
+        var showsUnlock = career != null && !career.HasWon(plan);
+        var height = career == null ? 176f : showsUnlock ? 246f : 212f;
+        canvas.DrawPanel(corner, new Vector2(OfferWidth, height), color);
         MapMarkers.DrawSign(canvas, corner + new Vector2(58f, 40f), MapMarkers.GetLetter(plan.Kind), color);
         canvas.DrawText(corner + new Vector2(84f, 24f), GetName(plan.Kind), size: 30f, color, glow: 0.6f);
         canvas.DrawText(corner + new Vector2(44f, 58f), plan.Name, size: 46f, HudColors.White);
@@ -120,6 +132,18 @@ internal sealed class StreetRaceDisplay
         {
             DrawReward(canvas, corner + new Vector2(30f, 140f), plan, career, buffer);
             bottom.Y += 36f;
+        }
+
+        if (showsUnlock)
+        {
+            var stage = career!.GetUnlockedStage(plan.Unlocks) + 1;
+            canvas.DrawText(
+                corner + new Vector2(30f, 175f),
+                new HudLine(buffer).Add("SCHALTET FREI: ")
+                    .Add(TuningNames.Get(plan.Unlocks)).Add(" STUFE ").Add(stage).Text,
+                size: 26f,
+                HudColors.Cyan);
+            bottom.Y += 34f;
         }
 
         canvas.DrawText(

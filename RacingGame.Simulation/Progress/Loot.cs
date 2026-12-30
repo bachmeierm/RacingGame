@@ -44,6 +44,12 @@ public sealed class Loot
         timeSinceGain = float.PositiveInfinity;
     }
 
+    internal void Spend(int amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(amount, Saved);
+        Saved -= amount;
+    }
+
     internal void Save()
     {
         Saved += Tonight;

@@ -9,6 +9,9 @@ internal sealed class Drivetrain
     private const float DirectionChangeSpeed = 0.5f;
 
     private readonly float engineForce;
+    private readonly float lowSpeedThrust;
+    private readonly float highSpeedThrust;
+    private readonly float topSpeed;
     private readonly float brakeForce;
     private readonly float coastingForce;
     private readonly float dragCoefficient;
@@ -20,11 +23,13 @@ internal sealed class Drivetrain
     public Drivetrain(VehicleSettings settings)
     {
         // A constant force F against the drag c * v² gives v(t) = top * tanh(F / (m * top) * t) with c = F / top².
-        var topSpeed = settings.TopSpeedKmh * MetersPerSecondPerKmh;
+        topSpeed = settings.TopSpeedKmh * MetersPerSecondPerKmh;
         var acceleration =
             topSpeed * MathF.Atanh(VehicleSettings.ReferenceSpeed / topSpeed) / settings.AccelerationTime;
 
         engineForce = settings.Mass * acceleration;
+        lowSpeedThrust = settings.LowSpeedThrust;
+        highSpeedThrust = settings.HighSpeedThrust;
         dragCoefficient = engineForce / (topSpeed * topSpeed);
         brakeForce = settings.Mass * settings.BrakingDeceleration;
         coastingForce = settings.Mass * settings.CoastingDeceleration;
@@ -55,6 +60,10 @@ internal sealed class Drivetrain
             var share = forwardSpeed / reverseTopSpeed;
             drive *= MathF.Max(1f - share * share, 0f);
         }
+        else
+        {
+            drive *= GetThrustFactor(forwardSpeed);
+        }
 
         return new WheelDemand(drive, Brake: coastingForce * (1f - MathF.Abs(pedals)));
     }
@@ -64,6 +73,19 @@ internal sealed class Drivetrain
     {
         var share = speed / boostTopSpeed;
         return MathF.Max(float.Lerp(boostForce, boostForceAtTopSpeed, share * share), 0f);
+    }
+
+    /// <summary>
+    /// What gearbox and turbo add to the constant force of the engine. Both add nothing at the top speed, so it stays
+    /// where the settings want it.
+    /// </summary>
+    private float GetThrustFactor(float forwardSpeed)
+    {
+        var share = Math.Clamp(forwardSpeed / topSpeed, 0f, 1f);
+        var rest = 1f - share;
+
+        // The second curve has its maximum of 1 at two thirds of the top speed.
+        return 1f + lowSpeedThrust * rest * rest + highSpeedThrust * 6.75f * share * share * rest;
     }
 
     /// <returns>The force of the air against the movement.</returns>

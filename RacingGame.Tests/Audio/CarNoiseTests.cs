@@ -123,13 +123,99 @@ public sealed class CarNoiseTests
     }
 
     [Test]
+    public void ATurboWhistlesHigherTheFasterItTurnsAndBlowsOffOnce()
+    {
+        var turbo = new TurboSynthesizer();
+        Assert.That(GetLoudness(Render(turbo, seconds: 0.2f)), Is.LessThan(Silence));
+
+        turbo.Spool = 0.5f;
+        Render(turbo, seconds: 0.5f);
+        var slow = Render(turbo, seconds: 0.3f);
+        turbo.Spool = 1f;
+        Render(turbo, seconds: 0.5f);
+        var fast = Render(turbo, seconds: 0.3f);
+        Assert.That(GetLoudness(fast), Is.GreaterThan(1.5f * GetLoudness(slow)));
+        Assert.That(GetBrightness(fast), Is.GreaterThan(1.2f * GetBrightness(slow)));
+
+        turbo.Spool = 0f;
+        Render(turbo, seconds: 0.5f);
+        turbo.BlowOff(1f);
+        Assert.That(GetLoudness(Render(turbo, seconds: 0.1f)), Is.GreaterThan(0.05f));
+        Render(turbo, seconds: 1.5f);
+        Assert.That(GetLoudness(Render(turbo, seconds: 0.2f)), Is.LessThan(Silence));
+    }
+
+    [Test]
+    public void TheCameraOfTheWorkshopArrivesWithItsOwnSound()
+    {
+        var arrivals = Enum.GetValues<LatchSound>().Select(RenderArrival).ToArray();
+        Assert.That(arrivals.Select(arrival => GetLoudness(arrival)), Is.All.GreaterThan(0.01f));
+
+        // Air is the brightest, steel the dullest.
+        Assert.That(GetBrightness(arrivals[(int)LatchSound.Air]),
+            Is.GreaterThan(1.2f * GetBrightness(arrivals[(int)LatchSound.Hiss])));
+        Assert.That(GetBrightness(arrivals[(int)LatchSound.Hiss]),
+            Is.GreaterThan(1.2f * GetBrightness(arrivals[(int)LatchSound.Metal])));
+    }
+
+    [Test]
+    public void ANewMovementReplacesTheOldOne()
+    {
+        var menu = new WorkshopSynthesizer();
+        menu.Move(LatchSound.Air);
+        Render(menu, seconds: 0.2f);
+        menu.Move(LatchSound.Metal);
+        Render(menu, seconds: 0.26f);
+        var both = Render(menu, seconds: 0.1f);
+
+        Assert.That(
+            GetBrightness(both),
+            Is.EqualTo(GetBrightness(RenderArrival(LatchSound.Metal))).Within(25).Percent);
+    }
+
+    [Test]
+    public void ThePurchaseEndsAndTheMenuIsSilentWithoutInput()
+    {
+        var menu = new WorkshopSynthesizer();
+        Assert.That(GetLoudness(Render(menu, seconds: 0.2f)), Is.LessThan(Silence));
+
+        menu.Refuse();
+        Assert.That(GetLoudness(Render(menu, seconds: 0.2f)), Is.GreaterThan(0.05f));
+        Render(menu, seconds: 0.2f);
+
+        menu.Buy();
+        Assert.That(GetLoudness(Render(menu, seconds: 0.4f)), Is.GreaterThan(0.02f));
+        Assert.That(GetLoudness(Render(menu, seconds: 0.4f)), Is.GreaterThan(0.05f));
+        Render(menu, seconds: 1.5f);
+        Assert.That(GetLoudness(Render(menu, seconds: 0.2f)), Is.LessThan(Silence));
+    }
+
+    [Test]
+    public void AGateIsOnlyHeardWhileItMoves()
+    {
+        var gate = new GateSynthesizer();
+        Assert.That(GetLoudness(Render(gate, seconds: 0.2f)), Is.LessThan(Silence));
+
+        gate.Movement = 1f;
+        Render(gate, seconds: 0.2f);
+        Assert.That(GetLoudness(Render(gate, seconds: 0.5f)), Is.GreaterThan(0.02f));
+
+        gate.Movement = 0f;
+        Render(gate, seconds: 0.6f);
+        Assert.That(GetLoudness(Render(gate, seconds: 0.2f)), Is.LessThan(Silence));
+    }
+
+    [Test]
     public void EverythingStaysWithinTheLimitsWithoutAllocating()
     {
         var tires = new TireSynthesizer { Slip = 1f, Speed = 120f, Looseness = 0.5f };
         var wind = new WindSynthesizer { Speed = 150f };
         var exhaust = new ExhaustSynthesizer { Boost = 1f };
         var body = new BodySynthesizer { Scrape = 1f };
-        ISynthesizer[] all = [tires, wind, exhaust, body];
+        var turbo = new TurboSynthesizer { Spool = 1f };
+        var gate = new GateSynthesizer { Movement = 1f };
+        var menu = new WorkshopSynthesizer();
+        ISynthesizer[] all = [tires, wind, exhaust, body, turbo, gate, menu];
         var samples = new float[512];
         var loudest = 0f;
         var before = Allocations.StartMeasuring();
@@ -138,6 +224,14 @@ public sealed class CarNoiseTests
         {
             exhaust.Pop(1f);
             body.Strike(1f);
+
+            if (i % 40 == 0)
+            {
+                turbo.BlowOff(1f);
+                menu.Move((LatchSound)(i / 40 % 3));
+                menu.Buy();
+                menu.Refuse();
+            }
 
             foreach (var synthesizer in all)
             {
@@ -153,6 +247,16 @@ public sealed class CarNoiseTests
 
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
         Assert.That(loudest, Is.InRange(0.5f, 1f));
+    }
+
+    /// <returns>The moment in which the camera arrives.</returns>
+    private static float[] RenderArrival(LatchSound latch)
+    {
+        var menu = new WorkshopSynthesizer();
+        menu.Move(latch);
+        Render(menu, seconds: 0.26f);
+
+        return Render(menu, seconds: 0.1f);
     }
 
     private static float[] RenderWind(float speed)
