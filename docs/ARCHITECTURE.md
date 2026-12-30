@@ -297,6 +297,8 @@ bewusst eng:
   bei Funken, Rauch und Flammen, damit Bild und Ton nicht auseinanderlaufen.
 - **Turbo:** Er pfeift, sobald ein Auto `HighSpeedThrust` hat, und bläst ab, wenn das Gas schließt, also auch bei jedem
   Gangwechsel. Er läuft träge der Drehzahl nach, das wirkt nur auf den Klang.
+- **Maras Auftritt:** `EntranceSynthesizer` ist ein dunkler Ton, der bis zu ihrem Stopp anschwillt, dann ein Schlag und
+  ein Herzklopfen.
 - **Werkstatt:** `WorkshopSynthesizer` begleitet jede Kamerafahrt mit einem Luftzug und rastet am Ziel ein, mit Metall,
   Druckluft oder Zischen je nach Bauteil. Eine neue Auswahl ersetzt die alte sofort. `GateSynthesizer` ist das Rolltor.
 - **Ereignisse** wie Aufprall und Fehlzündung gehen nach jedem Simulationsschritt an den Thread. Mehrere innerhalb
@@ -540,7 +542,8 @@ bewusst eng:
 - **Lenken:** Er zielt auf einen Punkt der Linie voraus, bestimmt die nötige Seitenkraft und stellt die Vorderräder
   passend zur Bewegung statt zur Karosserie. So hält er auch ein rutschendes Auto auf Kurs.
 - **Drift:** Enge Kurven ab einem einstellbaren Winkel markiert die Linie. Dort leitet er mit der Handbremse ein, hält
-  das Tempo mit dem Gas und die Linie mit der Lenkung.
+  das Tempo mit dem Gas und die Linie mit der Lenkung. Wie viel Gas er gibt, folgt aus Grip und Schub des Autos, sonst
+  schiebt ein getunter Motor es aus den Haarnadeln.
 - **Taktik getrennt vom Fahren:** `Opponent` entscheidet, `Driver` fährt. Dazwischen steht nur ein Auftrag aus
   seitlichem Versatz, Höchsttempo und einem Faktor für das geplante Tempo. Blocken, Drängen, Überholen und Fehler sind
   so dieselbe Fahrweise mit anderen Zahlen. Vor engen Kurven geht der Versatz auf null zurück, weil die Linie dort
@@ -733,7 +736,7 @@ bewusst eng:
   weil jede im Bild Zeit kostet.
 - **Gegner** haben drei eigene Autos und denselben `RouteDriver` wie Verkehr und Polizei. Ihre Stufe von 1 bis 3 steht
   am Start und ändert sich nie. Wer vorne liegt, nimmt bis zu 35 % Tempo heraus. Nach dem Rennen verschwinden sie außer
-  Sicht. Mara wartet währenddessen weiter am Canyon.
+  Sicht.
 - **Umwege und Staus:** Verfehlt ein Gegner ein Tor, wendet er. Steckt er 10 s fest und der Spieler sieht ihn nicht,
   geht es hinter dem Stau weiter.
 - **Drift:** Punkte für Winkel mal Tempo. Kurz aufeinander folgende Drifts sind eine Serie, je länger, desto höher ihr
@@ -747,14 +750,24 @@ bewusst eng:
 - **Vorläufig:** Zeiten, Zielpunkte, Tempo der Gegner und Preisgelder.
 
 ### Mara
-- **Ablauf:** `Boss` legt fest, wann Mara wartet, annimmt und verliert. Strecke und Regeln kommen unverändert von `Race`
-  und `Duel`. Sie wartet am Fuß des Canyons am rechten Rand, das Duell beginnt nach einer kurzen Blende oben.
+- **Zwei Teile:** zuerst ein Rennen durch mehrere Zonen, danach das Duell im Canyon. Der erste Sieg bleibt gespeichert,
+  eine Niederlage im Canyon kostet ihn nicht. Wer sie schon besiegt hat, trifft sie gleich am Canyon.
+- **Ablauf:** `Boss` legt fest, wo Mara wartet, wann sie annimmt und verliert. Strecke und Regeln des Duells kommen
+  unverändert von `Race` und `Duel`. Es beginnt nach einer kurzen Blende oben.
+- **Ihr Rennen** ist ein Eintrag ohne `zone` und `unlocks` in `Data/street-race-events.json`, sonst ein Rennen wie alle
+  anderen. Es gibt Mara nur einmal: `StreetRaces` leiht sich ihr Auto als einzigen Gegner. Danach fährt sie außer Sicht
+  und wartet am Fuß des Canyons. Vorher steht sie neben dem Start des Rennens auf dem Gehweg.
+- **Auftritt:** `BossEntrance` führt ihr Auto nach einem festen Plan: anfahren, querstellen, Burnout mit Fehlzündungen.
+  Ort und Drehung werden vorgegeben, nur die Federung bleibt frei. Aus dem Fahrmodell käme sie jedes Mal woanders zum
+  Stehen, und die Kamera (`BossEntranceCamera`) träfe sie nicht. Qualm, Spuren und Knallen folgen von selbst. Der
+  Auftritt kommt einmal pro Spielstart und lässt sich überspringen.
 - **Freischalten (vorläufig):** fünf der sieben Zonen, `maraUnlockZones` in `Data/progress.json`.
-- **Fahrwerte:** dasselbe Auto wie der Spieler, aber eine bessere Fahrerin (`Data/mara.json`). So entscheidet das
-  Können.
+- **Fahrwerte:** eine bessere Fahrerin (`Data/mara.json`) in einem fest getunten Auto, Stufe 2 bei allen Teilen
+  (`Data/mara-car.json`). In simulierten Duellen ohne Boost hängt sie das Serienauto nach 100 s ab. Mit Stufe 1 verliert
+  der Spieler die erste Runde nach Punkten, mit gleichen Teilen entscheidet das Können.
 - **Keine Zufallsfehler:** Simulierte Duelle zeigten, dass fast jeder Fahrfehler unter Druck im Abgrund endet und den
-  Sieg verschenkt. Mit 95 % genutztem Grip schlägt sie einen simulierten Fahrer mit 93 % knapp und verliert gegen
-  einen mit 98 %.
+  Sieg verschenkt. Mit 95 % genutztem Grip schlägt sie bei gleichen Teilen einen simulierten Fahrer mit 94 % und
+  verliert gegen einen mit 98 %.
 - **Sieg:** steht im Spielstand und macht das Viertel zu dem des Spielers. Bisher zeigt das nur die Anzeige. Eine
   Revanche ist jederzeit möglich.
 - **`--canyon`** bleibt die freie Übungsfahrt aus Meilenstein 2, mit dem bisherigen Gegner und ohne Mara.

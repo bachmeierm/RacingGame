@@ -35,6 +35,10 @@ internal sealed record SoundSettings
     [ValueRange(0f, 1f)]
     public required float WorkshopVolume { get; init; }
 
+    /// <summary>The loudness of the tones while Mara arrives.</summary>
+    [ValueRange(0f, 1f)]
+    public required float EntranceVolume { get; init; }
+
     /// <summary>Longer pipes sound deeper.</summary>
     [ValueRange(0.5f, 6f, "m")]
     public required float ExhaustLength { get; init; }

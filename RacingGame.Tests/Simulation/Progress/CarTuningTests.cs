@@ -7,7 +7,7 @@ namespace RacingGame.Tests.Simulation.Progress;
 
 public sealed class CarTuningTests
 {
-    private static readonly StreetRacePlan[] Races = TestData.StreetRacePlans;
+    private static readonly StreetRacePlan[] Races = [.. TestData.StreetRacePlans.Where(race => !race.IsBossRace)];
 
     [Test]
     public void AStageNeedsAVictoryAndMoney()
@@ -46,10 +46,10 @@ public sealed class CarTuningTests
     {
         var career = new Career(TestData.ProgressSettings, Races);
         career.WinRace(Races[0]);
-        var stage = career.GetUnlockedStage(Races[0].Unlocks);
+        var stage = career.GetUnlockedStage(Races[0].Unlocks!.Value);
         career.WinRace(Races[0]);
 
-        Assert.That(career.GetUnlockedStage(Races[0].Unlocks), Is.EqualTo(stage));
+        Assert.That(career.GetUnlockedStage(Races[0].Unlocks!.Value), Is.EqualTo(stage));
     }
 
     [TestCase(1)]
@@ -68,7 +68,7 @@ public sealed class CarTuningTests
         {
             var before = tuning.GetMounted().Values.Sum();
             career.WinRace(race);
-            Assert.That(tuning.GetOffer(race.Unlocks), Is.EqualTo(TuningOffer.Available), race.Name);
+            Assert.That(tuning.GetOffer(race.Unlocks!.Value), Is.EqualTo(TuningOffer.Available), race.Name);
             BuyEverything(tuning);
             Assert.That(tuning.GetMounted().Values.Sum(), Is.EqualTo(before + 1));
         }

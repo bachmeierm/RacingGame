@@ -55,7 +55,11 @@ public sealed class StreetRaceTests
             var sample = Map.Ways[place.Way].GetSample(place.Sample);
             BlockStyle?[] zones =
                 [Streets.GetBlockStyle(sample, isLeft: true), Streets.GetBlockStyle(sample, isLeft: false)];
-            Assert.That(zones, Has.Some.EqualTo(offered.Plan.Zone), offered.Plan.Name);
+
+            if (!offered.Plan.IsBossRace)
+            {
+                Assert.That(zones, Has.Some.EqualTo(offered.Plan.Zone), offered.Plan.Name);
+            }
 
             foreach (var other in Events)
             {
@@ -102,6 +106,8 @@ public sealed class StreetRaceTests
         Assert.That(() => (sprint with { Opponents = [] }).Validate(), Throws.ArgumentException);
         Assert.That(() => (sprint with { Opponents = [4] }).Validate(), Throws.ArgumentException);
         Assert.That(() => (sprint with { Laps = 2 }).Validate(), Throws.ArgumentException);
+        Assert.That(() => (sprint with { Zone = null }).Validate(), Throws.ArgumentException);
+        Assert.That(() => (sprint with { Unlocks = null }).Validate(), Throws.ArgumentException);
         Assert.That(() => (drift with { TargetScore = 0 }).Validate(), Throws.ArgumentException);
         Assert.That(() => (drift with { TimeLimit = 0f }).Validate(), Throws.ArgumentException);
     }
@@ -443,12 +449,22 @@ public sealed class StreetRaceTests
             var start = new VehicleStart(TestData.CarSettings, Streets.GetStartPose(), Vector3.Zero);
             World = new GameWorld(
                 [],
-                [.. Enumerable.Repeat(start, FirstTrafficCar + TestData.TrafficSettings.CarCount)],
+                [
+                    .. Enumerable.Repeat(start, FirstTrafficCar + TestData.TrafficSettings.CarCount),
+                    start with { Settings = TestData.MaraCar }
+                ],
                 [],
                 [Streets.CreateCollision(), RoadProfile.CreateCollision(Canyon), BuildingCollision.Create(buildings)!],
                 terrain);
             Races = new StreetRaces(
-                Map, World, Player, World.Vehicles[1..FirstTrafficCar], [offered], TestData.StreetRaceSettings);
+                Map,
+                World,
+                Player,
+                World.Vehicles[1..FirstTrafficCar],
+                [offered],
+                TestData.StreetRaceSettings,
+                boss: World.Vehicles[^1]) { OffersBossRace = true };
+            World.Vehicles[^1].Deactivate();
             JumpTo(offered.Course.Gates[0]);
             traffic = new CityTraffic(Map, World, FirstTrafficCar, TestData.TrafficSettings, seed);
         }

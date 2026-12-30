@@ -191,6 +191,27 @@ public sealed class CarNoiseTests
     }
 
     [Test]
+    public void TheEntranceRisesStrikesAndEnds()
+    {
+        var entrance = new EntranceSynthesizer();
+        Assert.That(GetLoudness(Render(entrance, seconds: 0.2f)), Is.LessThan(Silence));
+
+        entrance.Rise(duration: 2f);
+        var early = GetLoudness(Render(entrance, seconds: 0.5f));
+        Render(entrance, seconds: 1f);
+        Assert.That(GetLoudness(Render(entrance, seconds: 0.5f)), Is.GreaterThan(early * 3f));
+
+        entrance.Strike();
+        Assert.That(GetLoudness(Render(entrance, seconds: 0.2f)), Is.GreaterThan(0.1f));
+        Render(entrance, seconds: 1f);
+        Assert.That(GetLoudness(Render(entrance, seconds: 1f)), Is.GreaterThan(Silence * 2f), "The heart beats.");
+
+        entrance.Stop();
+        Render(entrance, seconds: 4f);
+        Assert.That(GetLoudness(Render(entrance, seconds: 0.2f)), Is.LessThan(Silence));
+    }
+
+    [Test]
     public void AGateIsOnlyHeardWhileItMoves()
     {
         var gate = new GateSynthesizer();
@@ -215,7 +236,8 @@ public sealed class CarNoiseTests
         var turbo = new TurboSynthesizer { Spool = 1f };
         var gate = new GateSynthesizer { Movement = 1f };
         var menu = new WorkshopSynthesizer();
-        ISynthesizer[] all = [tires, wind, exhaust, body, turbo, gate, menu];
+        var entrance = new EntranceSynthesizer();
+        ISynthesizer[] all = [tires, wind, exhaust, body, turbo, gate, menu, entrance];
         var samples = new float[512];
         var loudest = 0f;
         var before = Allocations.StartMeasuring();
@@ -231,6 +253,12 @@ public sealed class CarNoiseTests
                 menu.Move((LatchSound)(i / 40 % 3));
                 menu.Buy();
                 menu.Refuse();
+                entrance.Strike();
+            }
+
+            if (i % 80 == 0)
+            {
+                entrance.Rise(duration: 0.3f);
             }
 
             foreach (var synthesizer in all)

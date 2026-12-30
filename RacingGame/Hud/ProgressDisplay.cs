@@ -31,7 +31,8 @@ internal sealed class ProgressDisplay
         var left = right - PanelWidth;
         var isUnsafe = career.Money.Tonight > 0;
 
-        var lines = isUnsafe ? 2 : boss != null ? 1 : 0;
+        var showsBoss = !isUnsafe && boss is { IsWaiting: true };
+        var lines = isUnsafe ? 2 : showsBoss ? 1 : 0;
         var height = TitleHeight + lines * LineHeight;
         canvas.DrawPanel(new Vector2(left, Margin), new Vector2(PanelWidth - 0.2f * height, height), HudColors.Cyan);
         canvas.DrawText(
@@ -56,9 +57,9 @@ internal sealed class ProgressDisplay
             line.Y += LineHeight;
             DrawWay(canvas, line, "UNTERSCHLUPF ", night.Hideout.Pose.Position, HudColors.Green, player, buffer);
         }
-        else if (boss != null)
+        else if (showsBoss)
         {
-            DrawBoss(canvas, line, boss, player, buffer);
+            DrawBoss(canvas, line, boss!, player, buffer);
         }
 
         ShowMessage(night, buffer);

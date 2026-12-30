@@ -10,8 +10,8 @@ public sealed record StreetRacePlan
 
     public required StreetRaceKind Kind { get; init; }
 
-    /// <summary>The part of the quarter that it belongs to.</summary>
-    public required BlockStyle Zone { get; init; }
+    /// <summary>The part of the quarter that it belongs to, or null for the race against Mara.</summary>
+    public BlockStyle? Zone { get; init; }
 
     /// <summary>The money for the first victory.</summary>
     public required int Prize { get; init; }
@@ -34,8 +34,14 @@ public sealed record StreetRacePlan
     /// <summary>The points that a drift needs.</summary>
     public int TargetScore { get; init; }
 
-    /// <summary>The first victory makes the next stage of this part available.</summary>
-    public required TuningPart Unlocks { get; init; }
+    /// <summary>
+    /// The first victory makes the next stage of this part available. Null for the race against Mara, which opens the
+    /// way to the duel instead.
+    /// </summary>
+    public TuningPart? Unlocks { get; init; }
+
+    /// <summary>Whether the only opponent is Mara.</summary>
+    public bool IsBossRace => Zone == null;
 
     /// <summary>Whether the player races alone against the clock.</summary>
     public bool IsAlone => Kind is StreetRaceKind.Checkpoint or StreetRaceKind.Drift;
@@ -50,6 +56,7 @@ public sealed record StreetRacePlan
         isValid &= Kind == StreetRaceKind.Circuit ? Laps > 1 && Points.Length > 2 : Laps == 1;
         isValid &= Kind == StreetRaceKind.Drift == TargetScore > 0;
         isValid &= Prize > 0;
+        isValid &= IsBossRace ? Unlocks == null && Opponents.Length == 1 : Unlocks != null;
 
         if (!isValid)
         {

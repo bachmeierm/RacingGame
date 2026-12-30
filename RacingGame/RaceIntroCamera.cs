@@ -35,7 +35,7 @@ internal static class RaceIntroCamera
         var opponentCount = race.RacerCount - 1;
         var origin = end.Position;
         var timePerCar = race.IntroTime / race.RacerCount;
-        Span<Key> keys = stackalloc Key[MaxKeyCount];
+        Span<CameraKey> keys = stackalloc CameraKey[MaxKeyCount];
         var count = 0;
 
         for (var i = 0; i < opponentCount; i++)
@@ -53,75 +53,15 @@ internal static class RaceIntroCamera
         keys[count++] = own.CreateKey(
             (opponentCount + LeavePlayerShare) * timePerCar, ahead: -3.4f, beside: 2f, height: 0f, targetAhead: -0.8f);
         var endDirection = Vector3.Transform(-Vector3.UnitZ, end.Orientation);
-        keys[count++] = new Key(race.IntroTime, Vector3.Zero, endDirection * 6f);
+        keys[count++] = new CameraKey(race.IntroTime, Vector3.Zero, endDirection * 6f);
 
         var time = MathF.Min(race.PhaseTime + interpolationAmount * PhysicsWorld.TimeStep, race.IntroTime);
-        var (position, target) = Interpolate(keys[..count], time);
+        var (position, target) = CameraPath.Interpolate(keys[..count], time);
         var share = Math.Clamp((time - keys[count - 2].Time) / (race.IntroTime - keys[count - 2].Time), 0f, 1f);
-        var pose = new Pose(origin + position, GetOrientation(target - position));
+        var pose = new Pose(origin + position, CameraPath.GetOrientation(target - position));
 
         return (pose, float.Lerp(FieldOfView, endFieldOfView, share * share * (3f - 2f * share)));
     }
-
-    /// <summary>A smooth curve through all keys, which slows down towards the last one.</summary>
-    private static (Vector3 Position, Vector3 Target) Interpolate(ReadOnlySpan<Key> keys, float time)
-    {
-        var next = 1;
-
-        while (next < keys.Length - 1 && keys[next].Time < time)
-        {
-            next++;
-        }
-
-        ref readonly var from = ref keys[next - 1];
-        ref readonly var to = ref keys[next];
-        var length = to.Time - from.Time;
-        var t = (time - from.Time) / length;
-        var (fromSpeed, fromTargetSpeed) = GetSpeed(keys, next - 1);
-        var (toSpeed, toTargetSpeed) = GetSpeed(keys, next);
-
-        return (
-            Blend(from.Position, fromSpeed * length, to.Position, toSpeed * length, t),
-            Blend(from.Target, fromTargetSpeed * length, to.Target, toTargetSpeed * length, t));
-    }
-
-    /// <returns>How fast the camera and its target move at a key in m/s.</returns>
-    private static (Vector3 Position, Vector3 Target) GetSpeed(ReadOnlySpan<Key> keys, int index)
-    {
-        if (index == keys.Length - 1)
-        {
-            return default;
-        }
-
-        ref readonly var before = ref keys[Math.Max(index - 1, 0)];
-        ref readonly var after = ref keys[index + 1];
-        var time = after.Time - before.Time;
-
-        return ((after.Position - before.Position) / time, (after.Target - before.Target) / time);
-    }
-
-    /// <returns>A point of the cubic curve with these ends and tangents.</returns>
-    private static Vector3 Blend(Vector3 from, Vector3 fromTangent, Vector3 to, Vector3 toTangent, float t)
-    {
-        var t2 = t * t;
-        var t3 = t2 * t;
-
-        return from * (2f * t3 - 3f * t2 + 1f) + fromTangent * (t3 - 2f * t2 + t) +
-               to * (3f * t2 - 2f * t3) + toTangent * (t3 - t2);
-    }
-
-    private static Quaternion GetOrientation(Vector3 direction)
-    {
-        var horizontal = new Vector2(direction.X, direction.Z).Length();
-
-        return Quaternion.CreateFromYawPitchRoll(
-            MathF.Atan2(-direction.X, -direction.Z), MathF.Atan2(direction.Y, horizontal), roll: 0f);
-    }
-
-    /// <param name="Time">In seconds since the start of the intro.</param>
-    /// <param name="Position">The place of the camera.</param>
-    /// <param name="Target">Where it looks.</param>
-    private readonly record struct Key(float Time, Vector3 Position, Vector3 Target);
 
     /// <summary>The directions around a car at the start.</summary>
     private readonly struct CarView
@@ -141,7 +81,7 @@ internal static class RaceIntroCamera
                 StreetRaces.IsLeftSlot(slot) ? Vector3.UnitX : -Vector3.UnitX, pose.Orientation);
         }
 
-        public Key CreateKey(float time, float ahead, float beside, float height, float targetAhead) => new(
+        public CameraKey CreateKey(float time, float ahead, float beside, float height, float targetAhead) => new(
             time,
             center + forward * ahead + inwards * beside + Vector3.UnitY * height,
             center + forward * targetAhead);

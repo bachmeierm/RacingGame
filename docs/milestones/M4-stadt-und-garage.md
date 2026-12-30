@@ -141,7 +141,6 @@ Lack mit Spiegelung. Alle Autos entstehen aus demselben Generator und wurden des
   Burnout und lässt den Auspuff knallen. Die Kamera fährt dicht mit, dazu eigene Klänge. Erst dann beginnt das Duell.
   Auch dieser Auftritt lässt sich überspringen und kommt bei Wiederholungen nicht erneut.
 - **Ihr Auto** ist fest getunt. Mit Serienteilen ist sie kaum zu schlagen, mit guten Teilen entscheidet das Können.
-  Heute fährt sie das Serienauto des Spielers und wäre gegen ein getuntes Auto zu leicht.
 
 ## Geld, Werkstatt und Tuning
 - **Geld** gibt es für dieselben Dinge wie Respekt und für Rennen. Es gehört zur Beute der Nacht: Wer gefasst wird,

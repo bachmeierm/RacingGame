@@ -78,7 +78,7 @@ internal sealed class StreetRaceDisplay
     /// <summary>Shows only the title of the race.</summary>
     public static void DrawIntro(HudCanvas canvas, StreetRacePlan plan)
     {
-        var color = MapMarkers.GetColor(plan.Kind);
+        var color = MapMarkers.GetColor(plan);
         var corner = new Vector2(70f, 850f);
         canvas.DrawPanel(corner, new Vector2(620f, 132f), color);
         canvas.DrawText(corner + new Vector2(48f, 14f), GetName(plan.Kind), size: 32f, color, glow: 0.6f);
@@ -104,7 +104,7 @@ internal sealed class StreetRaceDisplay
     private static void DrawOffer(HudCanvas canvas, StreetRaceEvent offered, Career? career, Span<char> buffer)
     {
         var plan = offered.Plan;
-        var color = MapMarkers.GetColor(plan.Kind);
+        var color = MapMarkers.GetColor(plan);
         var corner = new Vector2((canvas.Width - OfferWidth) / 2f, 306f);
         var showsUnlock = career != null && !career.HasWon(plan);
         var height = career == null ? 176f : showsUnlock ? 246f : 212f;
@@ -136,11 +136,12 @@ internal sealed class StreetRaceDisplay
 
         if (showsUnlock)
         {
-            var stage = career!.GetUnlockedStage(plan.Unlocks) + 1;
             canvas.DrawText(
                 corner + new Vector2(30f, 175f),
-                new HudLine(buffer).Add("SCHALTET FREI: ")
-                    .Add(TuningNames.Get(plan.Unlocks)).Add(" STUFE ").Add(stage).Text,
+                plan.Unlocks is { } part
+                    ? new HudLine(buffer).Add("SCHALTET FREI: ").Add(TuningNames.Get(part))
+                        .Add(" STUFE ").Add(career!.GetUnlockedStage(part) + 1).Text
+                    : "ÖFFNET DAS DUELL IM CANYON",
                 size: 26f,
                 HudColors.Cyan);
             bottom.Y += 34f;
@@ -161,17 +162,25 @@ internal sealed class StreetRaceDisplay
         canvas.DrawText(
             left, new HudLine(buffer).AddMoney(career.GetPrize(plan)).Text, size: 28f, HudColors.Amber, glow: 0.4f);
 
-        var zone = new HudLine(buffer).Add(ZoneNames.Get(plan.Zone));
-        var missing = career.GetMissingRaceCount(plan.Zone);
-        zone = career.Owns(plan.Zone) ? zone.Add(" GEHÖRT DIR")
-            : career.HasWon(plan) ? zone.Add(": SCHON GEWONNEN")
-            : missing == 1 ? zone.Add(": LETZTES RENNEN")
-            : zone.Add(": NOCH ").Add(missing).Add(" RENNEN");
+        var right = left + new Vector2(OfferWidth - 90f, 2f);
+
+        if (plan.Zone is not { } zone)
+        {
+            canvas.DrawText(right, "GEGEN MARA", size: 24f, HudColors.Magenta, alignment: 1f);
+            return;
+        }
+
+        var text = new HudLine(buffer).Add(ZoneNames.Get(zone));
+        var missing = career.GetMissingRaceCount(zone);
+        text = career.Owns(zone) ? text.Add(" GEHÖRT DIR")
+            : career.HasWon(plan) ? text.Add(": SCHON GEWONNEN")
+            : missing == 1 ? text.Add(": LETZTES RENNEN")
+            : text.Add(": NOCH ").Add(missing).Add(" RENNEN");
         canvas.DrawText(
-            left + new Vector2(OfferWidth - 90f, 2f),
-            zone.Text,
+            right,
+            text.Text,
             size: 24f,
-            career.Owns(plan.Zone) ? HudColors.Green : HudColors.Gray,
+            career.Owns(zone) ? HudColors.Green : HudColors.Gray,
             alignment: 1f);
     }
 

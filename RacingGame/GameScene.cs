@@ -55,7 +55,6 @@ internal sealed class GameScene
     // The same traffic after every start makes problems repeatable.
     private const int TrafficSeed = 1;
 
-    private static readonly Vector3 BossGlow = new(2f, 0.3f, 3f);
     private static readonly Vector3 PylonColor = new(0.9f, 0.08f, 0.25f);
     private static readonly Vector3 OpponentColor = new(0.38f, 0.015f, 0.02f);
     private static readonly CarLook[] StreetRacerLooks =
@@ -115,6 +114,7 @@ internal sealed class GameScene
     /// <param name="streetRaceSettings">The rules of the races in the city, or null if there are none.</param>
     /// <param name="streetRacePlans">The races in the city.</param>
     /// <param name="career">Receives what the player earns with traffic and police, or null for nothing.</param>
+    /// <param name="opponentCarSettings">The car of the opponent, or null for the same as all others.</param>
     /// <param name="hasBoss">
     /// Whether the opponent is Mara, who waits at the foot of the canyon. Otherwise, it always drives next to the
     /// player.
@@ -139,6 +139,7 @@ internal sealed class GameScene
         StreetRaceSettings? streetRaceSettings = null,
         StreetRacePlan[]? streetRacePlans = null,
         Career? career = null,
+        VehicleSettings? opponentCarSettings = null,
         bool hasBoss = false)
     {
         this.road = road;
@@ -156,7 +157,7 @@ internal sealed class GameScene
         VehicleStart[] cars =
         [
             new VehicleStart(carSettings, playerStart, Vector3.Zero),
-            .. opponentSettings == null ? [] : GetOpponentStart(carSettings, road, playerStart),
+            .. opponentSettings == null ? [] : GetOpponentStart(opponentCarSettings ?? carSettings, road, playerStart),
             .. Enumerable.Repeat(
                 new VehicleStart(carSettings, playerStart, Vector3.Zero), streetRacerCount + trafficCount),
             .. policeCount == 0 ? [] : PoliceForce.CreateVehicles(carSettings, policeSettings!, playerStart),
@@ -199,17 +200,13 @@ internal sealed class GameScene
             ArgumentNullException.ThrowIfNull(torchSettings);
             Race = new Race(road, World, Player, World.Vehicles[OpponentIndex], opponentSettings, duelSettings);
             Torches = new Torches(road, Race, torchSettings);
-
-            if (hasBoss)
-            {
-                ArgumentNullException.ThrowIfNull(career);
-                Boss = new Boss(road, Race, Player, World.Vehicles[OpponentIndex], career);
-            }
         }
+
+        RoadMap? map = null;
 
         if (streets != null && trafficSettings != null)
         {
-            var map = new RoadMap(streets, road, CanyonName);
+            map = new RoadMap(streets, road, CanyonName);
             Location = new PlayerLocation(map, Player);
             Guide = new RouteGuide(Location);
             traffic = new CityTraffic(map, World, racerCount, trafficSettings, TrafficSeed);
@@ -244,8 +241,15 @@ internal sealed class GameScene
                     Player,
                     World.Vehicles.Slice(FirstStreetRacerIndex, streetRacerCount),
                     CreateEvents(map, streetRacePlans ?? []),
-                    streetRaceSettings!);
+                    streetRaceSettings!,
+                    hasBoss ? World.Vehicles[OpponentIndex] : null);
             }
+        }
+
+        if (Race != null && hasBoss)
+        {
+            ArgumentNullException.ThrowIfNull(career);
+            Boss = new Boss(road, Race, StreetRaces, map, Player, World.Vehicles[OpponentIndex], career);
         }
 
         ResizeInstances(World.RailParts);
@@ -364,15 +368,24 @@ internal sealed class GameScene
 
     /// <summary>Advances the world by one step.</summary>
     /// <returns>
-    /// True if the player was moved, because the police has caught them or because they have entered the workshop.
+    /// True if the player was moved, because the police has caught them, because they have entered the workshop, or
+    /// because the duel begins.
     /// </returns>
     public bool Step()
     {
-        var hasWonStreetRace = StepRaces();
+        var wasMovedByBoss = Boss?.Step() == true;
+
+        if (Boss == null)
+        {
+            Race?.Update();
+        }
+
+        var hasWonStreetRace = StreetRaces?.Step() == true;
         traffic?.Step(Player.Body.Pose.Position);
 
         // Duels are not disturbed.
-        var pursuit = Police?.Step(isOnDuty: Race is not { Duel: not null }) ?? PursuitEvent.None;
+        var isDuel = Race is { Duel: not null } || Boss is { Entrance: not null };
+        var pursuit = Police?.Step(isOnDuty: !isDuel) ?? PursuitEvent.None;
         var isCaught = pursuit == PursuitEvent.Caught;
 
         if (isCaught)
@@ -397,7 +410,7 @@ internal sealed class GameScene
             Night?.Career.WinRace(StreetRaces!.CurrentEvent!.Plan);
         }
 
-        return isCaught || hasEntered;
+        return isCaught || hasEntered || wasMovedByBoss;
     }
 
     /// <summary>
@@ -437,21 +450,6 @@ internal sealed class GameScene
         }
 
         return Boss?.TryContinue() ?? Race?.Continue() == true;
-    }
-
-    /// <returns>True if the player has just won a race in the city.</returns>
-    private bool StepRaces()
-    {
-        if (Boss != null)
-        {
-            Boss.Step();
-        }
-        else
-        {
-            Race?.Update();
-        }
-
-        return StreetRaces?.Step() == true;
     }
 
     /// <returns>
@@ -495,11 +493,12 @@ internal sealed class GameScene
     /// <summary>Whether a race in the city or a duel is not decided yet.</summary>
     public bool IsInRace =>
         StreetRaces?.Current is { Phase: not StreetRacePhase.Finished } ||
-        Race?.Duel is { Phase: not DuelPhase.Finished };
+        Race?.Duel is { Phase: not DuelPhase.Finished } ||
+        Boss is { Entrance: not null };
 
     /// <summary>Whether the race can start again. The police does not wait for that.</summary>
     public bool CanRestartRace =>
-        IsInRace && Police is not { Pursuit.State: not PursuitState.None } &&
+        IsInRace && Boss is not { Entrance: not null } && Police is not { Pursuit.State: not PursuitState.None } &&
         (StreetRaces?.Current == null || StreetRaces.CanRestart);
 
     /// <summary>Starts the current race again. Allocates memory.</summary>
@@ -552,7 +551,8 @@ internal sealed class GameScene
     /// <returns>False if the player must not recover now.</returns>
     public bool TryRecoverPlayer()
     {
-        if (IsInWorkshop || Race is { CanRecover: false } || StreetRaces?.Current is { IsWaiting: true })
+        if (IsInWorkshop || Boss is { Entrance: not null } || Race is { CanRecover: false } ||
+            StreetRaces?.Current is { IsWaiting: true })
         {
             return false;
         }
@@ -639,10 +639,10 @@ internal sealed class GameScene
             next += HideoutView.Write(Night.Hideout, cameraPosition, instances.AsSpan(next));
         }
 
-        if (Boss is { Career.IsMaraUnlocked: true } && Race is { Duel: null })
+        if (Boss is { Career.IsDuelUnlocked: true, IsWaiting: true })
         {
             instances[next++] = GlowingPost.CreateBeam(
-                Boss.Position - cameraPosition, Quaternion.Identity, BossGlow);
+                Boss.Position - cameraPosition, Quaternion.Identity, StreetRaceMarkers.BossGlow);
         }
 
         if (StreetRaces != null)

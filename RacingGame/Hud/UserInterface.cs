@@ -201,6 +201,12 @@ internal sealed class UserInterface : IDisposable
             return;
         }
 
+        if (scene.Boss?.Entrance is { } entrance)
+        {
+            BossDisplay.DrawEntrance(canvas, entrance);
+            return;
+        }
+
         speedometer.Draw(canvas, scene.Player);
 
         if (scene.Location != null)
