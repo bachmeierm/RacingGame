@@ -21,6 +21,11 @@ public sealed class Vehicle
     // Limits the forces on surfaces that are nearly parallel to the spring, for example while the vehicle tips over.
     private const float MinAlignment = 0.5f;
 
+    // A surface at this angle or steeper to the one before may be the edge of a step, for example of a curb. It only
+    // counts after the wheel has moved this far across it in meters, because a tire is wider than such an edge.
+    private const float MinEdgeAlignment = 0.8f;
+    private const float MinSurfaceWidth = 0.2f;
+
     /// <summary>
     /// The height of the center of mass above the ground after a reset. The vehicle drops a little, so that it never
     /// starts inside of the ground.
@@ -267,7 +272,7 @@ public sealed class Vehicle
         var massSize = Vector3.Max(settings.BodySize, new Vector3(settings.TrackWidth, 0f, settings.Wheelbase));
 
         return new RigidBody(
-            start.Pose, settings.BodySize / 2f, massSize / 2f, settings.Mass, settings.BodyFriction)
+            start.Pose, settings.CollisionSize / 2f, massSize / 2f, settings.Mass, settings.BodyFriction)
         {
             LinearVelocity = start.Velocity,
             BreaksBarriers = true
@@ -373,7 +378,14 @@ public sealed class Vehicle
             var maxDistance = Settings.SuspensionLength + Settings.WheelRadius;
 
             wheel.PreviousSuspensionLength = wheel.SuspensionLength;
+            var wasGrounded = wheel.IsGrounded;
             wheel.IsGrounded = physics.TryCastRay(pose.Position + mount, down, maxDistance, out var ground);
+
+            if (wheel.IsGrounded && wasGrounded)
+            {
+                RollOverEdge(ref wheel, ref ground, body.GetVelocityAt(mount + down * ground.Distance));
+            }
+
             wheel.Ground = ground;
             isOnFirmGround &= wheel.IsGrounded && !ground.IsLoose;
             wheel.SuspensionLength = wheel.IsGrounded
@@ -395,6 +407,38 @@ public sealed class Vehicle
         if (isOnFirmGround)
         {
             LastFirmPosition = pose.Position;
+        }
+    }
+
+    /// <summary>
+    /// A tire is round and soft, so it climbs a step instead of bouncing off its edge. The ray only sees a steep wall,
+    /// which would throw the vehicle over.
+    /// </summary>
+    /// <param name="wheel">A wheel that stood on the ground before.</param>
+    /// <param name="ground">The surface below it now. Keeps the direction of the one before while it is an edge.</param>
+    /// <param name="velocity">The velocity of the wheel at the ground.</param>
+    private static void RollOverEdge(ref Wheel wheel, ref RayHit ground, Vector3 velocity)
+    {
+        var previous = wheel.Ground.Normal;
+        var alignment = Vector3.Dot(ground.Normal, previous);
+
+        // Whatever faces the other way is no edge of a step.
+        if (alignment is >= MinEdgeAlignment or <= 0f)
+        {
+            wheel.EdgeDistance = 0f;
+            return;
+        }
+
+        var across = Vector3.Normalize(ground.Normal - previous * alignment);
+        wheel.EdgeDistance += MathF.Abs(Vector3.Dot(velocity, across)) * PhysicsWorld.TimeStep;
+
+        if (wheel.EdgeDistance < MinSurfaceWidth)
+        {
+            ground = ground with { Normal = previous };
+        }
+        else
+        {
+            wheel.EdgeDistance = 0f;
         }
     }
 
@@ -424,6 +468,11 @@ public sealed class Vehicle
 
     private void PlaceWheels()
     {
+        foreach (ref var wheel in wheels.AsSpan())
+        {
+            wheel.IsGrounded = false;
+        }
+
         UpdateWheels();
 
         foreach (ref var wheel in wheels.AsSpan())

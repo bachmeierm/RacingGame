@@ -18,6 +18,9 @@ internal struct Wheel
     /// <summary>The surface below the mount. Only valid while the wheel is grounded.</summary>
     public RayHit Ground { get; set; }
 
+    /// <summary>How far the wheel has moved across a steep surface that may be an edge, in meters.</summary>
+    public float EdgeDistance { get; set; }
+
     /// <summary>The distance from the mount to the center of the wheel.</summary>
     public float SuspensionLength { get; set; }
 

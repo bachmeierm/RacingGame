@@ -3,6 +3,7 @@
   "bodyWidth": 1.8,
   "bodyHeight": 0.7,
   "bodyLength": 4.2,
+  "collisionHeightShare": 0.8,
   "bodyFriction": 0.4,
   "wheelbase": 2.6,
   "trackWidth": 1.6,

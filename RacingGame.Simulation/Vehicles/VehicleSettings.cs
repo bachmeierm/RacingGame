@@ -23,8 +23,18 @@ public sealed record VehicleSettings
     [ValueRange(2f, 8f, "m")]
     public required float BodyLength { get; init; }
 
+    /// <summary>
+    /// The height of the box that touches the world, relative to the body. Less than 1 lets a leaning car pass over
+    /// curbs.
+    /// </summary>
+    [ValueRange(0.5f, 1f)]
+    public required float CollisionHeightShare { get; init; }
+
     [JsonIgnore]
     public Vector3 BodySize => new(BodyWidth, BodyHeight, BodyLength);
+
+    [JsonIgnore]
+    public Vector3 CollisionSize => BodySize with { Y = BodyHeight * CollisionHeightShare };
 
     /// <summary>The deceleration in m/s² that results from the <see cref="BrakingDistance"/>.</summary>
     [JsonIgnore]

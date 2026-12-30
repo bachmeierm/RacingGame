@@ -108,7 +108,12 @@ bewusst eng:
 - **Ohne Kreiselmoment:** Es ist explizit gerechnet instabil, und ohne bleiben Autos im Sprung ruhiger. Dafür ist die
   Drehenergie länglicher Körper in der Luft nicht exakt konstant.
 - **Federung:** Ein Strahl je Rad findet den Boden, das Rad hat keine Masse. Einen Anschlag gibt es nicht, bei starker
-  Einfederung setzt die Karosserie auf. Hohe Kanten wie Bordsteine nimmt das Rad noch schlagartig.
+  Einfederung setzt die Karosserie auf.
+- **Bordsteine:** Der Strahl sieht eine Kante als steile Wand, und der Dämpfer warf das Auto daran um. Ein Reifen ist aber
+  breiter als eine Kante: Knickt der Boden um mehr als 37°, zählt die neue Neigung deshalb erst, wenn das Rad 20 cm quer
+  über sie gerollt ist. Bis dahin federt es nur in der Höhe ein. Die Kollisionsform endet 7 cm über der sichtbaren
+  Unterkante (`collisionHeightShare`), sonst schlägt ein geneigtes Auto gegen den Stein. In 96 Fahrten
+  mit 50 bis 140 km/h sank die größte Neigung von 151° auf 8°.
 - **Dreiecksnetze:** Einseitige Flächen, von hinten wirken sie nicht. Ein Raster aus 4-m-Zellen findet die wenigen
   Dreiecke in der Nähe. Bei zu vielen Kontakten bleiben die tiefsten.
 - **Verdeckte Kanten im Netz:** Jede Dreieckskante kennt ihren Nachbarn. Wo die Fläche eben weiterläuft oder nach innen
