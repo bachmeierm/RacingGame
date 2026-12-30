@@ -77,6 +77,9 @@ internal sealed class UserInterface : IDisposable
 
     public ImFontAtlasPtr Fonts => ImGui.GetIO().Fonts;
 
+    /// <summary>Whether the camera shows a car that the player has wrecked instead of their own.</summary>
+    public bool IsWatchingTakedown { get; set; }
+
     /// <summary>True while the keyboard types into a field.</summary>
     public bool UsesKeyboard => HasWindows && ImGui.GetIO().WantTextInput;
 
@@ -209,6 +212,16 @@ internal sealed class UserInterface : IDisposable
             return;
         }
 
+        if (scene.Takedowns != null)
+        {
+            takedownDisplay.Draw(canvas, scene.Takedowns, IsWatchingTakedown);
+        }
+
+        if (IsWatchingTakedown)
+        {
+            return;
+        }
+
         if (scene.Crash != null)
         {
             crashDisplay.Draw(canvas, scene.Crash);
@@ -230,11 +243,6 @@ internal sealed class UserInterface : IDisposable
         if (scene.RiskyDriving != null)
         {
             riskDisplay.Draw(canvas, scene.RiskyDriving);
-        }
-
-        if (scene.Takedowns != null)
-        {
-            takedownDisplay.Draw(canvas, scene.Takedowns);
         }
 
         if (scene.Police != null)

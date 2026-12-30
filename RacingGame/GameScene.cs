@@ -283,7 +283,11 @@ internal sealed class GameScene
         }
 
         BodyDamage = new BodyDamage(World.Vehicles.Length);
-        Crash = crashSettings == null ? null : new PlayerCrash(World, Player, crashSettings);
+        Crash = crashSettings == null ? null : new PlayerCrash(World, Player, crashSettings)
+        {
+            Takedowns = Takedowns
+        };
+        Autopilot = map == null || Crash == null ? null : new Autopilot(map, World, Player, StreetRaces, Crash);
         ResizeInstances(World.RailParts);
     }
 
@@ -296,6 +300,9 @@ internal sealed class GameScene
 
     /// <summary>What happens to the player after a hard impact, or null if nothing does.</summary>
     public PlayerCrash? Crash { get; }
+
+    /// <summary>Drives for the player while they watch something else, or null without a city.</summary>
+    public Autopilot? Autopilot { get; }
 
     /// <summary>Whom the player has wrecked, or null without a city.</summary>
     public Takedowns? Takedowns { get; }
@@ -434,6 +441,7 @@ internal sealed class GameScene
         var pursuit = Police?.Step(isOnDuty: !isDuel) ?? PursuitEvent.None;
         var isCaught = pursuit == PursuitEvent.Caught;
         Crash?.Control();
+        Autopilot?.Step();
 
         if (isCaught)
         {

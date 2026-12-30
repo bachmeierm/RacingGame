@@ -30,7 +30,16 @@ internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings
     // One side of a car is everything within about 45° around its direction.
     private const float MinAlignment = 0.7f;
 
+    // A wreck takes off and rolls over in the direction of the attack, in m/s and rad/s. It is much longer than wide, so
+    // it turns slower over its front.
+    private const float ThrowUpSpeed = 4.2f;
+    private const float ThrowSpeed = 2.5f;
+    private const float RollSpeed = 5.5f;
+    private const float FlipSpeed = 2.4f;
+    private const float TwistSpeed = 1.6f;
+
     private ImpactMeter impact;
+    private Vector3 attackDirection;
     private Rollover rollover;
     private float timeSinceTouch = float.PositiveInfinity;
 
@@ -52,6 +61,7 @@ internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings
         impact.Reset(vehicle.Body.LinearVelocity);
         rollover = default;
         timeSinceTouch = float.PositiveInfinity;
+        attackDirection = Vector3.Zero;
         Kind = TakedownKind.Simple;
     }
 
@@ -75,6 +85,7 @@ internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings
         if (vehicle.TryGetContact(player, out var contact))
         {
             timeSinceTouch = 0f;
+            attackDirection = contact.Normal;
             Kind = GetKind(contact.Normal);
         }
         else if (hasContact && takedowns?.IsHitByPushedTraffic(vehicle, BlameTime) == true)
@@ -102,10 +113,29 @@ internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings
             Damage(PhysicsWorld.TimeStep / GrindTime);
         }
 
+        if (IsWrecked && IsBlamed && Kind != TakedownKind.Vertical)
+        {
+            Throw();
+        }
+
         if (rollover.Step(body))
         {
             Amount = 1f;
         }
+    }
+
+    /// <summary>Shows everybody who has won.</summary>
+    private void Throw()
+    {
+        var forward = Transform(-Vector3.UnitZ, vehicle);
+        var direction = attackDirection with { Y = 0f };
+
+        // The player may only have pushed somebody else.
+        direction = direction.Length() > 0.1f ? Vector3.Normalize(direction) : Transform(Vector3.UnitX, vehicle);
+        var speed = float.Lerp(RollSpeed, FlipSpeed, MathF.Abs(Vector3.Dot(direction, forward)));
+        vehicle.Push(
+            Vector3.UnitY * ThrowUpSpeed + direction * ThrowSpeed,
+            Vector3.Cross(Vector3.UnitY, direction) * speed + (Vector3.UnitY + forward) * TwistSpeed);
     }
 
     private void Damage(float amount)

@@ -7,9 +7,10 @@ namespace RacingGame;
 /// <summary>
 /// Watches a crash from low beside the road. It chooses the side with the most room and slowly circles around the car.
 /// </summary>
-internal sealed class ActionCamera
+/// <param name="distance">From the car to the camera in meters, if there is enough room.</param>
+/// <param name="fieldOfView">The vertical angle of view in radians.</param>
+internal sealed class ActionCamera(float distance, float fieldOfView)
 {
-    private const float Distance = 6.5f;
     private const float TargetHeight = 0.35f;
 
     // The camera keeps this distance to surfaces in meters. After an obstacle it moves back at this speed in m/s.
@@ -19,7 +20,6 @@ internal sealed class ActionCamera
     // In radians and rad/s.
     private const float Pitch = 11f * MathF.PI / 180f;
     private const float CircleSpeed = 0.22f;
-    private const float FieldOfView = 46f * MathF.PI / 180f;
 
     // How quickly the camera follows the car. It lags behind, so that the car flies through the picture.
     private const float FollowRate = 7f;
@@ -50,12 +50,12 @@ internal sealed class ActionCamera
 
         foreach (var angle in Angles)
         {
-            var distance = GetFreeDistance(world, GetDirection(way + angle));
+            var room = GetFreeDistance(world, GetDirection(way + angle));
 
             // A small gain is not worth a worse view.
-            if (distance > freeDistance + 1f)
+            if (room > freeDistance + 1f)
             {
-                (freeDistance, yaw, turn) = (distance, way + angle, MathF.CopySign(CircleSpeed, angle));
+                (freeDistance, yaw, turn) = (room, way + angle, MathF.CopySign(CircleSpeed, angle));
             }
         }
     }
@@ -75,7 +75,7 @@ internal sealed class ActionCamera
 
         var position = center + Vector3.UnitY * TargetHeight + GetDirection(yaw) * freeDistance;
         var orientation = CameraPath.GetOrientation(target + Vector3.UnitY * TargetHeight - position);
-        View = (new Pose(position, orientation), FieldOfView);
+        View = (new Pose(position, orientation), fieldOfView);
     }
 
     /// <returns>From the car to the camera.</returns>
@@ -83,7 +83,7 @@ internal sealed class ActionCamera
         Vector3.Transform(Vector3.UnitZ, Quaternion.CreateFromYawPitchRoll(yaw, -Pitch, 0f));
 
     private float GetFreeDistance(GameWorld world, Vector3 direction) =>
-        world.TryCastRay(center + Vector3.UnitY * TargetHeight, direction, Distance + SurfaceDistance, out var hit)
+        world.TryCastRay(center + Vector3.UnitY * TargetHeight, direction, distance + SurfaceDistance, out var hit)
             ? MathF.Max(hit.Distance - SurfaceDistance, 0f)
-            : Distance;
+            : distance;
 }

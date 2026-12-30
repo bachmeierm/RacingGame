@@ -19,6 +19,11 @@ internal sealed class ParticleSystem
     private const float SparkExposure = 0.045f;
     private const float SparkRadius = 0.014f;
 
+    // Shards are a little longer than wide, and longer the faster they are.
+    private const float ShardExposure = 0.008f;
+    private const float ShardRadius = 0.022f;
+    private static readonly Vector4 ShardColor = new(0.025f, 0.025f, 0.03f, 1f);
+
     // The share of the speed that clouds lose per second.
     private const float CloudDrag = 2.5f;
 
@@ -89,7 +94,7 @@ internal sealed class ParticleSystem
 
             particle.Age += deltaTime;
 
-            if (particle.Kind == ParticleKind.Spark)
+            if (particle.Kind is ParticleKind.Spark or ParticleKind.Shard)
             {
                 particle.Velocity.Y -= Gravity * deltaTime;
             }
@@ -115,6 +120,7 @@ internal sealed class ParticleSystem
         AddInstances(ParticleKind.WreckSmoke, cameraPosition, ref count);
         AddInstances(ParticleKind.Dust, cameraPosition, ref count);
         AddInstances(ParticleKind.Leaf, cameraPosition, ref count);
+        AddInstances(ParticleKind.Shard, cameraPosition, ref count);
         AddInstances(ParticleKind.Spark, cameraPosition, ref count);
 
         return instances.AsSpan(0, count);
@@ -137,6 +143,17 @@ internal sealed class ParticleSystem
                 new Vector4(color, 1f - age * age),
                 Ground: Vector4.Zero,
                 IsLit: 0);
+        }
+
+        if (particle.Kind == ParticleKind.Shard)
+        {
+            return new ParticleInstance(
+                position,
+                ShardRadius,
+                particle.Velocity * ShardExposure,
+                ShardColor,
+                Ground: Vector4.Zero,
+                IsLit: 1);
         }
 
         ref readonly var look = ref GetCloudLook(particle.Kind);
