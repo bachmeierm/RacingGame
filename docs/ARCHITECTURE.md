@@ -177,6 +177,12 @@ bewusst eng:
 - **Querschnitte nach Bedarf:** in Kurven dicht, auf Geraden alle 12 m. Das spart gegenüber 1 m rund 90 % der Dreiecke.
 - **Markierungen** entstehen im Shader aus dem Ort auf der Straße, statt als eigene Flächen im Netz. Sobald eine Linie
   schmaler als ein Pixel wird, blendet sie aus, statt zu flimmern. Straßen unter 9 m Breite haben keine.
+- **Belag:** `StreetLooks` leitet ihn aus dem Straßennamen ab, im Hafen liegen Betonplatten. So bleibt eine Straße über
+  Kreuzungen hinweg gleich, und die Datei braucht keine neue Angabe. Preis: Er lässt sich nicht einzeln wählen.
+  Es gibt frischen, normalen und alten Asphalt sowie Beton. Alle fahren sich gleich.
+- **Flicken, Risse, Schachtdeckel und Pfeile** entstehen wie die Markierungen im Shader (`Asphalt.hlsli`). Die Pfeile
+  zeigen dorthin, wo die Kreuzung wirklich Straßen hat. Der Verkehr wählt seine Spur unabhängig davon.
+  Alles zusammen kostet in der Stadt 0,2 ms pro Bild (2560 × 1440, Low und High, Release, RTX 2070).
 - **Blöcke** sind die Flächen zwischen den Straßen und werden aus dem Netz gesucht. Ihr Stil hängt in der Datei an
   einem Punkt im Block. So behält ein Block seinen Stil, wenn sich die Straßen um ihn ändern, und beim Teilen behält
   ihn die Seite mit dem Punkt.

@@ -8,8 +8,8 @@ namespace RacingGame;
 /// <summary>Creates the visible surface of a street network. It has the same corners as the collision.</summary>
 internal static class StreetMeshes
 {
-    // Moves the markings of an end out of sight, because nobody stops at a dead end.
-    private const float HiddenMarkings = 20f;
+    // Moves the markings of an end out of sight, because nobody stops where no other street begins.
+    private const float HiddenMarkings = 40f;
 
     /// <returns>One mesh for each junction and each street that is no country road.</returns>
     public static IEnumerable<StreetMesh> Create(StreetNetwork network)
@@ -18,7 +18,7 @@ internal static class StreetMeshes
         {
             if (!network.Streets[i].IsCountryRoad)
             {
-                yield return CreateStreet(network, network.Streets[i]);
+                yield return CreateStreet(network, i);
             }
         }
 
@@ -31,12 +31,16 @@ internal static class StreetMeshes
         }
     }
 
-    private static StreetMesh CreateStreet(StreetNetwork network, Street street)
+    private static StreetMesh CreateStreet(StreetNetwork network, int index)
     {
+        var street = network.Streets[index];
         var sections = street.Sections;
-        var builder = new Builder(sections[sections.Length / 2].GetPoint(0f));
-        var before = IsDeadEnd(network, street.Line.Start) ? HiddenMarkings : 0f;
-        var after = IsDeadEnd(network, street.Line.End) ? HiddenMarkings : 0f;
+        var builder = new Builder(
+            sections[sections.Length / 2].GetPoint(0f),
+            StreetLooks.GetAsphalt(network, street),
+            StreetLooks.GetArrows(network, index));
+        var before = IsCrossing(network, street.Line.Start) ? 0f : HiddenMarkings;
+        var after = IsCrossing(network, street.Line.End) ? 0f : HiddenMarkings;
         var length = before + sections[^1].Distance + after;
 
         for (var i = 0; i < sections.Length - 1; i++)
@@ -50,12 +54,13 @@ internal static class StreetMeshes
         return builder.Build(network.Origin);
     }
 
-    private static bool IsDeadEnd(StreetNetwork network, int junction) =>
-        network.Junctions[junction].Arms.Length < 2;
+    private static bool IsCrossing(StreetNetwork network, int junction) =>
+        network.Junctions[junction].Arms.Length > 2;
 
     private static StreetMesh CreateJunction(StreetNetwork network, StreetJunction junction)
     {
-        var builder = new Builder(junction.Center);
+        var builder = new Builder(
+            junction.Center, StreetLooks.GetAsphalt(network, junction), StreetArrows.None);
 
         for (var i = 0; i < junction.Corners.Length; i++)
         {
@@ -75,7 +80,9 @@ internal static class StreetMeshes
     }
 
     /// <param name="center">The origin of the mesh relative to the one of the network.</param>
-    private sealed class Builder(Vector3 center)
+    /// <param name="asphalt">What the lanes consist of.</param>
+    /// <param name="arrows">The arrows on the lanes.</param>
+    private sealed class Builder(Vector3 center, StreetAsphalt asphalt, StreetArrows arrows)
     {
         private readonly List<StreetVertex> vertices = [];
         private readonly List<ushort> indices = [];
@@ -143,7 +150,15 @@ internal static class StreetMeshes
             StreetPlace place,
             StreetMaterial material = StreetMaterial.Lanes) =>
             vertices.Add(new StreetVertex(
-                position - center, normal, place.Across, place.Along, place.Width, place.Length, material));
+                position - center,
+                normal,
+                place.Across,
+                place.Along,
+                place.Width,
+                place.Length,
+                material,
+                asphalt,
+                arrows));
 
         private void AddIndices(int first, ReadOnlySpan<int> offsets)
         {
