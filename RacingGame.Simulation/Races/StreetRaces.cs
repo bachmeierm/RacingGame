@@ -38,6 +38,8 @@ public sealed class StreetRaces
     private readonly GameWorld world;
     private readonly Vehicle player;
     private readonly Vehicle[] opponents;
+    private readonly Vehicle firstOpponent;
+    private readonly Vehicle? boss;
     private readonly StreetRaceEvent[] events;
     private readonly StreetRaceSettings settings;
     private readonly WorldPosition[] positions = new WorldPosition[1 + MaxOpponentCount];
@@ -49,13 +51,17 @@ public sealed class StreetRaces
     /// <param name="opponents">The cars to race against. They are only in the world while they are needed.</param>
     /// <param name="events">All races.</param>
     /// <param name="settings">The rules.</param>
+    /// <param name="boss">
+    /// The car of Mara, or null without her race. It takes the place of the first opponent and is always in the world.
+    /// </param>
     public StreetRaces(
         RoadMap map,
         GameWorld world,
         Vehicle player,
         ReadOnlySpan<Vehicle> opponents,
         ReadOnlySpan<StreetRaceEvent> events,
-        StreetRaceSettings settings)
+        StreetRaceSettings settings,
+        Vehicle? boss = null)
     {
         ArgumentOutOfRangeException.ThrowIfNotEqual(opponents.Length, MaxOpponentCount);
         this.map = map;
@@ -63,6 +69,8 @@ public sealed class StreetRaces
         this.player = player;
         this.settings = settings;
         this.opponents = opponents.ToArray();
+        firstOpponent = opponents[0];
+        this.boss = boss;
         this.events = events.ToArray();
 
         foreach (var opponent in opponents)
@@ -72,6 +80,12 @@ public sealed class StreetRaces
     }
 
     public ReadOnlySpan<StreetRaceEvent> Events => events;
+
+    /// <summary>Whether the race against Mara can start.</summary>
+    public bool OffersBossRace { get; set; }
+
+    /// <summary>Whether Mara drives a race or away from it. She is not where she usually waits.</summary>
+    public bool IsBossDriving => opponents[0] == boss;
 
     /// <summary>The cars of the opponents. Only some of them are active.</summary>
     public ReadOnlySpan<Vehicle> Opponents => opponents;
@@ -94,7 +108,8 @@ public sealed class StreetRaces
 
             foreach (var candidate in events)
             {
-                if ((player.Body.Pose.Position - candidate.Start).Length() < StartDistance)
+                if (IsOffered(candidate) &&
+                    (player.Body.Pose.Position - candidate.Start).Length() < StartDistance)
                 {
                     return candidate;
                 }
@@ -106,6 +121,9 @@ public sealed class StreetRaces
 
     /// <summary>Whether <see cref="Restart"/> is possible.</summary>
     public bool CanRestart => Current != null && IsStartFree(CurrentEvent!);
+
+    /// <summary>Whether the race can start now. Only the one against Mara is not always there.</summary>
+    public bool IsOffered(StreetRaceEvent candidate) => !candidate.Plan.IsBossRace || OffersBossRace;
 
     /// <param name="slot">The place at the start. The opponents come first, the player is the last one.</param>
     public static bool IsLeftSlot(int slot) => slot % 2 == 0;
@@ -158,7 +176,23 @@ public sealed class StreetRaces
             }
         }
 
+        // Nobody has seen her any more, so she can wait somewhere else.
+        if (Current == null && boss is { IsActive: false })
+        {
+            ReleaseBoss();
+        }
+
         return hasWon;
+    }
+
+    /// <summary>Lets somebody else drive the car of Mara again.</summary>
+    public void ReleaseBoss()
+    {
+        if (IsBossDriving)
+        {
+            opponents[0] = firstOpponent;
+            firstOpponent.Deactivate();
+        }
     }
 
     /// <summary>All cars spin their tires at the start. During the countdown, the player does that.</summary>
@@ -214,6 +248,18 @@ public sealed class StreetRaces
         CurrentEvent = offered;
         Current = new StreetRace(offered.Plan, offered.Course, settings, hasIntro);
         var levels = offered.Plan.Opponents;
+
+        if (offered.Plan.IsBossRace)
+        {
+            opponents[0] = boss ?? throw new InvalidOperationException("Nobody drives this race.");
+            firstOpponent.Deactivate();
+        }
+        else if (IsBossDriving)
+        {
+            opponents[0] = firstOpponent;
+            boss!.Deactivate();
+        }
+
         racers = new StreetRacer[levels.Length];
 
         for (var i = 0; i < opponents.Length; i++)
@@ -272,7 +318,7 @@ public sealed class StreetRaces
     {
         foreach (var vehicle in world.Vehicles)
         {
-            if (vehicle != player && !opponents.AsSpan().Contains(vehicle) && vehicle.IsActive &&
+            if (vehicle != player && vehicle != boss && !opponents.AsSpan().Contains(vehicle) && vehicle.IsActive &&
                 (vehicle.Body.Pose.Position - position).Length() < FreeDistance)
             {
                 return false;

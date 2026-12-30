@@ -13,6 +13,9 @@ internal static class StreetRaceMarkers
     // From further away, the beams of all starts would only confuse the player.
     private const float MaxDistance = 600f;
 
+    /// <summary>The color of everything that belongs to Mara.</summary>
+    public static readonly Vector3 BossGlow = new(2f, 0.3f, 3f);
+
     private static readonly Vector3 GateGlow = new(3f, 1f, 0.15f);
 
     /// <returns>The most boxes at the same time.</returns>
@@ -35,10 +38,13 @@ internal static class StreetRaceMarkers
 
         foreach (var offered in races.Events)
         {
-            if ((offered.Start - cameraPosition).Length() < MaxDistance)
+            if (races.IsOffered(offered) && (offered.Start - cameraPosition).Length() < MaxDistance)
             {
                 count += WriteGate(
-                    offered.Course.Gates[0], GetGlow(offered.Plan.Kind), cameraPosition, target[count..]);
+                    offered.Course.Gates[0],
+                    offered.Plan.IsBossRace ? BossGlow : GetGlow(offered.Plan.Kind),
+                    cameraPosition,
+                    target[count..]);
             }
         }
 

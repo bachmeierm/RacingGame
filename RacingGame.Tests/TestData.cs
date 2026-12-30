@@ -70,6 +70,9 @@ internal static class TestData
     public static TuningCatalog TuningCatalog { get; } =
         new(JsonFile.Load<Dictionary<TuningPart, TuningStage[]>>(DataFolder.GetPath("tuning.json")));
 
+    public static VehicleSettings MaraCar { get; } = TuningCatalog.Apply(
+        CarSettings, JsonFile.Load<Dictionary<TuningPart, int>>(DataFolder.GetPath("mara-car.json")));
+
     public static StyleCatalog StyleCatalog { get; } =
         JsonFile.Load<StyleCatalog>(DataFolder.GetPath("styles.json"));
 

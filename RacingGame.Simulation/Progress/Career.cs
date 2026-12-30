@@ -12,6 +12,7 @@ public sealed class Career
     private const float MessageTime = 4f;
 
     private readonly StreetRacePlan[] races;
+    private readonly StreetRacePlan? bossRace;
     private readonly HashSet<string> wonRaces;
     private readonly bool[] ownedZones = new bool[Enum.GetValues<BlockStyle>().Length];
     private float timeSinceSaving = float.PositiveInfinity;
@@ -36,6 +37,7 @@ public sealed class Career
     {
         Settings = settings;
         this.races = races.ToArray();
+        bossRace = Array.Find(this.races, race => race.IsBossRace);
         Respect = new Loot(respect);
         Money = new Loot(money);
         this.wonRaces = [.. wonRaces ?? []];
@@ -58,8 +60,13 @@ public sealed class Career
 
     public int OwnedZoneCount { get; private set; }
 
-    /// <summary>Whether enough zones belong to the player for a duel against Mara.</summary>
+    /// <summary>Whether enough zones belong to the player for a race against Mara.</summary>
     public bool IsMaraUnlocked => OwnedZoneCount >= Settings.MaraUnlockZones;
+
+    /// <summary>
+    /// Whether Mara accepts a duel in the canyon, because the player has won against her in the city.
+    /// </summary>
+    public bool IsDuelUnlocked => HasBeatenMara || (IsMaraUnlocked && (bossRace == null || HasWon(bossRace)));
 
     /// <summary>The zone that the player has just taken over, or null.</summary>
     public BlockStyle? TakenZone => timeSinceTakeover < MessageTime ? takenZone : null;
@@ -159,14 +166,20 @@ public sealed class Career
         }
 
         ChangeCount++;
-        unlockedPart = race.Unlocks;
+
+        if (race is not { Zone: { } zone, Unlocks: { } part })
+        {
+            return;
+        }
+
+        unlockedPart = part;
         timeSinceUnlock = 0f;
-        var ownedBefore = Owns(race.Zone);
+        var ownedBefore = Owns(zone);
         UpdateZones();
 
-        if (Owns(race.Zone) && !ownedBefore)
+        if (Owns(zone) && !ownedBefore)
         {
-            takenZone = race.Zone;
+            takenZone = zone;
             timeSinceTakeover = 0f;
         }
     }

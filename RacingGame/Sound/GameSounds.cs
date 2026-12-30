@@ -41,6 +41,10 @@ internal sealed class GameSounds : IDisposable
     private readonly Voice workshopVoice;
     private readonly GateSynthesizer gate = new();
     private readonly Voice gateVoice;
+    private readonly EntranceSynthesizer entrance = new();
+    private readonly Voice entranceVoice;
+    private BossEntrance? previousEntrance;
+    private bool hasMaraStopped;
     private float previousGateOpening;
     private bool wasRoadBlockAnnounced;
     private bool hadFlatTires;
@@ -62,6 +66,7 @@ internal sealed class GameSounds : IDisposable
         radioVoice = device.AddVoice(radio, WindDistance);
         workshopVoice = device.AddVoice(WorkshopMenu, WindDistance);
         gateVoice = device.AddVoice(gate, GateDistance);
+        entranceVoice = device.AddVoice(entrance, WindDistance);
         cars = new CarSound[scene.Exhausts.Length];
 
         for (var i = 0; i < cars.Length; i++)
@@ -142,6 +147,7 @@ internal sealed class GameSounds : IDisposable
         }
 
         hadFlatTires = hasFlatTires;
+        StepEntrance(scene.Boss?.Entrance);
 
         for (var i = 0; i < cars.Length; i++)
         {
@@ -231,6 +237,8 @@ internal sealed class GameSounds : IDisposable
         radioVoice.Place(Vector3.Zero, Vector3.Zero, settings.RadioVolume, pitch);
         workshopVoice.Place(Vector3.Zero, Vector3.Zero, settings.WorkshopVolume, pitch);
 
+        entranceVoice.Place(Vector3.Zero, Vector3.Zero, settings.EntranceVolume, pitch);
+
         if (scene.Night != null)
         {
             UpdateGate(scene.Night.Hideout, camera.Position, toCamera, gameTime, pitch);
@@ -244,6 +252,7 @@ internal sealed class GameSounds : IDisposable
         radioVoice.Mute();
         workshopVoice.Mute();
         gateVoice.Mute();
+        entranceVoice.Mute();
 
         foreach (var car in police)
         {
@@ -262,6 +271,29 @@ internal sealed class GameSounds : IDisposable
     }
 
     public void Dispose() => device.Dispose();
+
+    private void StepEntrance(BossEntrance? current)
+    {
+        if (current == null)
+        {
+            if (previousEntrance != null)
+            {
+                entrance.Stop();
+            }
+        }
+        else if (current != previousEntrance)
+        {
+            entrance.Rise(BossEntrance.StopTime);
+            hasMaraStopped = false;
+        }
+        else if (!hasMaraStopped && current.Time >= BossEntrance.StopTime)
+        {
+            entrance.Strike();
+            hasMaraStopped = true;
+        }
+
+        previousEntrance = current;
+    }
 
     private void UpdateGate(
         Hideout hideout, WorldPosition camera, Quaternion toCamera, float gameTime, float pitch)

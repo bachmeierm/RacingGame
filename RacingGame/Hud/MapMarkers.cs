@@ -40,6 +40,9 @@ internal static class MapMarkers
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
     };
 
+    /// <returns>The color of a race on displays.</returns>
+    public static uint GetColor(StreetRacePlan plan) => plan.IsBossRace ? MaraColor : GetColor(plan.Kind);
+
     /// <summary>Draws the hideout, the starts or gates of the races, Mara and the target of the player.</summary>
     public static void DrawPlaces(HudCanvas canvas, MapPainter painter, GameScene scene)
     {
@@ -55,6 +58,12 @@ internal static class MapMarkers
             {
                 foreach (var offered in races.Events)
                 {
+                    // Mara has her own sign.
+                    if (offered.Plan.IsBossRace)
+                    {
+                        continue;
+                    }
+
                     // Races that are still to win stand out.
                     var kind = offered.Plan.Kind;
                     var isWon = scene.Night?.Career.HasWon(offered.Plan) == true;
@@ -70,7 +79,7 @@ internal static class MapMarkers
             var isGoal = night.Career.Money.Tonight > 0;
             DrawPlace(canvas, painter, night.Hideout.Pose.Position, "U", HideoutColor, isGoal);
 
-            if (scene.Boss is { } boss && scene.Race is not { Duel: not null })
+            if (scene.Boss is { IsWaiting: true } boss)
             {
                 var isNextGoal = !isGoal && boss.Career is { IsMaraUnlocked: true, HasBeatenMara: false };
                 DrawPlace(canvas, painter, boss.Position, "M", MaraColor, isNextGoal);
@@ -110,7 +119,8 @@ internal static class MapMarkers
             {
                 if (opponent.IsActive)
                 {
-                    DrawVehicle(canvas, painter, opponent, OpponentColor, staysAtEdge: true);
+                    var color = races.CurrentEvent!.Plan.IsBossRace ? MaraColor : OpponentColor;
+                    DrawVehicle(canvas, painter, opponent, color, staysAtEdge: true);
                 }
             }
         }

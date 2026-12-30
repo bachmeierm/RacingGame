@@ -245,6 +245,19 @@ public sealed class Vehicle
         drivetrain.GetDemand(new VehicleInput(Throttle: 1f, Brake: 0f, Steering: 0f), speed).Drive * EnginePower /
         Settings.Mass;
 
+    /// <summary>
+    /// Moves the car along a given way instead of where its tires want to go. Must be called again before every step.
+    /// It still stands on its springs.
+    /// </summary>
+    /// <param name="velocity">In m/s. Only its horizontal part matters.</param>
+    /// <param name="yawRate">In rad/s, positive to the left.</param>
+    internal void Guide(Vector3 velocity, float yawRate)
+    {
+        ref var body = ref physics.GetBody(bodyIndex);
+        body.LinearVelocity = velocity with { Y = body.LinearVelocity.Y };
+        body.AngularVelocity = body.AngularVelocity with { Y = yawRate };
+    }
+
     internal static RigidBody CreateBody(in VehicleStart start)
     {
         var settings = start.Settings;

@@ -38,6 +38,7 @@ internal sealed class Game : IDisposable
     private readonly SceneObjects objects;
     private readonly bool hasOpponent;
     private readonly bool hasBoss;
+    private readonly VehicleSettings maraCar;
     private readonly TrafficSettings trafficSettings;
     private readonly PoliceSettings policeSettings;
     private readonly StreetRaceSettings streetRaceSettings;
@@ -146,9 +147,12 @@ internal sealed class Game : IDisposable
             storedGame.Money,
             storedGame.WonRaces,
             storedGame.HasBeatenMara);
+        var catalog = new TuningCatalog(
+            JsonFile.Load<Dictionary<TuningPart, TuningStage[]>>(DataFolder.GetPath("tuning.json")));
+        maraCar = catalog.Apply(
+            carSettings, JsonFile.Load<Dictionary<TuningPart, int>>(DataFolder.GetPath("mara-car.json")));
         tuning = new CarTuning(
-            new TuningCatalog(
-                JsonFile.Load<Dictionary<TuningPart, TuningStage[]>>(DataFolder.GetPath("tuning.json"))),
+            catalog,
             career,
             carSettings,
             storedGame.Parts);
@@ -498,6 +502,7 @@ internal sealed class Game : IDisposable
             streetRaceSettings,
             streetRacePlans,
             career,
+            hasBoss ? maraCar : null,
             hasBoss);
 
         // All others drive the stock car.
@@ -873,6 +878,11 @@ internal sealed class Game : IDisposable
             if (workshopCamera.IsActive)
             {
                 (cameraPose, cameraFieldOfView) = (workshopCamera.Pose, workshopCamera.FieldOfView);
+            }
+            else if (scene.Boss?.Entrance is { } entrance)
+            {
+                (cameraPose, cameraFieldOfView) = BossEntranceCamera.Get(
+                    entrance, player, scene.Opponent!, simulationTime.InterpolationAmount);
             }
             else if (scene.IsInIntro)
             {

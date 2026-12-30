@@ -33,6 +33,12 @@ public sealed class TuningCatalog
 
     /// <summary>Allocates memory.</summary>
     /// <param name="stock">The car without any parts.</param>
+    /// <param name="mounted">The stages of all parts that are not stock.</param>
+    public VehicleSettings Apply(VehicleSettings stock, IReadOnlyDictionary<TuningPart, int> mounted) =>
+        Apply(stock, [.. AllParts.Select(part => mounted.GetValueOrDefault(part))]);
+
+    /// <summary>Allocates memory.</summary>
+    /// <param name="stock">The car without any parts.</param>
     /// <param name="mounted">The stage of each part, 0 for none.</param>
     public VehicleSettings Apply(VehicleSettings stock, ReadOnlySpan<int> mounted)
     {
