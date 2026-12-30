@@ -155,6 +155,42 @@ internal sealed class BuildingMeshBuilder(WorldPosition origin)
         }
     }
 
+    /// <summary>Adds a cylinder with both ends.</summary>
+    /// <param name="start">The middle of one end.</param>
+    /// <param name="end">The middle of the other end.</param>
+    /// <param name="radius">The distance of its edges to the middle.</param>
+    /// <param name="color">Its color.</param>
+    public void AddCylinder(Vector3 start, Vector3 end, float radius, Vector3 color)
+    {
+        const int sideCount = 12;
+
+        var along = Vector3.Normalize(end - start);
+        var reference = MathF.Abs(along.Y) > 0.9f ? Vector3.UnitZ : Vector3.UnitY;
+        var right = Vector3.Normalize(Vector3.Cross(along, reference)) * radius;
+        var up = Vector3.Cross(right, along);
+        Span<Vector3> corners = stackalloc Vector3[sideCount];
+
+        for (var i = 0; i < sideCount; i++)
+        {
+            var (sine, cosine) = MathF.SinCos(i * MathF.Tau / sideCount);
+            corners[i] = right * cosine - up * sine;
+        }
+
+        Span<Vector3> front = stackalloc Vector3[sideCount];
+        Span<Vector3> back = stackalloc Vector3[sideCount];
+
+        for (var i = 0; i < sideCount; i++)
+        {
+            var (from, to) = (corners[i], corners[(i + 1) % sideCount]);
+            AddFlat(start + to, start + from, end + from, end + to, color);
+            front[i] = end + corners[sideCount - 1 - i];
+            back[i] = start + corners[i];
+        }
+
+        AddSurface(front, color, BuildingSurface.Plain);
+        AddSurface(back, color, BuildingSurface.Plain);
+    }
+
     /// <summary>Adds a pyramid without its lower side.</summary>
     /// <param name="center">The middle of the lower side.</param>
     /// <param name="halfWidth">Half of the length of its sides.</param>

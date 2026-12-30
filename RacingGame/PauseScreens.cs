@@ -13,7 +13,7 @@ internal sealed class PauseScreens(UserInterface userInterface, MapControls mapC
 
     public bool IsOpen => map != null || menu != null;
 
-    /// <summary>Must be called in every frame, except in the editor.</summary>
+    /// <summary>Must be called in every frame after the controls of the menu, except in the editor.</summary>
     /// <param name="scene">What the screens show.</param>
     /// <param name="options">Receives what the player changes in the menu.</param>
     /// <param name="windowSize">The size of the window in pixels.</param>
@@ -23,9 +23,7 @@ internal sealed class PauseScreens(UserInterface userInterface, MapControls mapC
     public PauseCommand Update(
         GameScene scene, ref PlayerOptions options, Vector2 windowSize, float deltaTime, bool usesKeyboard)
     {
-        var canUseMouse = !userInterface.UsesMouse;
-        mapControls.Update(usesKeyboard, canUseMouse);
-        menuControls.Update(deltaTime, usesKeyboard, canUseMouse);
+        mapControls.Update(usesKeyboard, canUseMouse: !userInterface.UsesMouse);
 
         if (map != null)
         {

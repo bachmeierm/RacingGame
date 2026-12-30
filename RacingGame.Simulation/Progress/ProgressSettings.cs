@@ -38,11 +38,4 @@ public sealed record ProgressSettings
     /// <summary>How many zones have to belong to the player until Mara accepts a duel.</summary>
     [ValueRange(0f, 7f)]
     public required int MaraUnlockZones { get; init; }
-
-    /// <summary>The place of the hideout in the world. It moves to the closest street.</summary>
-    [ValueRange(-5000f, 5000f, "m")]
-    public required float HideoutX { get; init; }
-
-    [ValueRange(-5000f, 5000f, "m")]
-    public required float HideoutZ { get; init; }
 }

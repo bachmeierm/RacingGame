@@ -69,7 +69,7 @@ internal sealed class ProgressDisplay
     {
         var career = night.Career;
 
-        if (night.IsHideoutLocked)
+        if (night.Hideout.IsLocked)
         {
             message.Show("ERST DIE POLIZEI ABHÄNGEN", HudColors.Red);
         }

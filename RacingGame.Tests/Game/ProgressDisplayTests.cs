@@ -3,6 +3,7 @@ using ImGuiNET;
 using NUnit.Framework;
 using RacingGame.Hud;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Progress;
@@ -62,11 +63,23 @@ public sealed class ProgressDisplayTests : HudFixture
         var police = new PoliceForce(
             map, world, player, firstVehicle: 1, traffic, TestData.TrafficSettings, settings, seed: 1);
 
+        var workshop = Workshop.Find(
+        [
+            new Building(
+                BuildingKind.Workshop,
+                default,
+                Vector3.UnitZ,
+                Workshop.HalfWidth,
+                Workshop.HalfDepth,
+                Workshop.RoofHeight,
+                Foundation: 0f,
+                Seed: 0)
+        ])!;
+
         return new Night(
-            player,
             new RiskyDriving(map, world, player),
             police,
-            new Hideout(map, TestData.ProgressSettings),
+            new Hideout(workshop, workshop.CreateGate(), player),
             new Career(TestData.ProgressSettings, [], respect: 1200, money: 1234567));
     }
 

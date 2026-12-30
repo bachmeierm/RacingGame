@@ -1,55 +1,90 @@
 using System.Numerics;
-using RacingGame.Simulation.Navigation;
+using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Progress;
 
-/// <summary>The place on a street where the player saves their respect and money.</summary>
+/// <summary>The workshop where the player saves their respect and money and works on their car.</summary>
 public sealed class Hideout
 {
-    /// <summary>Half of the length of the place along the street in meters.</summary>
-    public const float HalfLength = 5f;
+    // The gate opens for a player who is closer, in meters.
+    private const float GateDistance = 42f;
 
-    /// <summary>Half of its width in meters.</summary>
-    public const float HalfWidth = 2f;
+    // In seconds.
+    private const float GateTime = 0.9f;
 
-    private const float MaxHeight = 3f;
+    // Cars fit below a gate that is open this far.
+    private const float PassableOpening = 0.45f;
 
-    // Whoever is slower than this in m/s has stopped.
-    private const float StopSpeed = 1f;
+    private readonly Workshop workshop;
+    private readonly Vehicle player;
 
-    /// <param name="map">The streets.</param>
-    /// <param name="settings">The place, which moves to the right side of the closest street.</param>
-    /// <exception cref="ArgumentException">There is no street close to the place.</exception>
-    public Hideout(RoadMap map, ProgressSettings settings)
+    // Somebody who starts or leaves here has to drive out before they can come back.
+    private bool canEnter;
+
+    /// <param name="workshop">The building.</param>
+    /// <param name="gate">Its gate, which is part of the world.</param>
+    /// <param name="player">The car of the player.</param>
+    public Hideout(Workshop workshop, TriangleMesh gate, Vehicle player)
     {
-        var place = map.Find(new WorldPosition(settings.HideoutX, 0, settings.HideoutZ), Vector3.UnitX);
-
-        if (!map.IsStreet(place.Way))
-        {
-            throw new ArgumentException("The hideout has to be in the city.", nameof(settings));
-        }
-
-        var sample = map.Ways[place.Way].GetSample(place.Sample);
-        var ground = sample.GetPose(0f);
-        Pose = ground with { Position = ground.Position + sample.Right * (sample.Width / 2f - HalfWidth) };
+        this.workshop = workshop;
+        this.player = player;
+        Gate = gate;
+        Gate.IsSolid = true;
     }
 
-    /// <summary>The middle of the place on the ground, facing along the street.</summary>
-    public Pose Pose { get; }
+    /// <summary>The middle of the floor, facing the gate.</summary>
+    public Pose Pose => workshop.Floor;
 
-    /// <summary>Where a car starts that leaves the hideout.</summary>
+    /// <summary>Where a car stands in the workshop. It faces the gate.</summary>
     public Pose StartPose => Pose with { Position = Pose.Position + Vector3.UnitY * Vehicle.RecoveryHeight };
 
-    public bool Contains(WorldPosition position)
-    {
-        var place = Vector3.Transform(position - Pose.Position, Quaternion.Conjugate(Pose.Orientation));
+    /// <summary>From 0 for a closed gate to 1.</summary>
+    public float GateOpening { get; private set; }
 
-        return MathF.Abs(place.X) < HalfWidth && MathF.Abs(place.Z) < HalfLength && MathF.Abs(place.Y) < MaxHeight;
+    /// <summary>Whether the car stands in the workshop and does not drive.</summary>
+    public bool IsOccupied { get; private set; }
+
+    /// <summary>Whether the player waits in front of the gate in vain, because the police hunts them.</summary>
+    public bool IsLocked { get; private set; }
+
+    private TriangleMesh Gate { get; }
+
+    /// <summary>Moves the gate and lets the player in. Must be called once in every step.</summary>
+    /// <param name="isHunted">Whether the police hunts the player.</param>
+    /// <param name="isRacing">Whether the player drives a race.</param>
+    /// <returns>True if the player has just entered. The car stands in the middle then.</returns>
+    public bool Step(bool isHunted, bool isRacing)
+    {
+        var position = player.Body.Pose.Position;
+        var isInTheWay = workshop.IsInTheWay(position);
+        var isWelcome = !isHunted && !isRacing;
+        canEnter |= !isInTheWay;
+        IsLocked = isHunted && workshop.IsInDriveway(position);
+
+        // Whoever hides here is not safe, because the gate stays open.
+        var opens = !IsOccupied &&
+                    (isInTheWay || (isWelcome && (position - Pose.Position).Length() < GateDistance));
+        var change = PhysicsWorld.TimeStep / GateTime;
+        GateOpening = Math.Clamp(GateOpening + (opens ? change : -change), 0f, 1f);
+        Gate.IsSolid = GateOpening < PassableOpening;
+
+        if (!canEnter || !isWelcome || !workshop.HasEntered(position))
+        {
+            return false;
+        }
+
+        canEnter = false;
+        IsOccupied = true;
+        player.Reset(StartPose, Vector3.Zero);
+
+        return true;
     }
 
-    /// <returns>True if the vehicle stands in the hideout.</returns>
-    public bool IsVisitedBy(Vehicle vehicle) =>
-        vehicle.Body.LinearVelocity.Length() < StopSpeed && Contains(vehicle.Body.Pose.Position);
+    /// <summary>Opens the gate again. The car can drive.</summary>
+    public void Leave()
+    {
+        IsOccupied = false;
+    }
 }

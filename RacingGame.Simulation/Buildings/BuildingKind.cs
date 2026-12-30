@@ -55,6 +55,7 @@ public enum BuildingKind
     Mansion,
     Pagoda,
     BellTower,
+    Workshop,
 
     /// <summary>A part of a landmark that is only solid. What is visible belongs to its first building.</summary>
     LandmarkPart

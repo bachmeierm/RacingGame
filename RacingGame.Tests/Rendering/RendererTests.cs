@@ -210,7 +210,8 @@ public sealed class RendererTests : GpuFixture
     {
         RenderFrames(5, CreateUserInterface());
 
-        Assert.That(renderer.GetGpuTime(pass), Is.InRange(0.001f, 100f));
+        // The time includes waiting for other programs on the GPU. The limit only has to reveal meaningless values.
+        Assert.That(renderer.GetGpuTime(pass), Is.InRange(0.001f, 5000f));
     }
 
     private static ImDrawDataPtr CreateUserInterface()

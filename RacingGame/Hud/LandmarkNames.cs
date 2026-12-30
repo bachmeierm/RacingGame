@@ -14,6 +14,7 @@ internal static class LandmarkNames
         LandmarkKind.Mansion => "VILLA PANORAMA",
         LandmarkKind.Pagoda => "JADEPAGODE",
         LandmarkKind.BellTower => "GLOCKENTURM",
+        LandmarkKind.Workshop => "WERKSTATT",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "This landmark has no name.")
     };
 }

@@ -63,12 +63,49 @@ internal static class LandmarkLots
             case LandmarkKind.BellTower:
                 return [CreateMain(BuildingKind.BellTower, halfWidth: 4f, halfDepth: 4f, height: 46f)];
 
+            case LandmarkKind.Workshop:
+                return CreateWorkshop();
+
             default:
                 throw new ArgumentException($"{landmark.Kind} is not a kind of landmark.");
         }
 
         Lot CreateMain(BuildingKind kind, float halfWidth, float halfDepth, float height) =>
             new(kind, center, front, halfWidth, halfDepth, height, Seed: 0);
+
+        // Everything around the inside. The first one is the roof.
+        Lot[] CreateWorkshop()
+        {
+            const float gap = LotPlan.Seam / 2f;
+            const float wall = Workshop.WallThickness / 2f;
+            const float width = Workshop.HalfWidth;
+            const float depth = Workshop.HalfDepth;
+            const float inside = depth - 2f * wall;
+            const float apron = (Workshop.WallThickness + Workshop.ApronLength) / 2f;
+            const float pier = (width - Workshop.GateHalfWidth) / 2f;
+
+            return
+            [
+                CreateMain(BuildingKind.Workshop, width, depth, Workshop.RoofHeight) with
+                {
+                    Clearance = Workshop.CeilingHeight
+                },
+                CreatePart(along: wall - width, ahead: 0f, wall, inside - gap, Workshop.CeilingHeight - gap),
+                CreatePart(along: width - wall, ahead: 0f, wall, inside - gap, Workshop.CeilingHeight - gap),
+                CreatePart(along: 0f, ahead: wall - depth, width, wall, Workshop.CeilingHeight - gap),
+                CreatePart(along: pier - width, ahead: depth - wall, pier, wall, Workshop.CeilingHeight - gap),
+                CreatePart(along: width - pier, ahead: depth - wall, pier, wall, Workshop.CeilingHeight - gap),
+                CreatePart(along: 0f, ahead: depth - wall, Workshop.GateHalfWidth - gap, wall, Workshop.CeilingHeight - gap)
+                    with { Clearance = Workshop.GateHeight },
+                CreatePart(along: 0f, ahead: 0f, width - 2f * wall - gap, inside - gap, Workshop.FloorHeight),
+                CreatePart(
+                    along: 0f,
+                    ahead: inside + apron,
+                    Workshop.GateHalfWidth - gap,
+                    apron - gap,
+                    Workshop.FloorHeight)
+            ];
+        }
 
         Lot CreatePart(float along, float ahead, float halfWidth, float halfDepth, float height)
         {

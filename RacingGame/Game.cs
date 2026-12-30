@@ -35,6 +35,8 @@ internal sealed class Game : IDisposable
     private const int PlayerStartSample = 10;
     private const int StartMargin = 5;
 
+    private static readonly VehicleInput ParkedInput = new(Throttle: 0f, Brake: 0f, Steering: 0f, Handbrake: true);
+
     private readonly SceneObjects objects;
     private readonly bool hasOpponent;
     private readonly bool hasBoss;
@@ -49,8 +51,10 @@ internal sealed class Game : IDisposable
     private readonly Renderer renderer;
 
     private readonly VehicleControls vehicleControls;
+    private readonly MenuControls menuControls;
     private readonly PauseScreens pauseScreens;
     private readonly ChaseCamera chaseCamera;
+    private readonly WorkshopCamera workshopCamera = new();
     private readonly SlowMotion slowMotion;
     private readonly ParticleSystem particles = new();
     private readonly CrashEffects crashEffects;
@@ -239,8 +243,8 @@ internal sealed class Game : IDisposable
             WindowScale.Get(window),
             displayHeight: window.Monitor?.Bounds.Size.Y ?? window.FramebufferSize.Y,
             tuningWindow);
-        pauseScreens = new PauseScreens(
-            userInterface, new MapControls(keyboard, mouse), new MenuControls(keyboard, mouse));
+        menuControls = new MenuControls(keyboard, mouse);
+        pauseScreens = new PauseScreens(userInterface, new MapControls(keyboard, mouse), menuControls);
         keyboard.KeyDown += OnKeyDown;
 
         options = PlayerOptions.Load(PlayerOptions.DefaultPath, graphicsSettings.Quality);
@@ -561,7 +565,16 @@ internal sealed class Game : IDisposable
 
             // Also while the game stands still, so that a button that closes a menu does nothing else.
             vehicleControls.Update(usesKeyboard);
-            UpdateScreens(deltaTime, usesKeyboard);
+            menuControls.Update(deltaTime, usesKeyboard, canUseMouse: !userInterface.UsesMouse);
+
+            if (scene.IsInWorkshop)
+            {
+                UpdateWorkshop();
+            }
+            else
+            {
+                UpdateScreens(deltaTime, usesKeyboard);
+            }
         }
 
         var isRunning = !isEditing && !pauseScreens.IsOpen;
@@ -664,6 +677,14 @@ internal sealed class Game : IDisposable
         return [.. boxes, .. editor.CreateMarkers(cameraPose.Position)];
     }
 
+    private void UpdateWorkshop()
+    {
+        if (menuControls.Input is { Confirms: true } or { GoesBack: true })
+        {
+            scene.Night!.Hideout.Leave();
+        }
+    }
+
     /// <summary>Opens, uses and closes the big map and the menu.</summary>
     private void UpdateScreens(float deltaTime, bool usesKeyboard)
     {
@@ -710,7 +731,7 @@ internal sealed class Game : IDisposable
 
     private void Simulate(float deltaTime)
     {
-        scene.Player.Input = vehicleControls.Input;
+        scene.Player.Input = scene.IsInWorkshop ? ParkedInput : vehicleControls.Input;
 
         if (vehicleControls.WantsRecovery)
         {
@@ -802,7 +823,14 @@ internal sealed class Game : IDisposable
             cameraPose = chaseCamera.Pose;
             cameraFieldOfView = chaseCamera.FieldOfView;
 
-            if (scene.IsInIntro)
+            workshopCamera.Update(
+                scene.IsInWorkshop, playerPose, vehicleControls.Look, cameraPose, cameraFieldOfView, realTime);
+
+            if (workshopCamera.IsActive)
+            {
+                (cameraPose, cameraFieldOfView) = (workshopCamera.Pose, workshopCamera.FieldOfView);
+            }
+            else if (scene.IsInIntro)
             {
                 (cameraPose, cameraFieldOfView) = RaceIntroCamera.Get(
                     scene.StreetRaces!,

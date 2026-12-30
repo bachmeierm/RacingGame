@@ -7,7 +7,5 @@
   "maxRespectBonus": 1,
   "fullBonusRespect": 10000,
   "repeatedPrizeShare": 0.5,
-  "maraUnlockZones": 5,
-  "hideoutX": -1450,
-  "hideoutZ": -2191
+  "maraUnlockZones": 5
 }

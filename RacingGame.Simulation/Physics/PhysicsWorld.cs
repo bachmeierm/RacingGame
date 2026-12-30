@@ -187,7 +187,7 @@ public sealed class PhysicsWorld
 
             foreach (var mesh in staticMeshes)
             {
-                if (mesh.BlocksRays)
+                if (mesh.IsSolid && mesh.BlocksRays)
                 {
                     hasHit |= TryHitCloser(mesh.FindNear(center, halfSize), center - origin, direction, ref closest);
                 }
@@ -287,6 +287,11 @@ public sealed class PhysicsWorld
 
         foreach (var mesh in staticMeshes)
         {
+            if (!mesh.IsSolid)
+            {
+                continue;
+            }
+
             var isBreakable = mesh == breakableMesh && body.BreaksBarriers;
             FindSurfaceContacts(bodyIndex, bodyBox, mesh.FindNear(body.Pose.Position, reach), margin, isBreakable);
         }

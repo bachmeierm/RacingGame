@@ -10,6 +10,7 @@ internal static class LandmarkLights
 {
     private static readonly Vector3 Warm = new(1f, 0.68f, 0.36f);
     private static readonly Vector3 Cold = new(0.7f, 0.9f, 1f);
+    private static readonly Vector3 White = new(0.95f, 0.95f, 1f);
     private static readonly Vector3 Red = new(1f, 0.18f, 0.07f);
     private static readonly Vector3 Pink = new(1f, 0.1f, 0.45f);
     private static readonly Vector3 Cyan = new(0.1f, 0.65f, 1f);
@@ -79,6 +80,19 @@ internal static class LandmarkLights
             case BuildingKind.Mansion:
                 Add(new(0f, building.Height + 9f, depth), new(0f, -1f, -0.5f), Warm, 30f, strength: 1.5f);
                 Add(new(-width, building.Height + 6f, depth + 6f), new(0.6f, -0.5f, -0.6f), Warm, 40f, strength: 1.5f);
+                return true;
+
+            case BuildingKind.Workshop:
+                foreach (var side in (ReadOnlySpan<float>)[-1f, 1f])
+                {
+                    Add(new(side * 2.6f, 4.5f, 3.2f), -Vector3.UnitY, White, 13f, strength: 0.5f);
+                    Add(new(side * 2.6f, 4.5f, -3.2f), -Vector3.UnitY, White, 13f, strength: 0.5f);
+                    Add(new(side * 1.6f, 4.6f, depth + 0.4f), new(0f, -1f, 0.7f), White, 20f, strength: 0.45f);
+                }
+
+                Add(new(-width + 0.8f, 3.7f, 0f), new(1f, -0.5f, 0f), Pink, 14f, strength: 0.8f);
+                Add(new(width - 0.8f, 3.7f, 0f), new(-1f, -0.5f, 0f), Cyan, 14f, strength: 0.8f);
+                Add(new(0f, 8f, depth + 1.5f), new(0f, -1f, 0.8f), Pink, 28f, strength: 0.9f);
                 return true;
 
             case BuildingKind.LandmarkPart:
