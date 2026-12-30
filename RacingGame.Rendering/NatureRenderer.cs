@@ -100,7 +100,8 @@ internal sealed class NatureRenderer(GraphicsDevice device, PixelFormat colorFor
                 shape.Vertices.Index,
                 instances.Index,
                 batch.FirstInstance,
-                batch.Position));
+                batch.Position,
+                batch.Orientation));
             commands.DrawIndexed(shape.IndexCount, batch.InstanceCount);
         }
     }
@@ -114,5 +115,6 @@ internal sealed class NatureRenderer(GraphicsDevice device, PixelFormat colorFor
         uint VertexBuffer,
         uint InstanceBuffer,
         uint FirstInstance,
-        Vector3 Position);
+        Vector3 Position,
+        Quaternion Orientation);
 }

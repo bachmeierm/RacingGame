@@ -52,6 +52,19 @@ public sealed class NatureCollisionTests
         Assert.That(NatureCollision.Create(objects), Is.Empty);
     }
 
+    [TestCase(NatureKind.Pine, 0.7f, ExpectedResult = true)]
+    [TestCase(NatureKind.Pine, 0.9f, ExpectedResult = false)]
+    [TestCase(NatureKind.StreetTree, 1.2f, ExpectedResult = true)]
+    [TestCase(NatureKind.Oak, 1f, ExpectedResult = false)]
+    [TestCase(NatureKind.Rock, 0.7f, ExpectedResult = false)]
+    public bool OnlySmallTreesGiveWay(NatureKind kind, float scale)
+    {
+        var item = Create(kind, variant: 0, scale, side: 0f);
+        Assert.That(NatureCollision.Create([item]), item.IsSmallTree ? Is.Empty : Is.Not.Empty);
+
+        return item.IsSmallTree;
+    }
+
     [Test]
     public void TheCameraLooksPastTrunksButNotThroughRocks()
     {

@@ -102,6 +102,10 @@ internal static class RoadsideBoxes
                 PropBoxes.AddBreakerPipe(ref writer);
                 break;
 
+            case RoadsideKind.SmallTree:
+                // Drawn with the other plants.
+                break;
+
             case RoadsideKind.PoliceBarrier:
                 AddPoliceBarrier(ref writer);
                 break;

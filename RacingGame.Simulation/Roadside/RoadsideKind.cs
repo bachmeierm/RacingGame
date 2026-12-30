@@ -68,5 +68,8 @@ public enum RoadsideKind
     BreakerRack,
 
     /// <summary>A pipe on the rack of a pursuit breaker.</summary>
-    BreakerPipe
+    BreakerPipe,
+
+    /// <summary>The trunk of a small tree. It follows from the plants, so tracks never contain it.</summary>
+    SmallTree
 }

@@ -143,14 +143,15 @@ public sealed class RendererTests : GpuFixture
             Scale: 1f)).ToArray();
         natureView.Show(objects);
 
-        var near = natureView.CreateBatches(default).ToArray();
+        var near = natureView.CreateBatches(default, scene: null, interpolationAmount: 1f).ToArray();
         Assert.That(near.Sum(batch => batch.InstanceCount), Is.EqualTo(objects.Length));
         Assert.That(near.Select(batch => batch.Shape), Is.Ordered);
-        Assert.That(natureView.CreateBatches(new WorldPosition(5000, 0, 0)).IsEmpty);
+        var farAway = new WorldPosition(5000, 0, 0);
+        Assert.That(natureView.CreateBatches(farAway, scene: null, interpolationAmount: 1f).IsEmpty);
         Assert.That(RenderFrames(3), Is.EqualTo(3));
 
         natureView.Show([]);
-        Assert.That(natureView.CreateBatches(default).IsEmpty);
+        Assert.That(natureView.CreateBatches(default, scene: null, interpolationAmount: 1f).IsEmpty);
         Assert.That(RenderFrames(3), Is.EqualTo(3));
     }
 
@@ -255,7 +256,7 @@ public sealed class RendererTests : GpuFixture
                 Meshes = meshes.CreateInstances(camera.Position),
                 Streets = meshes.CreateStreetInstances(camera.Position),
                 Buildings = meshes.CreateBuildingInstances(camera.Position),
-                Nature = natureView.CreateBatches(camera.Position),
+                Nature = natureView.CreateBatches(camera.Position, scene: null, interpolationAmount: 1f),
                 SkidMarks = skidMarks.CreateInstances(camera.Position, lifetime: 100f),
                 Particles = particles.CreateInstances(camera.Position),
                 Flames = scene.CreateFlames(camera.Position, interpolationAmount: 0f),

@@ -661,7 +661,8 @@ internal sealed class Game : IDisposable
             Meshes = meshes.CreateInstances(cameraPose.Position),
             Streets = meshes.CreateStreetInstances(cameraPose.Position),
             Buildings = meshes.CreateBuildingInstances(cameraPose.Position),
-            Nature = natureView.CreateBatches(cameraPose.Position),
+            Nature = natureView.CreateBatches(
+                cameraPose.Position, isEditing ? null : scene, simulationTime.InterpolationAmount),
             SkidMarks = tireEffects.CreateSkidMarks(cameraPose.Position),
             Particles = particles.CreateInstances(cameraPose.Position),
             Flames = scene.CreateFlames(cameraPose.Position, simulationTime.InterpolationAmount),

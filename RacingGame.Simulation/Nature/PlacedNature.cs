@@ -1,4 +1,6 @@
+using System.Numerics;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roadside;
 
 namespace RacingGame.Simulation.Nature;
 
@@ -17,6 +19,12 @@ public readonly record struct PlacedNature(
 {
     /// <summary>The number of different shapes of each kind.</summary>
     public const int VariantCount = 3;
+
+    // Smaller trees than this have a thin trunk.
+    private const float MinSolidTreeScale = 0.8f;
+
+    /// <summary>Whether it is a tree that a car knocks over.</summary>
+    public bool IsSmallTree => Kind == NatureKind.StreetTree || (IsTree(Kind) && Scale < MinSolidTreeScale);
 
     /// <summary>
     /// Puts everything on the terrain. Leaves out what is outside of it or too close to the road, so it comes back when
@@ -50,6 +58,13 @@ public readonly record struct PlacedNature(
 
         return [.. result];
     }
+
+    /// <returns>The trunk of a small tree, which cars knock over.</returns>
+    public StandingObject CreateTrunk() => new(
+        RoadsideKind.SmallTree,
+        new Pose(
+            Position + Vector3.UnitY * StandingObject.GetHalfSize(RoadsideKind.SmallTree).Y,
+            Quaternion.CreateFromAxisAngle(Vector3.UnitY, Yaw)));
 
     /// <returns>True for everything with a trunk.</returns>
     public static bool IsTree(NatureKind kind) =>
