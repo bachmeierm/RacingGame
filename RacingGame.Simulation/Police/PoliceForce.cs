@@ -163,8 +163,7 @@ public sealed class PoliceForce
 
         if (!isOnDuty && Pursuit.State != PursuitState.None)
         {
-            Pursuit.End();
-            StopHunting();
+            EndPursuit();
         }
 
         var result = isOnDuty ? Pursuit.Step(Observe()) : PursuitEvent.None;
@@ -206,6 +205,13 @@ public sealed class PoliceForce
         }
 
         return result;
+    }
+
+    /// <summary>Lets the player go without a result.</summary>
+    public void EndPursuit()
+    {
+        Pursuit.End();
+        StopHunting();
     }
 
     /// <returns>How many cars with flashing beacons are closer to the player.</returns>

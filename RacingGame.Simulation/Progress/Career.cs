@@ -195,7 +195,7 @@ public sealed class Career
         }
     }
 
-    /// <summary>The police has caught the player.</summary>
+    /// <summary>The police has caught the player, or their car is a wreck.</summary>
     public void LoseTonight()
     {
         Respect.Lose();

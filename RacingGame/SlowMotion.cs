@@ -4,6 +4,7 @@ namespace RacingGame;
 /// <remarks>The simulation keeps its fixed step and only advances less often, so its results stay the same.</remarks>
 internal sealed class SlowMotion(SlowMotionSettings settings)
 {
+    private SlowMotionSettings current = settings;
     private bool isActive;
     private float elapsed;
 
@@ -15,9 +16,16 @@ internal sealed class SlowMotion(SlowMotionSettings settings)
     {
         if (!isActive)
         {
-            isActive = true;
-            elapsed = 0f;
+            Start(Settings);
         }
+    }
+
+    /// <summary>Slows time down in another way, also if it is already slowed down.</summary>
+    public void Start(SlowMotionSettings other)
+    {
+        current = other;
+        isActive = true;
+        elapsed = 0f;
     }
 
     public void Stop()
@@ -36,20 +44,20 @@ internal sealed class SlowMotion(SlowMotionSettings settings)
 
         elapsed += deltaTime;
 
-        if (elapsed >= Settings.Duration + Settings.FadeDuration)
+        if (elapsed >= current.Duration + current.FadeDuration)
         {
             isActive = false;
             return deltaTime;
         }
 
-        if (elapsed <= Settings.Duration)
+        if (elapsed <= current.Duration)
         {
-            return deltaTime * Settings.Speed;
+            return deltaTime * current.Speed;
         }
 
-        var share = (elapsed - Settings.Duration) / Settings.FadeDuration;
+        var share = (elapsed - current.Duration) / current.FadeDuration;
         var smoothShare = share * share * (3f - 2f * share);
 
-        return deltaTime * float.Lerp(Settings.Speed, 1f, smoothShare);
+        return deltaTime * float.Lerp(current.Speed, 1f, smoothShare);
     }
 }

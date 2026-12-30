@@ -156,7 +156,8 @@ internal sealed class ContactSolver(int capacity)
             normal,
             velocity - normal * Vector3.Dot(velocity, normal),
             impulse,
-            constraint.IsLoose);
+            constraint.IsLoose,
+            constraint.ObstacleIndex == bodyIndex ? constraint.BodyIndex : constraint.ObstacleIndex);
 
         return true;
     }

@@ -4,6 +4,7 @@ using RacingGame.Effects;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Nature;
@@ -41,6 +42,11 @@ internal sealed class GameScene
     private const int MaxLitStreetRacers = 2;
     private const int MaxLitStreetRacersOnLowQuality = 1;
     private const float MaxStreetRacerLightDistance = 80f;
+
+    // After a crash in the city, the player drives on at the first place in their lane without another car this close in
+    // meters. It is not further away than this many samples of the street.
+    private const float RestartDistance = 9f;
+    private const int MaxRestartSamples = 60;
 
     private const int SpikeStripCount = 1;
     private const float SpikeStripHeight = 0.05f;
@@ -121,6 +127,7 @@ internal sealed class GameScene
     /// </param>
     /// <param name="roadName">The name of the road that leads to the city.</param>
     /// <param name="hidingPlaces">Where the player escapes from the police sooner. Their walls are not included.</param>
+    /// <param name="crashSettings">When the player crashes, or null if they never do.</param>
     public GameScene(
         VehicleSettings carSettings,
         BarrierSettings barrierSettings,
@@ -144,7 +151,8 @@ internal sealed class GameScene
         VehicleSettings? opponentCarSettings = null,
         bool hasBoss = false,
         string roadName = CanyonName,
-        HidingPlace[]? hidingPlaces = null)
+        HidingPlace[]? hidingPlaces = null,
+        CrashSettings? crashSettings = null)
     {
         this.road = road;
         this.streets = streets;
@@ -265,6 +273,7 @@ internal sealed class GameScene
             Boss = new Boss(road, Race, StreetRaces, map, Player, World.Vehicles[OpponentIndex], career);
         }
 
+        Crash = crashSettings == null ? null : new PlayerCrash(World, Player, crashSettings);
         ResizeInstances(World.RailParts);
     }
 
@@ -274,6 +283,9 @@ internal sealed class GameScene
     /// The index of the first small tree in the roadside of the world. The others follow in the order of the plants.
     /// </summary>
     public int FirstSmallTree { get; }
+
+    /// <summary>What happens to the player after a hard impact, or null if nothing does.</summary>
+    public PlayerCrash? Crash { get; }
 
     /// <summary>What the paint of the cars mirrors.</summary>
     public StreetSurroundings Surroundings { get; }
@@ -386,8 +398,8 @@ internal sealed class GameScene
 
     /// <summary>Advances the world by one step.</summary>
     /// <returns>
-    /// True if the player was moved, because the police has caught them, because they have entered the workshop, or
-    /// because the duel begins.
+    /// True if the player was moved, because the police has caught them, because they have entered the workshop,
+    /// because the duel begins, or because a crash is over.
     /// </returns>
     public bool Step()
     {
@@ -405,6 +417,7 @@ internal sealed class GameScene
         var isDuel = Race is { Duel: not null } || Boss is { Entrance: not null };
         var pursuit = Police?.Step(isOnDuty: !isDuel) ?? PursuitEvent.None;
         var isCaught = pursuit == PursuitEvent.Caught;
+        Crash?.Control();
 
         if (isCaught)
         {
@@ -413,6 +426,13 @@ internal sealed class GameScene
         }
 
         World.Step();
+        var isCrashOver = Crash?.Step() == true;
+
+        if (isCrashOver)
+        {
+            EndCrash();
+        }
+
         Police?.Breakers?.Step();
         World.RestoreDistantRoadside(Player.Body.Pose.Position);
 
@@ -429,7 +449,108 @@ internal sealed class GameScene
             Night?.Career.WinRace(StreetRaces!.CurrentEvent!.Plan);
         }
 
-        return isCaught || hasEntered || wasMovedByBoss;
+        if (IsInWorkshop)
+        {
+            Crash?.Repair();
+        }
+
+        return isCaught || hasEntered || wasMovedByBoss || isCrashOver;
+    }
+
+    private void EndCrash()
+    {
+        if (Crash!.IsWrecked)
+        {
+            ReplaceWreck();
+        }
+        else
+        {
+            PutBackOnRoad();
+        }
+
+        Crash.End();
+    }
+
+    /// <summary>The player loses everything that is not decided or safe yet, and gets a repaired car.</summary>
+    private void ReplaceWreck()
+    {
+        if (StreetRaces?.Current is { Phase: not StreetRacePhase.Finished } streetRace)
+        {
+            streetRace.Lose();
+        }
+
+        if (Race is { Duel: not null })
+        {
+            GiveUpRace();
+        }
+
+        Police?.EndPursuit();
+
+        if (Night != null)
+        {
+            Night.LoseCar();
+        }
+        else if (streets != null)
+        {
+            Player.Reset(streets.GetStartPose(), Vector3.Zero);
+        }
+        else
+        {
+            TryRecoverPlayer();
+        }
+
+        Crash!.Repair();
+    }
+
+    /// <summary>Lets the player drive on near the place of the crash.</summary>
+    private void PutBackOnRoad()
+    {
+        var isOnCanyon = road.Samples[road.FindClosestSample(Crash!.Position)].IsOnSurface(Crash.Position);
+        var pose = Location == null || isOnCanyon ? null : FindRestart(Location.Map);
+
+        if (pose == null)
+        {
+            TryRecoverPlayer();
+            pose = Player.Body.Pose;
+        }
+
+        var forward = Vector3.Transform(-Vector3.UnitZ, pose.Value.Orientation);
+        Player.Reset(pose.Value, forward * (Crash.Settings.RestartKmh / 3.6f));
+    }
+
+    /// <returns>The next free place in the right lane, or null if there is none.</returns>
+    private Pose? FindRestart(RoadMap map)
+    {
+        var place = map.Find(Crash!.Position, Crash.Direction);
+        var way = map.Ways[place.Way];
+
+        for (var i = place.Sample; i < Math.Min(place.Sample + MaxRestartSamples, way.SampleCount); i++)
+        {
+            var sample = way.GetSample(i);
+            var pose = sample.GetPose(Vehicle.RecoveryHeight);
+            pose = pose with { Position = pose.Position + sample.Right * (sample.Width / 4f) };
+
+            if (IsFree(pose.Position))
+            {
+                return pose;
+            }
+        }
+
+        return null;
+    }
+
+    private bool IsFree(WorldPosition position)
+    {
+        foreach (var vehicle in World.Vehicles)
+        {
+            if (vehicle != Player && vehicle.IsActive &&
+                (vehicle.Body.Pose.Position - position).Length() < RestartDistance)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>

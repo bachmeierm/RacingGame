@@ -148,6 +148,14 @@ public sealed class Vehicle
     /// <param name="amount">The share of a full boost to add.</param>
     public void AddBoost(float amount) => boost.Add(amount);
 
+    /// <summary>Adds to its movement, in m/s and rad/s.</summary>
+    public void Push(Vector3 velocity, Vector3 angularVelocity)
+    {
+        ref var body = ref physics.GetBody(bodyIndex);
+        body.LinearVelocity += velocity;
+        body.AngularVelocity += angularVelocity;
+    }
+
     /// <summary>Changes how the vehicle drives without interrupting its movement. Allocates memory.</summary>
     public void ApplySettings(VehicleSettings settings)
     {

@@ -1,10 +1,11 @@
 using System.Numerics;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Police;
+using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Effects;
 
-/// <summary>Lets damaged police cars smoke and sparks fly when one is wrecked.</summary>
+/// <summary>Lets damaged cars smoke, and sparks fly when a police car is wrecked.</summary>
 internal sealed class WreckEffects(ParticleSystem particles, CrashEffects crashEffects, int carCount)
 {
     // From this damage on, the engine smokes.
@@ -34,27 +35,31 @@ internal sealed class WreckEffects(ParticleSystem particles, CrashEffects crashE
 
             wereWrecked[i] = isWrecked;
 
-            if (car.Vehicle.IsActive && car.Damage > MinSmokingDamage)
+            if (car.Vehicle.IsActive)
             {
-                AddSmoke(car);
+                Update(car.Vehicle, car.Damage);
             }
         }
     }
 
-    private void AddSmoke(PoliceCar car)
+    /// <summary>Must be called after every step for every other car that can be damaged.</summary>
+    /// <param name="vehicle">The car.</param>
+    /// <param name="damage">From 0 for a new car to 1 for a wreck.</param>
+    public void Update(Vehicle vehicle, float damage)
     {
-        var rate = car.IsWrecked ? WreckedPerSecond : DamagedPerSecond;
+        var isWrecked = damage >= 1f;
+        var rate = damage < MinSmokingDamage ? 0f : isWrecked ? WreckedPerSecond : DamagedPerSecond;
 
         if (random.NextSingle() > rate * PhysicsWorld.TimeStep)
         {
             return;
         }
 
-        var size = car.Vehicle.Settings.BodySize;
+        var size = vehicle.Settings.BodySize;
         var hood = new Vector3((random.NextSingle() - 0.5f) * size.X * 0.6f, size.Y / 2f, -size.Z * 0.32f);
-        var body = car.Vehicle.Body;
+        var body = vehicle.Body;
         particles.Add(
-            car.IsWrecked ? ParticleKind.WreckSmoke : ParticleKind.Smoke,
+            isWrecked ? ParticleKind.WreckSmoke : ParticleKind.Smoke,
             body.Pose.Position + Vector3.Transform(hood, body.Pose.Orientation),
             body.LinearVelocity * 0.6f + new Vector3(GetSpread(), 1f, GetSpread()),
             float.Lerp(MinLifetime, MaxLifetime, random.NextSingle()));

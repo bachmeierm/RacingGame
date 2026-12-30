@@ -674,6 +674,22 @@ bewusst eng:
   braucht dort 0,8 ms. **Preis:** Der Debugger zeigt in diesem Projekt nicht alle lokalen Variablen und springt beim
   Durchgehen. Wer das braucht, schaltet `Optimize` im Projekt vorübergehend ab.
 
+### Crash und Schaden
+- **Auslöser:** `PlayerCrash` addiert, wie stark Berührungen das Tempo in etwa 0,08 s ändern. Ab `crashKmh` ist es ein
+  Crash. Senkrechte Stöße zählen halb, denn dafür gibt es die Federung. Streifen an einer Wand reicht nie. Wer 2 s auf
+  dem Dach liegt, hat ebenfalls einen Crash.
+- **Wer rammt, hält mehr aus:** Trifft die eigene Front Seite oder Heck eines anderen Autos, gilt das Doppelte
+  (`attackerStrength`). Sonst wäre jeder Angriff auf einen Streifenwagen ein eigener Crash.
+- **Ablauf:** Der Spieler verliert die Kontrolle, das Auto hebt leicht ab und überschlägt sich nach den Regeln der
+  Physik. Zeitlupe und `ActionCamera` sind reine Darstellung. Nach 1,9 s Spielzeit fährt das Auto mit 45 km/h auf dem
+  nächsten freien Platz seiner Spur weiter. Wer die Taste zum Zurücksetzen drückt, kürzt das ab, der Schaden bleibt.
+- **Schaden** ändert das Fahrverhalten nicht. Er steigt je Crash um einen festen und einen vom Aufprall abhängigen Teil.
+  Etwa fünf harte Crashs ergeben einen Totalschaden. Er wird nicht gespeichert, denn das Spiel beginnt in der Werkstatt.
+- **Totalschaden:** Rennen, Duell und Beute der Nacht sind verloren, die Verfolgung endet, und das Auto steht repariert
+  in der Werkstatt. Ohne Werkstatt, also auf dem Prototyp, beginnt es am Startplatz.
+- **Neu gesetzt statt gefahren** erkennt `PlayerCrash` selbst am Sprung der Position. So kann keine Stelle vergessen, ihn
+  zu benachrichtigen.
+
 ### Geld, Zonen und Spielstand
 - **Regeln:** `Career` ist der Fortschritt: Respekt, Geld, gewonnene Rennen und die Zonen, die daraus folgen. `Loot` ist
   ein Betrag, den man nachts sammelt, verliert oder sichert. `Night` übersetzt, was im Viertel passiert, in diese

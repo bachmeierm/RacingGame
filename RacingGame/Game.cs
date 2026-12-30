@@ -9,6 +9,7 @@ using RacingGame.Rendering;
 using RacingGame.RHI.Vulkan;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Police;
@@ -58,6 +59,7 @@ internal sealed class Game : IDisposable
     private readonly ChaseCamera chaseCamera;
     private readonly WorkshopCamera workshopCamera = new();
     private readonly SlowMotion slowMotion;
+    private readonly ActionCamera actionCamera = new();
     private readonly ParticleSystem particles = new();
     private readonly CrashEffects crashEffects;
     private readonly WreckEffects wreckEffects;
@@ -91,6 +93,8 @@ internal sealed class Game : IDisposable
     private BarrierSettings barrierSettings;
     private DriverSettings opponentSettings;
     private DuelSettings duelSettings;
+    private CrashSettings crashSettings;
+    private SlowMotionSettings crashSlowMotion;
     private AtmosphereSettings atmosphereSettings;
     private TorchSettings torchSettings;
     private TireEffectSettings tireEffectSettings;
@@ -121,11 +125,16 @@ internal sealed class Game : IDisposable
         var tireEffectFile = new SettingsFile<TireEffectSettings>(DataFolder.GetPath("tires.json"));
         var exhaustFile = new SettingsFile<ExhaustSettings>(DataFolder.GetPath("exhaust.json"));
         var slowMotionFile = new SettingsFile<SlowMotionSettings>(DataFolder.GetPath("slow-motion.json"));
+        var crashFile = new SettingsFile<CrashSettings>(DataFolder.GetPath("crash.json"));
+        var crashSlowMotionFile = new SettingsFile<SlowMotionSettings>(
+            DataFolder.GetPath("crash-slow-motion.json"));
         var soundFile = new SettingsFile<SoundSettings>(DataFolder.GetPath("sound.json"));
         var carSettings = carFile.Load();
         var cameraSettings = cameraFile.Load();
         barrierSettings = barrierFile.Load();
         opponentSettings = opponentFile.Load();
+        crashSettings = crashFile.Load();
+        crashSlowMotion = crashSlowMotionFile.Load();
         duelSettings = duelFile.Load();
         var graphicsSettings = graphicsFile.Load();
         atmosphereSettings = atmosphereFile.Load();
@@ -250,6 +259,18 @@ internal sealed class Game : IDisposable
                 slowMotion.Settings,
                 copy: values => values with { },
                 values => slowMotion.Settings = values),
+            new TuningPanel<CrashSettings>(
+                "Crash",
+                crashFile,
+                crashSettings,
+                copy: values => values with { },
+                ApplyCrashSettings),
+            new TuningPanel<SlowMotionSettings>(
+                "Crash slow motion",
+                crashSlowMotionFile,
+                crashSlowMotion,
+                copy: values => values with { },
+                values => crashSlowMotion = values),
             new TuningPanel<SoundSettings>(
                 "Sound",
                 soundFile,
@@ -442,6 +463,12 @@ internal sealed class Game : IDisposable
         scene.Race?.Apply(values);
     }
 
+    private void ApplyCrashSettings(CrashSettings values)
+    {
+        crashSettings = values;
+        scene.Crash!.Settings = values;
+    }
+
     private void ApplyGraphicsSettings(GraphicsSettings values)
     {
         renderer.Quality = values.Quality;
@@ -511,7 +538,8 @@ internal sealed class Game : IDisposable
             hasBoss ? maraCar : null,
             hasBoss,
             roadName,
-            places.CreateHidingPlaces(editor.Terrain));
+            places.CreateHidingPlaces(editor.Terrain),
+            crashSettings);
 
         // All others drive the stock car.
         result.Player.ApplySettings(tuning.Car);
@@ -801,14 +829,22 @@ internal sealed class Game : IDisposable
 
         for (var steps = simulationTime.Advance(deltaTime); steps > 0; steps--)
         {
+            var crashCount = scene.Crash!.Count;
+
             if (scene.Step())
             {
                 OnPlayerMoved();
                 userInterface.StartFade();
             }
 
+            if (scene.Crash.Count > crashCount)
+            {
+                WatchCrash(scene.Crash);
+            }
+
             crashEffects.Update(scene.World);
             wreckEffects.Update(scene.PoliceCars);
+            wreckEffects.Update(scene.Player, scene.Crash.Damage);
             tireEffects.Update(scene.World);
             bushEffects.Update(scene.World);
             scene.StepExhausts(particles);
@@ -844,6 +880,12 @@ internal sealed class Game : IDisposable
 
     private void RecoverPlayer()
     {
+        if (scene.Crash is { IsActive: true } crash)
+        {
+            crash.Skip();
+            return;
+        }
+
         if (scene.TryRecoverPlayer())
         {
             OnPlayerMoved();
@@ -854,6 +896,13 @@ internal sealed class Game : IDisposable
     {
         chaseCamera.Reset();
         slowMotion.Stop();
+        actionCamera.Stop();
+    }
+
+    private void WatchCrash(PlayerCrash crash)
+    {
+        slowMotion.Start(crashSlowMotion);
+        actionCamera.Start(scene.World, crash.Position, crash.Direction);
     }
 
     /// <param name="realTime">The time since the last frame, which moves the free camera.</param>
@@ -887,6 +936,11 @@ internal sealed class Game : IDisposable
             if (workshopCamera.IsActive)
             {
                 (cameraPose, cameraFieldOfView) = (workshopCamera.Pose, workshopCamera.FieldOfView);
+            }
+            else if (actionCamera.IsActive)
+            {
+                actionCamera.Update(scene.World, playerPose.Position, realTime, gameTime);
+                (cameraPose, cameraFieldOfView) = actionCamera.View;
             }
             else if (scene.Boss?.Entrance is { } entrance)
             {
