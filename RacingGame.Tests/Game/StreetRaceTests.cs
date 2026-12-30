@@ -128,6 +128,41 @@ public sealed class StreetRaceTests
         Assert.That(game.Race.Course.Length / seconds, Is.GreaterThan(10f), "This is a race.");
     }
 
+    /// <summary>A drift race needs a style that no simulated driver has.</summary>
+    [TestCaseSource(nameof(RacesWithoutDrift))]
+    public void AGoodDriverWinsWithGoodParts(string name)
+    {
+        const int stage = 2;
+        var offered = Events.Single(offered => offered.Plan.Name == name);
+        var car = TestData.TuningCatalog.Apply(
+            TestData.CarSettings, [.. Enumerable.Repeat(stage, TuningCatalog.Parts.Length)]);
+        var driving = TestData.StreetRaceSettings with
+        {
+            GripUse = 0.92f, GripUsePerLevel = 0f, MaxSpeedKmh = 300f, RubberBand = 0f
+        };
+
+        // Another traffic for another try. It stops a driver who cannot find a way around it.
+        Assert.That(new[] { 1, 2, 3 }.Any(HasWon));
+
+        bool HasWon(int seed)
+        {
+            var game = new Game(seed, offered);
+            game.Player.ApplySettings(car);
+            game.Start();
+            game.Skip(StreetRacePhase.Countdown);
+            var player = new StreetRacer(
+                Map, game.World, game.Player, game.Player, game.Race, racer: 0, level: 1, driving);
+
+            while (game.Race.Phase != StreetRacePhase.Finished)
+            {
+                player.Step();
+                game.Step(game.Player.Input);
+            }
+
+            return game.Race.HasWon;
+        }
+    }
+
     [Test]
     public void AnOpponentWhoMissesAGateComesBack()
     {
@@ -420,6 +455,10 @@ public sealed class StreetRaceTests
                 game.Races, game.Player, interpolationAmount: 1f, game.Player.Body.Pose, endFieldOfView: 1f);
         }
     }
+
+    private static IEnumerable<string> RacesWithoutDrift() => Events
+        .Where(offered => offered.Plan.Kind != StreetRaceKind.Drift)
+        .Select(offered => offered.Plan.Name);
 
     private static StreetRaceEvent GetEvent(StreetRaceKind kind) =>
         Events.First(offered => offered.Plan.Kind == kind);
