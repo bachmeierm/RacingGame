@@ -2,8 +2,8 @@
 
 Status: Prototyp-Karte, Bordsteine, umfahrbare Laternen und kleine Bäume sind gebaut. Erstes Urteil des Fahrers:
 Brücke und Tunnel sehr gut, Bordsteine deutlich besser, Straßennetz schon besser. Crash und Takedowns sind nach
-seiner zweiten Rückmeldung überarbeitet. Zerbrechende Dinge und die Details der Straßen sind gebaut, sein Urteil fehlt
-noch. Alles danach braucht seine Freigabe. **(Vorschlag)** = noch nicht entschieden.
+seiner zweiten Rückmeldung überarbeitet. Die Details der Straßen passen fürs Erste und kommen später noch einmal dran.
+Schritt 6 ist freigegeben. Zu den zerbrechenden Dingen fehlt sein Urteil noch. **(Vorschlag)** = noch nicht entschieden.
 
 ## Ziel
 Man fährt freiwillig weiter, weil die Straßen Spaß machen. Fehler tun weh, sehen aber großartig aus.
@@ -60,8 +60,7 @@ Wer einen Gegner zerlegt, sieht ihn kurz in Zeitlupe, bekommt vollen Boost und R
 
 ## Straßen
 - **Höhe:** Straßen dürfen übereinander liegen. Verkehr, Polizei, Rennen, Karte und Editor kommen damit zurecht.
-- **Details:** Ampeln, abwechslungsreiche Markierungen, Flicken und mehrere Arten von Asphalt. Ampeln blinken nachts gelb
-  **(Vorschlag)**.
+- **Details:** Ampeln, abwechslungsreiche Markierungen, Flicken und mehrere Arten von Asphalt. Ampeln blinken nachts gelb.
 
 ## Reihenfolge
 1. **Prototyp-Karte**, danach fährt der Fahrer Probe

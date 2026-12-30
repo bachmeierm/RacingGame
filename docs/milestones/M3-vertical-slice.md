@@ -73,7 +73,7 @@ Fahren direkt vergleichen lassen. Vorschlag:
 - Wenige Autos auf festen Spuren, nur im Viertel. Sie halten Abstand, biegen ab und werden bei einem Aufprall zu
   normalen Körpern der Physik.
 - Gegenverkehr und Beinahe-Unfälle laden damit erstmals den Boost.
-- Neue Autos erscheinen nie im Sichtfeld. Ampeln blinken nur gelb **(Vorschlag)**.
+- Neue Autos erscheinen nie im Sichtfeld. Ampeln blinken nur gelb.
 
 ## Polizei
 Vorbilder sind NFS Carbon und Most Wanted: Die Verfolgung schaukelt sich hoch, und du kannst dich wehren.
