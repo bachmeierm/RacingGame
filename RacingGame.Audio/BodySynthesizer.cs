@@ -17,22 +17,37 @@ public sealed class BodySynthesizer : ISynthesizer
         (3610f, 0.02f, 0.08f)
     ];
 
-    // Scraping is the noise of countless grains between these frequencies in Hz, and the sheet metal that they shake.
-    private const float LowestGrinding = 700f;
-    private const float HighestGrinding = 5200f;
-    private const float GrindingStrength = 0.75f;
-    private const float RumbleFrequency = 190f;
-    private const float RumbleStrength = 3.2f;
+    // Scraping is a steady screech: the metal sticks and slips again many times per second. The rate wanders all the
+    // time and no two slips take equally long, otherwise it would be a tone. In Hz.
+    private const float LowestSlip = 170f;
+    private const float HighestSlip = 420f;
+    private const float SecondSlip = 1.63f;
+    private const float SlipWander = 0.3f;
+    private const float WanderFrequency = 5f;
+    private const float SlipJitter = 0.5f;
+    private const float SlipStrength = 0.2f;
 
-    // The metal catches and slips again without a rhythm. Faster scraping chatters faster, in Hz.
-    private const float SlowestChatter = 18f;
-    private const float FastestChatter = 75f;
-    private const float ChatterStrength = 1.7f;
+    // The grit between both surfaces, above this frequency in Hz.
+    private const float LowestGrit = 900f;
+    private const float HighestGrit = 9000f;
+    private const float GritStrength = 0.65f;
 
-    // Now and then, an edge breaks off. The number per second, and the decay in seconds.
-    private const float CracksPerSecond = 45f;
-    private const float CrackDecay = 0.004f;
-    private const float CrackStrength = 1.6f;
+    // The pressure on the metal changes a little, but never lets go. Otherwise, it would crackle.
+    private const float PressureFrequency = 9f;
+    private const float PressureChange = 0.25f;
+
+    private const float RumbleFrequency = 150f;
+    private const float RumbleStrength = 1.6f;
+    private const float ScrapeStrength = 0.8f;
+
+    // The panels color the screech, but swing far too shortly to ring. Frequency in Hz, decay in seconds, strength.
+    private static readonly (float Frequency, float Decay, float Strength)[] Panels =
+    [
+        (640f, 0.0022f, 0.03f),
+        (1180f, 0.0018f, 0.045f),
+        (2150f, 0.0014f, 0.07f),
+        (3700f, 0.001f, 0.1f)
+    ];
 
     // Parts that burst and fall, much longer after hard impacts.
     private const float ShatterStrength = 1.3f;
@@ -44,20 +59,22 @@ public sealed class BodySynthesizer : ISynthesizer
     private const float MinScrape = 0.001f;
 
     private readonly Trigger strike = new();
-    private readonly float grindingLowAmount = LowPass.GetAmount(LowestGrinding);
-    private readonly float grindingHighAmount = LowPass.GetAmount(HighestGrinding);
+    private readonly float gritLowAmount = LowPass.GetAmount(LowestGrit);
+    private readonly float gritHighAmount = LowPass.GetAmount(HighestGrit);
     private readonly float rumbleAmount = LowPass.GetAmount(RumbleFrequency);
-    private readonly float crackDecay = MathF.Exp(-1f / (CrackDecay * AudioDevice.SampleRate));
+    private readonly float pressureAmount = LowPass.GetAmount(PressureFrequency);
+    private readonly Resonator[] panels = new Resonator[Panels.Length];
     private readonly Resonator[] resonators = new Resonator[Modes.Length];
     private volatile float targetScrape;
     private Noise noise = new(0x6C078965);
     private LowPass shatterFilter;
-    private LowPass grindingLow;
-    private LowPass grindingHigh;
+    private StickSlip slip = new(0x1B873593);
+    private StickSlip secondSlip = new(0x5BD1E995);
+    private LowPass gritLow;
+    private LowPass gritHigh;
     private LowPass rumble;
-    private LowPass chatter;
+    private LowPass pressure;
     private float scrape;
-    private float crack;
     private float shatter;
     private float shatterDecay = 1f;
 
@@ -66,6 +83,11 @@ public sealed class BodySynthesizer : ISynthesizer
         for (var i = 0; i < Modes.Length; i++)
         {
             resonators[i].Tune(Modes[i].Frequency, Modes[i].Decay);
+        }
+
+        for (var i = 0; i < Panels.Length; i++)
+        {
+            panels[i].Tune(Panels[i].Frequency, Panels[i].Decay);
         }
     }
 
@@ -117,27 +139,51 @@ public sealed class BodySynthesizer : ISynthesizer
     }
 
     /// <param name="white">White noise.</param>
-    /// <param name="strength">From 0 to 1.</param>
+    /// <param name="strength">How fast the metal scrapes, from 0 to 1.</param>
     private float Grind(float white, float strength)
     {
-        var chatterFrequency = float.Lerp(SlowestChatter, FastestChatter, strength);
-        var chatterAmount = LowPass.GetAmount(chatterFrequency);
+        var rate = float.Lerp(LowestSlip, HighestSlip, strength);
+        var screech = slip.Advance(rate) + secondSlip.Advance(rate * SecondSlip);
+        var grit = gritHigh.Filter(white, gritHighAmount);
+        grit -= gritLow.Filter(grit, gritLowAmount);
 
-        // Slow noise is very quiet, because it averages many values. The factor makes up for it.
-        var slow = chatter.Filter(noise.Next(), chatterAmount) / MathF.Sqrt(chatterAmount);
-        var grip = MathF.Min(MathF.Abs(slow) * ChatterStrength, 1.5f);
+        var excitation = screech * SlipStrength + grit;
+        var sum = grit * GritStrength + rumble.Filter(white, rumbleAmount) * RumbleStrength;
 
-        // A random value from -1 to 1 is above the limit as often as needed.
-        if (noise.Next() > 1f - 2f * CracksPerSecond * strength / AudioDevice.SampleRate)
+        for (var i = 0; i < panels.Length; i++)
         {
-            crack = CrackStrength;
+            sum += panels[i].Advance(excitation * Panels[i].Strength);
         }
 
-        crack *= crackDecay;
-        var band = grindingHigh.Filter(white, grindingHighAmount);
-        band -= grindingLow.Filter(band, grindingLowAmount);
-        var low = rumble.Filter(white, rumbleAmount) * RumbleStrength;
+        // Slow noise is very quiet, because it averages many values. The root makes up for it.
+        var slow = pressure.Filter(white, pressureAmount) / MathF.Sqrt(pressureAmount);
 
-        return (band * (grip + crack) * GrindingStrength + low * grip) * strength;
+        return sum * (1f + Math.Clamp(slow, -1f, 1f) * PressureChange) * strength * ScrapeStrength;
+    }
+
+    /// <summary>A saw tooth whose teeth all have different lengths.</summary>
+    private struct StickSlip(uint seed)
+    {
+        private readonly float wanderAmount = LowPass.GetAmount(WanderFrequency);
+        private Noise noise = new(seed);
+        private LowPass wander;
+        private float phase;
+        private float jitter = 1f;
+
+        /// <param name="rate">The slips per second.</param>
+        /// <returns>The tension of the metal from -1 to 1.</returns>
+        public float Advance(float rate)
+        {
+            var slow = wander.Filter(noise.Next(), wanderAmount) / MathF.Sqrt(wanderAmount);
+            phase += rate * jitter * (1f + Math.Clamp(slow, -1f, 1f) * SlipWander) / AudioDevice.SampleRate;
+
+            if (phase >= 1f)
+            {
+                phase -= 1f;
+                jitter = 1f + noise.Next() * SlipJitter;
+            }
+
+            return 2f * phase - 1f;
+        }
     }
 }

@@ -94,16 +94,13 @@ public sealed class CarNoiseTests
     }
 
     [Test]
-    public void TheBoostRisesAsAToneAndEndsWithAHiss()
+    public void TheBoostBurnsLikeAFlameAndEndsWithAHiss()
     {
         var exhaust = new ExhaustSynthesizer { Boost = 1f };
-        var early = GetPeak(Render(exhaust, seconds: 0.15f));
         Render(exhaust, seconds: 1f);
         var sound = Render(exhaust, seconds: 0.3f);
-        var late = GetPeak(sound);
         Assert.That(GetLoudness(sound), Is.GreaterThan(0.1f));
-        Assert.That(late.Frequency, Is.GreaterThan(1.5f * early.Frequency));
-        Assert.That(late.Strength, Is.GreaterThan(0.6f * GetLoudness(sound)), "It is a tone, not noise.");
+        Assert.That(GetPeak(sound).Strength, Is.LessThan(0.4f * GetLoudness(sound)), "The whine stays quiet.");
 
         exhaust.Boost = 0f;
         Render(exhaust, seconds: 0.05f);
@@ -117,7 +114,7 @@ public sealed class CarNoiseTests
     }
 
     [Test]
-    public void ScrapingIsRoughAndDoesNotRing()
+    public void ScrapingIsSteadyAndDoesNotRing()
     {
         var body = new BodySynthesizer { Scrape = 1f };
         Render(body, seconds: 0.5f);
@@ -125,9 +122,9 @@ public sealed class CarNoiseTests
         Assert.That(GetLoudness(sound), Is.GreaterThan(0.1f));
         Assert.That(GetPeak(sound).Strength, Is.LessThan(0.2f * GetLoudness(sound)));
 
-        // The loudness changes all the time, unlike that of a constant noise.
+        // Pauses between the grains would sound like crackling.
         var parts = sound.Chunk(480).Select(part => GetLoudness(part)).Order().ToArray();
-        Assert.That(parts[parts.Length * 9 / 10], Is.GreaterThan(1.8f * parts[parts.Length / 10]));
+        Assert.That(parts[parts.Length * 9 / 10], Is.LessThan(1.6f * parts[parts.Length / 10]));
 
         // A bell goes on.
         body.Scrape = 0f;

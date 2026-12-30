@@ -317,10 +317,11 @@ bewusst eng:
 - **Übrige Klänge:** Reifen, Karosserie und Auspuff entstehen aus gefiltertem Rauschen und schwingenden Resonatoren,
   je Auto eine eigene Quelle an seinem Ort. Der Fahrtwind gehört zur Kamera. Auslöser sind dieselben Zustände wie
   bei Funken, Rauch und Flammen, damit Bild und Ton nicht auseinanderlaufen.
-- **Schleifen** ist Rauschen vieler Körner, das unregelmäßig greift und rutscht, dazu Dröhnen und einzelne Knackser.
-  Keine Resonanz schwingt dabei nach, sonst klingt das Auto wie eine Glocke.
-- **Boost** ist eine Einspritzung: ein Ton, der mit dem Druck ansteigt, ein tiefer Schub und nur wenig Flamme. Am Ende
-  entweicht der restliche Druck mit einem Zischen, nach kurzem Antippen entsprechend leiser.
+- **Schleifen** ist Metall, das viele Male pro Sekunde haftet und rutscht, dazu heller Abrieb und Dröhnen. Es läuft
+  gleichmäßig durch: Pausen klingen nach Knistern, ein fester Ton oder langes Nachschwingen nach Glocke.
+- **Boost** ist ein Gasbrenner: Er zündet mit einem dumpfen Schlag, dann faucht die Flamme über einem leisen Pfeifen, das
+  mit dem Druck ansteigt. Am Ende entweicht der restliche Druck mit einem Zischen, nach kurzem Antippen entsprechend
+  leiser.
 - **Turbo:** Er pfeift, sobald ein Auto `HighSpeedThrust` hat, und bläst ab, wenn das Gas schließt, also auch bei jedem
   Gangwechsel. Er läuft träge der Drehzahl nach, das wirkt nur auf den Klang.
 - **Maras Auftritt:** `EntranceSynthesizer` ist ein dunkler Ton, der bis zu ihrem Stopp anschwillt, dann ein Schlag und
