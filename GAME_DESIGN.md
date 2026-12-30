@@ -111,7 +111,9 @@ befriedigend.
 Sauber und modern, aber nicht steril, mit dem Gefühl der Rennspiele der 90er, 2000er und 2010er.
 
 ## Schaden
-Zuerst Kratzer, Funken, Crash-Kamera. Später Verformung und abfallende Teile.
+Zuerst Kratzer, Funken, Crash-Kamera. Später Verformung und abfallende Teile. Schaden macht das Auto nicht schlechter,
+sammelt sich aber an. Die Werkstatt repariert ihn vorerst kostenlos. Bei Totalschaden sind Geld und Respekt dieser Nacht
+verloren wie bei einer Festnahme.
 
 ## Technik
 - C#, Vulkan über Silk.NET, eigener Code in diesem Repo (PlanetEngine nur als Referenz), eigene RHI

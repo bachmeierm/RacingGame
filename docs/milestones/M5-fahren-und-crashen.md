@@ -1,7 +1,8 @@
 # Meilenstein 5: Eine Straße, die Spaß macht, und Crashs, die wehtun
 
-Status: Prototyp-Karte, Bordsteine, umfahrbare Laternen und kleine Bäume sind gebaut, das Urteil des
-Fahrers steht aus. NativeAOT wartet auf die Visual Studio Build Tools. Alles ab Schritt 3 braucht noch seine Freigabe. **(Vorschlag)** = noch nicht entschieden.
+Status: Prototyp-Karte, Bordsteine, umfahrbare Laternen und kleine Bäume sind gebaut. Erstes Urteil des Fahrers:
+Brücke und Tunnel sehr gut, Bordsteine deutlich besser, Straßennetz schon besser. Alles ab Schritt 3 braucht noch seine
+Freigabe. **(Vorschlag)** = noch nicht entschieden.
 
 ## Ziel
 Man fährt freiwillig weiter, weil die Straßen Spaß machen. Fehler tun weh, sehen aber großartig aus.
@@ -34,11 +35,13 @@ Fahrer beurteilt nur, ob die Straßen Spaß machen.
 - **Ablauf:** harter Treffer, Zeitlupe mit Action-Kamera, gegen Ende wieder Echtzeit, danach steht das Auto auf der
   Straße und fährt weiter.
 - **Bild:** Blech verformt sich, Scheiben reißen und zerbersten, Räder werden eingedrückt, drehen durch oder fliegen weg.
-- **Schaden bleibt:** Jeder Crash erhöht ihn, und man sieht ihn dem Auto deutlich an. Nur die Werkstatt repariert ihn.
-- **Totalschaden:** Bei vollem Schaden ist das Auto kaputt und der Respekt der Nacht verloren.
+- **Schaden bleibt:** Jeder Crash erhöht ihn, und man sieht ihn dem Auto deutlich an. Er macht das
+  Auto nicht schlechter, sonst wird aus einem Fehler eine Abwärtsspirale.
+- **Reparatur:** nur in der Werkstatt und vorerst kostenlos. So bleibt niemand ohne Geld mit einem kaputten Auto stehen.
+- **Totalschaden:** Bei vollem Schaden sind Respekt und Geld der Nacht verloren wie bei einer Festnahme. Gesichertes
+  bleibt. Je länger man unterwegs ist, desto mehr steht auf dem Spiel. Danach steht das Auto repariert in der Werkstatt
+  **(Vorschlag)**.
 - **Canyon:** Auch durch Totalschaden verliert man ein Duell. Der Abgrund entscheidet weiterhin sofort.
-- **Offen:** Ob Schaden das Auto langsamer macht. Empfehlung: nein, sonst wird aus einem Fehler eine Abwärtsspirale.
-  Was eine Reparatur kostet. Ob das Geld der Nacht bei Totalschaden auch weg ist.
 
 ## Straßen
 - **Höhe:** Straßen dürfen übereinander liegen. Verkehr, Polizei, Rennen, Karte und Editor kommen damit zurecht.
@@ -46,11 +49,13 @@ Fahrer beurteilt nur, ob die Straßen Spaß machen.
 
 ## Reihenfolge
 1. **Prototyp-Karte**, danach fährt der Fahrer Probe
-2. Bordsteine, umfahrbare Laternen und Bäume, Release mit NativeAOT
+2. Bordsteine, umfahrbare Laternen und Bäume
 3. Zerbrechende Dinge
 4. Crash und Schaden
 5. Verkehr und Polizei auf mehreren Ebenen, Editor für Brücken und Tunnel
 6. Details der Straßen
+
+Der Release mit NativeAOT ist verschoben und gehört nicht mehr zu diesem Meilenstein.
 
 ## Abnahme
 - Auf dem Prototyp: Der Fahrer will nach 20 Minuten weiterfahren.
