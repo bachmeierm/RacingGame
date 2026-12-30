@@ -128,6 +128,7 @@ internal sealed class GameScene
     /// <param name="roadName">The name of the road that leads to the city.</param>
     /// <param name="hidingPlaces">Where the player escapes from the police sooner. Their walls are not included.</param>
     /// <param name="crashSettings">When the player crashes, or null if they never do.</param>
+    /// <param name="rivalSettings">What the police and the opponents in the city withstand. Needed for both.</param>
     public GameScene(
         VehicleSettings carSettings,
         BarrierSettings barrierSettings,
@@ -152,7 +153,8 @@ internal sealed class GameScene
         bool hasBoss = false,
         string roadName = CanyonName,
         HidingPlace[]? hidingPlaces = null,
-        CrashSettings? crashSettings = null)
+        CrashSettings? crashSettings = null,
+        RivalSettings? rivalSettings = null)
     {
         this.road = road;
         this.streets = streets;
@@ -228,6 +230,7 @@ internal sealed class GameScene
             Guide = new RouteGuide(Location);
             traffic = new CityTraffic(map, World, racerCount, trafficSettings, TrafficSeed);
             RiskyDriving = new RiskyDriving(map, World, Player);
+            Takedowns = new Takedowns(World, Player, racerCount, trafficCount);
 
             if (policeSettings != null && policeCount > 0)
             {
@@ -239,8 +242,10 @@ internal sealed class GameScene
                     traffic,
                     trafficSettings,
                     policeSettings,
+                    rivalSettings ?? throw new ArgumentNullException(nameof(rivalSettings)),
                     TrafficSeed)
                 {
+                    Takedowns = Takedowns,
                     HidingPlaces = hidingPlaces ?? [],
                     Breakers = new PursuitBreakers(World)
                 };
@@ -250,7 +255,7 @@ internal sealed class GameScene
                     var hideout = workshop == null || gate == null
                         ? throw new ArgumentException("The city has no workshop.")
                         : new Hideout(workshop, gate, Player);
-                    Night = new Night(RiskyDriving, Police, hideout, career);
+                    Night = new Night(RiskyDriving, Police, Takedowns, hideout, career);
                 }
             }
 
@@ -263,7 +268,11 @@ internal sealed class GameScene
                     World.Vehicles.Slice(FirstStreetRacerIndex, streetRacerCount),
                     CreateEvents(map, streetRacePlans ?? []),
                     streetRaceSettings!,
-                    hasBoss ? World.Vehicles[OpponentIndex] : null);
+                    rivalSettings ?? throw new ArgumentNullException(nameof(rivalSettings)),
+                    hasBoss ? World.Vehicles[OpponentIndex] : null)
+                {
+                    Takedowns = Takedowns
+                };
             }
         }
 
@@ -286,6 +295,9 @@ internal sealed class GameScene
 
     /// <summary>What happens to the player after a hard impact, or null if nothing does.</summary>
     public PlayerCrash? Crash { get; }
+
+    /// <summary>Whom the player has wrecked, or null without a city.</summary>
+    public Takedowns? Takedowns { get; }
 
     /// <summary>What the paint of the cars mirrors.</summary>
     public StreetSurroundings Surroundings { get; }
@@ -434,6 +446,7 @@ internal sealed class GameScene
         }
 
         Police?.Breakers?.Step();
+        Takedowns?.Step();
         World.RestoreDistantRoadside(Player.Body.Pose.Position);
 
         if (Location?.Step() == true)

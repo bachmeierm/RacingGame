@@ -45,6 +45,7 @@ public sealed class CrashSceneTests
             TestData.ExhaustSettings,
             trafficSettings: TestData.TrafficSettings,
             policeSettings: TestData.PoliceSettings,
+            rivalSettings: TestData.RivalSettings,
             career: new Career(TestData.ProgressSettings, TestData.StreetRacePlans),
             crashSettings: TestData.CrashSettings);
     }
@@ -72,9 +73,9 @@ public sealed class CrashSceneTests
     public void AWreckCostsTheNightAndEndsInTheWorkshop()
     {
         var career = scene.Night!.Career;
-        career.AddWreck();
+        career.AddTakedown(TakedownKind.Simple);
         career.Save();
-        career.AddWreck();
+        career.AddTakedown(TakedownKind.Simple);
         var saved = (career.Respect.Saved, career.Money.Saved);
 
         for (var i = 0; !Crash.IsWrecked; i++)

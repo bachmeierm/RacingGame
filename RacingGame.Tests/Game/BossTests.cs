@@ -367,6 +367,7 @@ public sealed class BossTests
                 World.Vehicles.Slice(2, StreetRaces.MaxOpponentCount),
                 [CityRace],
                 TestData.StreetRaceSettings,
+                TestData.RivalSettings,
                 Mara);
             Boss = new Boss(Canyon, Race, Races, Map, Player, Mara, Career);
         }

@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Traffic;
@@ -12,7 +13,7 @@ namespace RacingGame.Simulation.Police;
 /// </summary>
 public sealed class PoliceForce
 {
-    // How long the end of a pursuit and a wreck are worth a message, in seconds.
+    // How long the end of a pursuit is worth a message, in seconds.
     private const float ResultTime = 3f;
 
     private const int SuvCount = 2;
@@ -20,9 +21,6 @@ public sealed class PoliceForce
     // Looking for walls takes time, and nobody reacts faster. The cars take turns.
     private const int StepsPerLook = 24;
     private const int TriesPerLook = 60;
-
-    // The centers of two cars that touch each other are closer than this in meters.
-    private const float TouchDistance = 6f;
 
     private readonly GameWorld world;
     private readonly Vehicle player;
@@ -35,7 +33,6 @@ public sealed class PoliceForce
     private int stepsSinceRam = StepsPerLook;
     private Vector3 previousPlayerVelocity;
     private float timeSinceResult = float.PositiveInfinity;
-    private float timeSinceWreck = float.PositiveInfinity;
     private float timeSinceRoadBlock = float.PositiveInfinity;
 
     /// <param name="map">The streets and the canyon.</param>
@@ -45,6 +42,7 @@ public sealed class PoliceForce
     /// <param name="traffic">The traffic in which the police cars drive.</param>
     /// <param name="trafficSettings">How they drive on patrol.</param>
     /// <param name="settings">How they hunt.</param>
+    /// <param name="rivalSettings">What their cars withstand.</param>
     /// <param name="seed">The same number gives the same police.</param>
     public PoliceForce(
         RoadMap map,
@@ -54,6 +52,7 @@ public sealed class PoliceForce
         CityTraffic traffic,
         TrafficSettings trafficSettings,
         PoliceSettings settings,
+        RivalSettings rivalSettings,
         int seed)
     {
         this.world = world;
@@ -72,6 +71,7 @@ public sealed class PoliceForce
                 world,
                 player,
                 settings,
+                rivalSettings,
                 new Civilian(trafficSettings.CarCount + i, vehicle, map, traffic.Claims, trafficSettings, random),
                 new PursuitDriver(map, vehicle, settings, random, phase: i),
                 IsSuv(i, settings));
@@ -96,6 +96,9 @@ public sealed class PoliceForce
     /// <summary>What the player can let fall onto police cars, or null if there is nothing.</summary>
     public PursuitBreakers? Breakers { get; init; }
 
+    /// <summary>Counts the cars that the player wrecks, or null if nobody does.</summary>
+    public Takedowns? Takedowns { get; init; }
+
     /// <summary>Whether the player has driven over nails. The tires are repaired after the pursuit.</summary>
     public bool HasFlatTires { get; private set; }
 
@@ -104,12 +107,6 @@ public sealed class PoliceForce
 
     /// <summary>Whether a pursuit has just ended with a result.</summary>
     public bool HasNewResult => timeSinceResult < ResultTime;
-
-    /// <summary>The number of police cars that were wrecked in pursuits so far.</summary>
-    public int WreckCount { get; private set; }
-
-    /// <summary>Whether a police car has just been wrecked.</summary>
-    public bool HasNewWreck => timeSinceWreck < ResultTime;
 
     /// <summary>Whether the radio has just announced a road block.</summary>
     public bool HasNewRoadBlock => timeSinceRoadBlock < ResultTime;
@@ -246,9 +243,6 @@ public sealed class PoliceForce
 
     private void TakeDamage()
     {
-        timeSinceWreck += PhysicsWorld.TimeStep;
-        var isPlayerTouching = player.TryGetHardestContact(out _);
-
         foreach (var car in cars)
         {
             if (!car.Vehicle.IsActive)
@@ -256,23 +250,18 @@ public sealed class PoliceForce
                 continue;
             }
 
-            var isTouched = isPlayerTouching && car.DistanceToPlayer < TouchDistance &&
-                            car.Vehicle.TryGetHardestContact(out _);
-
             var isBuried = Breakers != null && Breakers.Hits(car.Vehicle.Body.Pose.Position);
 
-            if (!car.TakeDamage(isTouched, isBuried))
+            if (!car.TakeDamage(Takedowns, isBuried))
             {
                 continue;
             }
 
-            timeSinceWreck = 0f;
             world.BreakPartsOff(car.Vehicle);
 
             if (Pursuit.State != PursuitState.None)
             {
                 Heat.AddWreck();
-                WreckCount++;
             }
         }
     }
@@ -498,11 +487,10 @@ public sealed class PoliceForce
         foreach (var vehicle in world.Vehicles)
         {
             var offset = vehicle.Body.Pose.Position - player.Body.Pose.Position;
+            var isApproaching =
+                Vector3.Dot(previousPlayerVelocity, offset) > settings.RammingKmh / 3.6f * offset.Length();
 
-            var distance = offset.Length();
-            var isApproaching = Vector3.Dot(previousPlayerVelocity, offset) > settings.RammingKmh / 3.6f * distance;
-
-            if (vehicle != player && vehicle.IsActive && distance < TouchDistance && isApproaching && IsHit(vehicle))
+            if (vehicle != player && isApproaching && player.IsTouching(vehicle))
             {
                 return true;
             }

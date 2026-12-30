@@ -4,6 +4,7 @@ using NUnit.Framework;
 using RacingGame.Hud;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Progress;
@@ -61,7 +62,15 @@ public sealed class ProgressDisplayTests : HudFixture
         var traffic = new CityTraffic(
             map, world, firstVehicle: 1 + PoliceForce.GetCarCount(settings), TestData.TrafficSettings, seed: 1);
         var police = new PoliceForce(
-            map, world, player, firstVehicle: 1, traffic, TestData.TrafficSettings, settings, seed: 1);
+            map,
+            world,
+            player,
+            firstVehicle: 1,
+            traffic,
+            TestData.TrafficSettings,
+            settings,
+            TestData.RivalSettings,
+            seed: 1);
 
         var workshop = Workshop.Find(
         [
@@ -79,6 +88,7 @@ public sealed class ProgressDisplayTests : HudFixture
         return new Night(
             new RiskyDriving(map, world, player),
             police,
+            new Takedowns(world, player, firstCivilian: 1, civilianCount: 0),
             new Hideout(workshop, workshop.CreateGate(), player),
             new Career(TestData.ProgressSettings, [], respect: 1200, money: 1234567));
     }

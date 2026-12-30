@@ -1,6 +1,7 @@
 {
   "escapePerHeatLevel": 100,
-  "wreck": 50,
+  "takedown": 50,
+  "takedownStyle": 25,
   "nearMiss": 5,
   "race": 300,
   "moneyPerRespect": 2,

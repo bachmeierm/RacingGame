@@ -1,8 +1,8 @@
 # Meilenstein 5: Eine Straße, die Spaß macht, und Crashs, die wehtun
 
 Status: Prototyp-Karte, Bordsteine, umfahrbare Laternen und kleine Bäume sind gebaut. Erstes Urteil des Fahrers:
-Brücke und Tunnel sehr gut, Bordsteine deutlich besser, Straßennetz schon besser. Schritt 3 ist freigegeben, alles danach braucht noch
-seine Freigabe. **(Vorschlag)** = noch nicht entschieden.
+Brücke und Tunnel sehr gut, Bordsteine deutlich besser, Straßennetz schon besser. Schritt 3 ist freigegeben, alles
+danach braucht noch seine Freigabe. **(Vorschlag)** = noch nicht entschieden.
 
 ## Ziel
 Man fährt freiwillig weiter, weil die Straßen Spaß machen. Fehler tun weh, sehen aber großartig aus.

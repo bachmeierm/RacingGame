@@ -27,6 +27,7 @@ internal sealed class UserInterface : IDisposable
     private readonly RiskDisplay riskDisplay = new();
     private readonly PursuitDisplay pursuitDisplay = new();
     private readonly CrashDisplay crashDisplay = new();
+    private readonly TakedownDisplay takedownDisplay = new();
     private readonly ProgressDisplay progressDisplay = new();
     private readonly StreetRaceDisplay streetRaceDisplay = new();
     private readonly BossDisplay bossDisplay = new();
@@ -229,6 +230,11 @@ internal sealed class UserInterface : IDisposable
         if (scene.RiskyDriving != null)
         {
             riskDisplay.Draw(canvas, scene.RiskyDriving);
+        }
+
+        if (scene.Takedowns != null)
+        {
+            takedownDisplay.Draw(canvas, scene.Takedowns);
         }
 
         if (scene.Police != null)

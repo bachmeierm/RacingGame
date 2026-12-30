@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Vehicles;
@@ -42,6 +43,7 @@ public sealed class StreetRaces
     private readonly Vehicle? boss;
     private readonly StreetRaceEvent[] events;
     private readonly StreetRaceSettings settings;
+    private readonly RivalSettings rivalSettings;
     private readonly WorldPosition[] positions = new WorldPosition[1 + MaxOpponentCount];
     private StreetRacer[] racers = [];
 
@@ -51,6 +53,7 @@ public sealed class StreetRaces
     /// <param name="opponents">The cars to race against. They are only in the world while they are needed.</param>
     /// <param name="events">All races.</param>
     /// <param name="settings">The rules.</param>
+    /// <param name="rivalSettings">What the cars of the opponents withstand.</param>
     /// <param name="boss">
     /// The car of Mara, or null without her race. It takes the place of the first opponent and is always in the world.
     /// </param>
@@ -61,6 +64,7 @@ public sealed class StreetRaces
         ReadOnlySpan<Vehicle> opponents,
         ReadOnlySpan<StreetRaceEvent> events,
         StreetRaceSettings settings,
+        RivalSettings rivalSettings,
         Vehicle? boss = null)
     {
         ArgumentOutOfRangeException.ThrowIfNotEqual(opponents.Length, MaxOpponentCount);
@@ -68,6 +72,7 @@ public sealed class StreetRaces
         this.world = world;
         this.player = player;
         this.settings = settings;
+        this.rivalSettings = rivalSettings;
         this.opponents = opponents.ToArray();
         firstOpponent = opponents[0];
         this.boss = boss;
@@ -81,6 +86,9 @@ public sealed class StreetRaces
 
     public ReadOnlySpan<StreetRaceEvent> Events => events;
 
+    /// <summary>Counts the opponents that the player wrecks, or null if nobody does.</summary>
+    public Takedowns? Takedowns { get; init; }
+
     /// <summary>Whether the race against Mara can start.</summary>
     public bool OffersBossRace { get; set; }
 
@@ -89,6 +97,11 @@ public sealed class StreetRaces
 
     /// <summary>The cars of the opponents. Only some of them are active.</summary>
     public ReadOnlySpan<Vehicle> Opponents => opponents;
+
+    /// <param name="opponent">The index in <see cref="Opponents"/>.</param>
+    /// <returns>From 0 for a new car to 1 for a wreck.</returns>
+    public float GetDamage(int opponent) =>
+        opponent < racers.Length && opponents[opponent].IsActive ? racers[opponent].Damage : 0f;
 
     /// <summary>The current race, or null.</summary>
     public StreetRace? Current { get; private set; }
@@ -172,7 +185,7 @@ public sealed class StreetRaces
         {
             if (opponents[i].IsActive)
             {
-                racers[i].Step();
+                racers[i].Step(Takedowns);
             }
         }
 
@@ -268,7 +281,7 @@ public sealed class StreetRaces
             {
                 opponents[i].Reset(GetStartPose(offered, i), Vector3.Zero);
                 racers[i] = new StreetRacer(
-                    map, world, player, opponents[i], Current, racer: i + 1, levels[i], settings);
+                    map, world, player, opponents[i], Current, racer: i + 1, levels[i], settings, rivalSettings);
             }
             else
             {

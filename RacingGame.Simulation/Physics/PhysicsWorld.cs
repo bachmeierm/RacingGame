@@ -206,8 +206,11 @@ public sealed class PhysicsWorld
     internal bool HasContact(int index) => solver.HasContact(index);
 
     /// <summary>Finds the contact that pushed hardest against a body in the last step.</summary>
-    internal bool TryGetHardestContact(int index, out SurfaceContact contact) =>
-        solver.TryGetHardestContact(bodies, index, out contact);
+    /// <param name="index">The body.</param>
+    /// <param name="otherIndex">What it has to touch, one of the constants of the solver or another body.</param>
+    /// <param name="contact">Receives the contact.</param>
+    internal bool TryGetHardestContact(int index, int otherIndex, out SurfaceContact contact) =>
+        solver.TryGetHardestContact(bodies, index, otherIndex, out contact);
 
     /// <summary>Gives access to a body to apply impulses.</summary>
     internal ref RigidBody GetBody(int index) => ref bodies[index];

@@ -7,9 +7,13 @@ public sealed record ProgressSettings
     [ValueRange(0f, 1000f)]
     public required int EscapePerHeatLevel { get; init; }
 
-    /// <summary>The respect for a wrecked police car.</summary>
+    /// <summary>The respect for a wrecked police car or opponent.</summary>
     [ValueRange(0f, 1000f)]
-    public required int Wreck { get; init; }
+    public required int Takedown { get; init; }
+
+    /// <summary>The additional respect for doing that in a special way.</summary>
+    [ValueRange(0f, 1000f)]
+    public required int TakedownStyle { get; init; }
 
     /// <summary>The respect for passing a car closely.</summary>
     [ValueRange(0f, 100f)]

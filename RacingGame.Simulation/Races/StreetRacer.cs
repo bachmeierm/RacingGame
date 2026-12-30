@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Physics;
@@ -35,12 +36,15 @@ internal sealed class StreetRacer : IWayChooser
     private readonly StreetRace race;
     private readonly StreetRaceSettings settings;
     private readonly RouteDriver driver;
+    private readonly RivalDamage damage;
+    private readonly float wreckTime;
     private readonly int racer;
     private readonly float maxSpeed;
     private int stepsToLook;
     private MapPlace target;
     private WorldPosition jamPosition;
     private float jamTime;
+    private float wreckedTime;
 
     /// <param name="map">The streets.</param>
     /// <param name="world">The world with all cars.</param>
@@ -50,6 +54,7 @@ internal sealed class StreetRacer : IWayChooser
     /// <param name="racer">The number of the car in the race.</param>
     /// <param name="level">How good the driver is.</param>
     /// <param name="settings">What the level means.</param>
+    /// <param name="rivalSettings">What the car withstands.</param>
     public StreetRacer(
         RoadMap map,
         GameWorld world,
@@ -58,7 +63,8 @@ internal sealed class StreetRacer : IWayChooser
         StreetRace race,
         int racer,
         int level,
-        StreetRaceSettings settings)
+        StreetRaceSettings settings,
+        RivalSettings rivalSettings)
     {
         this.map = map;
         this.world = world;
@@ -79,7 +85,13 @@ internal sealed class StreetRacer : IWayChooser
             PassesBelowSpeed: float.PositiveInfinity);
         driver = new RouteDriver(map, vehicle, style, this, phase: racer);
         driver.Restart(driver.FindPlace());
+        damage = new RivalDamage(vehicle, player, rivalSettings);
+        damage.Reset();
+        wreckTime = rivalSettings.RaceWreckTime;
     }
+
+    /// <summary>From 0 for a new car to 1 for a wreck.</summary>
+    public float Damage => damage.Amount;
 
     private Vehicle Vehicle => driver.Vehicle;
 
@@ -109,8 +121,31 @@ internal sealed class StreetRacer : IWayChooser
     }
 
     /// <summary>Must be called before every step of the world, except during the countdown.</summary>
-    public void Step()
+    /// <param name="takedowns">Receives a wreck that is the fault of the player, or null if nobody counts.</param>
+    public void Step(Takedowns? takedowns)
     {
+        if (damage.IsWrecked)
+        {
+            WaitForRepair();
+            return;
+        }
+
+        damage.Step(takedowns);
+
+        if (damage.IsWrecked)
+        {
+            wreckedTime = 0f;
+            Vehicle.Input = Driver.Waiting;
+            world.BreakPartsOff(Vehicle);
+
+            if (damage.IsBlamed)
+            {
+                takedowns?.Add(damage.Kind, Vehicle);
+            }
+
+            return;
+        }
+
         if (driver.IsLost)
         {
             // The player can get back on the road at any time, too.
@@ -130,6 +165,22 @@ internal sealed class StreetRacer : IWayChooser
         }
 
         driver.Update(world.Vehicles, GetSpeed());
+    }
+
+    /// <summary>A wreck only costs time, because a race is not won by ramming everybody.</summary>
+    private void WaitForRepair()
+    {
+        wreckedTime += PhysicsWorld.TimeStep;
+
+        if (wreckedTime < wreckTime)
+        {
+            return;
+        }
+
+        Place(driver.TryFindFreePlace(world.Vehicles, minDistance: 0f, JamSpace, out var free)
+            ? free
+            : driver.FindPlace());
+        damage.Reset();
     }
 
     /// <returns>False if the car is not needed any more and nobody sees it.</returns>

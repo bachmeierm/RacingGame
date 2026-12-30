@@ -13,8 +13,6 @@ public sealed class PursuitTests
         RammingKmh = 3f,
         HeatTime = 40f,
         HeatPerWreck = 0.5f,
-        MinDamageKmh = 10f,
-        WreckKmh = 100f,
         RoadBlockInterval = 25f,
         SuvMass = 1.7f,
         FlatTireGrip = 0.65f,

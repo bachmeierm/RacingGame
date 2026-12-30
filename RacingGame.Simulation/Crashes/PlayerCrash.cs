@@ -10,10 +10,6 @@ namespace RacingGame.Simulation.Crashes;
 /// </summary>
 public sealed class PlayerCrash
 {
-    // An impact takes several steps. Its parts add up as long as they follow each other within about this time in
-    // seconds. Scraping along a wall never adds up to a crash.
-    private const float ImpactTime = 0.08f;
-
     // The suspension is made for hard landings.
     private const float VerticalShare = 0.5f;
 
@@ -30,8 +26,7 @@ public sealed class PlayerCrash
     private readonly GameWorld world;
     private readonly Vehicle player;
     private WorldPosition previousPosition;
-    private Vector3 previousVelocity;
-    private Vector3 impact;
+    private ImpactMeter impact;
     private Rollover rollover;
     private float immuneTime;
 
@@ -43,7 +38,7 @@ public sealed class PlayerCrash
         this.world = world;
         this.player = player;
         Settings = settings;
-        Remember();
+        Forget();
     }
 
     /// <summary>Can be replaced at any time.</summary>
@@ -85,41 +80,43 @@ public sealed class PlayerCrash
     {
         var body = player.Body;
         var velocity = body.LinearVelocity;
-        var reach = (previousVelocity.Length() + velocity.Length()) * PhysicsWorld.TimeStep + MaxJump;
+        var reach = (impact.PreviousVelocity.Length() + velocity.Length()) * PhysicsWorld.TimeStep + MaxJump;
         var wasMoved = (body.Pose.Position - previousPosition).Length() > reach;
 
         if (wasMoved)
         {
             IsActive = false;
-            Remember();
+            Forget();
             return false;
         }
 
         if (IsActive)
         {
-            Remember();
+            Forget();
             Time += PhysicsWorld.TimeStep;
             return Time >= Settings.CrashTime;
         }
 
         immuneTime -= PhysicsWorld.TimeStep;
-        impact *= 1f - PhysicsWorld.TimeStep / ImpactTime;
+        previousPosition = body.Pose.Position;
+        var direction = impact.PreviousVelocity;
         var hasContact = player.TryGetHardestContact(out var contact);
+        impact.Step(velocity, hasContact, VerticalShare);
 
-        if (hasContact)
+        if (immuneTime > 0f)
         {
-            impact += (velocity - previousVelocity) * new Vector3(1f, VerticalShare, 1f);
+            Forget();
+            return false;
         }
 
         var strength = hasContact && IsAttacking(contact) ? Settings.AttackerStrength : 1f;
         var isOverturned = rollover.Step(body);
 
-        if (immuneTime <= 0f && (isOverturned || impact.Length() * 3.6f > Settings.CrashKmh * strength))
+        if (isOverturned || impact.Strength * 3.6f > Settings.CrashKmh * strength)
         {
-            Start(impact.Length() * 3.6f, contact.Normal);
+            Start(impact.Strength * 3.6f, contact.Normal, direction);
+            Forget();
         }
-
-        Remember();
 
         return false;
     }
@@ -132,19 +129,22 @@ public sealed class PlayerCrash
     {
         IsActive = false;
         immuneTime = Settings.ImmuneTime;
-        Remember();
+        Forget();
     }
 
     /// <summary>Makes the car new.</summary>
     public void Repair() => Damage = 0f;
 
-    private void Start(float impactKmh, Vector3 normal)
+    /// <param name="impactKmh">How much the impact has changed the velocity.</param>
+    /// <param name="normal">Points from what was hit to the car.</param>
+    /// <param name="velocity">The velocity before the impact.</param>
+    private void Start(float impactKmh, Vector3 normal, Vector3 velocity)
     {
         IsActive = true;
         Time = 0f;
         Count++;
         Position = player.Body.Pose.Position;
-        Direction = previousVelocity.Length() > 1f ? Vector3.Normalize(previousVelocity) : Vector3.Zero;
+        Direction = velocity.Length() > 1f ? Vector3.Normalize(velocity) : Vector3.Zero;
         Damage = MathF.Min(Damage + Settings.Damage + impactKmh / 100f * Settings.DamagePer100Kmh, 1f);
 
         var ahead = -normal with { Y = 0f };
@@ -178,15 +178,10 @@ public sealed class PlayerCrash
 
     private static Vector3 GetForward(Quaternion orientation) => Vector3.Transform(-Vector3.UnitZ, orientation);
 
-    private void Remember()
+    private void Forget()
     {
         previousPosition = player.Body.Pose.Position;
-        previousVelocity = player.Body.LinearVelocity;
-
-        if (IsActive || immuneTime > 0f)
-        {
-            impact = Vector3.Zero;
-            rollover = default;
-        }
+        impact.Reset(player.Body.LinearVelocity);
+        rollover = default;
     }
 }
