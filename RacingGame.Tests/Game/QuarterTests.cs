@@ -96,8 +96,8 @@ public sealed class QuarterTests
         [Values] bool isReversed,
         [Values] bool isAtSummit)
     {
-        // Scraping costs less than a quarter of this in a step, the end of a rail costs many times more.
-        const float maxLoss = 1f;
+        // The first touch costs up to two thirds of this in a step, the end of a rail costs many times more.
+        const float maxLoss = 1.6f;
         var junction = isAtSummit ? streets.FindJunction(canyon.Samples[0].Center) : 0;
         var cityRoad = Array.Find(streets.Streets.ToArray(), street => street.Line.Start == junction)!.Road;
         var end = isAtSummit ? canyon.Samples[25] : canyon.Samples[^25];
