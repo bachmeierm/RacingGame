@@ -51,7 +51,7 @@ public sealed class GameWorld
         propCount = props.Length;
         this.railParts = railParts.ToArray();
         physics = new PhysicsWorld(
-            staticBoxes, bodies, [.. staticMeshes, .. LampCollision.Create(roadside)], terrain, FragmentPool.Capacity)
+            staticBoxes, bodies, staticMeshes, terrain, FragmentPool.Capacity)
         {
             BarrierSettings = barrierSettings
         };

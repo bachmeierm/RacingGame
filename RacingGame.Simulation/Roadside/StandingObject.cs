@@ -12,10 +12,6 @@ public readonly record struct StandingObject(RoadsideKind Kind, Pose Pose)
     /// <summary>Half of the edge lengths of the collision box.</summary>
     public Vector3 HalfSize => GetHalfSize(Kind);
 
-    /// <returns>True if a car cannot knock it over.</returns>
-    public static bool IsSolid(RoadsideKind kind) =>
-        kind is RoadsideKind.CityLantern or RoadsideKind.StreetLamp or RoadsideKind.HarborLamp;
-
     /// <summary>Half of the edge lengths of the collision box. The arms of lamps are not part of it.</summary>
     public static Vector3 GetHalfSize(RoadsideKind kind) => kind switch
     {

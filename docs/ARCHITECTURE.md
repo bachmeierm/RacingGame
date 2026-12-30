@@ -355,8 +355,8 @@ bewusst eng:
 - **In der Stadt** stellt `StreetPropPlanner` rund 6600 Dinge auf die Gehwege, passend zum Stil des Blocks. Sie folgen
   wie die Lampen aus dem Straßenplan und stehen in keiner Datei. Haltestellen und Marktstände bestehen aus mehreren
   Objekten, die einzeln wegfliegen.
-- **Lampen der Stadt** sind fest und Teil der Kollision. Die Laternen im Canyon lassen sich weiter umfahren, damit ein
-  Duell nicht an einem Mast endet.
+- **Lampen** lassen sich alle umfahren und gehen dabei aus. Ein fester Mast beendet jede Fahrt auf der Stelle, und das
+  oft wegen weniger Zentimeter. Sie wiegen nur 40 bis 50 kg, damit das Auto höchstens 7 % seines Tempos verliert.
 - **Wieder aufstellen:** Was mehr als 400 m vom Spieler entfernt ist, steht wieder. Pro Schritt wird ein Objekt geprüft,
   jedes kommt also etwa alle 30 s an die Reihe.
 - **Boost:** Jedes umgefahrene Ding füllt den Boost um `boostFromKnockOver` in `Data/test-car.json`.
