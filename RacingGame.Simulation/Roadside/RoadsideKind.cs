@@ -13,13 +13,13 @@ public enum RoadsideKind
 
     Lantern,
 
-    /// <summary>A lantern on a sidewalk, which stops a car.</summary>
+    /// <summary>A lantern on a sidewalk.</summary>
     CityLantern,
 
-    /// <summary>A high lamp for wide streets, which stops a car.</summary>
+    /// <summary>A high lamp for wide streets.</summary>
     StreetLamp,
 
-    /// <summary>A mast with cold light, which stops a car.</summary>
+    /// <summary>A mast with cold light.</summary>
     HarborLamp,
 
     /// <summary>A bin with wheels.</summary>

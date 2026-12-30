@@ -21,7 +21,7 @@ public sealed class RoadsideObjectsTests
         [Values(40f, 120f, 300f)] float speedKmh,
         [Values(0f, 0.8f)] float side)
     {
-        Assume.That(StandingObject.IsSolid(kind) || TestData.IsAboveCars(kind), Is.False);
+        Assume.That(TestData.IsAboveCars(kind), Is.False);
         var world = CreateWorld(speedKmh, new RoadsideObject(kind, side, -Distance, YawDegrees: 0f));
         var free = CreateWorld(speedKmh);
         var seconds = Distance / (speedKmh / 3.6f) + 1.5f;
@@ -58,18 +58,6 @@ public sealed class RoadsideObjectsTests
         Step(world, steps: StepsPerSecond);
 
         Assert.That(world.Vehicles[0].Body.Pose.Position.Z, Is.LessThan(-Distance - 5));
-        Assert.That(world.IsKnockedOver(0), Is.False);
-        Assert.That(world.Fragments.IsEmpty);
-    }
-
-    [Test]
-    public void ALampOfTheCityStopsACar(
-        [Values(RoadsideKind.CityLantern, RoadsideKind.StreetLamp, RoadsideKind.HarborLamp)] RoadsideKind kind)
-    {
-        var world = CreateWorld(speedKmh: 60f, new RoadsideObject(kind, X: 0, -Distance, YawDegrees: 0f));
-        Step(world, steps: 3 * StepsPerSecond);
-
-        Assert.That(world.Vehicles[0].Body.Pose.Position.Z, Is.GreaterThan(-Distance));
         Assert.That(world.IsKnockedOver(0), Is.False);
         Assert.That(world.Fragments.IsEmpty);
     }

@@ -5,7 +5,7 @@ namespace RacingGame.Simulation.Roadside;
 
 /// <summary>
 /// The objects beside a road. They are no part of the physics until a vehicle touches them and turns them into
-/// fragments, so any number of them costs next to nothing. Solid ones never move.
+/// fragments, so any number of them costs next to nothing.
 /// </summary>
 internal sealed class RoadsideObjects
 {
@@ -62,8 +62,7 @@ internal sealed class RoadsideObjects
         barriers = [.. Enumerable.Range(0, all.Length).Where(i => all[i].Kind == RoadsideKind.PoliceBarrier)];
         cells = new RoadsideCells(all, [.. Enumerable.Range(0, all.Length).Where(IsFixed)]);
 
-        bool IsFixed(int index) =>
-            all[index].Kind != RoadsideKind.PoliceBarrier && !StandingObject.IsSolid(all[index].Kind);
+        bool IsFixed(int index) => all[index].Kind != RoadsideKind.PoliceBarrier;
     }
 
     public ReadOnlySpan<StandingObject> Objects => objects;
@@ -176,6 +175,9 @@ internal sealed class RoadsideObjects
         RoadsideKind.Bench or RoadsideKind.Hydrant or RoadsideKind.TrashCan => 20f,
         RoadsideKind.GatePlank => 4f,
         RoadsideKind.BreakerPost => 40f,
+        RoadsideKind.CityLantern => 45f,
+        RoadsideKind.StreetLamp => 50f,
+        RoadsideKind.HarborLamp => 50f,
         RoadsideKind.BreakerRack or RoadsideKind.BreakerPipe => 60f,
         _ => 12f
     };
