@@ -33,7 +33,7 @@ internal sealed class HiddenPlaces(RoadMap map, GameWorld world, Random random)
             var position = driver.GetPose(result).Position;
             var distance = (position - player).Length();
 
-            if (map.IsStreet(way) && !map.IsDeadEnd(way) &&
+            if (map.IsPublic(way) &&
                 result.Sample >= JunctionMargin && result.Sample < map.Ways[way].SampleCount - JunctionMargin &&
                 distance > distances.Min && distance < distances.Max && IsFree(position))
             {

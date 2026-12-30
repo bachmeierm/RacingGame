@@ -119,6 +119,7 @@ internal sealed class GameScene
     /// Whether the opponent is Mara, who waits at the foot of the canyon. Otherwise, it always drives next to the
     /// player.
     /// </param>
+    /// <param name="roadName">The name of the road that leads to the city.</param>
     public GameScene(
         VehicleSettings carSettings,
         BarrierSettings barrierSettings,
@@ -140,7 +141,8 @@ internal sealed class GameScene
         StreetRacePlan[]? streetRacePlans = null,
         Career? career = null,
         VehicleSettings? opponentCarSettings = null,
-        bool hasBoss = false)
+        bool hasBoss = false,
+        string roadName = CanyonName)
     {
         this.road = road;
         this.streets = streets;
@@ -206,7 +208,7 @@ internal sealed class GameScene
 
         if (streets != null && trafficSettings != null)
         {
-            map = new RoadMap(streets, road, CanyonName);
+            map = new RoadMap(streets, road, roadName);
             Location = new PlayerLocation(map, Player);
             Guide = new RouteGuide(Location);
             traffic = new CityTraffic(map, World, racerCount, trafficSettings, TrafficSeed);

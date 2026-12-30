@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace RacingGame.Simulation.Streets;
 
 /// <summary>A street between two junctions.</summary>
@@ -8,4 +10,9 @@ namespace RacingGame.Simulation.Streets;
 /// <param name="Points">Where the street passes between the junctions. Empty for a straight one.</param>
 /// <param name="Name">What the sign says. Streets that continue each other share it.</param>
 public sealed record StreetLine(
-    int Start, int End, float Width, float SidewalkWidth, StreetPoint[] Points, string Name = "");
+    int Start, int End, float Width, float SidewalkWidth, StreetPoint[] Points, string Name = "")
+{
+    /// <summary>A narrow way behind a wooden gate that saves time in a race. Civilians do not know it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsShortcut { get; init; }
+}

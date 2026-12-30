@@ -56,5 +56,8 @@ public enum RoadsideKind
     PoliceBarrier,
 
     /// <summary>A lamp below the ceiling of a tunnel. It follows from the road, so tracks never contain it.</summary>
-    TunnelLamp
+    TunnelLamp,
+
+    /// <summary>One plank of the gate before a shortcut, with a warning light. It follows from the streets.</summary>
+    GatePlank
 }

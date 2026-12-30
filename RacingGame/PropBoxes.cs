@@ -27,6 +27,7 @@ internal static class PropBoxes
 
     private static readonly Vector3 PosterGlow = new Vector3(0.35f, 0.75f, 1f) * 1.6f;
     private static readonly Vector3 ShelterGlow = new Vector3(0.85f, 0.95f, 1f) * 4f;
+    private static readonly Vector3 WarningGlow = new Vector3(1f, 0.5f, 0.05f) * 9f;
     private static readonly Vector3 StallGlow = new Vector3(1f, 0.62f, 0.25f) * 5f;
 
     private const float SignReflection = 12f;
@@ -182,6 +183,24 @@ internal static class PropBoxes
         {
             writer.Add(new Vector3(-0.87f + i * 0.58f, 0.32f, 0.05f), new Vector3(0.25f, 0.09f, 0.32f), goods[i]);
         }
+    }
+
+    /// <summary>Three boards on two posts, and a yellow warning light in the middle.</summary>
+    public static void AddGatePlank(ref RoadsideWriter writer, bool isLit)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            writer.Add(
+                new Vector3(0f, -0.35f + i * 0.33f, 0.02f), new Vector3(0.48f, 0.11f, 0.02f), Wood * (1.1f + i * 0.15f));
+        }
+
+        writer.Add(new Vector3(-0.3f, -0.1f, -0.02f), new Vector3(0.04f, 0.6f, 0.03f), Wood);
+        writer.Add(new Vector3(0.3f, -0.1f, -0.02f), new Vector3(0.04f, 0.6f, 0.03f), Wood);
+        writer.Add(
+            new Vector3(0f, 0.53f, 0f),
+            new Vector3(0.07f, 0.05f, 0.05f),
+            Orange,
+            emission: isLit ? WarningGlow : Vector3.Zero);
     }
 
     // The posts continue into the ground, which may be slanted.

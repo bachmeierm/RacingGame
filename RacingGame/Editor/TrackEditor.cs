@@ -385,7 +385,8 @@ internal sealed class TrackEditor
         [
             .. lamps,
             .. props.Where(item => !IsInDriveway(item.Pose.Position)),
-            .. TunnelLampPlanner.Place([Road, .. network.Roads])
+            .. TunnelLampPlanner.Place([Road, .. network.Roads]),
+            .. ShortcutGatePlanner.Place(network)
         ];
         meshes.ShowBuildings(blocks);
 

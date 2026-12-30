@@ -87,7 +87,7 @@ internal sealed class Civilian : IWayChooser
         {
             var next = ways[(first + i) % ways.Length];
 
-            if (next != RoadMap.GetOpposite(way) && map.IsStreet(next) && !map.IsDeadEnd(next))
+            if (next != RoadMap.GetOpposite(way) && map.IsPublic(next))
             {
                 return next;
             }
