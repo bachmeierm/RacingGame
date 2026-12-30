@@ -747,7 +747,9 @@ bewusst eng:
 - **Passt eine Strecke nicht mehr** zu den bearbeiteten Straßen, fehlt nur dieses Rennen, und das Spiel meldet den
   Grund. Sonst ließe sich der Fehler im Editor nicht mehr beheben.
 - **Licht:** Nur die zwei nächsten Gegner werfen Licht auf die Straße, mit niedriger Qualität einer.
-- **Vorläufig:** Zeiten, Zielpunkte, Tempo der Gegner und Preisgelder.
+- **Vorläufig:** Zeiten, Zielpunkte, Tempo der Gegner und Preisgelder. Ein Test lässt einen simulierten Fahrer mit Stufe
+  2 jedes Rennen außer den Drifts gewinnen, das findet grobe Fehler. Den Zeitlimits von „Neonfieber“ und
+  „Nachtkurier“ fehlten so einige Sekunden.
 
 ### Mara
 - **Zwei Teile:** zuerst ein Rennen durch mehrere Zonen, danach das Duell im Canyon. Der erste Sieg bleibt gespeichert,

@@ -21,7 +21,7 @@
     "prize": 800,
     "unlocks": "boost",
     "timeLimit": 22,
-    "gateTime": 11,
+    "gateTime": 14,
     "points": [
       { "x": -667, "z": -2719 },
       { "x": -675, "z": -2938 },
@@ -223,8 +223,8 @@
     "zone": "chinatown",
     "prize": 1000,
     "unlocks": "boost",
-    "timeLimit": 22,
-    "gateTime": 11,
+    "timeLimit": 24,
+    "gateTime": 12.5,
     "points": [
       { "x": -1526, "z": -2048 },
       { "x": -1196, "z": -1951 },
