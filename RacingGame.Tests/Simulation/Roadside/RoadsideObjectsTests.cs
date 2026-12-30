@@ -43,7 +43,10 @@ public sealed class RoadsideObjectsTests
 
         Assert.That(knockOvers, Is.EqualTo(1));
         Assert.That(world.IsKnockedOver(0));
-        Assert.That(world.Fragments.ToArray(), Is.EqualTo(new[] { new Fragment(FragmentKind.RoadsideObject, 0) }));
+        Fragment[] fragments = LampHead.Exists(kind)
+            ? [new Fragment(FragmentKind.RoadsideObject, 0), new Fragment(FragmentKind.LampHead, 0)]
+            : [new Fragment(FragmentKind.RoadsideObject, 0)];
+        Assert.That(world.Fragments.ToArray(), Is.EqualTo(fragments));
         Assert.That(car.LinearVelocity.Length(), Is.GreaterThan(expected.LinearVelocity.Length() * 0.93f));
         Assert.That(MathF.Abs(direction.X), Is.LessThan(0.03f));
         Assert.That(car.Pose.Position.Y, Is.EqualTo(expected.Pose.Position.Y).Within(0.05));
@@ -63,17 +66,32 @@ public sealed class RoadsideObjectsTests
     }
 
     [Test]
+    public void TheHeadOfALampFallsToTheGroundNextToItsFoot()
+    {
+        var world = CreateWorld(
+            speedKmh: 100f, new RoadsideObject(RoadsideKind.StreetLamp, X: 0, -Distance, YawDegrees: 0f));
+        Step(world, steps: 5 * StepsPerSecond);
+        var index = world.Fragments.IndexOf(new Fragment(FragmentKind.LampHead, 0));
+        var head = world.GetInterpolatedFragmentPose(index, amount: 1f).Position;
+
+        // The car and the pole are much further ahead.
+        Assert.That(head.Y, Is.LessThan(1.5));
+        Assert.That(MathF.Abs((float)head.Z + Distance), Is.LessThan(30f));
+        Assert.That(world.Vehicles[0].Body.Pose.Position.Z, Is.LessThan(head.Z - 30));
+    }
+
+    [Test]
     public void EverythingStandsAgainAsSoonAsThePlayerIsFarAway()
     {
         RoadsideObject[] objects =
         [
-            new(RoadsideKind.TrashCan, X: 0, -Distance, YawDegrees: 0f),
+            new(RoadsideKind.Lantern, X: 0, -Distance, YawDegrees: 0f),
             new(RoadsideKind.Bench, X: 0, -Distance - 5, YawDegrees: 0f),
             new(RoadsideKind.Hydrant, X: 500, -Distance, YawDegrees: 0f)
         ];
         var world = CreateWorld(speedKmh: 100f, objects);
         Step(world, steps: StepsPerSecond);
-        Assert.That(world.Fragments.Length, Is.EqualTo(2));
+        Assert.That(world.Fragments.Length, Is.EqualTo(3));
 
         Restore(new WorldPosition(300, 0, -Distance));
         Assert.That(world.IsKnockedOver(0) && world.IsKnockedOver(1));

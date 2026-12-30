@@ -165,6 +165,30 @@ public sealed class CarNoiseTests
     }
 
     [Test]
+    public void GlassIsBrighterAndTinklesLongerThanWood()
+    {
+        var debris = new DebrisSynthesizer();
+        Assert.That(GetLoudness(Render(debris, seconds: 0.2f)), Is.Zero);
+
+        debris.SnapWood(1f);
+        var wood = Render(debris, seconds: 0.1f);
+        Render(debris, seconds: 0.4f);
+        Assert.That(GetLoudness(wood), Is.GreaterThan(0.1f));
+        Assert.That(GetLoudness(Render(debris, seconds: 0.1f)), Is.LessThan(0.02f * GetLoudness(wood)));
+        Render(debris, seconds: 1f);
+
+        debris.ShatterGlass(1f);
+        var glass = Render(debris, seconds: 0.1f);
+        Render(debris, seconds: 0.2f);
+        Assert.That(GetLoudness(glass), Is.GreaterThan(0.1f));
+        Assert.That(GetBrightness(glass), Is.GreaterThan(2f * GetBrightness(wood)));
+        Assert.That(GetLoudness(Render(debris, seconds: 0.2f)), Is.GreaterThan(0.01f));
+
+        Render(debris, seconds: 5f);
+        Assert.That(GetLoudness(Render(debris, seconds: 0.2f)), Is.LessThan(Silence));
+    }
+
+    [Test]
     public void ATurboWhistlesHigherTheFasterItTurnsAndBlowsOffOnce()
     {
         var turbo = new TurboSynthesizer();
@@ -279,7 +303,8 @@ public sealed class CarNoiseTests
         var gate = new GateSynthesizer { Movement = 1f };
         var menu = new WorkshopSynthesizer();
         var entrance = new EntranceSynthesizer();
-        ISynthesizer[] all = [tires, wind, exhaust, body, turbo, gate, menu, entrance];
+        var debris = new DebrisSynthesizer();
+        ISynthesizer[] all = [tires, wind, exhaust, body, turbo, gate, menu, entrance, debris];
         var samples = new float[512];
         var loudest = 0f;
         var before = Allocations.StartMeasuring();
@@ -295,6 +320,8 @@ public sealed class CarNoiseTests
                 menu.Move((LatchSound)(i / 40 % 3));
                 menu.Buy();
                 menu.Refuse();
+                debris.ShatterGlass(1f);
+                debris.SnapWood(1f);
                 entrance.Strike();
             }
 

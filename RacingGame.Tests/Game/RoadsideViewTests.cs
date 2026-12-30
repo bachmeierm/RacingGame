@@ -37,7 +37,10 @@ public sealed class RoadsideViewTests
         }
 
         Assert.That(world.IsKnockedOver(2));
-        Assert.That(view.WriteInstances(default, 1f, boxes), Is.EqualTo(count));
+
+        // Three pieces of the pole, three of the head and two of the stump replace a pole and the same head.
+        Assert.That(view.WriteInstances(default, 1f, boxes), Is.EqualTo(count + 4));
+        count += 4;
         Assert.That(boxes.Take(count).Count(box => box.Emission != Vector3.Zero), Is.EqualTo(1));
         Assert.That(FindBroken(world, lampObjects), Is.EqualTo(0b10));
     }
@@ -67,6 +70,47 @@ public sealed class RoadsideViewTests
 
         Assert.That(view.WriteInstances(new WorldPosition(0, 0, 1000), 1f, boxes), Is.EqualTo(1));
         Assert.That(boxes[0].Emission, Is.Not.EqualTo(Vector3.Zero));
+    }
+
+    [TestCase(RoadsideKind.SmallTree)]
+    [TestCase(RoadsideKind.CityLantern)]
+    [TestCase(RoadsideKind.StreetLamp)]
+    [TestCase(RoadsideKind.HarborLamp)]
+    public void AStumpStaysInTheGround(RoadsideKind kind)
+    {
+        var item = CreateObject(kind, z: 0);
+        var boxes = new BoxInstance[BrokenBoxes.MaxStumpCount];
+        var count = BrokenBoxes.WriteStump(item, default, boxes);
+
+        Assert.That(count, Is.Positive);
+        Assert.That(boxes.Take(count).Min(GetLowest), Is.InRange(-0.3f, 0f));
+        Assert.That(boxes.Take(count).Max(box => box.Position.Y + box.HalfSize.Y), Is.LessThan(0.7f));
+        Assert.That(BrokenBoxes.WriteStump(CreateObject(RoadsideKind.TrashCan, z: 0), default, boxes), Is.Zero);
+    }
+
+    [Test]
+    public void EveryBrokenKindFitsIntoItsBoxes([Values] RoadsideKind kind)
+    {
+        var boxes = new BoxInstance[RoadsideBoxes.MaxCount];
+
+        Assert.That(
+            BrokenBoxes.Write(kind, CreateObject(kind, z: 0).Pose, default, boxes),
+            kind == RoadsideKind.SmallTree ? Is.Zero : Is.Positive);
+    }
+
+    [Test]
+    public void ThePaneOfABrokenShelterIsGone()
+    {
+        var pose = CreateObject(RoadsideKind.ShelterWall, z: 0).Pose;
+        var whole = new BoxInstance[RoadsideBoxes.MaxCount];
+        var broken = new BoxInstance[RoadsideBoxes.MaxCount];
+        RoadsideBoxes.Write(RoadsideKind.ShelterWall, pose, isLit: true, default, whole);
+        BrokenBoxes.Write(RoadsideKind.ShelterWall, pose, default, broken);
+
+        Assert.That(whole.Any(IsPane));
+        Assert.That(broken.Any(IsPane), Is.False);
+
+        static bool IsPane(BoxInstance box) => box.HalfSize is { X: > 1f, Y: > 0.5f };
     }
 
     private static uint FindBroken(GameWorld world, List<int> lampObjects)

@@ -8,6 +8,12 @@ internal enum ParticleKind
     /// <summary>A small dark piece of a car.</summary>
     Shard,
 
+    /// <summary>A small, bright piece of a pane.</summary>
+    Glass,
+
+    /// <summary>A piece of torn wood.</summary>
+    Splinter,
+
     /// <summary>A cloud that slows down, grows and dissolves.</summary>
     Dust,
 

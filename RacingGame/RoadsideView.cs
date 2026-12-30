@@ -39,14 +39,19 @@ internal sealed class RoadsideView(GameWorld world)
 
         for (var i = 0; i < standing.Length; i++)
         {
+            ref readonly var item = ref standing[i];
+
             if (IsStanding(i))
             {
-                ref readonly var item = ref standing[i];
                 var maxDistance = item.HalfSize.Y < MaxLowHalfHeight ? LowDistance : PoleDistance;
                 var isFar = (item.Pose.Position - cameraPosition).LengthSquared() > maxDistance * maxDistance;
                 count += isFar
                     ? RoadsideBoxes.WriteLamp(item.Kind, item.Pose, cameraPosition, instances[count..])
                     : RoadsideBoxes.Write(item.Kind, item.Pose, isLit: true, cameraPosition, instances[count..]);
+            }
+            else if ((item.Pose.Position - cameraPosition).LengthSquared() < LowDistance * LowDistance)
+            {
+                count += BrokenBoxes.WriteStump(item, cameraPosition, instances[count..]);
             }
         }
 
@@ -58,7 +63,13 @@ internal sealed class RoadsideView(GameWorld world)
             {
                 var kind = world.Roadside[fragment.Index].Kind;
                 var pose = world.GetInterpolatedFragmentPose(i, interpolationAmount);
-                count += RoadsideBoxes.Write(kind, pose, isLit: false, cameraPosition, instances[count..]);
+                count += BrokenBoxes.Write(kind, pose, cameraPosition, instances[count..]);
+            }
+            else if (fragment.Kind == FragmentKind.LampHead)
+            {
+                var kind = world.Roadside[fragment.Index].Kind;
+                var pose = world.GetInterpolatedFragmentPose(i, interpolationAmount);
+                count += RoadsideBoxes.WriteLampHead(kind, pose, cameraPosition, instances[count..]);
             }
         }
 
@@ -72,7 +83,9 @@ internal sealed class RoadsideView(GameWorld world)
 
         foreach (ref readonly var item in objects)
         {
-            count += RoadsideBoxes.Write(item.Kind, item.Pose, isLit: true, cameraPosition: default, boxes);
+            count += Math.Max(
+                RoadsideBoxes.Write(item.Kind, item.Pose, isLit: true, cameraPosition: default, boxes),
+                BrokenBoxes.WriteStump(item, cameraPosition: default, boxes));
         }
 
         return count;

@@ -28,6 +28,11 @@ internal sealed class RoadsideObjects
     // How fast the foot of the object turns ahead of its center, as a share of the speed.
     private const float FootSpeedFactor = 0.35f;
 
+    // The head of a lamp only gets a part of the speed, because the pole is hit far below. It turns in rad/s.
+    private const float HeadMass = 6f;
+    private const float HeadSpeedFactor = 0.3f;
+    private const float HeadSpin = 1.5f;
+
     private readonly PhysicsWorld physics;
     private readonly FragmentPool fragments;
     private readonly StandingObject[] objects;
@@ -100,6 +105,11 @@ internal sealed class RoadsideObjects
         {
             areKnockedOver[nextToRestore] = false;
             fragments.Remove(new Fragment(FragmentKind.RoadsideObject, nextToRestore));
+
+            if (LampHead.Exists(item.Kind))
+            {
+                fragments.Remove(new Fragment(FragmentKind.LampHead, nextToRestore));
+            }
         }
     }
 
@@ -236,6 +246,18 @@ internal sealed class RoadsideObjects
                 LinearVelocity = velocity * SpeedFactor + Vector3.UnitY * (speed * GetRiseFactor(target.Kind)),
                 AngularVelocity = spinAxis * (FootSpeedFactor / target.HalfSize.Y)
             });
+
+        if (LampHead.Exists(target.Kind))
+        {
+            var pose = LampHead.GetPose(target);
+            fragments.Add(
+                new Fragment(FragmentKind.LampHead, index),
+                new RigidBody(pose, LampHead.GetHalfSize(target.Kind), HeadMass, Friction)
+                {
+                    LinearVelocity = velocity * HeadSpeedFactor,
+                    AngularVelocity = Vector3.Transform(new Vector3(1f, 0.6f, 0.4f), pose.Orientation) * HeadSpin
+                });
+        }
 
         // Acts at the center, so that the vehicle keeps its direction.
         vehicle.ApplyImpulse(velocity * -mass, Vector3.Zero);

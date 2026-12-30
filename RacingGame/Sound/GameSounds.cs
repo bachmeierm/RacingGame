@@ -5,6 +5,7 @@ using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Progress;
+using RacingGame.Simulation.Roadside;
 
 namespace RacingGame.Sound;
 
@@ -21,6 +22,11 @@ internal sealed class GameSounds : IDisposable
 
     // A knocked over object belongs to the car within this distance in meters.
     private const float KnockOverReach = 4f;
+
+    // Glass and wood break at full volume up to the first distance in meters, and nobody hears them from the second on.
+    private const float DebrisDistance = 10f;
+    private const float MaxDebrisDistance = 120f;
+    private const float LampGlassStrength = 0.35f;
 
     // The gate is heard at full volume up to this distance in meters. It opens and closes at this speed in 1/s.
     private const float GateDistance = 8f;
@@ -39,6 +45,9 @@ internal sealed class GameSounds : IDisposable
     private readonly RadioSynthesizer radio = new();
     private readonly Voice radioVoice;
     private readonly Voice workshopVoice;
+    private readonly DebrisSynthesizer debris = new();
+    private readonly Voice debrisVoice;
+    private WorldPosition debrisPosition;
     private readonly GateSynthesizer gate = new();
     private readonly Voice gateVoice;
     private readonly EntranceSynthesizer entrance = new();
@@ -66,6 +75,7 @@ internal sealed class GameSounds : IDisposable
         radioVoice = device.AddVoice(radio, WindDistance);
         workshopVoice = device.AddVoice(WorkshopMenu, WindDistance);
         gateVoice = device.AddVoice(gate, GateDistance);
+        debrisVoice = device.AddVoice(debris, DebrisDistance);
         entranceVoice = device.AddVoice(entrance, WindDistance);
         cars = new CarSound[scene.Exhausts.Length];
 
@@ -172,6 +182,8 @@ internal sealed class GameSounds : IDisposable
                     cars[i].Strike(KnockOverStrength);
                 }
             }
+
+            StepDebris(scene, impact);
         }
     }
 
@@ -238,6 +250,8 @@ internal sealed class GameSounds : IDisposable
         workshopVoice.Place(Vector3.Zero, Vector3.Zero, settings.WorkshopVolume, pitch);
 
         entranceVoice.Place(Vector3.Zero, Vector3.Zero, settings.EntranceVolume, pitch);
+        debrisVoice.Place(
+            Vector3.Transform(debrisPosition - camera.Position, toCamera), Vector3.Zero, settings.ImpactVolume, pitch);
 
         if (scene.Night != null)
         {
@@ -252,6 +266,7 @@ internal sealed class GameSounds : IDisposable
         radioVoice.Mute();
         workshopVoice.Mute();
         gateVoice.Mute();
+        debrisVoice.Mute();
         entranceVoice.Mute();
 
         foreach (var car in police)
@@ -271,6 +286,30 @@ internal sealed class GameSounds : IDisposable
     }
 
     public void Dispose() => device.Dispose();
+
+    private void StepDebris(GameScene scene, in KnockOver impact)
+    {
+        var kind = scene.World.Roadside[impact.Object].Kind;
+        var glass = kind == RoadsideKind.ShelterWall ? 1f : LampHead.Exists(kind) ? LampGlassStrength : 0f;
+
+        if ((glass == 0f && kind != RoadsideKind.SmallTree) ||
+            (scene.Player.Body.Pose.Position - impact.Position).Length() > MaxDebrisDistance)
+        {
+            return;
+        }
+
+        // The latest one takes the sound along. Two at once are always close to each other.
+        debrisPosition = impact.Position;
+
+        if (glass > 0f)
+        {
+            debris.ShatterGlass(glass);
+        }
+        else
+        {
+            debris.SnapWood(1f);
+        }
+    }
 
     private void StepEntrance(BossEntrance? current)
     {

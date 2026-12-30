@@ -10,7 +10,7 @@ namespace RacingGame;
 internal static class RoadsideBoxes
 {
     /// <summary>The largest number of boxes of one object.</summary>
-    public const int MaxCount = 9;
+    public const int MaxCount = 11;
 
     // Makes signs light up at the end of the headlights.
     private const float SignReflection = 12f;
@@ -20,7 +20,8 @@ internal static class RoadsideBoxes
     // Darker than real paint, otherwise headlights would wash out the symbols from close up.
     private static readonly Vector3 White = new(0.4f, 0.4f, 0.4f);
     private static readonly Vector3 Red = new(0.4f, 0.01f, 0.01f);
-    private static readonly Vector3 Steel = new(0.1f, 0.1f, 0.11f);
+    /// <summary>The color of poles.</summary>
+    public static readonly Vector3 Steel = new(0.1f, 0.1f, 0.11f);
     private static readonly Vector3 Rubber = new(0.02f, 0.02f, 0.022f);
     private static readonly Vector3 LampGlow = new Vector3(1f, 0.6f, 0.25f) * 14f;
 
@@ -70,15 +71,18 @@ internal static class RoadsideBoxes
                 break;
 
             case RoadsideKind.Lantern or RoadsideKind.CityLantern:
-                AddLantern(ref writer, isLit);
+                AddPole(ref writer, kind);
+                AddLanternHead(ref writer, isLit);
                 break;
 
             case RoadsideKind.StreetLamp:
-                AddStreetLamp(ref writer, isLit);
+                AddPole(ref writer, kind);
+                AddStreetLampHead(ref writer, isLit);
                 break;
 
             case RoadsideKind.HarborLamp:
-                AddHarborLamp(ref writer, isLit);
+                AddPole(ref writer, kind);
+                AddHarborLampHead(ref writer, isLit);
                 break;
 
             case RoadsideKind.TunnelLamp:
@@ -147,7 +151,7 @@ internal static class RoadsideBoxes
                 break;
 
             case RoadsideKind.ShelterWall:
-                PropBoxes.AddShelterWall(ref writer, isLit);
+                PropBoxes.AddShelterWall(ref writer, isLit, hasGlass: true);
                 break;
 
             case RoadsideKind.StallFrame:
@@ -197,6 +201,57 @@ internal static class RoadsideBoxes
         }
 
         return writer.Count;
+    }
+
+    /// <summary>Draws the arm of a lamp that broke off, without its light.</summary>
+    /// <param name="kind">The lamp.</param>
+    /// <param name="pose">The center and orientation of the collision box of the arm.</param>
+    /// <param name="cameraPosition">The origin of the result.</param>
+    /// <param name="instances">Receives up to <see cref="MaxCount"/> boxes.</param>
+    /// <returns>The number of boxes.</returns>
+    public static int WriteLampHead(
+        RoadsideKind kind, in Pose pose, WorldPosition cameraPosition, Span<BoxInstance> instances)
+    {
+        // Where the center of the whole lamp would be.
+        var offset = Vector3.Transform(LampHead.GetOffset(kind), pose.Orientation);
+        var writer = new RoadsideWriter(pose with { Position = pose.Position + -offset }, cameraPosition, instances);
+
+        switch (kind)
+        {
+            case RoadsideKind.Lantern or RoadsideKind.CityLantern:
+                AddLanternHead(ref writer, isLit: false);
+                break;
+
+            case RoadsideKind.StreetLamp:
+                AddStreetLampHead(ref writer, isLit: false);
+                break;
+
+            case RoadsideKind.HarborLamp:
+                AddHarborLampHead(ref writer, isLit: false);
+                break;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null);
+        }
+
+        return writer.Count;
+    }
+
+    /// <returns>Half of the width of the pole of a lamp in meters.</returns>
+    public static float GetPoleRadius(RoadsideKind kind) => kind switch
+    {
+        RoadsideKind.Lantern or RoadsideKind.CityLantern => 0.06f,
+        RoadsideKind.StreetLamp => 0.08f,
+        RoadsideKind.HarborLamp => 0.1f,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
+    };
+
+    /// <summary>The pole continues into the ground, which may be slanted.</summary>
+    private static void AddPole(ref RoadsideWriter writer, RoadsideKind kind)
+    {
+        var radius = GetPoleRadius(kind);
+        var halfHeight = StandingObject.GetHalfSize(kind).Y + 0.1f;
+        writer.Add(new Vector3(0f, -0.1f, 0f), new Vector3(radius, halfHeight, radius), Steel);
     }
 
     private static void AddTunnelLampLight(ref RoadsideWriter writer, bool isLit) => writer.Add(
@@ -261,9 +316,8 @@ internal static class RoadsideBoxes
         writer.Add(new Vector3(0.5f, -0.15f, 0f), new Vector3(0.03f, 0.35f, 0.12f), Steel);
     }
 
-    private static void AddLantern(ref RoadsideWriter writer, bool isLit)
+    private static void AddLanternHead(ref RoadsideWriter writer, bool isLit)
     {
-        writer.Add(new Vector3(0f, -0.1f, 0f), new Vector3(0.06f, 2.85f, 0.06f), Steel);
         writer.Add(new Vector3(0f, 2.7f, 0.65f), new Vector3(0.04f, 0.04f, 0.7f), Steel);
         writer.Add(new Vector3(0f, 2.7f, LampLights.LanternOffset.Z), new Vector3(0.14f, 0.06f, 0.3f), Steel);
         AddLanternLight(ref writer, isLit);
@@ -275,9 +329,8 @@ internal static class RoadsideBoxes
         White,
         emission: isLit ? LampGlow : Vector3.Zero);
 
-    private static void AddStreetLamp(ref RoadsideWriter writer, bool isLit)
+    private static void AddStreetLampHead(ref RoadsideWriter writer, bool isLit)
     {
-        writer.Add(new Vector3(0f, -0.1f, 0f), new Vector3(0.08f, 4.1f, 0.08f), Steel);
         writer.Add(new Vector3(0f, 4f, 1.05f), new Vector3(0.05f, 0.05f, 1.1f), Steel);
         writer.Add(new Vector3(0f, 4f, LampLights.StreetLampOffset.Z), new Vector3(0.18f, 0.07f, 0.45f), Steel);
         AddStreetLampLight(ref writer, isLit);
@@ -289,9 +342,8 @@ internal static class RoadsideBoxes
         White,
         emission: isLit ? StreetLampGlow : Vector3.Zero);
 
-    private static void AddHarborLamp(ref RoadsideWriter writer, bool isLit)
+    private static void AddHarborLampHead(ref RoadsideWriter writer, bool isLit)
     {
-        writer.Add(new Vector3(0f, -0.1f, 0f), new Vector3(0.1f, 5.6f, 0.1f), Steel);
         writer.Add(new Vector3(0f, 5.4f, 0.55f), new Vector3(0.05f, 0.05f, 0.6f), Steel);
         writer.Add(new Vector3(0f, 5.4f, LampLights.HarborLampOffset.Z), new Vector3(0.45f, 0.09f, 0.3f), Steel);
         AddHarborLampLight(ref writer, isLit);
