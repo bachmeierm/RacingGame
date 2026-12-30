@@ -3,7 +3,8 @@
 Status: Prototyp-Karte, Bordsteine, umfahrbare Laternen und kleine Bäume sind gebaut. Erstes Urteil des Fahrers:
 Brücke und Tunnel sehr gut, Bordsteine deutlich besser, Straßennetz schon besser. Crash und Takedowns sind nach
 seiner zweiten Rückmeldung überarbeitet. Die Details der Straßen passen fürs Erste und kommen später noch einmal dran.
-Schritt 6 ist freigegeben. Zu den zerbrechenden Dingen fehlt sein Urteil noch. **(Vorschlag)** = noch nicht entschieden.
+Schritt 6 ist gebaut. Zu ihm und zu den zerbrechenden Dingen fehlt sein Urteil noch. **(Vorschlag)** = noch nicht
+entschieden.
 
 ## Ziel
 Man fährt freiwillig weiter, weil die Straßen Spaß machen. Fehler tun weh, sehen aber großartig aus.

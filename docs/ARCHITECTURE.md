@@ -247,7 +247,10 @@ bewusst eng:
 
 ### Brücken und Tunnel: Merkmal eines Straßenpunkts
 - **Daten:** Jeder Punkt einer Landstraße sagt, was die Straße bis zum nächsten Punkt trägt: Boden, Brücke oder Tunnel
-  (`RoadStructure`). Alles andere folgt daraus. Der Editor zeigt beides, setzen lässt es sich nur in der Datei.
+  (`RoadStructure`). Alles andere folgt daraus. Im Editor wählt man es für den gewählten Punkt aus. Ein neuer Punkt
+  übernimmt es von seinem Vorgänger. Ob der Hügel über einem Tunnel hoch genug ist, prüft der Editor nicht.
+- **Auswählen:** Die Maus trifft im Editor die erste Fläche, Gelände oder Straße. Deshalb lässt sich auch eine Brücke
+  anklicken, und neue Punkte liegen auf ihr statt auf dem Boden darunter.
 - **Brücke:** Das Gelände darunter bleibt, wie es ist. `BridgePillars` stellt Pfeiler auf, aber nie auf eine andere
   Straße.
 - **Tunnel:** Die Straße schneidet einen Graben mit steilen Wänden in das Gelände. Wände und Decke sind Teile der
@@ -929,3 +932,4 @@ bewusst eng:
 | Frage | Spätestens |
 |---|---|
 | Kachelgröße und Streaming | Meilenstein 5 |
+| Verfolger bremsen für einen stehenden Spieler erst ab 35 m und rammen ihn auf schnellen Straßen ungebremst | offen |

@@ -18,6 +18,7 @@ internal sealed class EditorWindow(TrackEditor editor)
     private static readonly Vector4 ErrorColor = new(1f, 0.4f, 0.3f, 1f);
     private static readonly string[] ShoulderNames = Enum.GetNames<RoadShoulder>();
     private static readonly string[] BarrierNames = Enum.GetNames<RoadBarrier>();
+    private static readonly string[] StructureNames = ["Ground", "Bridge", "Tunnel"];
     private static readonly string[] KindNames = ["Curve sign, left", "Curve sign, right", "Warning board", "Lantern"];
     private static readonly string[] NatureNames = ["Pine", "Dead tree", "Bush", "Rock"];
     private static readonly string[] BlockNames = ["Empty", .. Enum.GetNames<BlockStyle>()];
@@ -206,7 +207,15 @@ internal sealed class EditorWindow(TrackEditor editor)
 
         if (selection.Part is StreetPart.Street or StreetPart.Bend && selection.Index < plan.Streets.Length)
         {
-            DrawStreet(tool, plan.Streets[selection.Index]);
+            var street = plan.Streets[selection.Index];
+            DrawStreet(tool, street);
+
+            if (selection.Part == StreetPart.Bend && selection.Bend < street.Points.Length &&
+                street.Points[selection.Bend].Country is { } country &&
+                TryChangeStructure(country.Structure, out var structure))
+            {
+                tool.ChangeBend(old => old with { Country = country with { Structure = structure } });
+            }
         }
         else if (selection.Part == StreetPart.Block && selection.Index < network.Blocks.Length)
         {
@@ -357,6 +366,11 @@ internal sealed class EditorWindow(TrackEditor editor)
             editor.ChangeSelection(old => old with { BankDegrees = bank });
         }
 
+        if (TryChangeStructure(point.Structure, out var structure))
+        {
+            editor.ChangeSelection(old => old with { Structure = structure });
+        }
+
         DrawSide("Left", point.Left, change => editor.ChangeSelection(old => old with { Left = change(old.Left) }));
         DrawSide("Right", point.Right, change => editor.ChangeSelection(old => old with { Right = change(old.Right) }));
 
@@ -441,6 +455,16 @@ internal sealed class EditorWindow(TrackEditor editor)
     {
         hasChanged = ImGui.SliderFloat(label, ref value, minimum, maximum, format, ImGuiSliderFlags.AlwaysClamp);
         return value;
+    }
+
+    /// <returns>True if another one was chosen for the road up to the next point.</returns>
+    private static bool TryChangeStructure(RoadStructure current, out RoadStructure changed)
+    {
+        var index = (int)current;
+        var hasChanged = ImGui.Combo("Up to next point", ref index, StructureNames, StructureNames.Length);
+        changed = (RoadStructure)index;
+
+        return hasChanged;
     }
 
     /// <returns>True while a new value is typed.</returns>

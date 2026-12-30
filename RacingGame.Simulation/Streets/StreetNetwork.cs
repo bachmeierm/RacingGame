@@ -175,7 +175,7 @@ public sealed class StreetNetwork
             var offset = position - sample.Center;
             var reach = streets[i].Line.Width / 2f + streets[i].Line.SidewalkWidth;
 
-            if (MathF.Abs(Vector3.Dot(offset, sample.Right)) < reach &&
+            if (RoadLevel.IsSame(position, sample.Center) && MathF.Abs(Vector3.Dot(offset, sample.Right)) < reach &&
                 MathF.Abs(Vector3.Dot(offset, sample.Forward)) < Road.SampleDistance)
             {
                 return i;

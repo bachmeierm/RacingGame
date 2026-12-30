@@ -49,23 +49,7 @@ public sealed class StreetToolTests : GpuFixture
         StreetFile.Save(files.StreetsPath!, new StreetPlan(junctions, streets, []));
 
         ImGui.CreateContext();
-        renderer = new Renderer(
-            Device,
-            (uint)Window.FramebufferSize.X,
-            (uint)Window.FramebufferSize.Y,
-            TestData.GraphicsSettings.Quality,
-            TestData.GraphicsSettings.GetPostProcessing(),
-            TestData.AtmosphereSettings.GetAtmosphere(),
-            ImGui.GetIO().Fonts);
-        editor = new TrackEditor(
-            files,
-            files.Load(),
-            new SceneMeshes(renderer),
-            new NatureView(renderer),
-            TestData.BuildingSettings)
-        {
-            Mode = EditorMode.Streets
-        };
+        OpenEditor(files.Load());
     }
 
     [TearDown]
@@ -189,6 +173,50 @@ public sealed class StreetToolTests : GpuFixture
         Assert.That(editor.Streets!.Origin, Is.EqualTo(new WorldPosition(3, 6, 0)));
     }
 
+    [Test]
+    public void ABridgeIsBuiltAboveAnotherStreet()
+    {
+        var side = new RoadSide(RoadShoulder.Hatched, 1f, RoadBarrier.Guardrail, SlopeWidth: 5f);
+        var ground = new CountryProfile(BankDegrees: 0f, side, side);
+        renderer.Dispose();
+        OpenEditor(files.Load() with
+        {
+            Streets = new StreetPlan(
+                [new(0, 5, 0), new(0, 5, -160), new(-120, 14, -80), new(120, 14, -80)],
+                [
+                    new StreetLine(0, 1, 10f, 2f, []),
+                    new StreetLine(2, 3, 10f, 1f, [new(-60, 14, -80, ground), new(60, 14, -80, ground)])
+                ],
+                [])
+        });
+
+        // The first bend carries the street up to the second one.
+        var window = new EditorWindow(editor);
+        Draw(window);
+        OpenTab(window);
+        Click(StreetTool.GetHandle(Plan.Streets[1].Points[0]));
+        Assert.That(editor.StreetTool.Selection, Is.EqualTo(new StreetSelection(StreetPart.Bend, 1, 0)));
+        Draw(window);
+        editor.StreetTool.ChangeBend(bend => bend with
+        {
+            Country = bend.Country!.Value with { Structure = RoadStructure.Bridge }
+        });
+        editor.FinishChange();
+        Update();
+        Assert.That(editor.Structures.Pillars, Is.Not.Empty);
+
+        // The mouse finds the bridge and not the street below it.
+        Click(new WorldPosition(1, 14, -80));
+        Assert.That(editor.StreetTool.Selection, Is.EqualTo(new StreetSelection(StreetPart.Street, 1)));
+        editor.Insert();
+        var added = Plan.Streets[1].Points[1];
+        Assert.That(added.Y, Is.EqualTo(14).Within(0.1));
+        Assert.That(added.Country!.Value.Structure, Is.EqualTo(RoadStructure.Bridge));
+
+        editor.Save();
+        Assert.That(files.Load().Streets!.Streets[1].Points[1], Is.EqualTo(added));
+    }
+
     /// <summary>ImGui ends the whole process if it is used in a wrong way.</summary>
     [Test]
     public void TheWindowShowsEverySelection()
@@ -204,6 +232,23 @@ public sealed class StreetToolTests : GpuFixture
             Assert.That(editor.Mode, Is.EqualTo(EditorMode.Streets));
             Assert.That(editor.CreateMarkers(default), Is.Not.Empty);
         }
+    }
+
+    private void OpenEditor(TrackData track)
+    {
+        renderer = new Renderer(
+            Device,
+            (uint)Window.FramebufferSize.X,
+            (uint)Window.FramebufferSize.Y,
+            TestData.GraphicsSettings.Quality,
+            TestData.GraphicsSettings.GetPostProcessing(),
+            TestData.AtmosphereSettings.GetAtmosphere(),
+            ImGui.GetIO().Fonts);
+        editor = new TrackEditor(
+            files, track, new SceneMeshes(renderer), new NatureView(renderer), TestData.BuildingSettings)
+        {
+            Mode = EditorMode.Streets
+        };
     }
 
     /// <summary>Clicks everywhere in the upper part of the window until the tab opens.</summary>
