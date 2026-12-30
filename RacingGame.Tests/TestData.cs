@@ -2,6 +2,7 @@ using System.Numerics;
 using RacingGame.Effects;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Police;
@@ -59,6 +60,9 @@ internal static class TestData
 
     public static ExhaustSettings ExhaustSettings { get; } =
         new SettingsFile<ExhaustSettings>(DataFolder.GetPath("exhaust.json")).Load();
+
+    public static CrashSettings CrashSettings { get; } =
+        new SettingsFile<CrashSettings>(DataFolder.GetPath("crash.json")).Load();
 
     public static TrafficSettings TrafficSettings { get; } =
         new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();

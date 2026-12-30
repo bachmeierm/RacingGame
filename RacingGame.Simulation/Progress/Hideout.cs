@@ -75,11 +75,17 @@ public sealed class Hideout
             return false;
         }
 
+        Enter();
+
+        return true;
+    }
+
+    /// <summary>Puts the car into the workshop, no matter where it is.</summary>
+    public void Enter()
+    {
         canEnter = false;
         IsOccupied = true;
         player.Reset(StartPose, Vector3.Zero);
-
-        return true;
     }
 
     /// <summary>Opens the gate again. The car can drive.</summary>

@@ -1,0 +1,9 @@
+{
+  "crashKmh": 45,
+  "attackerStrength": 2,
+  "crashTime": 1.9,
+  "restartKmh": 45,
+  "immuneTime": 1.5,
+  "damage": 0.12,
+  "damagePer100Kmh": 0.1
+}

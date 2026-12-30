@@ -2,6 +2,7 @@ using System.Numerics;
 using ImGuiNET;
 using RacingGame.Effects;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Races;
 using RacingGame.Simulation.Vehicles;
@@ -22,6 +23,8 @@ internal sealed class TuningWindow(
     TuningPanel<TireEffectSettings> tires,
     TuningPanel<ExhaustSettings> exhaust,
     TuningPanel<SlowMotionSettings> slowMotion,
+    TuningPanel<CrashSettings> crash,
+    TuningPanel<SlowMotionSettings> crashSlowMotion,
     TuningPanel<SoundSettings> sound)
 {
     private static readonly Vector2 Position = new(16f, 266f);
@@ -46,6 +49,8 @@ internal sealed class TuningWindow(
             tires.Draw();
             exhaust.Draw();
             slowMotion.Draw();
+            crash.Draw();
+            crashSlowMotion.Draw();
             sound.Draw();
             ImGui.EndTabBar();
         }

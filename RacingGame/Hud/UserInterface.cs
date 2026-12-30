@@ -26,6 +26,7 @@ internal sealed class UserInterface : IDisposable
     private readonly DuelDisplay duelDisplay = new();
     private readonly RiskDisplay riskDisplay = new();
     private readonly PursuitDisplay pursuitDisplay = new();
+    private readonly CrashDisplay crashDisplay = new();
     private readonly ProgressDisplay progressDisplay = new();
     private readonly StreetRaceDisplay streetRaceDisplay = new();
     private readonly BossDisplay bossDisplay = new();
@@ -205,6 +206,16 @@ internal sealed class UserInterface : IDisposable
         {
             BossDisplay.DrawEntrance(canvas, entrance);
             return;
+        }
+
+        if (scene.Crash != null)
+        {
+            crashDisplay.Draw(canvas, scene.Crash);
+
+            if (scene.Crash.IsActive)
+            {
+                return;
+            }
         }
 
         speedometer.Draw(canvas, scene.Player);

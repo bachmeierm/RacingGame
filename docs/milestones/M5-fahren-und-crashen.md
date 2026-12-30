@@ -1,8 +1,8 @@
 # Meilenstein 5: Eine Straße, die Spaß macht, und Crashs, die wehtun
 
 Status: Prototyp-Karte, Bordsteine, umfahrbare Laternen und kleine Bäume sind gebaut. Erstes Urteil des Fahrers:
-Brücke und Tunnel sehr gut, Bordsteine deutlich besser, Straßennetz schon besser. Alles ab Schritt 3 braucht noch seine
-Freigabe. **(Vorschlag)** = noch nicht entschieden.
+Brücke und Tunnel sehr gut, Bordsteine deutlich besser, Straßennetz schon besser. Schritt 3 ist freigegeben, alles danach braucht noch
+seine Freigabe. **(Vorschlag)** = noch nicht entschieden.
 
 ## Ziel
 Man fährt freiwillig weiter, weil die Straßen Spaß machen. Fehler tun weh, sehen aber großartig aus.
@@ -39,9 +39,19 @@ Fahrer beurteilt nur, ob die Straßen Spaß machen.
   Auto nicht schlechter, sonst wird aus einem Fehler eine Abwärtsspirale.
 - **Reparatur:** nur in der Werkstatt und vorerst kostenlos. So bleibt niemand ohne Geld mit einem kaputten Auto stehen.
 - **Totalschaden:** Bei vollem Schaden sind Respekt und Geld der Nacht verloren wie bei einer Festnahme. Gesichertes
-  bleibt. Je länger man unterwegs ist, desto mehr steht auf dem Spiel. Danach steht das Auto repariert in der Werkstatt
-  **(Vorschlag)**.
+  bleibt. Je länger man unterwegs ist, desto mehr steht auf dem Spiel. Danach steht das Auto repariert in der Werkstatt.
 - **Canyon:** Auch durch Totalschaden verliert man ein Duell. Der Abgrund entscheidet weiterhin sofort.
+
+## Takedowns
+Wer einen Gegner zerlegt, sieht ihn kurz in Zeitlupe, bekommt vollen Boost und Respekt.
+
+- **Arten:** T-Bone (in die Seite), Heck-Takedown, Grinding (an einer Wand zerrieben), Traffic Check (ein geschobenes
+  Zivilauto trifft ihn), Vertical (von oben gelandet), Pursuit Breaker, sonst ein einfacher Takedown.
+- **Polizei:** Ein zerstörter Wagen bleibt liegen und erhöht den Heat wie bisher.
+- **Rennen:** Ein Gegner verliert nur einige Sekunden und fährt dann weiter. Wäre er draußen, gewänne man durch Rammen
+  statt durch Fahren.
+- **Mara im Canyon** ist ausgenommen, dort entscheiden Abstand und Abgrund.
+- **Zeitlupe:** kurz und nicht bei jedem Treffer, damit man die Straße nicht aus den Augen verliert **(Vorschlag)**
 
 ## Straßen
 - **Höhe:** Straßen dürfen übereinander liegen. Verkehr, Polizei, Rennen, Karte und Editor kommen damit zurecht.
@@ -50,8 +60,8 @@ Fahrer beurteilt nur, ob die Straßen Spaß machen.
 ## Reihenfolge
 1. **Prototyp-Karte**, danach fährt der Fahrer Probe
 2. Bordsteine, umfahrbare Laternen und Bäume
-3. Zerbrechende Dinge
-4. Crash und Schaden
+3. Crash, Schaden und Takedowns: erst die Regeln und Kameras, dann Blech, Scheiben und Räder
+4. Zerbrechende Dinge
 5. Verkehr und Polizei auf mehreren Ebenen, Editor für Brücken und Tunnel
 6. Details der Straßen
 

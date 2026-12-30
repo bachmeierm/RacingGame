@@ -27,6 +27,13 @@ public sealed class Night
 
     public Career Career { get; }
 
+    /// <summary>The car of the player is a wreck. They lose the loot of the night and wake up in the hideout.</summary>
+    public void LoseCar()
+    {
+        Career.LoseTonight();
+        Hideout.Enter();
+    }
+
     /// <summary>Must be called once in every step, after the police and the risky driving.</summary>
     /// <param name="pursuit">What has happened in the pursuit.</param>
     /// <param name="isRacing">Whether the player drives a race.</param>

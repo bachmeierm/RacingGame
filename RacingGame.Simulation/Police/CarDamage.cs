@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Vehicles;
 
@@ -14,13 +15,9 @@ internal sealed class CarDamage(PoliceSettings settings)
     // For this time in seconds after a touch, the player is to blame for what the car hits.
     private const float BlameTime = 3f;
 
-    // A car whose roof points down like this for this time in seconds does not get up again.
-    private const float MinUpright = 0.3f;
-    private const float RolledOverTime = 2f;
-
     private Vector3 previousVelocity;
     private float timeSinceTouch = float.PositiveInfinity;
-    private float rolledOverTime;
+    private Rollover rollover;
 
     /// <summary>From 0 for a new car to 1 for a wreck.</summary>
     public float Amount { get; private set; }
@@ -33,7 +30,7 @@ internal sealed class CarDamage(PoliceSettings settings)
         Amount = 0f;
         previousVelocity = vehicle.Body.LinearVelocity;
         timeSinceTouch = float.PositiveInfinity;
-        rolledOverTime = 0f;
+        rollover = default;
     }
 
     /// <summary>Makes the car a wreck at once.</summary>
@@ -54,10 +51,7 @@ internal sealed class CarDamage(PoliceSettings settings)
             Amount = MathF.Min(Amount + impact / (settings.WreckKmh / 3.6f), 1f);
         }
 
-        var isUpright = Vector3.Transform(Vector3.UnitY, body.Pose.Orientation).Y > MinUpright;
-        rolledOverTime = isUpright ? 0f : rolledOverTime + PhysicsWorld.TimeStep;
-
-        if (rolledOverTime > RolledOverTime)
+        if (rollover.Step(body))
         {
             Amount = 1f;
         }
