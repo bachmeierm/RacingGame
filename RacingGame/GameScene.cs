@@ -762,6 +762,13 @@ internal sealed class GameScene
         ResizeInstances(previewedRails);
     }
 
+    /// <param name="vehicle">The index in <see cref="GameWorld.Vehicles"/>.</param>
+    /// <param name="wheel">The index of the wheel.</param>
+    /// <returns>True if the car is a wreck and has lost the wheel.</returns>
+    public bool HasLostWheel(int vehicle, int wheel) =>
+        IsWrecked(vehicle) &&
+        World.Fragments.Contains(new Fragment(FragmentKind.CarPart, CarDebris.GetWheelIndex(vehicle, wheel)));
+
     /// <param name="cameraPosition">The origin of the result.</param>
     /// <param name="interpolationAmount">The time between the last two steps of the simulation, from 0 to 1.</param>
     /// <returns>
@@ -990,7 +997,7 @@ internal sealed class GameScene
         return count;
     }
 
-    /// <summary>Adds what fell off police cars.</summary>
+    /// <summary>Adds what fell off cars, except for wheels.</summary>
     /// <returns>The number of parts.</returns>
     private int AddCarParts(WorldPosition cameraPosition, float interpolationAmount, Span<BoxInstance> target)
     {
@@ -1000,17 +1007,38 @@ internal sealed class GameScene
         {
             ref readonly var fragment = ref World.Fragments[i];
 
-            if (fragment.Kind == FragmentKind.CarPart)
+            if (fragment.Kind == FragmentKind.CarPart && !CarDebris.IsWheel(fragment.Index))
             {
                 target[count++] = CreateInstance(
                     World.GetInterpolatedFragmentPose(i, interpolationAmount),
                     CarDebris.GetHalfSize(fragment.Index),
-                    PoliceColor,
+                    GetCarLook(CarDebris.GetVehicle(fragment.Index)).Color,
                     cameraPosition);
             }
         }
 
         return count;
+    }
+
+    private bool IsWrecked(int index)
+    {
+        if (index == PlayerIndex)
+        {
+            return Crash?.IsWrecked == true;
+        }
+
+        var vehicle = World.Vehicles[index];
+
+        foreach (var car in PoliceCars)
+        {
+            if (car.Vehicle == vehicle)
+            {
+                return car.IsWrecked;
+            }
+        }
+
+        return StreetRaces != null && StreetRaces.Opponents.IndexOf(vehicle) is >= 0 and var opponent &&
+               StreetRaces.GetDamage(opponent) >= 1f;
     }
 
     private void ResizeInstances(ReadOnlySpan<RailPart> railParts)

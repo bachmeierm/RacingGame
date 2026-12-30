@@ -34,7 +34,7 @@ Fahrer beurteilt nur, ob die Straßen Spaß machen.
 ## Crash
 - **Ablauf:** harter Treffer, Zeitlupe mit Action-Kamera, gegen Ende wieder Echtzeit, danach steht das Auto auf der
   Straße und fährt weiter.
-- **Bild:** Blech verformt sich, Scheiben reißen und zerbersten, Räder werden eingedrückt, drehen durch oder fliegen weg.
+- **Bild:** Blech verformt sich, Scheiben reißen und zerbersten, Räder werden schief, eiern oder fliegen weg.
 - **Schaden bleibt:** Jeder Crash erhöht ihn, und man sieht ihn dem Auto deutlich an. Er macht das
   Auto nicht schlechter, sonst wird aus einem Fehler eine Abwärtsspirale.
 - **Reparatur:** nur in der Werkstatt und vorerst kostenlos. So bleibt niemand ohne Geld mit einem kaputten Auto stehen.

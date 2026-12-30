@@ -699,6 +699,8 @@ bewusst eng:
   gilt für alle Autos, auch für den Zivilverkehr, und braucht keine zusätzlichen Modelle. Kosten in der Stadt: unter
   0,05 ms (Release, RTX 2070). Die Simulation weiß davon nichts, ihre Quader bleiben gleich. Nur der Spieler behält
   Beulen beim Zurücksetzen, bis die Werkstatt repariert.
+- **Räder:** Neben einer Beule steht das Rad schief und eiert (`BentWheels`). Ein Wrack verliert das Rad, das dem
+  Aufprall am nächsten ist, als losen Körper. Beides ist nur Bild, die Federung rechnet weiter mit vier geraden Rädern.
 - **Neu gesetzt statt gefahren** erkennt `PlayerCrash` selbst am Sprung der Position. So kann keine Stelle vergessen, ihn
   zu benachrichtigen.
 

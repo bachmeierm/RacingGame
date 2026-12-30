@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
+using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Cars;
@@ -53,7 +54,8 @@ internal sealed class CarView
         turbo = Add(renderer, EngineShape.CreateTurbo());
         underglow = Add(renderer, PlayerCarParts.CreateUnderglow());
         instances = new CarInstance[
-            vehicleCapacity * (PartsPerCar + PoliceBeacons.Count) + MaxExtraPartsOfPlayer];
+            vehicleCapacity * (PartsPerCar + PoliceBeacons.Count) + MaxExtraPartsOfPlayer +
+            GameWorld.MaxFragmentCount];
     }
 
     /// <param name="scene">The vehicles and their looks.</param>
@@ -88,22 +90,37 @@ internal sealed class CarView
         for (var i = 0; i < vehicles.Length; i++)
         {
             var vehicle = vehicles[i];
-            var shape = i == GameScene.PlayerIndex ? playerRims[scene.PlayerLook.Style.Rims] : wheelShape;
-            var radius = vehicle.Settings.WheelRadius / WheelShape.Radius;
+            var dents = scene.BodyDamage[i];
 
             for (var wheel = 0; wheel < Vehicle.WheelCount && vehicle.IsActive; wheel++)
             {
+                if (scene.HasLostWheel(i, wheel))
+                {
+                    continue;
+                }
+
                 var pose = vehicle.GetInterpolatedWheelPose(wheel, interpolationAmount);
-                instances[next++] = new CarInstance(
-                    shape,
-                    pose.Position - cameraPosition,
-                    pose.Orientation,
-                    new Vector3(1f, radius, radius),
-                    Color: Vector3.Zero,
-                    Gloss: 1f,
-                    HeadlampGlow: Vector3.Zero,
-                    TaillampGlow: Vector3.Zero,
-                    Surroundings: 0f);
+
+                if (dents != default)
+                {
+                    pose = BentWheels.Bend(pose, vehicle.GetInterpolatedPose(interpolationAmount), dents);
+                }
+
+                instances[next++] = CreateWheel(scene, i, pose, cameraPosition);
+            }
+        }
+
+        for (var i = 0; i < scene.World.Fragments.Length; i++)
+        {
+            ref readonly var fragment = ref scene.World.Fragments[i];
+
+            if (fragment.Kind == FragmentKind.CarPart && CarDebris.IsWheel(fragment.Index))
+            {
+                instances[next++] = CreateWheel(
+                    scene,
+                    CarDebris.GetVehicle(fragment.Index),
+                    scene.World.GetInterpolatedFragmentPose(i, interpolationAmount),
+                    cameraPosition);
             }
         }
 
@@ -205,6 +222,23 @@ internal sealed class CarView
             Position = hood.Position + Vector3.Transform(hinge - Vector3.Transform(hinge, turn), hood.Rotation),
             Rotation = hood.Rotation * turn
         };
+    }
+
+    private CarInstance CreateWheel(GameScene scene, int vehicle, in Pose pose, WorldPosition cameraPosition)
+    {
+        var shape = vehicle == GameScene.PlayerIndex ? playerRims[scene.PlayerLook.Style.Rims] : wheelShape;
+        var radius = scene.World.Vehicles[vehicle].Settings.WheelRadius / WheelShape.Radius;
+
+        return new CarInstance(
+            shape,
+            pose.Position - cameraPosition,
+            pose.Orientation,
+            new Vector3(1f, radius, radius),
+            Color: Vector3.Zero,
+            Gloss: 1f,
+            HeadlampGlow: Vector3.Zero,
+            TaillampGlow: Vector3.Zero,
+            Surroundings: 0f);
     }
 
     private CarInstance CreateBody(

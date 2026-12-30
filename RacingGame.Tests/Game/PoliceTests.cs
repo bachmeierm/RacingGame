@@ -268,6 +268,7 @@ public sealed class PoliceTests
             var game = new Chase(seed, HeatTimeForNails, []);
             game.StartPursuit();
             var wasActive = false;
+            var countBefore = count;
 
             for (var i = 0; i < 90 * StepsPerSecond; i++)
             {
@@ -289,11 +290,12 @@ public sealed class PoliceTests
 
                 wasActive = block.IsActive;
             }
+
+            Assert.That(count, Is.GreaterThan(countBefore), $"Seed {seed}");
         }
 
         TestContext.Out.WriteLine($"{count} road blocks, {spikeCount} with nails, narrowest gap {narrowest:F1} m");
         Assert.That(spikeCount, Is.GreaterThan(0));
-        Assert.That(count, Is.GreaterThanOrEqualTo(4));
         Assert.That(narrowest, Is.GreaterThan(TestData.CarSettings.BodyWidth + 0.7f));
     }
 

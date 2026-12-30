@@ -5,6 +5,7 @@ using RacingGame.Simulation;
 using RacingGame.Simulation.Buildings;
 using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Vehicles;
 using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Streets;
@@ -104,6 +105,23 @@ public sealed class CrashSceneTests
     }
 
     [Test]
+    public void OnlyAWreckLosesOneWheel()
+    {
+        CrashIntoAHouse();
+        Assert.That(CountLostWheels(), Is.Zero);
+
+        while (!Crash.IsWrecked)
+        {
+            FinishCrash();
+            CrashIntoAHouse();
+        }
+
+        Assert.That(CountLostWheels(), Is.EqualTo(1));
+        FinishCrash();
+        Assert.That(CountLostWheels(), Is.Zero, "The workshop has mounted a new one.");
+    }
+
+    [Test]
     public void SkippingACrashDoesNotAvoidIt()
     {
         CrashIntoAHouse();
@@ -125,6 +143,10 @@ public sealed class CrashSceneTests
 
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - allocated, Is.Zero);
     }
+
+    private int CountLostWheels() => Enumerable
+        .Range(0, Vehicle.WheelCount)
+        .Count(wheel => scene.HasLostWheel(GameScene.PlayerIndex, wheel));
 
     /// <summary>Drives fast into the closest house.</summary>
     /// <returns>Where the car crashed.</returns>
