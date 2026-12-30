@@ -20,12 +20,16 @@ switch (args.Where(argument => argument != validateShadersOption).ToArray())
         track = Track.CreateCanyon();
         break;
 
+    case ["--prototype"]:
+        track = Track.CreatePrototype();
+        break;
+
     case ["--test-track"]:
         track = Track.CreateTestTrack();
         break;
 
     default:
-        Console.Error.WriteLine("Usage: RacingGame [--canyon | --test-track] [--validate-shaders]");
+        Console.Error.WriteLine("Usage: RacingGame [--canyon | --prototype | --test-track] [--validate-shaders]");
         return 1;
 }
 

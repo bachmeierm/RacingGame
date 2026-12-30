@@ -187,6 +187,10 @@ bewusst eng:
   Duell und Gegner kennen nur die Canyon-Straße, deshalb bleiben beide in getrennten Dateien.
 - **Anschluss am Gipfel:** Liegt eine Kreuzung am Anfang der Canyon-Straße, verbindet das Wegenetz beide. Der Editor
   hält sie dort nicht zusammen: Wer den Anfang verschiebt, muss die Kreuzung mitnehmen, sonst scheitert ein Test.
+- **Abkürzungen** sind Straßen mit `isShortcut`. Polizei und Gegner dürfen sie nehmen, der Verkehr nicht. Die Karten
+  zeichnen sie gestrichelt. `ShortcutGatePlanner` verschließt beide Enden mit Holztoren aus einzelnen Planken.
+- **Prototyp-Karte:** `--prototype` lädt ein Netz nur aus Landstraßen, mit grauen Quadern statt Gebäuden. Es gibt dort
+  Verkehr und Polizei, aber keine Garage und damit keinen Spielstand. Die Quader stehen in `prototype-places.json`.
 - **Kosten:** 147 Straßen mit 25 km brauchen beim Laden etwa 25 ms (Ryzen 7 3700X). Ein Simulationsschritt mit einem
   Auto dauert im Mittel 0,06 ms (beides Release).
 

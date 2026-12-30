@@ -38,6 +38,7 @@ public readonly record struct StandingObject(RoadsideKind Kind, Pose Pose)
         RoadsideKind.StallTable => new Vector3(1.2f, 0.5f, 0.45f),
         RoadsideKind.PoliceBarrier => new Vector3(0.6f, 0.5f, 0.12f),
         RoadsideKind.TunnelLamp => new Vector3(0.22f, 0.08f, 0.9f),
+        RoadsideKind.GatePlank => new Vector3(0.48f, 0.6f, 0.05f),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
     };
 

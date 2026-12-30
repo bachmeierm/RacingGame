@@ -36,8 +36,11 @@ internal sealed class Game : IDisposable
     private const int StartMargin = 5;
 
     private readonly SceneObjects objects;
+    private readonly TrackBlock[] blocks;
+    private readonly string roadName;
     private readonly bool hasOpponent;
     private readonly bool hasBoss;
+    private readonly bool hasCareer;
     private readonly VehicleSettings maraCar;
     private readonly TrafficSettings trafficSettings;
     private readonly PoliceSettings policeSettings;
@@ -135,6 +138,9 @@ internal sealed class Game : IDisposable
         objects = track.Objects;
         hasOpponent = track.HasOpponent;
         hasBoss = track.StartsInCity;
+        hasCareer = track.HasOpponent;
+        roadName = track.RoadName;
+        blocks = track.Blocks;
         trafficSettings = new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();
         policeSettings = new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
         streetRaceSettings = new SettingsFile<StreetRaceSettings>(DataFolder.GetPath("street-races.json")).Load();
@@ -487,7 +493,7 @@ internal sealed class Game : IDisposable
             barrierSettings,
             editor.Road,
             editor.Terrain,
-            objects.With(editor.Structures),
+            objects.With(editor.Structures).With(blocks, editor.Terrain),
             editor.StandingObjects,
             editor.Nature,
             editor.Streets,
@@ -501,15 +507,16 @@ internal sealed class Game : IDisposable
             policeSettings,
             streetRaceSettings,
             streetRacePlans,
-            career,
+            hasCareer ? career : null,
             hasBoss ? maraCar : null,
-            hasBoss);
+            hasBoss,
+            roadName);
 
         // All others drive the stock car.
         result.Player.ApplySettings(tuning.Car);
         pauseScreens.Close();
         userInterface.SetMap(
-            editor.Streets == null ? null : new MapImage(editor.Streets, editor.Road, GameScene.CanyonName),
+            editor.Streets == null ? null : new MapImage(editor.Streets, editor.Road, roadName),
             result.Location?.Map);
 
         return result;

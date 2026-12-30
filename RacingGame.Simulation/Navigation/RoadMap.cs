@@ -40,7 +40,7 @@ public sealed class RoadMap
 
         foreach (var street in streets.Streets)
         {
-            Add(street.Road, street.Line.Start, street.Line.End, street.Line.Name);
+            Add(street.Road, street.Line.Start, street.Line.End, street.Line.Name, street.Line.IsShortcut);
         }
 
         streetWayCount = all.Count;
@@ -66,10 +66,10 @@ public sealed class RoadMap
             FindRoutesTo(target);
         }
 
-        void Add(Road road, int start, int end, string name)
+        void Add(Road road, int start, int end, string name, bool isShortcut = false)
         {
-            all.Add(new MapWay(road, IsForward: true, start, end, name));
-            all.Add(new MapWay(road, IsForward: false, end, start, name));
+            all.Add(new MapWay(road, IsForward: true, start, end, name, isShortcut));
+            all.Add(new MapWay(road, IsForward: false, end, start, name, isShortcut));
         }
     }
 
@@ -82,6 +82,9 @@ public sealed class RoadMap
 
     /// <returns>False for the ways of the road that leads to the city.</returns>
     public bool IsStreet(int way) => way < streetWayCount;
+
+    /// <returns>True if civilians may drive there.</returns>
+    public bool IsPublic(int way) => IsStreet(way) && !ways[way].IsShortcut && !IsDeadEnd(way);
 
     /// <returns>True if the only way on within the city is to turn around at the end.</returns>
     public bool IsDeadEnd(int way)

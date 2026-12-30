@@ -25,6 +25,23 @@ internal sealed record SceneObjects
     /// <summary>What the <see cref="Collisions"/> look like.</summary>
     public SceneMesh[] Meshes { get; init; } = [];
 
+    /// <returns>These objects together with simple blocks on the ground.</returns>
+    public SceneObjects With(ReadOnlySpan<TrackBlock> blocks, HeightField terrain)
+    {
+        var boxes = new StaticBox[blocks.Length];
+
+        for (var i = 0; i < boxes.Length; i++)
+        {
+            boxes[i] = blocks[i].CreateBox(terrain);
+        }
+
+        return this with
+        {
+            Boxes = [.. Boxes, .. boxes],
+            BoxColors = [.. BoxColors, .. Enumerable.Repeat(TrackBlock.Color, boxes.Length)]
+        };
+    }
+
     /// <returns>These objects together with the solid parts of bridges and tunnels.</returns>
     public SceneObjects With(RoadStructures structures) => this with
     {

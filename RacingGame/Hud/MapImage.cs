@@ -16,6 +16,10 @@ internal sealed class MapImage
     // A long road shows its name several times, about once in this distance in meters.
     private const float LabelDistance = 700f;
 
+    // Shortcuts are dashed. A dash and the gap behind it have these lengths in meters.
+    private const float DashLength = 16f;
+    private const float GapLength = 13f;
+
     private static readonly BlockStyle[] Styles = Enum.GetValues<BlockStyle>();
 
     private readonly WorldPosition origin;
@@ -30,22 +34,21 @@ internal sealed class MapImage
     public MapImage(StreetNetwork streets, Road canyon, string canyonName)
     {
         origin = streets.Origin;
-        lines =
-        [
-            CreateLine([.. GetPoints(canyon), Vector2.Zero], canyon.Samples[0].Width),
-            .. streets.Streets.ToArray().Select(street => CreateLine(
-                [
-                    GetJunction(streets, street.Line.Start),
-                    .. GetPoints(street.Road),
-                    GetJunction(streets, street.Line.End)
-                ],
-                street.Line.Width))
-        ];
+        var streetLines = streets.Streets.ToArray().Select(street => CreateLine(
+            [
+                GetJunction(streets, street.Line.Start),
+                .. GetPoints(street.Road),
+                GetJunction(streets, street.Line.End)
+            ],
+            street.Line.Width)).Prepend(CreateLine([.. GetPoints(canyon), Vector2.Zero], canyon.Samples[0].Width));
+        var isShortcut = streets.Streets.ToArray().Select(street => street.Line.IsShortcut).Prepend(false);
+        var all = streetLines.ToArray();
+        lines = [.. all.Zip(isShortcut).SelectMany(pair => pair.Second ? CreateDashes(pair.First) : [pair.First])];
         zones = [.. Styles.Where(style => streets.Blocks.ToArray().Any(block => block.Style == style))
             .Select(style => CreateZone(streets, style))];
         labels =
         [
-            .. lines.Zip(streets.Streets.ToArray().Select(street => street.Line.Name).Prepend(canyonName))
+            .. all.Zip(streets.Streets.ToArray().Select(street => street.Line.Name).Prepend(canyonName))
                 .SelectMany(pair => CreateLabels(pair.First.Points, pair.Second))
                 .OrderByDescending(label => label.Length)
         ];
@@ -121,13 +124,7 @@ internal sealed class MapImage
 
     private static IEnumerable<MapLabel> CreateLabels(Vector2[] points, string name)
     {
-        var length = 0f;
-
-        for (var i = 1; i < points.Length; i++)
-        {
-            length += Vector2.Distance(points[i - 1], points[i]);
-        }
-
+        var length = GetLength(points);
         var count = Math.Max((int)MathF.Round(length / LabelDistance), 1);
 
         for (var i = 0; i < count; i++)
@@ -135,6 +132,32 @@ internal sealed class MapImage
             var (position, direction) = GetPointAt(points, length * (i + 0.5f) / count);
             yield return new MapLabel(name, position, direction.X < 0f ? -direction : direction, length / count);
         }
+    }
+
+    private static IEnumerable<MapLine> CreateDashes(MapLine line)
+    {
+        var length = GetLength(line.Points);
+        var count = Math.Max((int)MathF.Round((length + GapLength) / (DashLength + GapLength)), 1);
+        var step = (length + GapLength) / count;
+
+        for (var i = 0; i < count; i++)
+        {
+            var from = GetPointAt(line.Points, i * step).Position;
+            var to = GetPointAt(line.Points, i * step + DashLength).Position;
+            yield return CreateLine([from, to], line.Width);
+        }
+    }
+
+    private static float GetLength(Vector2[] points)
+    {
+        var length = 0f;
+
+        for (var i = 1; i < points.Length; i++)
+        {
+            length += Vector2.Distance(points[i - 1], points[i]);
+        }
+
+        return length;
     }
 
     private static (Vector2 Position, Vector2 Direction) GetPointAt(Vector2[] points, float distance)

@@ -13,7 +13,8 @@ dotnet run --project RacingGame
 ```
 
 The game starts at the hideout in the quarter. `dotnet run --project RacingGame -- --canyon` starts at the top of the
-canyon for a duel without Mara. `--test-track` opens the test track with ramps and pylons instead.
+canyon for a duel without Mara. `--test-track` opens the test track with ramps and pylons instead,
+`--prototype` the prototype of a new street network with bridges, a tunnel, serpentines and shortcuts.
 
 Add `-c Release` to `dotnet run` for the full frame rate. The Debug build runs with Vulkan validation. After changes to
 shaders or bindings, start it with `-- --validate-shaders`: this also checks on the GPU what the shaders access, but

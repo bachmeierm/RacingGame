@@ -86,6 +86,10 @@ internal static class RoadsideBoxes
                 AddTunnelLampLight(ref writer, isLit);
                 break;
 
+            case RoadsideKind.GatePlank:
+                PropBoxes.AddGatePlank(ref writer, isLit);
+                break;
+
             case RoadsideKind.PoliceBarrier:
                 AddPoliceBarrier(ref writer);
                 break;

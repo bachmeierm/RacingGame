@@ -162,6 +162,7 @@ internal sealed class RoadsideObjects
         RoadsideKind.ShelterWall or RoadsideKind.StallFrame or RoadsideKind.StallTable or
             RoadsideKind.Planter => 25f,
         RoadsideKind.Bench or RoadsideKind.Hydrant or RoadsideKind.TrashCan => 20f,
+        RoadsideKind.GatePlank => 4f,
         _ => 12f
     };
 
