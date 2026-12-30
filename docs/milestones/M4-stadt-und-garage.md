@@ -1,6 +1,7 @@
 # Meilenstein 4: Eine Stadt mit Charakter und ein Grund weiterzufahren
 
-Status: freigegeben, auch die mit **(Vorschlag)** markierten Punkte. Sie gelten, bis der Fahrer sie ändert.
+Status: gebaut und in `main`, das Urteil des Fahrers steht aus. Alles mit **(Vorschlag)** ist freigegeben und gilt, bis
+der Fahrer es ändert. 1440p ist nicht ganz so schnell wie am Ende von Meilenstein 3, siehe Abnahme.
 
 ## Ziel
 Man findet sich in der Stadt ohne Nachdenken zurecht, erkennt jede Ecke wieder und will ihre Kurven noch einmal fahren.
@@ -247,15 +248,30 @@ Automatisch getestet:
 - Jede Straße hat einen Namen, und die Route auf der Karte ist die, die das Rennen verlangt.
 - Keine Straßenfront hat eine Lücke, die weder geschlossen noch ein gestalteter Durchgang ist.
 - Jede Tuningstufe verbessert genau ihre Werte, und ohne Tuning fährt das Auto exakt wie am Ende von Meilenstein 3.
-- Jedes Rennen ist mit den bis dahin freigeschalteten Teilen zu gewinnen, kein Teil sperrt sich selbst.
+- Jedes Rennen ist mit den bis dahin freigeschalteten Teilen zu gewinnen, kein Teil sperrt sich selbst. Ein simulierter
+  Fahrer gewinnt mit Stufe 2 alle Rennen und das Duell gegen Mara, wenn er gut genug fährt. Drift-Rennen sind
+  ausgenommen, dafür gibt es keinen simulierten Fahrer. Mit Stufe 2 und 3 gewinnt er oft mit mehreren hundert Metern
+  Vorsprung, die Gegner könnten also zu leicht sein.
 - Geld, gekaufte Teile, Zonen und Einstellungen überstehen einen Neustart, ungesichertes Geld geht beim
   Fassen verloren. Alte Spielstände laden weiterhin.
 - Simulation, Rendern und Ton allokieren im Spiel 0 Byte.
 
 Gemessen auf der RTX 2070, in einer Verfolgung bei Heat 4:
-- 4K: mindestens 60 FPS auf High **(Vorschlag)**
-- 1440p: mindestens so schnell wie am Ende von Meilenstein 3
-- höchstens 1 ms pro Simulationsschritt im Mittel
+- 4K: mindestens 60 FPS auf High **(Vorschlag)** ✔: 116 FPS im Mittel auf einer Fahrt durch die Stadt, 99 % der Bilder
+  unter 12,6 ms, das längste 14,5 ms (30 s, Release)
+- 1440p: mindestens so schnell wie am Ende von Meilenstein 3. **Nicht erreicht.** An 30 festen Stellen ohne Verfolgung
+  braucht die GPU im Mittel länger, vor allem für die Schatten der Bäume. Im Mittel bleiben alle Stufen außer Ultra unter
+  den 6,9 ms für 144 FPS:
+
+  | Stufe | Ende von Meilenstein 3 | jetzt | teuerste Stelle jetzt |
+  |---|---|---|---|
+  | Low | 3,6 ms | 4,3 ms | 6,3 ms |
+  | Medium | 4,1 ms | 4,7 ms | 7,0 ms |
+  | High | 5,1 ms | 5,9 ms | 8,4 ms |
+  | Ultra | 8,9 ms | 9,7 ms | 13,4 ms |
+
+- höchstens 1 ms pro Simulationsschritt im Mittel ✔: 0,2 ms, einzelne Schritte bis 1,6 ms (Ryzen 7 3700X, von der
+  Polizei eingekesselt bei Heat 4, 31 686 Schritte)
 
 Vom Fahrer beurteilt:
 - Man findet ohne große Karte zum Unterschlupf zurück.
