@@ -2,6 +2,7 @@ using System.Numerics;
 using RacingGame.Simulation.Crashes;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Traffic;
 using RacingGame.Simulation.Vehicles;
 
@@ -68,6 +69,11 @@ public sealed class PoliceCar
     internal bool IsSeeing { get; private set; }
 
     internal float DistanceToPlayer => (player.Body.Pose.Position - Vehicle.Body.Pose.Position).Length();
+
+    /// <summary>Whether the officers could get out and arrest the player.</summary>
+    internal bool IsInReach => DistanceToPlayer < settings.CaughtDistance && IsOnLevelOfPlayer;
+
+    private bool IsOnLevelOfPlayer => RoadLevel.IsSame(player.Body.Pose.Position, Vehicle.Body.Pose.Position);
 
     /// <summary>Whether the car cannot drive on, for example because it lies on its roof.</summary>
     internal bool IsStranded => calmDriver.IsLost || calmDriver.WaitTime > CityTraffic.MaxWaitTime;
@@ -186,7 +192,7 @@ public sealed class PoliceCar
         var offset = player.Body.Pose.Position + Vector3.UnitY * EyeHeight - eye;
         var distance = offset.Length();
 
-        if (distance < HearingDistance)
+        if (distance < HearingDistance && IsOnLevelOfPlayer)
         {
             return true;
         }

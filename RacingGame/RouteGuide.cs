@@ -24,8 +24,9 @@ internal sealed class RouteGuide(PlayerLocation location)
     public WorldPosition? Target => target is { } place ? GetPosition(place) : null;
 
     /// <summary>Sets the target to the closest street, or removes it. A race comes first.</summary>
+    /// <param name="position">A place on the map, so its height does not count.</param>
     public void SetTarget(WorldPosition? position) =>
-        target = position is { } wanted ? location.Map.Find(wanted, Vector3.UnitX) : null;
+        target = position is { } wanted ? location.Map.FindFromAbove(wanted, Vector3.UnitX) : null;
 
     /// <summary>Must be called whenever the place of the player was found.</summary>
     /// <param name="race">The duel, or null if there is none.</param>

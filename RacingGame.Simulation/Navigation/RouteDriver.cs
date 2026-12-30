@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Simulation.Drivers;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Navigation;
@@ -261,7 +262,7 @@ public sealed class RouteDriver
 
         foreach (var other in vehicles)
         {
-            if (other == Vehicle || !other.IsActive)
+            if (other == Vehicle || !other.IsActive || !RoadLevel.IsSame(other.Body.Pose.Position, pose.Position))
             {
                 continue;
             }

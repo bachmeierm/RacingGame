@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Drivers;
@@ -47,7 +48,7 @@ internal sealed class SelfRecovery(LineTracker tracker)
             var pose = tracker.Vehicle.Body.Pose;
             var offset = pose.Position - tracker.Point.Position;
 
-            return MathF.Abs(offset.Y) > LineTracker.MaxHeightDifference ||
+            return MathF.Abs(offset.Y) > RoadLevel.MaxHeightDifference ||
                    offset.Length() > MaxDistance ||
                    Vector3.Transform(Vector3.UnitY, pose.Orientation).Y < MinUpright;
         }

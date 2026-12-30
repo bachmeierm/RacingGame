@@ -31,7 +31,7 @@ public sealed class RaceCourse
         gates = new RaceGate[Math.Max(lapCount, 1) * GatesPerLap + 1];
         distancesToFinish = new float[gates.Length];
         var direction = GetPosition(points[1]) - GetPosition(points[0]);
-        gates[0] = CreateGate(map, map.Find(GetPosition(points[0]), direction));
+        gates[0] = CreateGate(map, map.FindFromAbove(GetPosition(points[0]), direction));
 
         for (var i = 1; i < gates.Length; i++)
         {
@@ -78,7 +78,7 @@ public sealed class RaceCourse
     /// <returns>The place on the closest street in the direction that is reached first.</returns>
     private static MapPlace FindCloser(RoadMap map, MapPlace from, WorldPosition position)
     {
-        var place = map.Find(position, Vector3.UnitX);
+        var place = map.FindFromAbove(position, Vector3.UnitX);
         var opposite = map.GetOpposite(place);
 
         return map.GetDistance(from, opposite) < map.GetDistance(from, place) ? opposite : place;

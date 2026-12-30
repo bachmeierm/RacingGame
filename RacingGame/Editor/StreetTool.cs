@@ -2,6 +2,7 @@ using System.Numerics;
 using RacingGame.Rendering;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Streets;
 
 namespace RacingGame.Editor;
@@ -55,7 +56,7 @@ internal sealed class StreetTool(EditHistory<TrackData> history)
             Selection = default;
         }
 
-        target = !input.IsOverWindow && input.Ray.TryHitTerrain(visibleTerrain, out var hit) ? hit : null;
+        target = input.IsOverWindow ? null : FindTarget(input.Ray, network, visibleTerrain);
 
         if (drag == null)
         {
@@ -182,6 +183,10 @@ internal sealed class StreetTool(EditHistory<TrackData> history)
     public void ChangeStreet(Func<StreetLine, StreetLine> change) =>
         SetPlan(StreetEditing.SetStreet(Plan, Selection.Index, change(Plan.Streets[Selection.Index])));
 
+    /// <summary>Changes the selected bend. Changes in a row count as one until they are committed.</summary>
+    public void ChangeBend(Func<StreetPoint, StreetPoint> change) => SetPlan(StreetEditing.SetBend(
+        Plan, Selection.Index, Selection.Bend, change(Plan.Streets[Selection.Index].Points[Selection.Bend])));
+
     /// <summary>Renames the selected street together with all that share its name.</summary>
     public void RenameStreet(string name)
     {
@@ -211,6 +216,37 @@ internal sealed class StreetTool(EditHistory<TrackData> history)
     {
         SetPlan(StreetEditing.SetBlock(Plan, network.Blocks[Selection.Index].Point, point));
         history.Commit();
+    }
+
+    /// <returns>The ground or the street below the mouse, whichever comes first. Null if there is nothing.</returns>
+    private static WorldPosition? FindTarget(MouseRay ray, StreetNetwork network, HeightField terrain)
+    {
+        WorldPosition? closest = ray.TryHitTerrain(terrain, out var ground) ? ground : null;
+        var closestDistance = closest is { } place ? (place - ray.Origin).Length() : float.PositiveInfinity;
+
+        foreach (var street in network.Streets)
+        {
+            var reach = street.Line.Width / 2f + street.Line.SidewalkWidth;
+
+            foreach (ref readonly var sample in street.Road.Samples)
+            {
+                if (!ray.TryHitPlane(sample.Center, sample.Up, out var hit))
+                {
+                    continue;
+                }
+
+                var offset = hit - sample.Center;
+                var distance = (hit - ray.Origin).Length();
+
+                if (distance < closestDistance && MathF.Abs(Vector3.Dot(offset, sample.Right)) < reach &&
+                    MathF.Abs(Vector3.Dot(offset, sample.Forward)) < Road.SampleDistance)
+                {
+                    (closest, closestDistance) = (hit, distance);
+                }
+            }
+        }
+
+        return closest;
     }
 
     /// <returns>Where a new bend belongs between the others.</returns>

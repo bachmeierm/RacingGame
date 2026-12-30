@@ -247,7 +247,10 @@ bewusst eng:
 
 ### Brücken und Tunnel: Merkmal eines Straßenpunkts
 - **Daten:** Jeder Punkt einer Landstraße sagt, was die Straße bis zum nächsten Punkt trägt: Boden, Brücke oder Tunnel
-  (`RoadStructure`). Alles andere folgt daraus. Der Editor zeigt beides, setzen lässt es sich nur in der Datei.
+  (`RoadStructure`). Alles andere folgt daraus. Im Editor wählt man es für den gewählten Punkt aus. Ein neuer Punkt
+  übernimmt es von seinem Vorgänger. Ob der Hügel über einem Tunnel hoch genug ist, prüft der Editor nicht.
+- **Auswählen:** Die Maus trifft im Editor die erste Fläche, Gelände oder Straße. Deshalb lässt sich auch eine Brücke
+  anklicken, und neue Punkte liegen auf ihr statt auf dem Boden darunter.
 - **Brücke:** Das Gelände darunter bleibt, wie es ist. `BridgePillars` stellt Pfeiler auf, aber nie auf eine andere
   Straße.
 - **Tunnel:** Die Straße schneidet einen Graben mit steilen Wänden in das Gelände. Wände und Decke sind Teile der
@@ -255,6 +258,9 @@ bewusst eng:
 - **Portal:** Die ersten 4 m sind breiter und 11 m hoch und verdecken den Rand der Böschung. Der Hügel muss dort 7 bis
   10 m über der Straße liegen, sonst ragt die Decke heraus oder über dem Portal bleibt ein Loch.
 - **Grenze:** Über einem Tunnel darf keine andere Straße in den Boden schneiden. Eine Brücke darüber geht.
+- **Ebenen:** Zwei Autos oder Orte mit weniger als 4 m Höhenunterschied sind auf derselben Straße, sonst auf einer
+  anderen (`RoadLevel`). Das gilt überall gleich: beim Ausweichen und Rangieren, für Polizei und Tore der Rennen. Von
+  Fahrbahn zu Fahrbahn braucht eine Brücke deshalb mindestens 5,5 m. Weniger wäre auch für Lastwagen zu eng.
 
 ### Gelände: Höhenraster
 - **Kollision:** Die Dreiecke entstehen bei jeder Abfrage direkt aus den Höhen, samt Kanteninformation wie bei den
@@ -609,6 +615,9 @@ bewusst eng:
   ist an beiden Enden angeschlossen. Der Verkehr meidet sie, die Rückstraße nicht. Beim Laden entsteht für jedes
   Paar von Wegen der kürzeste Weg. Danach ist „wohin an der nächsten Kreuzung?“ ein Zugriff auf eine Tabelle von
   rund 400 kB. Eine Suche während der Fahrt entfällt, und jeder Verfolger kann sein Ziel ständig wechseln.
+- **Welche Straße?** Höhe zählt bei der Suche dreifach. Sonst wäre ein Auto am Rand einer breiten Brücke näher an der
+  Straße darunter als an der Mitte der eigenen. Orte ohne Höhe, also Klicks auf die Karte und Tore aus der Datei,
+  suchen dagegen nur von oben.
 - **Rollende Linie:** `RouteLine` hängt vorne Punkte an und verwirft sie hinten. Wohin es weitergeht, entscheidet ein
   `IWayChooser`: für den Verkehr der Zufall, für die Polizei ihr Ziel. Die Linie reicht immer weiter als der Bremsweg.
 - **Gleicher Fahrer:** `RouteDriver` benutzt denselben `Driver` und dieselbe Tempoplanung wie das Duell. Spur,
@@ -646,6 +655,8 @@ bewusst eng:
   wird, bekommt keine Verfolgung.
 - **Streife:** fährt wie ein Zivilist und beachtet die Kreuzungen. Erst eine Verfolgung wechselt den Fahrer.
 - **Sicht:** nach vorne bis 150 m, wenn nichts dazwischen steht, ganz nah auch nach hinten. Geprüft wird alle 0,1 s.
+  Hören und festnehmen kann die Polizei nur auf derselben Ebene: Unter einer Brücke ist man vor dem Wagen darauf sicher,
+  bis er außen herum gefahren ist.
 - **Jagd:** über das Straßennetz zum zuletzt bekannten Ort, ab 35 m mit Sichtkontakt direkt auf den Spieler zu. Ist der
   Ort erreicht und leer, sucht der Wagen in zufälligen Straßen weiter.
 - **Heat:** `Heat` steigt alle 40 s um eine Stufe, aber nur, solange die Polizei weiß, wo der Spieler ist. Verstecken
@@ -889,6 +900,8 @@ bewusst eng:
   ausblenden, jede Anzeige sagt nur, was gerade gilt.
 - **Karten:** `MapImage` vereinfacht die Straßen beim Laden zu Linien, `MapPainter` zeichnet sie samt Route und Orten.
   Die Linien werden am runden Rand abgeschnitten, denn Dear ImGui kann nur Rechtecke abschneiden.
+- **Ebenen auf der Karte:** Tunnel liegen blass unter allen anderen Straßen, Brücken mit breiter dunkler Kante darüber.
+  So sieht eine Brücke nicht wie eine Kreuzung aus. Die Route liegt immer obenauf, damit man sie nie verliert.
 - **Route:** `MapRoute` folgt denselben kürzesten Wegen, die auch Gegner und Polizei nutzen. `RouteGuide` sucht sie im
   Rennen mehrmals pro Sekunde neu, sie beginnt also immer beim Spieler.
 - **Große Karte:** Sie hält die Simulation an und ersetzt die übrigen Anzeigen. Straßennamen stehen entlang ihrer
@@ -919,3 +932,4 @@ bewusst eng:
 | Frage | Spätestens |
 |---|---|
 | Kachelgröße und Streaming | Meilenstein 5 |
+| Verfolger bremsen für einen stehenden Spieler erst ab 35 m und rammen ihn auf schnellen Straßen ungebremst | offen |

@@ -38,7 +38,7 @@ public sealed class PursuitTests
     private static readonly PoliceObservation Chased = new(
         IsSeen: true, HasOffended: false, Distance: 30f, Speed: 30f, new WorldPosition(1, 2, 3));
 
-    private static readonly PoliceObservation Held = Chased with { Distance = 5f, Speed = 0.5f };
+    private static readonly PoliceObservation Held = Chased with { Distance = 5f, Speed = 0.5f, IsInReach = true };
     private static readonly PoliceObservation Away = Chased with { IsSeen = false, Distance = 201f };
 
     [TestCase(true, true, PursuitEvent.Started)]

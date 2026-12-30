@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Simulation.Navigation;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Police;
@@ -20,7 +21,6 @@ internal sealed class PursuitDriver : IWayChooser
     // Drives straight at the player within the first distance in meters and until the second one.
     private const float DirectDistance = 35f;
     private const float MaxDirectDistance = 50f;
-    private const float MaxHeightDifference = 4f;
 
     // Closer than this in meters to where the player was seen last, there is nothing to find any more.
     private const float ReachedDistance = 25f;
@@ -144,7 +144,7 @@ internal sealed class PursuitDriver : IWayChooser
     {
         var offset = player.Body.Pose.Position - Vehicle.Body.Pose.Position;
         var wasDirect = isDirect;
-        isDirect = order.IsSeeing && MathF.Abs(offset.Y) < MaxHeightDifference &&
+        isDirect = order.IsSeeing && RoadLevel.IsSame(player.Body.Pose.Position, Vehicle.Body.Pose.Position) &&
                    offset.Length() < (isDirect ? MaxDirectDistance : DirectDistance);
 
         if (isDirect)
@@ -171,7 +171,8 @@ internal sealed class PursuitDriver : IWayChooser
     {
         var known = pursuit.LastKnownPosition;
         var hadReachedTarget = hasReachedTarget;
-        var isNear = (known - Vehicle.Body.Pose.Position).Length() < ReachedDistance;
+        var position = Vehicle.Body.Pose.Position;
+        var isNear = RoadLevel.IsSame(known, position) && (known - position).Length() < ReachedDistance;
         hasReachedTarget = pursuit.State == PursuitState.Search && (hasReachedTarget || isNear);
 
         if (hasReachedTarget)
@@ -300,7 +301,8 @@ internal sealed class PursuitDriver : IWayChooser
         {
             var offset = other.Body.Pose.Position - body.Pose.Position;
 
-            if (other == Vehicle || other == player || !other.IsActive || offset.Length() > ColleagueDistance)
+            if (other == Vehicle || other == player || !other.IsActive || offset.Length() > ColleagueDistance ||
+                !RoadLevel.IsSame(other.Body.Pose.Position, body.Pose.Position))
             {
                 continue;
             }

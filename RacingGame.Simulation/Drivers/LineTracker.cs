@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Drivers;
@@ -6,9 +7,6 @@ namespace RacingGame.Simulation.Drivers;
 /// <summary>Knows where a vehicle is on a racing line.</summary>
 internal sealed class LineTracker
 {
-    /// <summary>A vehicle that is further above or below the line has left the road. In meters.</summary>
-    public const float MaxHeightDifference = 4f;
-
     /// <param name="vehicle">The vehicle to follow.</param>
     /// <param name="line">The line.</param>
     public LineTracker(Vehicle vehicle, IDrivingLine line)
@@ -36,7 +34,7 @@ internal sealed class LineTracker
         Point.Distance + Vector3.Dot(Vehicle.Body.Pose.Position - Point.Position, Point.Forward);
 
     /// <summary>Whether the vehicle fell off the road. It would not come back on its own.</summary>
-    public bool IsBelowRoad => Point.Position.Y - Vehicle.Body.Pose.Position.Y > MaxHeightDifference;
+    public bool IsBelowRoad => Point.Position.Y - Vehicle.Body.Pose.Position.Y > RoadLevel.MaxHeightDifference;
 
     /// <summary>Finds the place on the line after the vehicle was moved. Checks all points.</summary>
     public void Find()
