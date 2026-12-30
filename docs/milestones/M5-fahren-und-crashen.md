@@ -47,6 +47,8 @@ Wer einen Gegner zerlegt, sieht ihn kurz in Zeitlupe, bekommt vollen Boost und R
 
 - **Arten:** T-Bone (in die Seite), Heck-Takedown, Grinding (an einer Wand zerrieben), Traffic Check (ein geschobenes
   Zivilauto trifft ihn), Vertical (von oben gelandet), Pursuit Breaker, sonst ein einfacher Takedown.
+- **Frontal ist kein Takedown:** Wer frontal in Polizei oder Gegner fährt, crasht selbst. Sonst wäre es zu einfach, alles
+  frontal zu nehmen.
 - **Polizei:** Ein zerstörter Wagen bleibt liegen und erhöht den Heat wie bisher.
 - **Rennen:** Ein Gegner verliert nur einige Sekunden und fährt dann weiter. Wäre er draußen, gewänne man durch Rammen
   statt durch Fahren.

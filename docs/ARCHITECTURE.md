@@ -705,8 +705,11 @@ bewusst eng:
 - **Autopilot:** Solange die Kamera weg ist, 2,4 s oder etwa 1 s Spielzeit, fährt `Autopilot` das Auto mit dem Tempo des
   Aufpralls weiter: im Rennen auf der Strecke, sonst geradeaus. Er weicht anderen aus und verhindert jeden Crash. Wer
   zu schnell für eine Kurve ankommt, rutscht auch mit ihm auf den Gehweg.
-- **Kein eigener Crash beim Angriff:** Wer mit der Front einen Streifenwagen oder Gegner trifft, crasht nicht. Dafür
-  schleudert der Takedown das Opfer sichtbar hoch und zur Seite. Das ist ein gesetzter Stoß, keine Physik des Aufpralls.
+- **Kein eigener Crash beim Angriff:** Wer mit der Front Seite oder Heck eines Streifenwagens oder Gegners trifft,
+  crasht nicht. Dafür schleudert der Takedown das Opfer sichtbar hoch und zur Seite. Das ist ein gesetzter Stoß, keine
+  Physik des Aufpralls.
+- **Front auf Front** ab 10 km/h Stoß ist kein Takedown: Beide Autos nehmen Schaden, aber es gibt weder Boost noch
+  Belohnung, auch nicht für Folgetreffer in den nächsten 3 s. Der Spieler crasht dabei schon ab `crashKmh`.
 - **Beulen:** `BodyDamage` merkt sich je Auto bis zu vier Einschläge mit Ort, Richtung und Tiefe. Der Vertex-Shader
   drückt das Blech dort ein und faltet es, `CarGlass.hlsl` lässt nahe Scheiben reißen und Scherben herausfallen. Das
   gilt für alle Autos, auch für den Zivilverkehr, und braucht keine zusätzlichen Modelle. Kosten in der Stadt: unter

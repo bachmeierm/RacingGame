@@ -42,14 +42,20 @@ internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings
     private Vector3 attackDirection;
     private Rollover rollover;
     private float timeSinceTouch = float.PositiveInfinity;
+    private float timeSinceHeadOn = float.PositiveInfinity;
 
     /// <summary>From 0 for a new car to 1 for a wreck.</summary>
     public float Amount { get; private set; }
 
     public bool IsWrecked => Amount >= 1f;
 
-    /// <summary>Whether the player is to blame for what happens to the car.</summary>
-    public bool IsBlamed => timeSinceTouch < BlameTime;
+    /// <summary>
+    /// Whether the player is to blame for what happens to the car. Nobody wins a head-on crash, otherwise that would be
+    /// the easiest way to wreck everybody.
+    /// </summary>
+    public bool IsBlamed => timeSinceTouch < BlameTime && !WasHeadOn;
+
+    private bool WasHeadOn => timeSinceHeadOn < BlameTime;
 
     /// <summary>How the player has hit the car last.</summary>
     public TakedownKind Kind { get; private set; }
@@ -61,6 +67,7 @@ internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings
         impact.Reset(vehicle.Body.LinearVelocity);
         rollover = default;
         timeSinceTouch = float.PositiveInfinity;
+        timeSinceHeadOn = float.PositiveInfinity;
         attackDirection = Vector3.Zero;
         Kind = TakedownKind.Simple;
     }
@@ -70,6 +77,7 @@ internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings
     {
         Amount = 1f;
         timeSinceTouch = 0f;
+        timeSinceHeadOn = float.PositiveInfinity;
         Kind = TakedownKind.PursuitBreaker;
     }
 
@@ -81,12 +89,19 @@ internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings
         var hasContact = vehicle.TryGetHardestContact(out _);
         var step = impact.Step(body.LinearVelocity, hasContact, verticalShare: 1f);
         timeSinceTouch += PhysicsWorld.TimeStep;
+        timeSinceHeadOn += PhysicsWorld.TimeStep;
 
         if (vehicle.TryGetContact(player, out var contact))
         {
             timeSinceTouch = 0f;
             attackDirection = contact.Normal;
             Kind = GetKind(contact.Normal);
+
+            // Pushing each other slowly is not a crash.
+            if (IsFrontToFront(contact.Normal) && impact.Strength > settings.MinDamageKmh / 3.6f)
+            {
+                timeSinceHeadOn = 0f;
+            }
         }
         else if (hasContact && takedowns?.IsHitByPushedTraffic(vehicle, BlameTime) == true)
         {
@@ -94,7 +109,9 @@ internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings
             Kind = TakedownKind.TrafficCheck;
         }
 
-        if (IsBlamed && step > settings.MinDamageKmh / 3.6f)
+        var canSuffer = IsBlamed || WasHeadOn;
+
+        if (canSuffer && step > settings.MinDamageKmh / 3.6f)
         {
             Damage(step / (settings.WreckKmh / 3.6f));
         }
@@ -102,7 +119,7 @@ internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings
         // A roof does not carry a car.
         var limit = Kind == TakedownKind.Vertical ? settings.MinDamageKmh : settings.TakedownKmh;
 
-        if (IsBlamed && impact.Strength > limit / 3.6f)
+        if (canSuffer && impact.Strength > limit / 3.6f)
         {
             Damage(1f);
         }
@@ -150,6 +167,11 @@ internal sealed class RivalDamage(Vehicle vehicle, Vehicle player, RivalSettings
 
     private bool IsAtWall() =>
         vehicle.TryGetWorldContact(out var contact) && MathF.Abs(contact.Normal.Y) < MaxWallSlope;
+
+    /// <param name="normal">Points from the player to the car.</param>
+    private bool IsFrontToFront(Vector3 normal) =>
+        Vector3.Dot(normal, Transform(-Vector3.UnitZ, player)) > MinAlignment &&
+        Vector3.Dot(normal, Transform(-Vector3.UnitZ, vehicle)) < -MinAlignment;
 
     /// <param name="normal">Points from the player to the car.</param>
     private TakedownKind GetKind(Vector3 normal)
