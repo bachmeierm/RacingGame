@@ -20,6 +20,16 @@ struct Vertex
     uint Lamp;
 };
 
+// Must match CarDents.cs.
+static const uint DentCount = 4;
+
+// Must match CarDent.cs.
+struct Dent
+{
+    float3 Position;
+    float3 Push;
+};
+
 // Must match CarInstance.cs.
 struct Instance
 {
@@ -32,6 +42,19 @@ struct Instance
     float3 HeadlampGlow;
     float3 TaillampGlow;
     float Surroundings;
+    Dent Dents[DentCount];
+};
+
+// A corner of the body after all impacts.
+struct DentedPoint
+{
+    // Relative to the center of the body in meters, before and after the impacts.
+    float3 Original;
+    float3 Position;
+
+    // How crumpled the metal is and how much the glass has suffered, from 0 to 1.
+    float Crumpling;
+    float Cracks;
 };
 
 // Must match CarRenderer.cs.
@@ -64,9 +87,61 @@ Instance GetInstance(uint instanceId)
     return InstanceBuffers[constants.InstanceBuffer][constants.FirstInstance + instanceId];
 }
 
-float3 GetPosition(Instance instance, Vertex vertex)
+DentedPoint GetDentedPoint(Instance instance, Vertex vertex)
 {
-    return instance.Position + Rotate(instance.Rotation, vertex.Position * instance.Scale);
+    static const float maxDepth = 0.4;
+    static const float minRadius = 0.35;
+    static const float radiusPerDepth = 1.9;
+    static const float crackRadius = 2.6;
+
+    DentedPoint result;
+    result.Original = vertex.Position * instance.Scale;
+    result.Position = result.Original;
+    result.Crumpling = 0;
+    result.Cracks = 0;
+
+    for (uint i = 0; i < DentCount; i++)
+    {
+        Dent dent = instance.Dents[i];
+        float depth = length(dent.Push);
+
+        if (depth == 0)
+        {
+            continue;
+        }
+
+        float distance = length(result.Original - dent.Position);
+        float strength = saturate(depth / maxDepth);
+        float weight = 1 - smoothstep(0, minRadius + radiusPerDepth * depth, distance);
+
+        // Metal folds instead of moving evenly. Corners at the same place move together, so no gaps open.
+        float3 wave = result.Original * 13;
+        float fold = sin(wave.x + 0.7 * wave.y) * sin(1.1 * wave.y + 0.6 * wave.z) + sin(wave.z - 0.5 * wave.x) * 0.5;
+        result.Position += (dent.Push + float3(0.3, 0.45, 0.3) * (fold * depth)) * weight;
+        result.Crumpling = max(result.Crumpling, saturate(weight * strength * 2));
+        result.Cracks += strength * saturate(1 - distance / crackRadius);
+    }
+
+    return result;
+}
+
+float3 GetPosition(Instance instance, DentedPoint corner)
+{
+    return instance.Position + Rotate(instance.Rotation, corner.Position);
+}
+
+// The folds of crumpled metal are flat, so the normal of the triangle fits better than the smooth one.
+float3 GetCrumpledNormal(float3 normal, float3 position, float crumpling)
+{
+    if (crumpling <= 0)
+    {
+        return normal;
+    }
+
+    float3 flat = cross(ddx(position), ddy(position));
+    flat *= dot(flat, normal) < 0 ? -1 : 1;
+
+    return normalize(lerp(normal, flat / max(length(flat), 1e-12), crumpling));
 }
 
 float3 GetNormal(Instance instance, Vertex vertex)

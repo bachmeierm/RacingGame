@@ -12,6 +12,7 @@ namespace RacingGame.Rendering;
 /// <param name="HeadlampGlow">The light that the headlamps give off, in linear RGB.</param>
 /// <param name="TaillampGlow">The light that the taillamps give off, in linear RGB.</param>
 /// <param name="Surroundings">How strongly the paint mirrors the lights of a street, from 0 to 1.</param>
+/// <param name="Dents">What impacts have done to the body.</param>
 /// <remarks>Must match Car.hlsli.</remarks>
 public readonly record struct CarInstance(
     int Shape,
@@ -22,4 +23,5 @@ public readonly record struct CarInstance(
     float Gloss,
     Vector3 HeadlampGlow,
     Vector3 TaillampGlow,
-    float Surroundings);
+    float Surroundings,
+    CarDents Dents = default);
