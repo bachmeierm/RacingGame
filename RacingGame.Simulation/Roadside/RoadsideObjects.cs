@@ -186,8 +186,7 @@ internal sealed class RoadsideObjects
         RoadsideKind.GatePlank => 4f,
         RoadsideKind.BreakerPost => 40f,
         RoadsideKind.CityLantern or RoadsideKind.SmallTree => 45f,
-        RoadsideKind.StreetLamp => 50f,
-        RoadsideKind.HarborLamp => 50f,
+        RoadsideKind.StreetLamp or RoadsideKind.HarborLamp or RoadsideKind.TrafficLight => 50f,
         RoadsideKind.BreakerRack or RoadsideKind.BreakerPipe => 60f,
         _ => 12f
     };

@@ -72,10 +72,29 @@ public sealed class RoadsideViewTests
         Assert.That(boxes[0].Emission, Is.Not.EqualTo(Vector3.Zero));
     }
 
+    [TestCase(-10)]
+    [TestCase(-1000)]
+    public void TrafficLightsBlink(double z)
+    {
+        var view = new RoadsideView(CreateWorld([CreateObject(RoadsideKind.TrafficLight, z)]));
+        var boxes = new BoxInstance[view.InstanceCapacity];
+        var litCount = 0;
+        var stepCount = (int)MathF.Round(11f / PhysicsWorld.TimeStep);
+
+        for (var i = 0; i < stepCount; i++)
+        {
+            view.Step();
+            litCount += boxes.Take(view.WriteInstances(default, 1f, boxes)).Count(box => box.Emission != Vector3.Zero);
+        }
+
+        Assert.That(litCount, Is.EqualTo(stepCount / 2).Within(20));
+    }
+
     [TestCase(RoadsideKind.SmallTree)]
     [TestCase(RoadsideKind.CityLantern)]
     [TestCase(RoadsideKind.StreetLamp)]
     [TestCase(RoadsideKind.HarborLamp)]
+    [TestCase(RoadsideKind.TrafficLight)]
     public void AStumpStaysInTheGround(RoadsideKind kind)
     {
         var item = CreateObject(kind, z: 0);

@@ -17,6 +17,10 @@ internal static class RoadsideBoxes
 
     private const int StripesPerBoard = 4;
 
+    // The middle of the housing of a traffic light, relative to the center of its pole.
+    private const float TrafficLightHeight = 2.12f;
+    private const float TrafficLightReach = 3f;
+
     // Darker than real paint, otherwise headlights would wash out the symbols from close up.
     private static readonly Vector3 White = new(0.4f, 0.4f, 0.4f);
     private static readonly Vector3 Red = new(0.4f, 0.01f, 0.01f);
@@ -28,6 +32,11 @@ internal static class RoadsideBoxes
     private static readonly Vector3 StreetLampGlow = new Vector3(1f, 0.9f, 0.75f) * 14f;
 
     private static readonly Vector3 HarborLampGlow = new Vector3(0.65f, 0.95f, 1.05f) * 16f;
+
+    private static readonly Vector3 AmberGlow = new Vector3(1f, 0.5f, 0.06f) * 18f;
+    private static readonly Vector3 DarkRedGlass = new(0.08f, 0.008f, 0.006f);
+    private static readonly Vector3 DarkAmberGlass = new(0.09f, 0.045f, 0.006f);
+    private static readonly Vector3 DarkGreenGlass = new(0.006f, 0.06f, 0.03f);
 
     private static readonly Quaternion RisingArm = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 4f);
     private static readonly Quaternion FallingArm = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 4f);
@@ -83,6 +92,11 @@ internal static class RoadsideBoxes
             case RoadsideKind.HarborLamp:
                 AddPole(ref writer, kind);
                 AddHarborLampHead(ref writer, isLit);
+                break;
+
+            case RoadsideKind.TrafficLight:
+                AddPole(ref writer, kind);
+                AddTrafficLightHead(ref writer, isLit);
                 break;
 
             case RoadsideKind.TunnelLamp:
@@ -199,6 +213,10 @@ internal static class RoadsideBoxes
         {
             AddTunnelLampLight(ref writer, isLit: true);
         }
+        else if (kind == RoadsideKind.TrafficLight)
+        {
+            AddTrafficLightLamp(ref writer, height: 0f, DarkAmberGlass, AmberGlow);
+        }
 
         return writer.Count;
     }
@@ -230,6 +248,10 @@ internal static class RoadsideBoxes
                 AddHarborLampHead(ref writer, isLit: false);
                 break;
 
+            case RoadsideKind.TrafficLight:
+                AddTrafficLightHead(ref writer, isLit: false);
+                break;
+
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null);
         }
@@ -243,6 +265,7 @@ internal static class RoadsideBoxes
         RoadsideKind.Lantern or RoadsideKind.CityLantern => 0.06f,
         RoadsideKind.StreetLamp => 0.08f,
         RoadsideKind.HarborLamp => 0.1f,
+        RoadsideKind.TrafficLight => 0.075f,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
     };
 
@@ -354,4 +377,25 @@ internal static class RoadsideBoxes
         new Vector3(0.4f, 0.02f, 0.25f),
         White,
         emission: isLit ? HarborLampGlow : Vector3.Zero);
+
+    /// <summary>At night, all traffic lights blink in amber.</summary>
+    private static void AddTrafficLightHead(ref RoadsideWriter writer, bool isLit)
+    {
+        writer.Add(new Vector3(0f, 2.65f, 1.65f), new Vector3(0.04f, 0.04f, 1.65f), Steel);
+        writer.Add(new Vector3(0f, TrafficLightHeight, TrafficLightReach), new Vector3(0.1f, 0.48f, 0.17f), Rubber);
+        AddTrafficLightLamp(ref writer, height: 0.29f, DarkRedGlass, emission: default);
+        AddTrafficLightLamp(ref writer, height: 0f, DarkAmberGlass, isLit ? AmberGlow : default);
+        AddTrafficLightLamp(ref writer, height: -0.29f, DarkGreenGlass, emission: default);
+    }
+
+    /// <param name="writer">Receives the box.</param>
+    /// <param name="height">The height above the middle of the housing.</param>
+    /// <param name="color">The color of the glass.</param>
+    /// <param name="emission">The light, if it is on.</param>
+    private static void AddTrafficLightLamp(
+        ref RoadsideWriter writer, float height, Vector3 color, Vector3 emission) => writer.Add(
+        new Vector3(0.1f, TrafficLightHeight + height, TrafficLightReach),
+        new Vector3(0.02f, 0.11f, 0.11f),
+        color,
+        emission: emission);
 }

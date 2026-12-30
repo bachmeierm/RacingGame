@@ -36,6 +36,7 @@ public readonly record struct StandingObject(RoadsideKind Kind, Pose Pose)
         RoadsideKind.TunnelLamp => new Vector3(0.22f, 0.08f, 0.9f),
         RoadsideKind.GatePlank => new Vector3(0.48f, 0.6f, 0.05f),
         RoadsideKind.SmallTree => new Vector3(0.12f, 1.8f, 0.12f),
+        RoadsideKind.TrafficLight => new Vector3(0.09f, 2.8f, 0.09f),
         RoadsideKind.BreakerPost => new Vector3(0.14f, 1.9f, 0.14f),
         RoadsideKind.BreakerRack => new Vector3(2.4f, 0.1f, 1f),
         RoadsideKind.BreakerPipe => new Vector3(2.2f, 0.18f, 0.18f),

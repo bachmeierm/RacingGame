@@ -395,9 +395,33 @@ public sealed class BuildingTests
     }
 
     [Test]
+    public void TrafficLightsShineAgainstTheTrafficAtLargeJunctions()
+    {
+        var lights = TrafficLightPlanner.Place(streets);
+        TestContext.Out.WriteLine($"{lights.Length} traffic lights");
+        Assert.That(lights, Has.Length.InRange(30, 200));
+
+        foreach (var light in lights)
+        {
+            var road = streets.FindClosestRoad(light.Pose.Position, TestData.Road);
+            ref readonly var sample = ref road.Samples[road.FindClosestSample(light.Pose.Position)];
+            var toLanes = Vector3.Transform(Vector3.UnitZ, light.Pose.Orientation);
+            var front = Vector3.Transform(Vector3.UnitX, light.Pose.Orientation);
+            var toJunction = sample.Distance < road.Length / 2f ? -sample.Forward : sample.Forward;
+            var across = light.Pose.Position - sample.Center;
+
+            Assert.That(across.Length(), Is.GreaterThan(sample.Width / 2f + 0.3f));
+            Assert.That(Vector3.Dot(toLanes, across), Is.Negative);
+            Assert.That(Vector3.Dot(front, toJunction), Is.LessThan(-0.95f));
+            Assert.That(blocks.SelectMany(buildings => buildings).All(
+                building => !IsInside(building, light.Pose.Position)));
+        }
+    }
+
+    [Test]
     public void ThingsStandOnTheSidewalksAndApart()
     {
-        var lamps = StreetLampPlanner.Place(streets);
+        StandingObject[] lamps = [.. StreetLampPlanner.Place(streets), .. TrafficLightPlanner.Place(streets)];
         var plants = PlantingPlanner.Place(streets, plan.Blocks, blocks, terrain, lamps);
         var props = StreetPropPlanner.Place(streets, plan.Blocks, lamps, plants, spans);
         TestContext.Out.WriteLine(string.Join(", ", props.CountBy(prop => prop.Kind)));
