@@ -2,6 +2,7 @@ using System.Numerics;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Navigation;
+using RacingGame.Simulation.Roads;
 
 namespace RacingGame.Hud;
 
@@ -14,6 +15,12 @@ internal sealed class MapPainter(MapImage image, RoadMap map)
 {
     private const uint EdgeColor = 0xFF1C1410;
     private const float MainStreetWidth = 14f;
+
+    // How much wider than the street its edges are on the canvas. Those of a bridge cut the street below it.
+    private const float EdgeWidth = 3f;
+    private const float BridgeEdgeWidth = 8f;
+
+    private const float TunnelOpacity = 0.45f;
 
     // A route needs fewer points than the street has cross-sections.
     private const int RouteStep = 8;
@@ -70,16 +77,32 @@ internal sealed class MapPainter(MapImage image, RoadMap map)
     }
 
     /// <summary>Lets the streets of the quarter shine in the color of its owner.</summary>
-    public void DrawOwner(uint color) => DrawLines(minWidth: 0f, extraWidth: 26f, color, color);
+    public void DrawOwner(uint color)
+    {
+        DrawLines(RoadStructure.Tunnel, minWidth: 0f, extraWidth: 26f, color, color);
+        DrawLines(RoadStructure.None, minWidth: 0f, extraWidth: 26f, color, color);
+        DrawLines(RoadStructure.Bridge, minWidth: 0f, extraWidth: 26f, color, color);
+    }
 
-    /// <summary>Draws the edges first, so that streets run into each other without lines between them.</summary>
+    /// <summary>
+    /// Draws tunnels first and bridges last. The edges of a level come first, so that streets run into each other
+    /// without lines between them.
+    /// </summary>
     /// <param name="minWidth">The smallest width on the canvas.</param>
     /// <param name="color">The color of streets.</param>
     /// <param name="mainColor">The color of wide streets.</param>
     public void DrawStreets(float minWidth, uint color, uint mainColor)
     {
-        DrawLines(minWidth, extraWidth: 3f, EdgeColor, EdgeColor);
-        DrawLines(minWidth, extraWidth: 0f, color, mainColor);
+        DrawLines(
+            RoadStructure.Tunnel,
+            minWidth,
+            extraWidth: 0f,
+            HudColors.WithOpacity(color, TunnelOpacity),
+            HudColors.WithOpacity(mainColor, TunnelOpacity));
+        DrawLines(RoadStructure.None, minWidth, EdgeWidth, EdgeColor, EdgeColor);
+        DrawLines(RoadStructure.None, minWidth, extraWidth: 0f, color, mainColor);
+        DrawLines(RoadStructure.Bridge, minWidth, BridgeEdgeWidth, EdgeColor, EdgeColor);
+        DrawLines(RoadStructure.Bridge, minWidth, extraWidth: 0f, color, mainColor);
     }
 
     public void DrawRoute(MapRoute route, float width, uint color)
@@ -133,13 +156,14 @@ internal sealed class MapPainter(MapImage image, RoadMap map)
         return turned.LengthSquared() > 0.0001f ? Vector2.Normalize(turned) : -Vector2.UnitY;
     }
 
-    private void DrawLines(float minWidth, float extraWidth, uint color, uint mainColor)
+    private void DrawLines(RoadStructure structure, float minWidth, float extraWidth, uint color, uint mainColor)
     {
         var visibleDistance = radius / scale;
 
         foreach (var line in image.Lines)
         {
-            if (Vector2.Distance(line.Center, focus) > line.Radius + visibleDistance)
+            if (line.Structure != structure ||
+                Vector2.Distance(line.Center, focus) > line.Radius + visibleDistance)
             {
                 continue;
             }

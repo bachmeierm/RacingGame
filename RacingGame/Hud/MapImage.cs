@@ -34,22 +34,31 @@ internal sealed class MapImage
     public MapImage(StreetNetwork streets, Road canyon, string canyonName)
     {
         origin = streets.Origin;
-        var streetLines = streets.Streets.ToArray().Select(street => CreateLine(
+        var courses = streets.Streets.ToArray().Select(street => new Course(
+            street.Line.Name,
             [
                 GetJunction(streets, street.Line.Start),
                 .. GetPoints(street.Road),
                 GetJunction(streets, street.Line.End)
             ],
-            street.Line.Width)).Prepend(CreateLine([.. GetPoints(canyon), Vector2.Zero], canyon.Samples[0].Width));
-        var isShortcut = streets.Streets.ToArray().Select(street => street.Line.IsShortcut).Prepend(false);
-        var all = streetLines.ToArray();
-        lines = [.. all.Zip(isShortcut).SelectMany(pair => pair.Second ? CreateDashes(pair.First) : [pair.First])];
+            [RoadStructure.None, .. GetStructures(street.Road)],
+            street.Line.Width,
+            street.Line.IsShortcut)).Prepend(new Course(
+            canyonName,
+            [.. GetPoints(canyon), Vector2.Zero],
+            GetStructures(canyon),
+            canyon.Samples[0].Width,
+            IsShortcut: false)).ToArray();
+        lines =
+        [
+            .. courses.SelectMany(course =>
+                course.IsShortcut ? CreateLevels(course).SelectMany(CreateDashes) : CreateLevels(course))
+        ];
         zones = [.. Styles.Where(style => streets.Blocks.ToArray().Any(block => block.Style == style))
             .Select(style => CreateZone(streets, style))];
         labels =
         [
-            .. all.Zip(streets.Streets.ToArray().Select(street => street.Line.Name).Prepend(canyonName))
-                .SelectMany(pair => CreateLabels(pair.First.Points, pair.Second))
+            .. courses.SelectMany(course => CreateLabels(Simplify(course.Points), course.Name))
                 .OrderByDescending(label => label.Length)
         ];
         landmarks =
@@ -134,6 +143,25 @@ internal sealed class MapImage
         }
     }
 
+    /// <summary>Splits a street where a bridge or a tunnel begins or ends.</summary>
+    private static IEnumerable<MapLine> CreateLevels(Course course)
+    {
+        var last = course.Points.Length - 1;
+
+        for (var start = 0; start < last;)
+        {
+            var end = start + 1;
+
+            while (end < last && course.Structures[end] == course.Structures[start])
+            {
+                end++;
+            }
+
+            yield return CreateLine(course.Points[start..(end + 1)], course.Width, course.Structures[start]);
+            start = end;
+        }
+    }
+
     private static IEnumerable<MapLine> CreateDashes(MapLine line)
     {
         var length = GetLength(line.Points);
@@ -144,7 +172,7 @@ internal sealed class MapImage
         {
             var from = GetPointAt(line.Points, i * step).Position;
             var to = GetPointAt(line.Points, i * step + DashLength).Position;
-            yield return CreateLine([from, to], line.Width);
+            yield return CreateLine([from, to], line.Width, line.Structure);
         }
     }
 
@@ -194,14 +222,25 @@ internal sealed class MapImage
         return result;
     }
 
-    private static MapLine CreateLine(Vector2[] points, float width)
+    private static RoadStructure[] GetStructures(Road road) =>
+        [.. road.Samples.ToArray().Select(sample => sample.Structure)];
+
+    private static MapLine CreateLine(Vector2[] points, float width, RoadStructure structure)
     {
-        var kept = new List<Vector2> { points[0] };
-        Simplify(points, kept);
+        var kept = Simplify(points);
         var min = kept.Aggregate(Vector2.Min);
         var max = kept.Aggregate(Vector2.Max);
 
-        return new MapLine([.. kept], width, (min + max) / 2f, Vector2.Distance(min, max) / 2f);
+        return new MapLine(kept, width, structure, (min + max) / 2f, Vector2.Distance(min, max) / 2f);
+    }
+
+    /// <returns>Only the points that the shape needs.</returns>
+    private static Vector2[] Simplify(Vector2[] points)
+    {
+        var kept = new List<Vector2> { points[0] };
+        Simplify(points, kept);
+
+        return [.. kept];
     }
 
     /// <summary>
@@ -235,4 +274,13 @@ internal sealed class MapImage
         Simplify(points[..(furthest + 1)], kept);
         Simplify(points[furthest..], kept);
     }
+
+    /// <summary>A whole street with all of its points.</summary>
+    /// <param name="Name">What the sign says.</param>
+    /// <param name="Points">Its course in meters.</param>
+    /// <param name="Structures">What carries it from each point to the next one.</param>
+    /// <param name="Width">Its width in meters.</param>
+    /// <param name="IsShortcut">Whether it is dashed.</param>
+    private sealed record Course(
+        string Name, Vector2[] Points, RoadStructure[] Structures, float Width, bool IsShortcut);
 }

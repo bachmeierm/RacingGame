@@ -897,6 +897,8 @@ bewusst eng:
   ausblenden, jede Anzeige sagt nur, was gerade gilt.
 - **Karten:** `MapImage` vereinfacht die Straßen beim Laden zu Linien, `MapPainter` zeichnet sie samt Route und Orten.
   Die Linien werden am runden Rand abgeschnitten, denn Dear ImGui kann nur Rechtecke abschneiden.
+- **Ebenen auf der Karte:** Tunnel liegen blass unter allen anderen Straßen, Brücken mit breiter dunkler Kante darüber.
+  So sieht eine Brücke nicht wie eine Kreuzung aus. Die Route liegt immer obenauf, damit man sie nie verliert.
 - **Route:** `MapRoute` folgt denselben kürzesten Wegen, die auch Gegner und Polizei nutzen. `RouteGuide` sucht sie im
   Rennen mehrmals pro Sekunde neu, sie beginnt also immer beim Spieler.
 - **Große Karte:** Sie hält die Simulation an und ersetzt die übrigen Anzeigen. Straßennamen stehen entlang ihrer
