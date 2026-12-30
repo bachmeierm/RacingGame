@@ -20,6 +20,10 @@ public sealed class RoadMap
     // Finding a place looks at every n-th cross-section first.
     private const int SearchStep = 8;
 
+    // Another road above or below seems this many times further away. The edge of a wide road can be further away from
+    // its middle than from the road below it.
+    private const float HeightWeight = 3f;
+
     private readonly MapWay[] ways;
     private readonly int streetWayCount;
     private readonly int[][] waysFrom;
@@ -129,10 +133,18 @@ public sealed class RoadMap
             : ways[from.Way].Length - start + distances[from.Way * ways.Length + to.Way] + end;
     }
 
-    /// <summary>Finds the closest road. Does not allocate memory.</summary>
+    /// <summary>Finds the closest road on the level of a place. Does not allocate memory.</summary>
     /// <param name="position">The place.</param>
     /// <param name="direction">The way of the road that fits this direction better is the result.</param>
-    public MapPlace Find(WorldPosition position, Vector3 direction)
+    public MapPlace Find(WorldPosition position, Vector3 direction) => Find(position, direction, HeightWeight);
+
+    /// <summary>Finds the closest road for a place whose height is not known, like one on a map.</summary>
+    /// <param name="position">The place. Its height does not count.</param>
+    /// <param name="direction">The way of the road that fits this direction better is the result.</param>
+    public MapPlace FindFromAbove(WorldPosition position, Vector3 direction) =>
+        Find(position, direction, heightWeight: 0f);
+
+    private MapPlace Find(WorldPosition position, Vector3 direction, float heightWeight)
     {
         var closestWay = 0;
         var closestSample = 0;
@@ -156,7 +168,9 @@ public sealed class RoadMap
 
             for (var i = Math.Max(first, 0); i <= Math.Min(last, samples.Length - 1); i += step)
             {
-                var distance = (samples[i].Center - position).LengthSquared();
+                var offset = samples[i].Center - position;
+                offset.Y *= heightWeight;
+                var distance = offset.LengthSquared();
 
                 if (distance < closestDistance)
                 {

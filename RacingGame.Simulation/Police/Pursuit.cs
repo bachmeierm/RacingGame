@@ -48,8 +48,7 @@ public sealed class Pursuit(PoliceSettings settings)
             LastKnownPosition = observation.Position;
         }
 
-        var isHeld = observation.Distance < settings.CaughtDistance &&
-                     observation.Speed < settings.CaughtSpeedKmh / 3.6f;
+        var isHeld = observation.IsInReach && observation.Speed < settings.CaughtSpeedKmh / 3.6f;
         caughtTime = isHeld ? caughtTime + PhysicsWorld.TimeStep : 0f;
         IsHidden = observation.IsHidden && State == PursuitState.Search;
         UpdateEscape(observation.Distance > settings.EscapeDistance, heatLevel);

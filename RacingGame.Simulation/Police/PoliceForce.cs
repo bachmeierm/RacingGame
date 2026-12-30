@@ -320,6 +320,7 @@ public sealed class PoliceForce
         var body = player.Body;
         var speed = body.LinearVelocity.Length();
         var isSeen = false;
+        var isInReach = false;
         var distance = float.PositiveInfinity;
 
         foreach (var car in hunters)
@@ -327,6 +328,7 @@ public sealed class PoliceForce
             if (IsReady(car))
             {
                 isSeen |= car.IsSeeing;
+                isInReach |= car.IsInReach;
                 distance = MathF.Min(distance, car.DistanceToPlayer);
             }
         }
@@ -338,7 +340,8 @@ public sealed class PoliceForce
             distance,
             speed,
             body.Pose.Position,
-            IsInHidingPlace(body.Pose.Position));
+            IsInHidingPlace(body.Pose.Position),
+            isInReach);
     }
 
     private bool IsInHidingPlace(WorldPosition position)

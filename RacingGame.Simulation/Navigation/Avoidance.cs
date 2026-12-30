@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Simulation.Drivers;
+using RacingGame.Simulation.Roads;
 using RacingGame.Simulation.Vehicles;
 
 namespace RacingGame.Simulation.Navigation;
@@ -155,12 +156,13 @@ internal static class Avoidance
 
         closest = FindPoint(tracker, body.Pose.Position, range);
         ref readonly var point = ref tracker.Line.Points[closest];
-        var offset = body.Pose.Position - point.Position;
 
-        if (MathF.Abs(offset.Y) > LineTracker.MaxHeightDifference)
+        if (!RoadLevel.IsSame(body.Pose.Position, point.Position))
         {
             return false;
         }
+
+        var offset = body.Pose.Position - point.Position;
 
         // The size of the turned car along and across the line.
         var forward = Vector3.Transform(-Vector3.UnitZ, body.Pose.Orientation);
