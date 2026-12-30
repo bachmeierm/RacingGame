@@ -1,17 +1,41 @@
 namespace RacingGame.Audio;
 
-/// <summary>Lets the boost roar and the exhaust backfire.</summary>
+/// <summary>
+/// Lets the boost inject its pressure with a rising whine and escape with a hiss, and the exhaust backfire.
+/// </summary>
 /// <remarks>The members may be used by another thread than the one that renders.</remarks>
 public sealed class ExhaustSynthesizer : ISynthesizer
 {
-    private const float RoarFrequency = 260f;
-    private const float RoarStrength = 3.2f;
-    private const float HissFrequency = 5000f;
-    private const float HissStrength = 0.35f;
+    // The pressure builds up at this rate in 1/s, and the whine rises with it, in Hz.
+    private const float PressureRate = 5f;
+    private const float LowestWhine = 420f;
+    private const float HighestWhine = 1750f;
+    private const float WhineStrength = 0.17f;
 
-    // The flame flutters.
-    private const float FlutterFrequency = 28f;
-    private const float FlutterAmount = 0.5f;
+    // A second, slightly different tone and one an octave above make the whine live.
+    private const float SecondTone = 1.008f;
+    private const float OctaveStrength = 0.45f;
+
+    // The push that is felt more than heard, in Hz.
+    private const float PushFrequency = 68f;
+    private const float PushStrength = 0.26f;
+
+    // The flame itself, just enough that the tones do not sound like an instrument.
+    private const float FlameFrequency = 320f;
+    private const float FlameStrength = 0.9f;
+
+    // The rest of the pressure escapes at the end. The hiss gets duller, in Hz.
+    private const float ReleaseDecay = 0.22f;
+    private const float ReleaseStrength = 0.75f;
+    private const float ReleaseLowest = 1800f;
+    private const float ReleaseHighest = 9000f;
+    private const float SilentRelease = 0.0001f;
+
+    // The boost has started above the upper value and ended below the lower one.
+    private const float BurningBoost = 0.6f;
+    private const float EndedBoost = 0.4f;
+
+    private const float CrackFrequency = 5000f;
 
     // A pop is a crack that turns into a thump.
     private const float CrackDecay = 0.018f;
@@ -24,10 +48,17 @@ public sealed class ExhaustSynthesizer : ISynthesizer
     private volatile float targetBoost;
     private Noise noise = new(0x2545F491);
     private Resonator thump;
-    private LowPass roar;
-    private LowPass hiss;
-    private LowPass flutter;
+    private LowPass flame;
+    private LowPass crackFilter;
+    private LowPass releaseLow;
+    private LowPass releaseHigh;
     private float boost;
+    private float pressure;
+    private float release;
+    private float phase;
+    private float secondPhase;
+    private float pushPhase;
+    private bool isBurning;
     private float crack;
 
     public ExhaustSynthesizer()
@@ -51,25 +82,59 @@ public sealed class ExhaustSynthesizer : ISynthesizer
         var impulse = strength * ThumpStrength;
 
         var crackDecay = MathF.Exp(-1f / (CrackDecay * AudioDevice.SampleRate));
-        var roarAmount = LowPass.GetAmount(RoarFrequency);
-        var hissAmount = LowPass.GetAmount(HissFrequency);
-        var flutterAmount = LowPass.GetAmount(FlutterFrequency);
+        var crackAmount = LowPass.GetAmount(CrackFrequency);
+        var flameAmount = LowPass.GetAmount(FlameFrequency);
         var startBoost = boost;
         boost = targetBoost;
+        DetectEnd();
+        var releaseDecay = MathF.Exp(-1f / (ReleaseDecay * AudioDevice.SampleRate));
+        var releaseLowAmount = LowPass.GetAmount(ReleaseLowest);
+        var releaseHighAmount = LowPass.GetAmount(float.Lerp(ReleaseLowest, ReleaseHighest, MathF.Min(release, 1f)));
 
         for (var i = 0; i < samples.Length; i++)
         {
             var white = noise.Next();
             var currentBoost = float.Lerp(startBoost, boost, (i + 1f) / samples.Length);
+            pressure += (currentBoost - pressure) * PressureRate / AudioDevice.SampleRate;
+            var injection = InjectPressure() + flame.Filter(white, flameAmount) * FlameStrength;
 
-            // Slow noise is very quiet, because it averages many values.
-            var flutters = 1f + Math.Clamp(flutter.Filter(noise.Next(), flutterAmount) * 15f, -1f, 1f) * FlutterAmount;
-            var bright = hiss.Filter(white, hissAmount);
-            var flame = roar.Filter(white, roarAmount) * RoarStrength * flutters + bright * HissStrength;
+            var escaping = releaseHigh.Filter(white, releaseHighAmount);
+            escaping -= releaseLow.Filter(escaping, releaseLowAmount);
+            var bright = crackFilter.Filter(white, crackAmount);
 
-            samples[i] = MathF.Tanh(flame * currentBoost + bright * crack + thump.Advance(impulse));
+            samples[i] = MathF.Tanh(
+                injection * currentBoost + escaping * release * ReleaseStrength +
+                bright * crack + thump.Advance(impulse));
             crack *= crackDecay;
+            release = release > SilentRelease ? release * releaseDecay : 0f;
             impulse = 0f;
         }
+    }
+
+    private void DetectEnd()
+    {
+        if (isBurning && boost < EndedBoost)
+        {
+            isBurning = false;
+            release = MathF.Max(release, pressure);
+        }
+        else if (boost > BurningBoost)
+        {
+            isBurning = true;
+        }
+    }
+
+    /// <returns>The tones of the boost at its current pressure.</returns>
+    private float InjectPressure()
+    {
+        var step = float.Lerp(LowestWhine, HighestWhine, pressure) / AudioDevice.SampleRate;
+        phase = (phase + step) % 1f;
+        secondPhase = (secondPhase + step * SecondTone) % 1f;
+        pushPhase = (pushPhase + PushFrequency / AudioDevice.SampleRate) % 1f;
+
+        var whine = MathF.Sin(phase * MathF.Tau) + MathF.Sin(secondPhase * MathF.Tau) +
+                    MathF.Sin(2f * phase * MathF.Tau) * OctaveStrength;
+
+        return whine * WhineStrength * pressure + MathF.Sin(pushPhase * MathF.Tau) * PushStrength;
     }
 }
