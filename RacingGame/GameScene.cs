@@ -120,6 +120,7 @@ internal sealed class GameScene
     /// player.
     /// </param>
     /// <param name="roadName">The name of the road that leads to the city.</param>
+    /// <param name="hidingPlaces">Where the player escapes from the police sooner. Their walls are not included.</param>
     public GameScene(
         VehicleSettings carSettings,
         BarrierSettings barrierSettings,
@@ -142,7 +143,8 @@ internal sealed class GameScene
         Career? career = null,
         VehicleSettings? opponentCarSettings = null,
         bool hasBoss = false,
-        string roadName = CanyonName)
+        string roadName = CanyonName,
+        HidingPlace[]? hidingPlaces = null)
     {
         this.road = road;
         this.streets = streets;
@@ -224,7 +226,11 @@ internal sealed class GameScene
                     traffic,
                     trafficSettings,
                     policeSettings,
-                    TrafficSeed);
+                    TrafficSeed)
+                {
+                    HidingPlaces = hidingPlaces ?? [],
+                    Breakers = new PursuitBreakers(World)
+                };
 
                 if (career != null)
                 {
@@ -397,6 +403,7 @@ internal sealed class GameScene
         }
 
         World.Step();
+        Police?.Breakers?.Step();
         World.RestoreDistantRoadside(Player.Body.Pose.Position);
 
         if (Location?.Step() == true)

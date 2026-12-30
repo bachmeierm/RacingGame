@@ -36,7 +36,7 @@ internal sealed class Game : IDisposable
     private const int StartMargin = 5;
 
     private readonly SceneObjects objects;
-    private readonly TrackBlock[] blocks;
+    private readonly TrackPlaces places;
     private readonly string roadName;
     private readonly bool hasOpponent;
     private readonly bool hasBoss;
@@ -140,7 +140,7 @@ internal sealed class Game : IDisposable
         hasBoss = track.StartsInCity;
         hasCareer = track.HasOpponent;
         roadName = track.RoadName;
-        blocks = track.Blocks;
+        places = track.Places;
         trafficSettings = new SettingsFile<TrafficSettings>(DataFolder.GetPath("traffic.json")).Load();
         policeSettings = new SettingsFile<PoliceSettings>(DataFolder.GetPath("police.json")).Load();
         streetRaceSettings = new SettingsFile<StreetRaceSettings>(DataFolder.GetPath("street-races.json")).Load();
@@ -493,8 +493,8 @@ internal sealed class Game : IDisposable
             barrierSettings,
             editor.Road,
             editor.Terrain,
-            objects.With(editor.Structures).With(blocks, editor.Terrain),
-            editor.StandingObjects,
+            objects.With(editor.Structures).With(places, editor.Terrain),
+            [.. editor.StandingObjects, .. places.CreateBreakers(editor.Terrain)],
             editor.Nature,
             editor.Streets,
             editor.Buildings,
@@ -510,7 +510,8 @@ internal sealed class Game : IDisposable
             hasCareer ? career : null,
             hasBoss ? maraCar : null,
             hasBoss,
-            roadName);
+            roadName,
+            places.CreateHidingPlaces(editor.Terrain));
 
         // All others drive the stock car.
         result.Player.ApplySettings(tuning.Car);

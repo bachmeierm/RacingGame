@@ -16,8 +16,7 @@ internal sealed record Track(TrackFiles Files, SceneObjects Objects, bool HasOpp
     /// <summary>What the map calls the road.</summary>
     public string RoadName { get; init; } = GameScene.CanyonName;
 
-    /// <summary>Simple blocks in place of buildings.</summary>
-    public TrackBlock[] Blocks { get; init; } = [];
+    public TrackPlaces Places { get; init; } = new([], [], []);
 
     /// <summary>The southern canyon, where the duel takes place, and the quarter at its foot.</summary>
     public static Track CreateCanyon() =>
@@ -40,7 +39,7 @@ internal sealed record Track(TrackFiles Files, SceneObjects Objects, bool HasOpp
             HasCoast: true)
         {
             RoadName = "Lungomare Prova",
-            Blocks = JsonFile.Load<TrackPlaces>(DataFolder.GetPath("prototype-places.json")).Blocks
+            Places = JsonFile.Load<TrackPlaces>(DataFolder.GetPath("prototype-places.json"))
         };
 
     private static TrackFiles GetFiles(string name) => new(

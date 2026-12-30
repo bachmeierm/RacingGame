@@ -94,8 +94,9 @@ public sealed class PoliceCar
 
     /// <summary>Must be called once in every step while the car is active.</summary>
     /// <param name="isTouched">Whether the player touched the car in the last step.</param>
+    /// <param name="isBuried">Whether a pursuit breaker falls on the car.</param>
     /// <returns>True if the car has just become a wreck.</returns>
-    internal bool TakeDamage(bool isTouched)
+    internal bool TakeDamage(bool isTouched, bool isBuried)
     {
         if (IsWrecked)
         {
@@ -103,6 +104,11 @@ public sealed class PoliceCar
         }
 
         damage.Step(Vehicle, isTouched);
+
+        if (isBuried)
+        {
+            damage.Destroy();
+        }
 
         if (!IsWrecked)
         {

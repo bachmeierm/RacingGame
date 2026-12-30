@@ -8,6 +8,7 @@ using RacingGame.Simulation.Physics;
 using RacingGame.Simulation.Police;
 using RacingGame.Simulation.Progress;
 using RacingGame.Simulation.Roads;
+using RacingGame.Simulation.Roadside;
 using RacingGame.Simulation.Streets;
 using RacingGame.Simulation.Traffic;
 using RacingGame.Simulation.Vehicles;
@@ -439,6 +440,45 @@ public sealed class PoliceTests
     }
 
     [Test]
+    public void APursuitBreakerWrecksThePoliceBelowIt()
+    {
+        var place = TestData.GetStreet(Streets, "Viale Magnum").Samples[60];
+        var rack = place.GetPose(0f);
+        rack = rack with
+        {
+            Position = rack.Position + place.Right * 8f,
+            Orientation = rack.Orientation * Quaternion.CreateFromAxisAngle(Vector3.UnitY, -MathF.PI / 2f)
+        };
+        var game = new Chase(seed: 1, heatTime: null, [], PursuitBreakerParts.Create(rack));
+        game.StartPursuit();
+        game.PlacePolice(place, isBackwards: false);
+        var patrol = game.PatrolCar;
+        var wrecks = game.Police.WreckCount;
+
+        game.RamRoadside(0);
+
+        Assert.That(patrol.IsWrecked);
+        Assert.That(game.Police.WreckCount, Is.EqualTo(wrecks + 1));
+    }
+
+    [Test]
+    public void ThePoliceKnowsWhoIsInAHidingPlace()
+    {
+        var game = new Chase(seed: 1);
+        game.StartPursuit();
+        game.HidePlayer();
+        game.Run(seconds: 3f, _ => 0f);
+        Assert.That(game.Police.Pursuit.IsHidden, Is.False);
+
+        var place = new HidingPlace(new Pose(game.PlayerPosition, Quaternion.Identity));
+        game = new Chase(seed: 1, heatTime: null, [], hidingPlaces: [place]);
+        game.StartPursuit();
+        game.HidePlayer();
+        game.Run(seconds: 3f, _ => 0f);
+        Assert.That(game.Police.Pursuit.IsHidden);
+    }
+
+    [Test]
     public void ThePoliceDoesNotAllocate()
     {
         var game = new Chase(seed: 2, heatTime: 1f, []);
@@ -468,7 +508,12 @@ public sealed class PoliceTests
         {
         }
 
-        public Chase(int seed, float? heatTime, StaticBox[] obstacles)
+        public Chase(
+            int seed,
+            float? heatTime,
+            StaticBox[] obstacles,
+            StandingObject[]? breaker = null,
+            HidingPlace[]? hidingPlaces = null)
         {
             random = new Random(seed);
             var start = new VehicleStart(TestData.CarSettings, Streets.GetStartPose(), Vector3.Zero);
@@ -482,7 +527,7 @@ public sealed class PoliceTests
                 [],
                 [Streets.CreateCollision(), RoadProfile.CreateCollision(Canyon), BuildingCollision.Create(Buildings)!],
                 Terrain,
-                roadside: RoadBlock.CreateBarriers());
+                roadside: [.. breaker ?? [], .. RoadBlock.CreateBarriers()]);
             PutPlayerOnStreet();
             traffic = new CityTraffic(
                 Map, world, firstVehicle: 1 + PoliceForce.GetCarCount(TestData.PoliceSettings), TestData.TrafficSettings, seed);
@@ -494,7 +539,11 @@ public sealed class PoliceTests
                 traffic,
                 TestData.TrafficSettings,
                 TestData.PoliceSettings with { HeatTime = heatTime ?? TestData.PoliceSettings.HeatTime },
-                seed);
+                seed)
+            {
+                Breakers = new PursuitBreakers(world),
+                HidingPlaces = hidingPlaces ?? []
+            };
             risk = new RiskyDriving(Map, world, Player);
             var workshop = Workshop.Find(Buildings)!;
             Night = new Night(
@@ -690,6 +739,22 @@ public sealed class PoliceTests
 
         public void PlacePolice(in RoadSample sample, bool isBackwards) =>
             Place(Patrol, sample, isBackwards);
+
+        /// <summary>Lets the player drive into an object and away from it for a second.</summary>
+        public void RamRoadside(int index)
+        {
+            var target = world.Roadside[index].Pose;
+            var forward = Vector3.Transform(-Vector3.UnitZ, target.Orientation);
+            Player.Reset(target with { Position = target.Position + forward * -5f }, forward * 25f);
+            Player.Input = default;
+
+            for (var i = 0; i < StepsPerSecond; i++)
+            {
+                Police.Step(isOnDuty: true);
+                world.Step();
+                Police.Breakers!.Step();
+            }
+        }
 
         /// <returns>What the police does after a crash at a speed that is allowed.</returns>
         public PursuitEvent RamPolice()

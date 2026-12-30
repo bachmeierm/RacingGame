@@ -24,7 +24,8 @@ internal static class TestData
         new SettingsFile<VehicleSettings>(DataFolder.GetPath("test-car.json")).Load();
 
     /// <returns>True for roadside objects that hang or lie higher than any car.</returns>
-    public static bool IsAboveCars(RoadsideKind kind) => kind is RoadsideKind.TunnelLamp;
+    public static bool IsAboveCars(RoadsideKind kind) => kind is RoadsideKind.TunnelLamp or RoadsideKind.BreakerRack or
+        RoadsideKind.BreakerPipe;
 
     public static ChaseCameraSettings CameraSettings { get; } =
         new SettingsFile<ChaseCameraSettings>(DataFolder.GetPath("chase-camera.json")).Load();

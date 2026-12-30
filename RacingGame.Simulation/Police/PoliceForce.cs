@@ -90,6 +90,12 @@ public sealed class PoliceForce
 
     public RoadBlock RoadBlock { get; }
 
+    /// <summary>Where the player escapes sooner.</summary>
+    public HidingPlace[] HidingPlaces { get; init; } = [];
+
+    /// <summary>What the player can let fall onto police cars, or null if there is nothing.</summary>
+    public PursuitBreakers? Breakers { get; init; }
+
     /// <summary>Whether the player has driven over nails. The tires are repaired after the pursuit.</summary>
     public bool HasFlatTires { get; private set; }
 
@@ -247,7 +253,9 @@ public sealed class PoliceForce
             var isTouched = isPlayerTouching && car.DistanceToPlayer < TouchDistance &&
                             car.Vehicle.TryGetHardestContact(out _);
 
-            if (!car.TakeDamage(isTouched))
+            var isBuried = Breakers != null && Breakers.Hits(car.Vehicle.Body.Pose.Position);
+
+            if (!car.TakeDamage(isTouched, isBuried))
             {
                 continue;
             }
@@ -334,7 +342,21 @@ public sealed class PoliceForce
             stepsSinceRam < StepsPerLook || speed > settings.SpeedingKmh / 3.6f,
             distance,
             speed,
-            body.Pose.Position);
+            body.Pose.Position,
+            IsInHidingPlace(body.Pose.Position));
+    }
+
+    private bool IsInHidingPlace(WorldPosition position)
+    {
+        foreach (var place in HidingPlaces)
+        {
+            if (place.Contains(position))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <returns>True for the cars between the normal ones and those of the road block.</returns>

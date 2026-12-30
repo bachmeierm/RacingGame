@@ -62,7 +62,7 @@ internal sealed class PursuitDisplay
 
         canvas.DrawText(
             new Vector2(canvas.Width / 2f, Top + 4f),
-            isChase ? "VERFOLGUNG" : "SIE SUCHEN DICH",
+            isChase ? "VERFOLGUNG" : pursuit.IsHidden ? "VERSTECKT" : "SIE SUCHEN DICH",
             size: 40f,
             isChase ? HudColors.White : HudColors.Amber,
             alignment: 0.5f,

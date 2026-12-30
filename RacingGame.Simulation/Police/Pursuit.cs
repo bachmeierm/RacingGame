@@ -8,7 +8,6 @@ public sealed class Pursuit(PoliceSettings settings)
 {
     private float timeSinceSeen;
     private float caughtTime;
-    private float escapeTime;
 
     public PursuitState State { get; private set; }
 
@@ -19,7 +18,10 @@ public sealed class Pursuit(PoliceSettings settings)
     public float CaughtProgress => Math.Min(caughtTime / settings.CaughtTime, 1f);
 
     /// <summary>How close the player is to having escaped, from 0 to 1.</summary>
-    public float EscapeProgress => Math.Min(escapeTime / settings.EscapeTime, 1f);
+    public float EscapeProgress { get; private set; }
+
+    /// <summary>Whether the police has lost the player, who is in a hiding place.</summary>
+    public bool IsHidden { get; private set; }
 
     /// <summary>Must be called once in every step.</summary>
     public PursuitEvent Step(in PoliceObservation observation)
@@ -47,7 +49,8 @@ public sealed class Pursuit(PoliceSettings settings)
         var isHeld = observation.Distance < settings.CaughtDistance &&
                      observation.Speed < settings.CaughtSpeedKmh / 3.6f;
         caughtTime = isHeld ? caughtTime + PhysicsWorld.TimeStep : 0f;
-        escapeTime = observation.Distance > settings.EscapeDistance ? escapeTime + PhysicsWorld.TimeStep : 0f;
+        IsHidden = observation.IsHidden && State == PursuitState.Search;
+        UpdateEscape(observation.Distance > settings.EscapeDistance);
 
         if (caughtTime >= settings.CaughtTime)
         {
@@ -55,7 +58,7 @@ public sealed class Pursuit(PoliceSettings settings)
             return PursuitEvent.Caught;
         }
 
-        if (escapeTime >= settings.EscapeTime)
+        if (EscapeProgress >= 1f)
         {
             End();
             return PursuitEvent.Escaped;
@@ -70,6 +73,17 @@ public sealed class Pursuit(PoliceSettings settings)
         State = PursuitState.None;
         timeSinceSeen = 0f;
         caughtTime = 0f;
-        escapeTime = 0f;
+        EscapeProgress = 0f;
+        IsHidden = false;
+    }
+
+    private void UpdateEscape(bool isAway)
+    {
+        // Whoever is hidden and far away takes the shorter time.
+        var time = IsHidden && isAway ? Math.Min(settings.HiddenEscapeTime, settings.EscapeTime)
+            : IsHidden ? settings.HiddenEscapeTime
+            : settings.EscapeTime;
+
+        EscapeProgress = IsHidden || isAway ? Math.Min(EscapeProgress + PhysicsWorld.TimeStep / time, 1f) : 0f;
     }
 }

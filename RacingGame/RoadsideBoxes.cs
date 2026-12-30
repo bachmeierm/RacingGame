@@ -90,6 +90,18 @@ internal static class RoadsideBoxes
                 PropBoxes.AddGatePlank(ref writer, isLit);
                 break;
 
+            case RoadsideKind.BreakerPost:
+                PropBoxes.AddBreakerPost(ref writer);
+                break;
+
+            case RoadsideKind.BreakerRack:
+                PropBoxes.AddBreakerRack(ref writer, isLit);
+                break;
+
+            case RoadsideKind.BreakerPipe:
+                PropBoxes.AddBreakerPipe(ref writer);
+                break;
+
             case RoadsideKind.PoliceBarrier:
                 AddPoliceBarrier(ref writer);
                 break;

@@ -22,5 +22,6 @@
   "caughtDistance": 7,
   "caughtSpeedKmh": 5,
   "escapeTime": 10,
+  "hiddenEscapeTime": 5,
   "escapeDistance": 200
 }

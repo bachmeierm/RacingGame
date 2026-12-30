@@ -59,5 +59,14 @@ public enum RoadsideKind
     TunnelLamp,
 
     /// <summary>One plank of the gate before a shortcut, with a warning light. It follows from the streets.</summary>
-    GatePlank
+    GatePlank,
+
+    /// <summary>A post of a pursuit breaker. Knocking it over lets everything above fall.</summary>
+    BreakerPost,
+
+    /// <summary>The frame on the posts of a pursuit breaker.</summary>
+    BreakerRack,
+
+    /// <summary>A pipe on the rack of a pursuit breaker.</summary>
+    BreakerPipe
 }

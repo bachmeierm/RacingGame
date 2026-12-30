@@ -25,20 +25,21 @@ internal sealed record SceneObjects
     /// <summary>What the <see cref="Collisions"/> look like.</summary>
     public SceneMesh[] Meshes { get; init; } = [];
 
-    /// <returns>These objects together with simple blocks on the ground.</returns>
-    public SceneObjects With(ReadOnlySpan<TrackBlock> blocks, HeightField terrain)
+    /// <returns>These objects together with the blocks and hiding places of a track.</returns>
+    public SceneObjects With(TrackPlaces places, HeightField terrain)
     {
-        var boxes = new StaticBox[blocks.Length];
-
-        for (var i = 0; i < boxes.Length; i++)
-        {
-            boxes[i] = blocks[i].CreateBox(terrain);
-        }
+        StaticBox[] blocks = [.. places.Blocks.Select(block => block.CreateBox(terrain))];
+        StaticBox[] walls = [.. places.CreateHidingPlaces(terrain).SelectMany(place => place.CreateBoxes())];
 
         return this with
         {
-            Boxes = [.. Boxes, .. boxes],
-            BoxColors = [.. BoxColors, .. Enumerable.Repeat(TrackBlock.Color, boxes.Length)]
+            Boxes = [.. Boxes, .. blocks, .. walls],
+            BoxColors =
+            [
+                .. BoxColors,
+                .. Enumerable.Repeat(TrackBlock.Color, blocks.Length),
+                .. Enumerable.Repeat(TrackPlaces.HidingPlaceColor, walls.Length)
+            ]
         };
     }
 

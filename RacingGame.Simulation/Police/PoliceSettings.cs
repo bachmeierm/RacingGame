@@ -95,6 +95,11 @@ public sealed record PoliceSettings
     [ValueRange(1f, 60f, "s")]
     public required float EscapeTime { get; init; }
 
+    /// <summary>The player escapes after standing unseen in a hiding place for this time, no matter how close the police is.
+    /// </summary>
+    [ValueRange(1f, 60f, "s")]
+    public required float HiddenEscapeTime { get; init; }
+
     /// <summary>The distance to the nearest police car that counts as far away.</summary>
     [ValueRange(50f, 1000f, "m")]
     public required float EscapeDistance { get; init; }
