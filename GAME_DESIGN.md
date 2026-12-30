@@ -89,7 +89,8 @@ Regeln: nichts erscheint im Sichtfeld, Sperren werden per Funk angekündigt, Ent
 
 Startwerte für die erste Verfolgung, später einstellbar:
 - **Gefasst:** Der Spieler steht drei Sekunden fast still, und ein Verfolger ist direkt daneben.
-- **Entkommen:** Der Abstand beträgt zehn Sekunden lang mehr als 200 m.
+- **Entkommen:** Der Abstand beträgt lange genug mehr als 200 m: 20 Sekunden bei Heat 1, je Stufe 15 mehr. Je mehr Heat,
+  desto länger. In einem Versteck geht es viermal so schnell, damit sich der Weg dorthin lohnt.
 
 ## Fahrphysik
 Arcade mit Gewicht, Drift, Boost. Controller zuerst.

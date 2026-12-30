@@ -83,14 +83,22 @@ public sealed record PoliceSettings
     [ValueRange(1f, 30f, "km/h")]
     public required float CaughtSpeedKmh { get; init; }
 
-    /// <summary>The player escapes after being far away from all police cars for this time.</summary>
-    [ValueRange(1f, 60f, "s")]
+    /// <summary>
+    /// At the first heat level, the player escapes after being far away from all police cars for this time.
+    /// </summary>
+    [ValueRange(1f, 120f, "s")]
     public required float EscapeTime { get; init; }
 
-    /// <summary>The player escapes after standing unseen in a hiding place for this time, no matter how close the police is.
+    /// <summary>How much longer it takes with each further heat level.</summary>
+    [ValueRange(0f, 60f, "s")]
+    public required float EscapeTimePerHeatLevel { get; init; }
+
+    /// <summary>
+    /// How many times faster the player escapes while standing unseen in a hiding place, no matter how close the police
+    /// is.
     /// </summary>
-    [ValueRange(1f, 60f, "s")]
-    public required float HiddenEscapeTime { get; init; }
+    [ValueRange(1f, 20f)]
+    public required float HidingFactor { get; init; }
 
     /// <summary>The distance to the nearest police car that counts as far away.</summary>
     [ValueRange(50f, 1000f, "m")]

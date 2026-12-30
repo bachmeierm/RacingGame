@@ -19,7 +19,8 @@
   "caughtTime": 3,
   "caughtDistance": 7,
   "caughtSpeedKmh": 5,
-  "escapeTime": 10,
-  "hiddenEscapeTime": 5,
+  "escapeTime": 20,
+  "escapeTimePerHeatLevel": 15,
+  "hidingFactor": 4,
   "escapeDistance": 200
 }
