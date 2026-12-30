@@ -159,6 +159,10 @@ internal sealed class GameScene
             .. objects.ParkedCars.Select(pose => new VehicleStart(carSettings, pose, Vector3.Zero))
         ];
 
+        // Only somebody with a career has something to do there.
+        var workshop = career == null || policeCount == 0 ? null : Workshop.Find(buildings);
+        var gate = workshop?.CreateGate();
+
         World = new GameWorld(
             objects.Boxes,
             cars,
@@ -167,7 +171,8 @@ internal sealed class GameScene
                 RoadProfile.CreateCollision(road),
                 .. CreateCityCollision(streets, buildings),
                 .. objects.Collisions,
-                .. NatureCollision.Create(nature)
+                .. NatureCollision.Create(nature),
+                .. gate == null ? [] : new[] { gate }
             ],
             terrain,
             BreakableRails.CreateParts(road),
@@ -219,7 +224,10 @@ internal sealed class GameScene
 
                 if (career != null)
                 {
-                    Night = new Night(Player, RiskyDriving, Police, new Hideout(map, career.Settings), career);
+                    var hideout = workshop == null || gate == null
+                        ? throw new ArgumentException("The city has no workshop.")
+                        : new Hideout(workshop, gate, Player);
+                    Night = new Night(RiskyDriving, Police, hideout, career);
                 }
             }
 
@@ -343,7 +351,9 @@ internal sealed class GameScene
     }
 
     /// <summary>Advances the world by one step.</summary>
-    /// <returns>True if the player was caught and stands at the edge of the quarter now.</returns>
+    /// <returns>
+    /// True if the player was moved, because the police has caught them or because they have entered the workshop.
+    /// </returns>
     public bool Step()
     {
         var hasWonStreetRace = StepRaces();
@@ -368,14 +378,14 @@ internal sealed class GameScene
         }
 
         RiskyDriving?.Step();
-        Night?.Step(pursuit);
+        var hasEntered = Night?.Step(pursuit, IsInRace) == true;
 
         if (hasWonStreetRace)
         {
             Night?.Career.WinRace(StreetRaces!.CurrentEvent!.Plan);
         }
 
-        return isCaught;
+        return isCaught || hasEntered;
     }
 
     /// <summary>
@@ -385,6 +395,11 @@ internal sealed class GameScene
     /// <returns>True if the player was moved.</returns>
     public bool TryStartRace()
     {
+        if (IsInWorkshop)
+        {
+            return false;
+        }
+
         if (StreetRaces?.Current is { } race)
         {
             if (race.Phase == StreetRacePhase.Intro)
@@ -462,6 +477,9 @@ internal sealed class GameScene
     /// <summary>Whether the camera shows the cars at the start of a race in the city.</summary>
     public bool IsInIntro => StreetRaces?.Current is { Phase: StreetRacePhase.Intro };
 
+    /// <summary>Whether the car stands in the workshop and does not drive.</summary>
+    public bool IsInWorkshop => Night is { Hideout.IsOccupied: true };
+
     /// <summary>Whether a race in the city or a duel is not decided yet.</summary>
     public bool IsInRace =>
         StreetRaces?.Current is { Phase: not StreetRacePhase.Finished } ||
@@ -522,7 +540,7 @@ internal sealed class GameScene
     /// <returns>False if the player must not recover now.</returns>
     public bool TryRecoverPlayer()
     {
-        if (Race is { CanRecover: false } || StreetRaces?.Current is { IsWaiting: true })
+        if (IsInWorkshop || Race is { CanRecover: false } || StreetRaces?.Current is { IsWaiting: true })
         {
             return false;
         }
@@ -606,8 +624,7 @@ internal sealed class GameScene
 
         if (Night != null)
         {
-            HideoutMarker.Write(Night.Hideout, cameraPosition, instances.AsSpan(next, HideoutMarker.Count));
-            next += HideoutMarker.Count;
+            next += HideoutView.Write(Night.Hideout, cameraPosition, instances.AsSpan(next));
         }
 
         if (Boss is { Career.IsMaraUnlocked: true } && Race is { Duel: null })
@@ -808,7 +825,7 @@ internal sealed class GameScene
         instances = new BoxInstance[
             objects.Boxes.Length + World.Props.Length +
             (Torches == null ? 0 : Torches.Count) + roadsideView.InstanceCapacity + postCount +
-            GameWorld.MaxFragmentCount + SpikeStripCount + HideoutMarker.Count +
+            GameWorld.MaxFragmentCount + SpikeStripCount + HideoutView.MaxCount +
             (StreetRaces == null ? 0 : StreetRaceMarkers.GetCapacity(StreetRaces)) + BossMarkerCount];
     }
 

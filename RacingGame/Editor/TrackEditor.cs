@@ -362,11 +362,16 @@ internal sealed class TrackEditor
     {
         var blocks = BuildingPlanner.Place(network, plan.Blocks, Terrain, buildingSettings);
         Buildings = [.. blocks.SelectMany(buildings => buildings)];
-        var lamps = StreetLampPlanner.Place(network);
-        cityPlants = PlantingPlanner.Place(network, plan.Blocks, blocks, Terrain, lamps);
-        streetObjects =
-            [.. lamps, .. StreetPropPlanner.Place(network, plan.Blocks, lamps, cityPlants, blocks[^1])];
+        var workshop = Workshop.Find(Buildings);
+        var lamps = Array.FindAll(StreetLampPlanner.Place(network), item => !IsInDriveway(item.Pose.Position));
+        cityPlants = Array.FindAll(
+            PlantingPlanner.Place(network, plan.Blocks, blocks, Terrain, lamps),
+            plant => !IsInDriveway(plant.Position));
+        var props = StreetPropPlanner.Place(network, plan.Blocks, lamps, cityPlants, blocks[^1]);
+        streetObjects = [.. lamps, .. props.Where(item => !IsInDriveway(item.Pose.Position))];
         meshes.ShowBuildings(blocks);
+
+        bool IsInDriveway(WorldPosition position) => workshop?.IsInDriveway(position) == true;
     }
 
     private void ShowChanges()

@@ -102,6 +102,9 @@ public sealed class TriangleMesh
     /// </summary>
     public bool BlocksRays { get; init; } = true;
 
+    /// <summary>Whether the mesh is there at all. Only for things that come and go as a whole, like a gate.</summary>
+    public bool IsSolid { get; set; } = true;
+
     /// <summary>True if parts of the mesh can break.</summary>
     internal bool HasPieces => isPieceBroken.Length > 0;
 

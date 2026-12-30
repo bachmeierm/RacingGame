@@ -79,32 +79,15 @@ public sealed class PoliceTests
         game.Night.Career.AddWreck();
         game.StartPursuit();
         var tonight = game.Night.Career.Respect.Tonight;
-        game.EnterHideout(speed: 0f);
-        Assert.That(game.Night.IsHideoutLocked);
+        game.EnterHideout();
+        Assert.That(game.Night.Hideout.IsOccupied, Is.False);
         Assert.That(game.Night.Career.Respect.Saved, Is.Zero);
 
-        // Just driving through is not enough.
         game.Police.Step(isOnDuty: false);
-        game.EnterHideout(speed: 10f);
-        Assert.That(game.Night.Career.Respect.Saved, Is.Zero);
-
-        game.EnterHideout(speed: 0f);
+        game.EnterHideout();
+        Assert.That(game.Night.Hideout.IsOccupied);
         Assert.That(game.Night.Career.Respect.Saved, Is.GreaterThanOrEqualTo(tonight));
         Assert.That(game.Night.Career.Respect.Tonight, Is.Zero);
-    }
-
-    [Test]
-    public void TheHideoutIsOnTheStreetWhereItWasPlaced()
-    {
-        var position = new Chase(seed: 1).Night.Hideout.Pose.Position;
-        var closest = Streets.FindClosestRoad(position, Canyon);
-        var sample = closest.Samples[closest.FindClosestSample(position)];
-        var offset = new Vector2(
-            (float)position.X - TestData.ProgressSettings.HideoutX,
-            (float)position.Z - TestData.ProgressSettings.HideoutZ);
-
-        Assert.That(sample.IsOnSurface(position));
-        Assert.That(offset.Length(), Is.LessThan(15f));
     }
 
     [Test]
@@ -513,11 +496,11 @@ public sealed class PoliceTests
                 TestData.PoliceSettings with { HeatTime = heatTime ?? TestData.PoliceSettings.HeatTime },
                 seed);
             risk = new RiskyDriving(Map, world, Player);
+            var workshop = Workshop.Find(Buildings)!;
             Night = new Night(
-                Player,
                 risk,
                 Police,
-                new Hideout(Map, TestData.ProgressSettings),
+                new Hideout(workshop, workshop.CreateGate(), Player),
                 new Career(TestData.ProgressSettings, []));
             driver = new RouteDriver(
                 Map,
@@ -685,16 +668,17 @@ public sealed class PoliceTests
         }
 
         /// <summary>Puts the player into the hideout for a short moment.</summary>
-        public void EnterHideout(float speed)
+        public void EnterHideout()
         {
-            var pose = Night.Hideout.StartPose;
-            Player.Reset(pose, Vector3.Transform(-Vector3.UnitZ, pose.Orientation) * speed);
+            PutPlayerOnStreet();
+            Night.Step(PursuitEvent.None, isRacing: false);
+            Player.Reset(Night.Hideout.StartPose, Vector3.Zero);
             Player.Input = default;
 
             for (var i = 0; i < StepsPerSecond / 4; i++)
             {
                 world.Step();
-                Night.Step(PursuitEvent.None);
+                Night.Step(PursuitEvent.None, isRacing: false);
             }
         }
 
@@ -745,7 +729,7 @@ public sealed class PoliceTests
             {
                 var result = Police.Step(isOnDuty: true);
                 world.Step();
-                Night.Step(result);
+                Night.Step(result, isRacing: false);
             }
         }
 
@@ -1024,7 +1008,7 @@ public sealed class PoliceTests
             var result = Police.Step(isOnDuty: true);
             world.Step();
             risk.Step();
-            Night.Step(result);
+            Night.Step(result, isRacing: false);
 
             return result;
         }

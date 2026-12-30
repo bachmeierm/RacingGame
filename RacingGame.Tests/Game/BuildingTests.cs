@@ -56,14 +56,19 @@ public sealed class BuildingTests
                     {
                         // Walls meet each other and houses at the corners of the block.
                         var hasWall = IsWall(buildings[j]) || IsWall(buildings[k]);
+                        var hasRoof = IsWorkshopRoof(buildings[j]) || IsWorkshopRoof(buildings[k]);
                         Assert.That(
-                            j == k || hasWall || !IsInside(buildings[k], corner, margin: -0.05f),
+                            j == k || hasWall || hasRoof || !IsInside(buildings[k], corner, margin: -0.05f),
                             $"{buildings[j]}, {buildings[k]}");
                     }
                 }
             }
         }
     }
+
+    /// <returns>True for the roof and the beam above the gate, below which its other parts stand.</returns>
+    private static bool IsWorkshopRoof(in Building building) =>
+        building is { Clearance: > 0f, Kind: BuildingKind.Workshop or BuildingKind.LandmarkPart };
 
     [Test]
     public void NoStreetFrontHasAHole()
@@ -138,7 +143,8 @@ public sealed class BuildingTests
     {
         for (var i = 0; i < blocks.Length; i++)
         {
-            var arches = Array.FindAll(blocks[i], building => building.Clearance > 0f);
+            var arches = Array.FindAll(
+                blocks[i], building => building.Clearance > 0f && building.Kind != BuildingKind.Workshop);
 
             if (arches.Length == 0)
             {
@@ -203,7 +209,9 @@ public sealed class BuildingTests
         // Those that do not fit into their block would be missing.
         Assert.That(places.Select(place => place.Building.Kind), Is.Unique);
         Assert.That(places, Has.Count.EqualTo(plan.Landmarks.Length));
-        Assert.That(places.Select(place => place.Style), Is.EquivalentTo(Enum.GetValues<BlockStyle>()));
+        Assert.That(
+            places.Where(place => place.Building.Kind != BuildingKind.Workshop).Select(place => place.Style),
+            Is.EquivalentTo(Enum.GetValues<BlockStyle>()));
     }
 
     [Test]

@@ -170,6 +170,10 @@ internal static class BuildingMeshes
                 LandmarkShapes.AddMansion(builder, building);
                 break;
 
+            case BuildingKind.Workshop:
+                WorkshopShape.Add(builder, building);
+                break;
+
             case BuildingKind.LandmarkPart:
                 break;
 

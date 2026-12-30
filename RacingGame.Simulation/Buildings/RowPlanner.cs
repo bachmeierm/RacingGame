@@ -39,6 +39,9 @@ internal sealed class RowPlanner(LotPlan plan, BuildingKind kind, BuildingKind w
     private const float PortalHeight = 1.3f;
     private const float PortalHalfDepth = 0.4f;
 
+    // How far the front of a landmark may be away from the row to be a part of it.
+    private const float LandmarkReach = 0.7f;
+
     // Neighbors have different looks, no matter how many a kind has.
     private const int LookCount = 60;
     private const uint SeedsPerLook = 7;
@@ -59,26 +62,46 @@ internal sealed class RowPlanner(LotPlan plan, BuildingKind kind, BuildingKind w
             return;
         }
 
-        var corners = FindCorners(line);
+        var taken = FindLandmarks(line);
 
-        if (corners.Count == 0)
+        // The corners first, because everybody sees them.
+        foreach (var corner in FindCorners(line))
+        {
+            AddBuilding(line, corner - cornerHalfWidth, 2f * cornerHalfWidth);
+            taken.Add((corner - cornerHalfWidth, corner + cornerHalfWidth));
+        }
+
+        if (taken.Count == 0)
         {
             FillRun(line, 0f, line.Length);
             return;
         }
 
-        // The corners first, because everybody sees them.
-        foreach (var corner in corners)
+        taken.Sort();
+
+        for (var i = 0; i < taken.Count; i++)
         {
-            AddBuilding(line, corner - cornerHalfWidth, 2f * cornerHalfWidth);
+            var next = (i + 1) % taken.Count;
+            FillRun(line, taken[i].End, taken[next].Start + (next == 0 ? line.Length : 0f));
+        }
+    }
+
+    /// <returns>Where a landmark is already a part of the row, in distances along the line.</returns>
+    private List<(float Start, float End)> FindLandmarks(ClosedLine line)
+    {
+        var result = new List<(float Start, float End)>();
+
+        foreach (var lot in plan.Lots)
+        {
+            if (lot.Kind != BuildingKind.LandmarkPart &&
+                line.TryFind(lot.GetCorner(3), LandmarkReach, out var start) &&
+                line.TryFind(lot.GetCorner(2), LandmarkReach, out var end))
+            {
+                result.Add((start, end < start ? end + line.Length : end));
+            }
         }
 
-        for (var i = 0; i < corners.Count; i++)
-        {
-            var next = (i + 1) % corners.Count;
-            var end = corners[next] - cornerHalfWidth + (next == 0 ? line.Length : 0f);
-            FillRun(line, corners[i] + cornerHalfWidth, end);
-        }
+        return result;
     }
 
     /// <returns>Where the block has corners to the outside, in their order along the line.</returns>

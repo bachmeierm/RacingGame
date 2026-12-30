@@ -21,5 +21,8 @@ public enum LandmarkKind
     Pagoda,
 
     /// <summary>The clock tower of the university.</summary>
-    BellTower
+    BellTower,
+
+    /// <summary>The hideout of the player, which cars can enter. It belongs into a row at a street.</summary>
+    Workshop
 }

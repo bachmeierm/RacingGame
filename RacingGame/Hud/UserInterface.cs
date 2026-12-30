@@ -181,6 +181,12 @@ internal sealed class UserInterface : IDisposable
 
     private void DrawDisplays(GameScene scene)
     {
+        if (scene.IsInWorkshop)
+        {
+            WorkshopScreen.Draw(canvas, scene.Night!.Career);
+            return;
+        }
+
         if (scene.IsInIntro)
         {
             StreetRaceDisplay.DrawIntro(canvas, scene.StreetRaces!.CurrentEvent!.Plan);

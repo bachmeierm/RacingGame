@@ -635,7 +635,7 @@ bewusst eng:
 ### Geld, Zonen und Spielstand
 - **Regeln:** `Career` ist der Fortschritt: Respekt, Geld, gewonnene Rennen und die Zonen, die daraus folgen. `Loot` ist
   ein Betrag, den man nachts sammelt, verliert oder sichert. `Night` übersetzt, was im Viertel passiert, in diese
-  Regeln. `Hideout` ist der Ort zum Sichern.
+  Regeln. `Hideout` ist die Werkstatt, in der alles gesichert wird.
 - **Respekt:** Flucht 100 je Heat-Stufe, zerstörter Streifenwagen 50, knapp vorbei 5, gewonnenes Rennen 300.
   Gegenverkehr bringt nur Boost, sonst wäre stures Fahren auf der falschen Seite der einfachste Weg.
 - **Geld:** 2 $ je Punkt Respekt, dazu das Preisgeld der Rennen von 500 bis 2200 $. Wer ein Rennen erneut gewinnt,
@@ -644,15 +644,28 @@ bewusst eng:
 - **Zonen:** Eine Zone gehört dem, der alle ihre Rennen gewonnen hat. Ein Sieg ist sofort gespeichert und geht nie
   verloren, das Preisgeld dagegen gehört bis zum Unterschlupf zur Beute der Nacht. Wer Mara besiegt hat, besitzt alles.
 - **Alle Beträge sind vorläufig** und stehen in `Data/progress.json`, die Preisgelder bei den Rennen.
-- **Unterschlupf:** eine markierte Stelle am rechten Rand der Straße, die dem Ort in `Data/progress.json` am nächsten
-  ist. So bleibt er befahrbar, auch wenn sich die Straßen im Editor ändern. Wer dort ohne Verfolger anhält, sichert
-  sofort.
-- **Start:** Das Spiel beginnt am Unterschlupf, `--canyon` startet oben im Canyon.
+- **Start:** Das Spiel beginnt in der Werkstatt, `--canyon` startet oben im Canyon.
 - **Spielstand:** `%LOCALAPPDATA%\Nightshift\save.json`, außerhalb des Repositorys. Er enthält gesicherten Respekt
   und gesichertes Geld, gewonnene Rennen und den Sieg gegen Mara. Ältere Dateien laden weiter. Wer das Spiel beendet,
   verliert die Beute der Nacht. Geschrieben wird beim Sichern im Stand und nach einem gewonnenen Rennen oder Duell.
   Das sind neben dem Laden und dem Start eines Rennens die einzigen Stellen im Spiel, die Speicher anfordern dürfen.
 - **Beschädigte Datei:** Das Spiel startet nicht und nennt die Datei, statt sie stillschweigend zu überschreiben.
+
+### Werkstatt
+- **Gebäude:** ein Wahrzeichen am Hafen gegenüber der Neon-Allee, das in der Straßenfront steht. `Workshop` kennt die
+  Maße. Wände, Dach und Boden sind einzelne feste Teile, deshalb kann man wirklich hineinfahren. Der Platz ist eben,
+  sonst gäbe es am Tor eine Stufe. Boden und Einfahrt liegen auf Höhe des Gehwegs, sonst schlägt die Front beim
+  Herausfahren an dessen Kante an.
+- **Einfahrt:** Lampen, Pflanzen und Gegenstände vor dem Tor lässt der `TrackEditor` weg.
+- **Tor:** `Hideout` öffnet es für jeden, der näher als 42 m kommt. Bei Verfolgung und im Rennen bleibt es zu. Wer mit
+  Verfolgern drinnen steht, kann es nicht schließen, sonst wäre die Werkstatt ein sicheres Versteck. Das Tor ist ein
+  eigenes Netz in der Physik, das als Ganzes verschwindet.
+- **Betreten:** Sobald das Auto ganz drin ist, wird gesichert, und es steht mit der Front zum Tor in der Mitte. Eine
+  kurze Blende verdeckt das. So muss man nicht rangieren, und jede Kamerafahrt beginnt gleich.
+- **Die Simulation läuft weiter**, das Auto ist nur festgehalten. Dadurch gibt es keinen Ladebildschirm und keinen
+  zweiten Zustand der Welt.
+- **Kamera:** `WorkshopCamera` hängt an einer leicht schwingenden Feder und nimmt jederzeit ein neues Ziel an. Beim
+  Verlassen schwenkt sie hinter das Auto.
 
 ### Rennen in der Stadt
 - **Daten:** `Data/street-race-events.json` enthält alle Rennen mit Typ, Zone, Toren, Runden, Gegnern und Zeit.

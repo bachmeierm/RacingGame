@@ -42,6 +42,31 @@ internal sealed class ClosedLine
         return Vector2.Lerp(points[index], points[(index + 1) % points.Length], share);
     }
 
+    /// <param name="point">Any point.</param>
+    /// <param name="reach">How far the line may be away from it.</param>
+    /// <param name="distance">The distance along the line to the place next to the point.</param>
+    /// <returns>False if the line is further away.</returns>
+    public bool TryFind(Vector2 point, float reach, out float distance)
+    {
+        distance = 0f;
+        var closest = reach;
+
+        for (var i = 0; i < points.Length; i++)
+        {
+            var (from, along) = (points[i], points[(i + 1) % points.Length] - points[i]);
+            var share = Math.Clamp(Vector2.Dot(point - from, along) / along.LengthSquared(), 0f, 1f);
+            var gap = Vector2.Distance(from + along * share, point);
+
+            if (gap < closest)
+            {
+                closest = gap;
+                distance = float.Lerp(distances[i], distances[i + 1], share);
+            }
+        }
+
+        return closest < reach;
+    }
+
     /// <param name="distance">The distance along the line.</param>
     public Vector2 GetDirection(float distance) =>
         Vector2.Normalize(GetPoint(distance + DirectionReach) - GetPoint(distance - DirectionReach));
