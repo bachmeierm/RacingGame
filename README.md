@@ -37,4 +37,5 @@ dotnet test -c Release --filter "FullyQualifiedName~NobodyIsStuckForever"
 - [Milestone 2](docs/milestones/M2-canyon-duell.md)
 - [Milestone 3](docs/milestones/M3-vertical-slice.md)
 - [Milestone 4](docs/milestones/M4-stadt-und-garage.md)
+- [Milestone 5](docs/milestones/M5-fahren-und-crashen.md)
 - [Guidelines for contributors and agents](AGENTS.md)
