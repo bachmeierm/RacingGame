@@ -368,6 +368,15 @@ bewusst eng:
 - **Umfahren:** Das Objekt fliegt etwas schneller weg, als das Auto folgt, sonst geriete es unter die Räder. Das Auto
   gibt dafür Schwung ab, aber keine Drehung. Ein Schild kostet etwa 1 % des Tempos, eine Laterne oder ein kleiner
   Baum bis zu 7 %. Haltestellen und Stände fliegen höher, damit sie die Sicht freigeben.
+- **Zerbrechen:** Dinge aus Glas, Laternen und kleine Bäume fliegen nicht mehr im Ganzen weg. `BrokenBoxes` zeichnet sie
+  zerstört, in der Simulation bleibt es bei einfachen Quadern.
+  - **Haltestelle:** Die Scheibe zerspringt in Splitter, übrig bleibt der Rahmen mit Resten in den Ecken.
+  - **Laterne:** Der Mast knickt, und der Kopf bricht als eigener Körper ab (`LampHead`). Er fällt fast senkrecht, denn
+    das Auto trifft weit unten.
+  - **Kleiner Baum:** Er bricht 40 cm über dem Boden ab.
+  - **Stümpfe** von Laternen und Bäumen bleiben stehen, bis das Objekt weit weg vom Spieler wieder aufgestellt wird. Sie
+    sind nur sichtbar. Als Hindernis würden sie jedes Auto aufhalten, das dahinter fährt.
+  - **Klang:** `DebrisSynthesizer` berechnet Glas und Holz. Eine einzige Quelle folgt dem letzten Bruch.
 - **Bruchstücke** von Planken und umgefahrene Objekte teilen sich einen Vorrat von 64 Körpern.
 - **Höhe:** Gespeichert sind nur Art, Ort und Richtung. Die Höhe folgt beim Laden aus Straße und Gelände, damit nichts
   schwebt, wenn sich darunter etwas ändert.

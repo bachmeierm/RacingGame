@@ -16,6 +16,10 @@ internal sealed class CrashEffects(ParticleSystem particles)
     private const float MinShardLifetime = 0.7f;
     private const float MaxShardLifetime = 1.8f;
     private const float KnockOverRadius = 0.3f;
+    private const int GlassPerPane = 500;
+    private const float PaneRadius = 1.4f;
+    private const int GlassPerLamp = 40;
+    private const int SplintersPerTree = 60;
 
     // The leaves that a small tree loses, from the middle of its crown above the impact in meters.
     private const int LeavesPerTree = 90;
@@ -60,14 +64,7 @@ internal sealed class CrashEffects(ParticleSystem particles)
     /// <summary>Lets small pieces of a car fly in all directions.</summary>
     public void AddWreckage(WorldPosition position, Vector3 velocity)
     {
-        for (var i = 0; i < ShardsPerWreck; i++)
-        {
-            particles.Add(
-                ParticleKind.Shard,
-                position + GetRandomDirection() * BreakRadius,
-                velocity * random.NextSingle() + Vector3.UnitY * 3f + GetRandomDirection() * ShardSpread,
-                float.Lerp(MinShardLifetime, MaxShardLifetime, random.NextSingle()));
-        }
+        AddPieces(ParticleKind.Shard, ShardsPerWreck, position, BreakRadius, velocity);
     }
 
     /// <summary>Must be called after every step, because each one only knows its own impacts.</summary>
@@ -80,14 +77,7 @@ internal sealed class CrashEffects(ParticleSystem particles)
 
         foreach (ref readonly var impact in world.KnockOvers)
         {
-            if (world.Roadside[impact.Object].Kind == RoadsideKind.SmallTree)
-            {
-                AddLeaves(impact.Position + Vector3.UnitY * CrownHeight, impact.Velocity);
-            }
-            else
-            {
-                AddSparks(SparksPerKnockOver, impact.Position, KnockOverRadius, impact.Velocity, Vector3.UnitY * 2f);
-            }
+            AddBroken(world.Roadside[impact.Object], impact);
         }
 
         foreach (var vehicle in world.Vehicles)
@@ -96,6 +86,43 @@ internal sealed class CrashEffects(ParticleSystem particles)
             {
                 AddContact(contact, contact.Impulse / vehicle.Settings.Mass);
             }
+        }
+    }
+
+    private void AddBroken(in StandingObject item, in KnockOver impact)
+    {
+        if (item.Kind == RoadsideKind.SmallTree)
+        {
+            AddLeaves(impact.Position + Vector3.UnitY * CrownHeight, impact.Velocity);
+            AddPieces(
+                ParticleKind.Splinter, SplintersPerTree, impact.Position, KnockOverRadius, impact.Velocity * 0.6f);
+            return;
+        }
+
+        AddSparks(SparksPerKnockOver, impact.Position, KnockOverRadius, impact.Velocity, Vector3.UnitY * 2f);
+
+        if (item.Kind == RoadsideKind.ShelterWall)
+        {
+            AddPieces(ParticleKind.Glass, GlassPerPane, item.Pose.Position, PaneRadius, impact.Velocity * 0.7f);
+        }
+        else if (LampHead.Exists(item.Kind))
+        {
+            // The cable tears and the bulb bursts.
+            var head = LampHead.GetPose(item).Position;
+            AddSparks(SparksPerKnockOver, head, KnockOverRadius, Vector3.Zero, Vector3.Zero);
+            AddPieces(ParticleKind.Glass, GlassPerLamp, head, KnockOverRadius, Vector3.Zero);
+        }
+    }
+
+    private void AddPieces(ParticleKind kind, int count, WorldPosition position, float radius, Vector3 velocity)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            particles.Add(
+                kind,
+                position + GetRandomDirection() * radius,
+                velocity * random.NextSingle() + Vector3.UnitY * 3f + GetRandomDirection() * ShardSpread,
+                float.Lerp(MinShardLifetime, MaxShardLifetime, random.NextSingle()));
         }
     }
 

@@ -22,7 +22,11 @@ internal sealed class ParticleSystem
     // Shards are a little longer than wide, and longer the faster they are.
     private const float ShardExposure = 0.008f;
     private const float ShardRadius = 0.022f;
+    private const float GlassRadius = 0.009f;
+    private const float GlassExposure = 0.02f;
     private static readonly Vector4 ShardColor = new(0.025f, 0.025f, 0.03f, 1f);
+    private static readonly Vector4 GlassColor = new(0.75f, 0.95f, 0.95f, 1f);
+    private static readonly Vector4 SplinterColor = new(0.34f, 0.23f, 0.12f, 1f);
 
     // The share of the speed that clouds lose per second.
     private const float CloudDrag = 2.5f;
@@ -94,7 +98,7 @@ internal sealed class ParticleSystem
 
             particle.Age += deltaTime;
 
-            if (particle.Kind is ParticleKind.Spark or ParticleKind.Shard)
+            if (particle.Kind == ParticleKind.Spark || IsPiece(particle.Kind))
             {
                 particle.Velocity.Y -= Gravity * deltaTime;
             }
@@ -121,6 +125,8 @@ internal sealed class ParticleSystem
         AddInstances(ParticleKind.Dust, cameraPosition, ref count);
         AddInstances(ParticleKind.Leaf, cameraPosition, ref count);
         AddInstances(ParticleKind.Shard, cameraPosition, ref count);
+        AddInstances(ParticleKind.Splinter, cameraPosition, ref count);
+        AddInstances(ParticleKind.Glass, cameraPosition, ref count);
         AddInstances(ParticleKind.Spark, cameraPosition, ref count);
 
         return instances.AsSpan(0, count);
@@ -145,13 +151,20 @@ internal sealed class ParticleSystem
                 IsLit: 0);
         }
 
-        if (particle.Kind == ParticleKind.Shard)
+        if (IsPiece(particle.Kind))
         {
+            var isGlass = particle.Kind == ParticleKind.Glass;
+
             return new ParticleInstance(
                 position,
-                ShardRadius,
-                particle.Velocity * ShardExposure,
-                ShardColor,
+                isGlass ? GlassRadius : ShardRadius,
+                particle.Velocity * (isGlass ? GlassExposure : ShardExposure),
+                particle.Kind switch
+                {
+                    ParticleKind.Glass => GlassColor,
+                    ParticleKind.Splinter => SplinterColor,
+                    _ => ShardColor
+                },
                 Ground: Vector4.Zero,
                 IsLit: 1);
         }
@@ -166,6 +179,10 @@ internal sealed class ParticleSystem
                 particle.GroundNormal, -Vector3.Dot(particle.GroundNormal, particle.Ground - cameraPosition)),
             IsLit: 1);
     }
+
+    /// <returns>True for solid pieces, which fall like stones.</returns>
+    private static bool IsPiece(ParticleKind kind) =>
+        kind is ParticleKind.Shard or ParticleKind.Glass or ParticleKind.Splinter;
 
     private static ref readonly CloudLook GetCloudLook(ParticleKind kind)
     {

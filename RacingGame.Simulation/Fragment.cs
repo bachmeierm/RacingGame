@@ -4,6 +4,10 @@ public enum FragmentKind
 {
     RailPart,
     RoadsideObject,
+
+    /// <summary>The arm of a lamp that broke off its pole, see <see cref="Roadside.LampHead"/>.</summary>
+    LampHead,
+
     CarPart
 }
 

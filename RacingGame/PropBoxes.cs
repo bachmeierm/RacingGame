@@ -140,9 +140,22 @@ internal static class PropBoxes
             emission: isLit ? ShelterGlow : Vector3.Zero);
     }
 
-    public static void AddShelterWall(ref RoadsideWriter writer, bool isLit)
+    /// <param name="writer">Receives the boxes.</param>
+    /// <param name="isLit">Whether the poster shines.</param>
+    /// <param name="hasGlass">Otherwise, only a few pieces are left in the corners of the frame.</param>
+    public static void AddShelterWall(ref RoadsideWriter writer, bool isLit, bool hasGlass)
     {
-        writer.Add(new Vector3(-0.65f, 0.1f, 0f), new Vector3(1.18f, 0.9f, 0.015f), Glass);
+        if (hasGlass)
+        {
+            writer.Add(new Vector3(-0.65f, 0.1f, 0f), new Vector3(1.18f, 0.9f, 0.015f), Glass);
+        }
+        else
+        {
+            writer.Add(new Vector3(-1.78f, 0.92f, 0f), new Vector3(0.2f, 0.2f, 0.01f), Glass, rotation: EighthRoll);
+            writer.Add(new Vector3(0.5f, -0.72f, 0f), new Vector3(0.16f, 0.16f, 0.01f), Glass, rotation: EighthRoll);
+            writer.Add(new Vector3(-1.1f, -0.79f, 0f), new Vector3(0.1f, 0.1f, 0.01f), Glass, rotation: EighthRoll);
+        }
+
         writer.Add(new Vector3(0f, 1f, 0f), new Vector3(1.85f, 0.03f, 0.03f), Metal);
         writer.Add(new Vector3(0f, -0.82f, 0f), new Vector3(1.85f, 0.03f, 0.03f), Metal);
         writer.Add(new Vector3(-1.82f, -0.05f, 0f), new Vector3(0.03f, 1.05f, 0.03f), Metal);
