@@ -17,10 +17,29 @@ public static class CarDebris
 
     private const int PartCount = 6;
 
-    /// <param name="part">The <see cref="Fragment.Index"/> of a <see cref="FragmentKind.CarPart"/>.</param>
-    public static Vector3 GetHalfSize(int part) => GetPart(part).HalfSize;
+    // The wheels come after the other parts.
+    private const int IndicesPerCar = PartCount + Vehicle.WheelCount;
+    private const float WheelMass = 18f;
+    private const float WheelHalfWidth = 0.11f;
 
-    /// <summary>Lets all parts fly away from a car.</summary>
+    /// <param name="index">The <see cref="Fragment.Index"/> of a <see cref="FragmentKind.CarPart"/>.</param>
+    /// <returns>The index in <see cref="GameWorld.Vehicles"/> of the car that has lost it.</returns>
+    public static int GetVehicle(int index) => index / IndicesPerCar;
+
+    /// <param name="index">The <see cref="Fragment.Index"/> of a <see cref="FragmentKind.CarPart"/>.</param>
+    public static bool IsWheel(int index) => index % IndicesPerCar >= PartCount;
+
+    /// <param name="index">
+    /// The <see cref="Fragment.Index"/> of a <see cref="FragmentKind.CarPart"/>, but not of a wheel.
+    /// </param>
+    public static Vector3 GetHalfSize(int index) => GetPart(index % IndicesPerCar).HalfSize;
+
+    /// <param name="vehicle">The index in <see cref="GameWorld.Vehicles"/>.</param>
+    /// <param name="wheel">The index of the wheel.</param>
+    /// <returns>The <see cref="Fragment.Index"/> of the wheel while it is loose.</returns>
+    public static int GetWheelIndex(int vehicle, int wheel) => vehicle * IndicesPerCar + PartCount + wheel;
+
+    /// <summary>Lets all parts and the wheel that was hit fly away from a car.</summary>
     internal static void Add(FragmentPool fragments, Vehicle vehicle)
     {
         var body = vehicle.Body;
@@ -38,13 +57,68 @@ public static class CarDebris
             };
 
             fragments.Add(
-                new Fragment(FragmentKind.CarPart, i),
+                new Fragment(FragmentKind.CarPart, vehicle.Index * IndicesPerCar + i),
                 new RigidBody(pose, part.HalfSize, PartMass, PartFriction)
                 {
                     LinearVelocity = body.LinearVelocity + direction * OutwardSpeed + Vector3.UnitY * UpwardSpeed,
                     AngularVelocity = new Vector3(direction.Z, i % 2 - 0.5f, -direction.X) * Spin
                 });
         }
+
+        AddWheel(fragments, vehicle);
+    }
+
+    private static void AddWheel(FragmentPool fragments, Vehicle vehicle)
+    {
+        // The car may have been a wreck before.
+        for (var i = 0; i < Vehicle.WheelCount; i++)
+        {
+            fragments.Remove(new Fragment(FragmentKind.CarPart, GetWheelIndex(vehicle.Index, i)));
+        }
+
+        var body = vehicle.Body;
+        var wheel = FindHitWheel(vehicle);
+        var pose = vehicle.GetInterpolatedWheelPose(wheel, amount: 1f);
+        var right = Vector3.Transform(Vector3.UnitX, body.Pose.Orientation);
+        var outward = right * MathF.Sign(Vector3.Dot(pose.Position - body.Pose.Position, right));
+        var radius = vehicle.Settings.WheelRadius;
+
+        // Next to the body, so that the physics does not have to push it out.
+        var gap = vehicle.Settings.BodySize.X / 2f + WheelHalfWidth -
+                  Vector3.Dot(pose.Position - body.Pose.Position, outward);
+        pose = pose with { Position = pose.Position + outward * MathF.Max(gap, 0f) };
+        fragments.Add(
+            new Fragment(FragmentKind.CarPart, GetWheelIndex(vehicle.Index, wheel)),
+            new RigidBody(pose, new Vector3(WheelHalfWidth, radius, radius), WheelMass, PartFriction)
+            {
+                LinearVelocity = body.LinearVelocity + outward * OutwardSpeed + Vector3.UnitY * UpwardSpeed,
+                AngularVelocity = right * (-body.LinearVelocity.Length() / radius)
+            });
+    }
+
+    private static int FindHitWheel(Vehicle vehicle)
+    {
+        var closest = 0;
+
+        if (!vehicle.TryGetHardestContact(out var contact))
+        {
+            return closest;
+        }
+
+        var closestDistance = float.PositiveInfinity;
+
+        for (var i = 0; i < Vehicle.WheelCount; i++)
+        {
+            var distance = (vehicle.GetInterpolatedWheelPose(i, amount: 1f).Position - contact.Position).Length();
+
+            if (distance < closestDistance)
+            {
+                closest = i;
+                closestDistance = distance;
+            }
+        }
+
+        return closest;
     }
 
     // An array would allocate memory at the first wreck, long after loading.
