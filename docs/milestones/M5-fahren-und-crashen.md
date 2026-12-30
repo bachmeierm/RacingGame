@@ -51,7 +51,9 @@ Wer einen Gegner zerlegt, sieht ihn kurz in Zeitlupe, bekommt vollen Boost und R
 - **Rennen:** Ein Gegner verliert nur einige Sekunden und fährt dann weiter. Wäre er draußen, gewänne man durch Rammen
   statt durch Fahren.
 - **Mara im Canyon** ist ausgenommen, dort entscheiden Abstand und Abgrund.
-- **Zeitlupe:** kurz und nicht bei jedem Treffer, damit man die Straße nicht aus den Augen verliert **(Vorschlag)**
+- **Kamera wie in Burnout Paradise:** Sie zoomt auf das Opfer, zeigt, wie es zerlegt wird, und kommt zurück. Es darf nie
+  wie ein eigener Crash aussehen. Solange fährt das Auto von selbst weiter, damit man danach ungestört weiterfährt.
+- **Zeitlupe:** nicht bei jedem Treffer, damit man noch zum Fahren kommt **(Vorschlag)**
 
 ## Straßen
 - **Höhe:** Straßen dürfen übereinander liegen. Verkehr, Polizei, Rennen, Karte und Editor kommen damit zurecht.

@@ -50,6 +50,10 @@ public sealed class Takedowns
         }
     }
 
+    /// <param name="vehicle">The index in <see cref="GameWorld.Vehicles"/>.</param>
+    /// <returns>True for the traffic, which cannot be taken down.</returns>
+    public bool IsCivilian(int vehicle) => vehicle >= firstCivilian && vehicle < firstCivilian + timesSincePush.Length;
+
     internal void Add(TakedownKind kind, Vehicle victim)
     {
         Last = new Takedown(kind, victim);

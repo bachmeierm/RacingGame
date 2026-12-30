@@ -676,7 +676,7 @@ bewusst eng:
   Crash. Senkrechte Stöße zählen halb, denn dafür gibt es die Federung. Streifen an einer Wand reicht nie. Wer 2 s auf
   dem Dach liegt, hat ebenfalls einen Crash.
 - **Wer rammt, hält mehr aus:** Trifft die eigene Front Seite oder Heck eines anderen Autos, gilt das Doppelte
-  (`attackerStrength`). Sonst wäre jeder Angriff auf einen Streifenwagen ein eigener Crash.
+  (`attackerStrength`). Sonst wäre jeder Stoß gegen ein Zivilauto ein eigener Crash.
 - **Ablauf:** Der Spieler verliert die Kontrolle, das Auto hebt leicht ab und überschlägt sich nach den Regeln der
   Physik. Zeitlupe und `ActionCamera` sind reine Darstellung. Nach 1,9 s Spielzeit fährt das Auto mit 45 km/h auf dem
   nächsten freien Platz seiner Spur weiter. Wer die Taste zum Zurücksetzen drückt, kürzt das ab, der Schaden bleibt.
@@ -692,8 +692,14 @@ bewusst eng:
 - **Art:** Die Richtung der Berührung entscheidet zwischen T-Bone, Heck und Vertical, eine Wand macht daraus Grinding.
   Besondere Arten bringen mehr Respekt. Jeder Takedown füllt den Boost.
 - **Im Rennen** steht der Gegner 4 s und fährt dann an einem freien Platz weiter. Mara im Canyon ist ausgenommen.
-- **Kamera:** höchstens ein Schnitt alle 5 s. Er dauert 1,45 s, in denen im Spiel nur etwa 0,4 s vergehen. Der Spieler
-  lenkt dabei weiter, bei 200 km/h sind es gut 20 m.
+- **Kamera:** `TakedownShot` fliegt aus der Sicht des Spielers zum Opfer, sieht ihm beim Überschlagen zu und fliegt
+  zurück, höchstens einmal alle 5 s. Der Flug zeigt, wessen Crash das ist. Steht ein Haus dazwischen, springt sie. Der
+  eigene Crash behält eine eigene Kamera, die sofort umschneidet, und rote statt gelber Schrift.
+- **Autopilot:** Solange die Kamera weg ist, 2,4 s oder etwa 1 s Spielzeit, fährt `Autopilot` das Auto mit dem Tempo des
+  Aufpralls weiter: im Rennen auf der Strecke, sonst geradeaus. Er weicht anderen aus und verhindert jeden Crash. Wer
+  zu schnell für eine Kurve ankommt, rutscht auch mit ihm auf den Gehweg.
+- **Kein eigener Crash beim Angriff:** Wer mit der Front einen Streifenwagen oder Gegner trifft, crasht nicht. Dafür
+  schleudert der Takedown das Opfer sichtbar hoch und zur Seite. Das ist ein gesetzter Stoß, keine Physik des Aufpralls.
 - **Beulen:** `BodyDamage` merkt sich je Auto bis zu vier Einschläge mit Ort, Richtung und Tiefe. Der Vertex-Shader
   drückt das Blech dort ein und faltet es, `CarGlass.hlsl` lässt nahe Scheiben reißen und Scherben herausfallen. Das
   gilt für alle Autos, auch für den Zivilverkehr, und braucht keine zusätzlichen Modelle. Kosten in der Stadt: unter

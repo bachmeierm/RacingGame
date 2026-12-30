@@ -44,6 +44,9 @@ public sealed class PlayerCrash
     /// <summary>Can be replaced at any time.</summary>
     public CrashSettings Settings { get; set; }
 
+    /// <summary>Knows whom the player can take down, or null if there is nobody.</summary>
+    public Takedowns? Takedowns { get; init; }
+
     /// <summary>From 0 for a new car to 1 for a wreck.</summary>
     public float Damage { get; private set; }
 
@@ -109,6 +112,13 @@ public sealed class PlayerCrash
             return false;
         }
 
+        if (hasContact && IsRammingRival(contact))
+        {
+            // Whoever takes others down does not crash with them.
+            impact.Reset(velocity);
+            return false;
+        }
+
         var strength = hasContact && IsAttacking(contact) ? Settings.AttackerStrength : 1f;
         var isOverturned = rollover.Step(body);
 
@@ -120,6 +130,9 @@ public sealed class PlayerCrash
 
         return false;
     }
+
+    /// <summary>Keeps the car from crashing for a short time from now on.</summary>
+    public void Protect() => immuneTime = Settings.ImmuneTime;
 
     /// <summary>Ends a crash with the next step.</summary>
     public void Skip() => Time = Settings.CrashTime;
@@ -162,10 +175,17 @@ public sealed class PlayerCrash
         }
     }
 
+    /// <returns>True if the player hits a car with their front that they can take down.</returns>
+    private bool IsRammingRival(in SurfaceContact contact) =>
+        Takedowns != null && IsVehicle(contact.OtherBody) && !Takedowns.IsCivilian(contact.OtherBody) &&
+        Vector3.Dot(-contact.Normal, GetForward(player.Body.Pose.Orientation)) > MinFrontAlignment;
+
+    private bool IsVehicle(int body) => body >= 0 && body < world.Vehicles.Length;
+
     /// <returns>True if the player hits another car with their front, but not its front.</returns>
     private bool IsAttacking(in SurfaceContact contact)
     {
-        if (contact.OtherBody < 0 || contact.OtherBody >= world.Vehicles.Length)
+        if (!IsVehicle(contact.OtherBody))
         {
             return false;
         }

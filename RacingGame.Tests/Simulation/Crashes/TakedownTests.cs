@@ -61,6 +61,42 @@ public sealed class TakedownTests
             CreateCar(0f, -9f, 0f, speedKmh: 0f)),
         Is.EqualTo(TakedownKind.TrafficCheck));
 
+    [TestCase(0f)]
+    [TestCase(RightAngle)]
+    [TestCase(MathF.PI)]
+    public void ThePlayerDoesNotCrashWhileTheVictimTumbles(float victimYaw)
+    {
+        var world = new GameWorld(
+            [], [CreateCar(0f, 0f, 0f, speedKmh: 220f), CreateCar(0f, -12f, victimYaw, speedKmh: 0f)], []);
+        var takedowns = new Takedowns(world, world.Vehicles[Player], Civilian, civilianCount: 0);
+        var crash = new PlayerCrash(world, world.Vehicles[Player], TestData.CrashSettings) { Takedowns = takedowns };
+        var damage = CreateDamage(world);
+        var smallestUp = 1f;
+        var highest = 0.0;
+
+        for (var i = 0; i < 2 * StepsPerSecond; i++)
+        {
+            crash.Control();
+            world.Step();
+            crash.Step();
+            takedowns.Step();
+
+            if (!damage.IsWrecked)
+            {
+                damage.Step(takedowns);
+            }
+
+            var pose = world.Vehicles[Victim].Body.Pose;
+            smallestUp = MathF.Min(smallestUp, Vector3.Transform(Vector3.UnitY, pose.Orientation).Y);
+            highest = Math.Max(highest, pose.Position.Y);
+        }
+
+        Assert.That(damage.IsWrecked);
+        Assert.That(crash.Count, Is.Zero);
+        Assert.That(highest, Is.GreaterThan(1.2));
+        Assert.That(smallestUp, Is.LessThan(0.75f), "The wreck tilts by more than 40°.");
+    }
+
     [Test]
     public void SomebodyWhoHitsAWallAloneIsNoTakedown()
     {

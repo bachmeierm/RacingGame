@@ -11,6 +11,10 @@ internal sealed class CrashEffects(ParticleSystem particles)
     private const int SparksPerBreak = 320;
     private const int DustPerBreak = 24;
     private const int SparksPerKnockOver = 60;
+    private const int ShardsPerWreck = 130;
+    private const float ShardSpread = 7f;
+    private const float MinShardLifetime = 0.7f;
+    private const float MaxShardLifetime = 1.8f;
     private const float KnockOverRadius = 0.3f;
 
     // The leaves that a small tree loses, from the middle of its crown above the impact in meters.
@@ -51,6 +55,19 @@ internal sealed class CrashEffects(ParticleSystem particles)
     {
         AddSparks(SparksPerBreak, position, BreakRadius, velocity, Vector3.UnitY * 2f);
         AddDust(DustPerBreak, position, BreakRadius, velocity * 0.5f);
+    }
+
+    /// <summary>Lets small pieces of a car fly in all directions.</summary>
+    public void AddWreckage(WorldPosition position, Vector3 velocity)
+    {
+        for (var i = 0; i < ShardsPerWreck; i++)
+        {
+            particles.Add(
+                ParticleKind.Shard,
+                position + GetRandomDirection() * BreakRadius,
+                velocity * random.NextSingle() + Vector3.UnitY * 3f + GetRandomDirection() * ShardSpread,
+                float.Lerp(MinShardLifetime, MaxShardLifetime, random.NextSingle()));
+        }
     }
 
     /// <summary>Must be called after every step, because each one only knows its own impacts.</summary>

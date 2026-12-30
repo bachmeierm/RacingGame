@@ -62,7 +62,7 @@ internal sealed class Game : IDisposable
     private readonly ChaseCamera chaseCamera;
     private readonly WorkshopCamera workshopCamera = new();
     private readonly SlowMotion slowMotion;
-    private readonly ActionCamera actionCamera = new();
+    private readonly ActionCamera crashCamera = new(distance: 6.5f, fieldOfView: 46f * MathF.PI / 180f);
     private readonly ParticleSystem particles = new();
     private readonly CrashEffects crashEffects;
     private readonly WreckEffects wreckEffects;
@@ -99,7 +99,7 @@ internal sealed class Game : IDisposable
     private CrashSettings crashSettings;
     private readonly RivalSettings rivalSettings;
     private readonly SlowMotionSettings takedownSlowMotion;
-    private Vehicle? watchedCar;
+    private readonly TakedownShot takedownShot;
     private float timeSinceTakedown = float.PositiveInfinity;
     private SlowMotionSettings crashSlowMotion;
     private AtmosphereSettings atmosphereSettings;
@@ -145,6 +145,7 @@ internal sealed class Game : IDisposable
         rivalSettings = new SettingsFile<RivalSettings>(DataFolder.GetPath("rivals.json")).Load();
         takedownSlowMotion = new SettingsFile<SlowMotionSettings>(
             DataFolder.GetPath("takedown-slow-motion.json")).Load();
+        takedownShot = new TakedownShot(takedownSlowMotion);
         duelSettings = duelFile.Load();
         var graphicsSettings = graphicsFile.Load();
         atmosphereSettings = atmosphereFile.Load();
@@ -653,15 +654,21 @@ internal sealed class Game : IDisposable
         if (isRunning)
         {
             gameTime = slowMotion.Advance(deltaTime);
+            takedownShot.Advance(deltaTime);
+
+            if (!takedownShot.IsActive)
+            {
+                scene.Autopilot?.Stop();
+            }
+
             playedTime += gameTime;
             Simulate(gameTime);
             particles.Update(gameTime);
         }
 
-        // After a takedown, the player needs their own view again as soon as time passes normally.
-        if (!slowMotion.IsActive && scene.Crash is not { IsActive: true })
+        if (scene.Crash is not { IsActive: true })
         {
-            actionCamera.Stop();
+            crashCamera.Stop();
         }
 
         UpdateCamera(deltaTime, gameTime);
@@ -731,6 +738,7 @@ internal sealed class Game : IDisposable
             renderer.GetGpuTime(RenderPass.ToneMapping),
             renderer.GetGpuTime(RenderPass.UserInterface));
 
+        userInterface.IsWatchingTakedown = takedownShot.IsActive;
         var overlayBefore = GC.GetAllocatedBytesForCurrentThread();
         var drawData = userInterface.Update(
             new Vector2(size.X, size.Y), deltaTime, scene, statistics);
@@ -924,24 +932,27 @@ internal sealed class Game : IDisposable
     {
         chaseCamera.Reset();
         slowMotion.Stop();
-        actionCamera.Stop();
+        crashCamera.Stop();
+        takedownShot.Stop();
+        scene.Autopilot?.Stop();
     }
 
     private void WatchCrash(PlayerCrash crash)
     {
-        watchedCar = scene.Player;
+        crashEffects.AddWreckage(crash.Position, scene.Player.Body.LinearVelocity);
         slowMotion.Start(crashSlowMotion);
-        actionCamera.Start(scene.World, crash.Position, crash.Direction);
+        crashCamera.Start(scene.World, crash.Position, crash.Direction);
     }
 
     /// <summary>
-    /// Cuts to the wrecked car for a moment. Several takedowns in a row only show the first one, because the player
-    /// still has to drive.
+    /// Shows the wrecked car for a moment, while the car of the player drives on without them. Several takedowns in a
+    /// row only show the first one, because the player wants to drive, too.
     /// </summary>
     private void WatchTakedown(in Takedown takedown)
     {
         var body = takedown.Victim.Body;
         crashEffects.AddBurst(body.Pose.Position, body.LinearVelocity);
+        crashEffects.AddWreckage(body.Pose.Position, body.LinearVelocity);
 
         if (scene.Crash!.IsActive || timeSinceTakedown < MinTakedownPause)
         {
@@ -949,9 +960,9 @@ internal sealed class Game : IDisposable
         }
 
         timeSinceTakedown = 0f;
-        watchedCar = takedown.Victim;
         slowMotion.Start(takedownSlowMotion);
-        actionCamera.Start(scene.World, body.Pose.Position, body.LinearVelocity);
+        takedownShot.Start(scene.World, takedown.Victim, cameraPose.Position);
+        scene.Autopilot?.Start();
     }
 
     /// <param name="realTime">The time since the last frame, which moves the free camera.</param>
@@ -986,11 +997,19 @@ internal sealed class Game : IDisposable
             {
                 (cameraPose, cameraFieldOfView) = (workshopCamera.Pose, workshopCamera.FieldOfView);
             }
-            else if (actionCamera.IsActive)
+            else if (crashCamera.IsActive)
             {
-                var watched = watchedCar!.GetInterpolatedPose(simulationTime.InterpolationAmount).Position;
-                actionCamera.Update(scene.World, watched, realTime, gameTime);
-                (cameraPose, cameraFieldOfView) = actionCamera.View;
+                crashCamera.Update(scene.World, playerPose.Position, realTime, gameTime);
+                (cameraPose, cameraFieldOfView) = crashCamera.View;
+            }
+            else if (takedownShot.IsActive)
+            {
+                (cameraPose, cameraFieldOfView) = takedownShot.Update(
+                    scene.World,
+                    simulationTime.InterpolationAmount,
+                    (cameraPose, cameraFieldOfView),
+                    realTime,
+                    gameTime);
             }
             else if (scene.Boss?.Entrance is { } entrance)
             {
