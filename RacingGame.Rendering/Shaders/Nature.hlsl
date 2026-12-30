@@ -26,6 +26,7 @@ struct Constants
     uint InstanceBuffer;
     uint FirstInstance;
     float3 Position;
+    float4 Orientation;
 };
 
 [[vk::binding(BufferBinding, 0)]] StructuredBuffer<Vertex> VertexBuffers[];
@@ -49,19 +50,26 @@ float3 Turn(float3 value, float yaw)
     return float3(value.x * cosine + value.z * sine, value.y, value.z * cosine - value.x * sine);
 }
 
+float3 Rotate(float4 rotation, float3 value)
+{
+    float3 t = 2 * cross(rotation.xyz, value);
+    return value + rotation.w * t + cross(rotation.xyz, t);
+}
+
 VertexOutput VertexMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
     ViewConstants view = ViewBuffers[constants.ViewBuffer][constants.ViewIndex];
     Vertex vertex = VertexBuffers[constants.VertexBuffer][vertexId];
     Instance instance = InstanceBuffers[constants.InstanceBuffer][constants.FirstInstance + instanceId];
-    float3 position = constants.Position + instance.Position + Turn(vertex.Position * instance.Scale, instance.Yaw);
+    float3 offset = instance.Position + Turn(vertex.Position * instance.Scale, instance.Yaw);
+    float3 position = constants.Position + Rotate(constants.Orientation, offset);
 
     // Equal shapes differ in brightness. The rotation is as good as a random number.
     float brightness = 0.7 + 0.6 * frac(instance.Yaw * 7.3);
 
     VertexOutput output;
     output.Position = mul(view.ViewProjection, float4(position, 1));
-    output.Normal = Turn(vertex.Normal, instance.Yaw);
+    output.Normal = Rotate(constants.Orientation, Turn(vertex.Normal, instance.Yaw));
     output.Color = vertex.Color * brightness;
     output.CameraOffset = position;
 

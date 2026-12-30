@@ -361,7 +361,8 @@ bewusst eng:
   jedes kommt also etwa alle 30 s an die Reihe.
 - **Boost:** Jedes umgefahrene Ding füllt den Boost um `boostFromKnockOver` in `Data/test-car.json`.
 - **Umfahren:** Das Objekt fliegt etwas schneller weg, als das Auto folgt, sonst geriete es unter die Räder. Das Auto
-  gibt dafür Schwung ab, aber keine Drehung. Ein Schild kostet etwa 1 % des Tempos, eine Laterne 3 bis 4 %.
+  gibt dafür Schwung ab, aber keine Drehung. Ein Schild kostet etwa 1 % des Tempos, eine Laterne oder ein
+  kleiner Baum bis zu 7 %.
   Haltestellen und Stände fliegen höher, damit sie die Sicht freigeben.
 - **Bruchstücke** von Planken und umgefahrene Objekte teilen sich einen Vorrat von 64 Körpern.
 - **Höhe:** Gespeichert sind nur Art, Ort und Richtung. Die Höhe folgt beim Laden aus Straße und Gelände, damit nichts
@@ -380,7 +381,10 @@ bewusst eng:
 - **Zeichnen:** Alle Instanzen liegen fest auf der GPU. Gleiche Formen in einer Kachel von 96 m sind ein
   Zeichenaufruf, pro Frame wählt die CPU nur sichtbare Kacheln aus. Büsche enden nach 220 m, Felsen nach 450 m,
   Bäume nach 1300 m.
-- **Kollision:** Stämme sind Säulen, Felsen ab 0,6 m Radius haben genau ihre sichtbare Form. Beide sind normale
+- **Kleine Bäume** lassen sich umfahren: alle Straßenbäume und im Canyon alles unter 80 % der normalen Größe. Ihre
+  Stämme sind Objekte am Straßenrand (`RoadsideKind.SmallTree`), die beim Laden aus den Pflanzen folgen. Ein gefällter
+  Baum teilt den Zeichenaufruf seiner Kachel in zwei und wird mit eigener Drehung einzeln gezeichnet.
+- **Kollision:** Dicke Stämme sind Säulen, Felsen ab 0,6 m Radius haben genau ihre sichtbare Form. Beide sind normale
   Dreiecksnetze, das Suchraster der Physik macht ihre Zahl fast kostenlos. Kleinere Felsen sind nur sichtbar, sonst
   wären sie Schanzen.
 - **Kamera:** Strahlen gehen durch Stämme hindurch. Sonst spränge die Kamera bei jedem Baum, der zwischen ihr und dem

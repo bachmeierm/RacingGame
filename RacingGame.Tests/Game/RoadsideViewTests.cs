@@ -45,6 +45,7 @@ public sealed class RoadsideViewTests
     [Test]
     public void EveryKindFitsIntoItsBoxesAndStandsOnItsPlace([Values] RoadsideKind kind)
     {
+        Assume.That(kind, Is.Not.EqualTo(RoadsideKind.SmallTree), "Drawn with the other plants.");
         var view = new RoadsideView(CreateWorld([CreateObject(kind, z: -10)]));
         var boxes = new BoxInstance[RoadsideBoxes.MaxCount];
         var count = RoadsideBoxes.Write(kind, CreateObject(kind, z: 0).Pose, isLit: true, default, boxes);

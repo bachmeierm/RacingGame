@@ -101,7 +101,7 @@ internal sealed class GameScene
     /// <param name="terrain">The landscape.</param>
     /// <param name="objects">What else there is.</param>
     /// <param name="roadside">What stands beside the road.</param>
-    /// <param name="nature">The plants and rocks. This class only makes them solid.</param>
+    /// <param name="nature">The plants and rocks. This class only lets cars hit them.</param>
     /// <param name="streets">The streets of the city, or null without one.</param>
     /// <param name="buildings">The buildings of the city.</param>
     /// <param name="playerStart">Where the player starts.</param>
@@ -186,7 +186,12 @@ internal sealed class GameScene
             terrain,
             BreakableRails.CreateParts(road),
             barrierSettings,
-            policeCount == 0 ? roadside : [.. roadside, .. RoadBlock.CreateBarriers()]);
+            [
+                .. roadside,
+                .. CreateSmallTrees(nature),
+                .. policeCount == 0 ? [] : RoadBlock.CreateBarriers()
+            ]);
+        FirstSmallTree = roadside.Length;
         roadsideView = new RoadsideView(World);
         lights = new SpotLight[
             (racerCount + MaxLitPoliceCars) * (CarLights.Count + 1) + Torches.Count + UnderglowCount];
@@ -264,6 +269,11 @@ internal sealed class GameScene
     }
 
     public GameWorld World { get; }
+
+    /// <summary>
+    /// The index of the first small tree in the roadside of the world. The others follow in the order of the plants.
+    /// </summary>
+    public int FirstSmallTree { get; }
 
     /// <summary>What the paint of the cars mirrors.</summary>
     public StreetSurroundings Surroundings { get; }
@@ -780,6 +790,21 @@ internal sealed class GameScene
                 Race.GetOpponentPose(road, road.FindClosestSample(player.Position), isBehind: false),
                 Vector3.Zero)
         ];
+
+    private static List<StandingObject> CreateSmallTrees(ReadOnlySpan<PlacedNature> nature)
+    {
+        var result = new List<StandingObject>();
+
+        foreach (ref readonly var item in nature)
+        {
+            if (item.IsSmallTree)
+            {
+                result.Add(item.CreateTrunk());
+            }
+        }
+
+        return result;
+    }
 
     /// <summary>Adds either the posts or the beams of the breakable guardrails, no matter whether broken.</summary>
     /// <returns>Their number.</returns>

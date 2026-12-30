@@ -3,7 +3,7 @@ using RacingGame.Simulation.Physics;
 
 namespace RacingGame.Simulation.Nature;
 
-/// <summary>Creates the solid parts of nature: the trunks of the trees and the large rocks.</summary>
+/// <summary>Creates the solid parts of nature: the thick trunks and the large rocks.</summary>
 public static class NatureCollision
 {
     /// <summary>The thickness of an average trunk near the ground, half of the edge length in meters.</summary>
@@ -27,6 +27,11 @@ public static class NatureCollision
         foreach (ref readonly var item in objects)
         {
             var rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, item.Yaw);
+
+            if (item.IsSmallTree)
+            {
+                continue;
+            }
 
             if (PlacedNature.IsTree(item.Kind))
             {

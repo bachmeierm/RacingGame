@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Simulation;
 using RacingGame.Simulation.Physics;
+using RacingGame.Simulation.Roadside;
 
 namespace RacingGame.Effects;
 
@@ -11,6 +12,14 @@ internal sealed class CrashEffects(ParticleSystem particles)
     private const int DustPerBreak = 24;
     private const int SparksPerKnockOver = 60;
     private const float KnockOverRadius = 0.3f;
+
+    // The leaves that a small tree loses, from the middle of its crown above the impact in meters.
+    private const int LeavesPerTree = 90;
+    private const float CrownHeight = 2.6f;
+    private const float CrownRadius = 1f;
+    private const float LeafSpread = 2.5f;
+    private const float MinLeafLifetime = 1.2f;
+    private const float MaxLeafLifetime = 3.2f;
 
     // Sparks and dust of a break start this far around the impact in meters, because the whole piece bursts.
     private const float BreakRadius = 1.3f;
@@ -54,7 +63,14 @@ internal sealed class CrashEffects(ParticleSystem particles)
 
         foreach (ref readonly var impact in world.KnockOvers)
         {
-            AddSparks(SparksPerKnockOver, impact.Position, KnockOverRadius, impact.Velocity, Vector3.UnitY * 2f);
+            if (world.Roadside[impact.Object].Kind == RoadsideKind.SmallTree)
+            {
+                AddLeaves(impact.Position + Vector3.UnitY * CrownHeight, impact.Velocity);
+            }
+            else
+            {
+                AddSparks(SparksPerKnockOver, impact.Position, KnockOverRadius, impact.Velocity, Vector3.UnitY * 2f);
+            }
         }
 
         foreach (var vehicle in world.Vehicles)
@@ -100,6 +116,18 @@ internal sealed class CrashEffects(ParticleSystem particles)
                 position + GetRandomDirection() * radius,
                 start,
                 float.Lerp(MinSparkLifetime, MaxSparkLifetime, random.NextSingle()));
+        }
+    }
+
+    private void AddLeaves(WorldPosition position, Vector3 velocity)
+    {
+        for (var i = 0; i < LeavesPerTree; i++)
+        {
+            particles.Add(
+                ParticleKind.Leaf,
+                position + GetRandomDirection() * CrownRadius,
+                velocity * (0.4f * random.NextSingle()) + GetRandomDirection() * LeafSpread,
+                float.Lerp(MinLeafLifetime, MaxLeafLifetime, random.NextSingle()));
         }
     }
 

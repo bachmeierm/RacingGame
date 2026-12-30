@@ -36,7 +36,7 @@ internal sealed class MeshCollector
         }
     }
 
-    /// <summary>Adds the trunk of a tree or the pole of a lamp.</summary>
+    /// <summary>Adds the trunk of a tree.</summary>
     /// <param name="foot">Where it leaves the ground.</param>
     /// <param name="rotation">Its direction.</param>
     /// <param name="scale">A factor for all sizes.</param>
