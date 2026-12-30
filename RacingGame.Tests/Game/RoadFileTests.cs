@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using RacingGame.Simulation.Roads;
 using RacingGame.Tuning;
 
 namespace RacingGame.Tests.Game;
@@ -57,7 +58,7 @@ public sealed class RoadFileTests
         Assert.That(meshes[0].Origin, Is.EqualTo(road.Samples[0].Center));
         Assert.That(
             meshes[^1].Vertices.Min(vertex => (meshes[^1].Origin + vertex.Position - end).Length()),
-            Is.LessThan(0.1f));
+            Is.LessThan(RoadProfile.GetSurfaceEdge(road.Samples[^1], isLeft: true) + 0.1f));
         Assert.That(meshes.SelectMany(mesh => mesh.Vertices).All(vertex => float.IsFinite(vertex.Normal.X)));
     }
 }

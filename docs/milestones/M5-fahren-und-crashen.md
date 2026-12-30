@@ -2,8 +2,8 @@
 
 Status: Prototyp-Karte, Bordsteine, umfahrbare Laternen und kleine Bäume sind gebaut. Erstes Urteil des Fahrers:
 Brücke und Tunnel sehr gut, Bordsteine deutlich besser, Straßennetz schon besser. Crash und Takedowns sind nach
-seiner zweiten Rückmeldung überarbeitet. Zerbrechende Dinge sind gebaut, sein Urteil fehlt noch. Alles danach braucht
-seine Freigabe. **(Vorschlag)** = noch nicht entschieden.
+seiner zweiten Rückmeldung überarbeitet. Zerbrechende Dinge und die Details der Straßen sind gebaut, sein Urteil fehlt
+noch. Alles danach braucht seine Freigabe. **(Vorschlag)** = noch nicht entschieden.
 
 ## Ziel
 Man fährt freiwillig weiter, weil die Straßen Spaß machen. Fehler tun weh, sehen aber großartig aus.
@@ -60,15 +60,16 @@ Wer einen Gegner zerlegt, sieht ihn kurz in Zeitlupe, bekommt vollen Boost und R
 
 ## Straßen
 - **Höhe:** Straßen dürfen übereinander liegen. Verkehr, Polizei, Rennen, Karte und Editor kommen damit zurecht.
-- **Details:** Ampeln, abwechslungsreiche Markierungen, Flicken und mehrere Arten von Asphalt.
+- **Details:** Ampeln, abwechslungsreiche Markierungen, Flicken und mehrere Arten von Asphalt. Ampeln blinken nachts gelb
+  **(Vorschlag)**.
 
 ## Reihenfolge
 1. **Prototyp-Karte**, danach fährt der Fahrer Probe
 2. Bordsteine, umfahrbare Laternen und Bäume
 3. Crash, Schaden und Takedowns: erst die Regeln und Kameras, dann Blech, Scheiben und Räder
 4. Zerbrechende Dinge
-5. Verkehr und Polizei auf mehreren Ebenen, Editor für Brücken und Tunnel
-6. Details der Straßen
+5. Details der Straßen, vom Fahrer vorgezogen
+6. Verkehr und Polizei auf mehreren Ebenen, Editor für Brücken und Tunnel
 
 Der Release mit NativeAOT ist verschoben und gehört nicht mehr zu diesem Meilenstein.
 

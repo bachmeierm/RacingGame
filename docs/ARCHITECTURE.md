@@ -146,7 +146,7 @@ bewusst eng:
   Beides ist gleich hoch und gleich dick, deshalb berühren Autos genau das, was man sieht. Nur der Spalt unter dem Blech
   ist dicht. Echte Pfosten würden schrammende Autos hängen lassen.
 - **Randstreifen:** gehören zur Fahrbahn und liegen ohne Stufe neben ihr. Ihre Breite geht zwischen den Kontrollpunkten
-  weich über, die Planke folgt. Die Schraffur ist wie die Markierungen aus dem Netz geschnitten.
+  weich über, die Planke folgt.
 - **Loser Untergrund:** Kies, Dreck und Gelände bieten weniger Haftung und bremsen, die Sperrfläche fährt sich wie
   Asphalt. Jedes Dreieck weiß nur, ob es lose ist. Kies und Dreck unterscheiden sich bisher allein im Aussehen, weil
   getrennte Werte beim Fahren kaum auffallen würden. Die Werte gehören zum Auto und stehen im Tuning-Fenster.
@@ -162,8 +162,10 @@ bewusst eng:
   Zurücksetzen wird dazu die nächste Stelle der Straße gesucht, der Schritt bleibt billig. Wer auf einem tieferen
   Straßenstück landet und weiterfährt, kommt deshalb dorthin zurück.
 - **Prüfung beim Laden:** Zu enge Kurven, zu steile Stücke und ungültige Werte sind Fehler mit Datei und Punkt.
-- **Markierungen** sind eigene Flächen im Netz und brauchen keine Textur. Auf Low flimmern sie in der Ferne, weil dort
-  die Kantenglättung fehlt.
+- **Fahrbahn:** `CountryLaneMeshes` liefert nur die Fläche. Markierungen, Schraffur, Flicken und Risse zeichnet derselbe
+  Shader wie in der Stadt, nur ohne Nässe. So flimmern die Linien auch auf Low nicht. Der Asphalt wechselt alle 420 m.
+  In Kurven ist die Mittellinie durchgezogen. Das Szenenbild im Canyon kostet damit 0,1 ms mehr (2560 × 1440, Low und
+  High, Release, RTX 2070).
 
 ### Straßennetz: Kreuzungen und Linien dazwischen
 - **Plan und Netz:** Die Datei enthält nur Kreuzungen und Straßen mit Breite und Zwischenpunkten (`StreetPlan`). Alles
