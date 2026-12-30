@@ -104,6 +104,9 @@ public sealed class Vehicle
 
     public RigidBody Body => physics.Bodies[bodyIndex];
 
+    /// <summary>The index in <see cref="GameWorld.Vehicles"/>, whose bodies come first in the physics.</summary>
+    public int Index => bodyIndex;
+
     /// <summary>The speed in m/s, negative while driving backwards.</summary>
     public float ForwardSpeed => Vector3.Dot(Body.LinearVelocity, GetForward(Body.Pose.Orientation));
 

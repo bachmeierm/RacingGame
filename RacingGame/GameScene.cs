@@ -282,6 +282,7 @@ internal sealed class GameScene
             Boss = new Boss(road, Race, StreetRaces, map, Player, World.Vehicles[OpponentIndex], career);
         }
 
+        BodyDamage = new BodyDamage(World.Vehicles.Length);
         Crash = crashSettings == null ? null : new PlayerCrash(World, Player, crashSettings);
         ResizeInstances(World.RailParts);
     }
@@ -354,6 +355,9 @@ internal sealed class GameScene
     public ReadOnlySpan<Exhaust> Exhausts => exhausts;
 
     public Vehicle Player => World.Vehicles[PlayerIndex];
+
+    /// <summary>What the cars look like after their impacts.</summary>
+    public BodyDamage BodyDamage { get; }
 
     /// <summary>Can change at any time.</summary>
     public PlayerCarLook PlayerLook { get; set; } = PlayerCarLook.Stock;
@@ -438,6 +442,7 @@ internal sealed class GameScene
         }
 
         World.Step();
+        BodyDamage.Step(World.Vehicles);
         var isCrashOver = Crash?.Step() == true;
 
         if (isCrashOver)
@@ -464,7 +469,7 @@ internal sealed class GameScene
 
         if (IsInWorkshop)
         {
-            Crash?.Repair();
+            RepairCar();
         }
 
         return isCaught || hasEntered || wasMovedByBoss || isCrashOver;
@@ -512,7 +517,13 @@ internal sealed class GameScene
             TryRecoverPlayer();
         }
 
-        Crash!.Repair();
+        RepairCar();
+    }
+
+    private void RepairCar()
+    {
+        Crash?.Repair();
+        BodyDamage.Repair(PlayerIndex);
     }
 
     /// <summary>Lets the player drive on near the place of the crash.</summary>

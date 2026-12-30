@@ -694,6 +694,11 @@ bewusst eng:
 - **Im Rennen** steht der Gegner 4 s und fährt dann an einem freien Platz weiter. Mara im Canyon ist ausgenommen.
 - **Kamera:** höchstens ein Schnitt alle 5 s. Er dauert 1,45 s, in denen im Spiel nur etwa 0,4 s vergehen. Der Spieler
   lenkt dabei weiter, bei 200 km/h sind es gut 20 m.
+- **Beulen:** `BodyDamage` merkt sich je Auto bis zu vier Einschläge mit Ort, Richtung und Tiefe. Der Vertex-Shader
+  drückt das Blech dort ein und faltet es, `CarGlass.hlsl` lässt nahe Scheiben reißen und Scherben herausfallen. Das
+  gilt für alle Autos, auch für den Zivilverkehr, und braucht keine zusätzlichen Modelle. Kosten in der Stadt: unter
+  0,05 ms (Release, RTX 2070). Die Simulation weiß davon nichts, ihre Quader bleiben gleich. Nur der Spieler behält
+  Beulen beim Zurücksetzen, bis die Werkstatt repariert.
 - **Neu gesetzt statt gefahren** erkennt `PlayerCrash` selbst am Sprung der Position. So kann keine Stelle vergessen, ihn
   zu benachrichtigen.
 
